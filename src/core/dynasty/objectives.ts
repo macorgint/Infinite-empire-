@@ -1,4 +1,4 @@
-import type { Campaign, Dynasty, DynastyObjectiveId, ResourceAmounts } from "@/core/types";
+import type { Campaign, CharacterId, Dynasty, DynastyObjectiveId, ResourceAmounts } from "@/core/types";
 import { weekOf } from "@/core/calendar";
 import { receive } from "@/core/economy/inventory";
 import { ambitionProgress } from "./ambitions";
@@ -7,7 +7,7 @@ import { editReign, record, withDynasty } from "./edit";
 import { gainExperience, gainPrestige } from "./progression";
 import { COURT_ROLES, characterOf, childrenOf, everyone, reignOf, rulerOf } from "./query";
 import { housePrestige } from "./standing";
-import { heirOf } from "./succession";
+import { heirOf, resolveSuccession } from "./succession";
 import { isAdult, seasonsBetween } from "./time";
 
 export type DynastyTier = "now" | "reign" | "dynasty" | "generations";
@@ -70,6 +70,18 @@ export const isReached = (dynasty: Dynasty, objective: DynastyObjective): boolea
 /** Un objectif par horizon, le premier qui reste à atteindre. */
 export const activeDynastyObjectives = ({ dynasty }: Campaign): readonly DynastyObjective[] =>
   TIERS.flatMap((tier) => DYNASTY_OBJECTIVES.find((objective) => objective.tier === tier && !isReached(dynasty, objective)) ?? []);
+
+/**
+ * Couronne la personne choisie. Ce que le nouveau règne trouve déjà fait (une cour complète,
+ * des enfants) compte comme atteint, sans récompense : seuls ses propres actes en donnent.
+ */
+export function crown(campaign: Campaign, characterId: CharacterId): Campaign {
+  const next = resolveSuccession(campaign, characterId);
+  if (next === campaign) return campaign;
+  const inherited = DYNASTY_OBJECTIVES.filter((objective) => objective.each === "reign" && objective.measure(next) >= objective.target);
+  const { dynasty } = next;
+  return withDynasty(next, { ...dynasty, completed: [...dynasty.completed, ...inherited.map((objective) => keyOf(objective, dynasty))] });
+}
 
 export const PRESTIGE_OF_AMBITION = 20;
 

@@ -1,3 +1,4 @@
+import { CAPITAL_STAGES, buildingDefinition } from "@/core/capital";
 import type { AmbitionId, Campaign, Character, Reign, TraitId } from "@/core/types";
 import { childrenOf } from "./query";
 
@@ -24,10 +25,28 @@ export const AMBITIONS: readonly AmbitionRule[] = [
 const byId = new Map(AMBITIONS.map((ambition) => [ambition.id, ambition]));
 export const ambitionRule = (id: AmbitionId): AmbitionRule => byId.get(id)!;
 
-/** Rêve d'un nouveau souverain : son premier trait en décide, et sa date de naissance départage. */
-export function chooseAmbition({ traits, birthWeek }: Character, campaign: Pick<Campaign, "capital">, week: number): Reign["ambition"] {
-  // La plus grande ville du jeu ne peut plus grandir de moitié : ce rêve-là n'aurait pas de fin.
-  const possible = AMBITIONS.filter(({ id }) => id !== "gatherThePeople" || campaign.capital.population < 40_000);
+/** Un rêve déjà réalisé le jour du couronnement, ou devenu impossible, n'en est pas un. */
+function isOpen(id: AmbitionId, { capital, stocks, dynasty }: Campaign, ruler: Character, legitimacy: number): boolean {
+  switch (id) {
+    case "raiseTheCity":
+      return capital.level < CAPITAL_STAGES.length || capital.buildings.reduce((sum, { type, level }) => sum + buildingDefinition(type).maxLevel - level, 0) >= 20;
+    case "gatherThePeople":
+      return capital.population < 40_000;
+    case "fillTheVaults":
+      return stocks.gold < ambitionRule(id).target({ capital }) * 0.75;
+    case "secureTheLine":
+      return childrenOf(dynasty, ruler.id).length < 2;
+    case "earnTheCrown":
+      return legitimacy < 75;
+    default:
+      return true;
+  }
+}
+
+/** Rêve d'un nouveau souverain : ses traits en décident, et sa date de naissance départage. */
+export function chooseAmbition(ruler: Character, campaign: Campaign, legitimacy: number, week: number): Reign["ambition"] {
+  const { traits, birthWeek } = ruler;
+  const possible = AMBITIONS.filter(({ id }) => isOpen(id, campaign, ruler, legitimacy));
   const suited = possible.filter(({ suits }) => suits.some((trait) => traits.includes(trait)));
   const pool = suited.length > 0 ? suited : possible;
   const rule = pool[Math.abs(birthWeek + week) % pool.length]!;

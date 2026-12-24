@@ -62,13 +62,11 @@ export function RulerSection() {
 
       <div className="split even">
         <section>
-          <h3>{text.traits}</h3>
-          <TraitList traits={governor.traits} reigning />
-        </section>
-        <section>
           <h3>{text.effects}</h3>
           <RealmEffects />
-          <h3 className="spaced">{text.ambition}</h3>
+        </section>
+        <section>
+          <h3>{text.ambition}</h3>
           <Ambition campaign={campaign} />
         </section>
       </div>
@@ -111,6 +109,11 @@ function Progress() {
           }
         />
         <div>
+          <h4>{text.traits}</h4>
+          <TraitList traits={governorOf(dynasty).traits} reigning />
+        </div>
+      </div>
+      <div>
           <h4>{progress.abilities(abilities.length, MAX_ABILITIES)}</h4>
           <ul className="abilities">
             {ABILITIES.map(({ id, requires, realm = {} }) => {
@@ -134,7 +137,6 @@ function Progress() {
               );
             })}
           </ul>
-        </div>
       </div>
     </div>
   );

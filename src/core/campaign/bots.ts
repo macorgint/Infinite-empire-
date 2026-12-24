@@ -1,7 +1,7 @@
 import { checkConstruction, checkUpgrade, orderConstruction, orderExpansion, orderUpgrade } from "@/core/capital";
 import {
   ABILITIES, ATTRIBUTES, COURT_ROLES, ROLE_ATTRIBUTE, answerDecision, appoint, checkChoice, checkImprovement, decisionRule, eligibleCourtiers, improveRuler,
-  marry, reignOf, resolveSuccession,
+  marry, reignOf, crown,
 } from "@/core/dynasty";
 import { weekOf } from "@/core/calendar";
 import { answerEvent, checkDecree, eventDefinition, listAlerts, missingFor, orderDecree, planWeek, quote, setTax, trade } from "@/core/economy";
@@ -44,14 +44,14 @@ function answer(campaign: Campaign): Campaign {
 export function ignoring(campaign: Campaign): Campaign {
   const { economy, dynasty } = campaign;
   const quiet = { ...campaign, economy: { ...economy, event: null }, dynasty: { ...dynasty, decision: null } };
-  return dynasty.succession ? resolveSuccession(quiet, dynasty.succession.options[0]!.characterId) : quiet;
+  return dynasty.succession ? crown(quiet, dynasty.succession.options[0]!.characterId) : quiet;
 }
 
 /** Répond à la vie de la dynastie : succession, décision, mariage, progrès et charges vacantes. */
 export function holdCourt(start: Campaign): Campaign {
   let campaign = start;
   const { succession } = campaign.dynasty;
-  if (succession) campaign = resolveSuccession(campaign, succession.options[0]!.characterId);
+  if (succession) campaign = crown(campaign, succession.options[0]!.characterId);
   const { decision } = campaign.dynasty;
   if (decision) {
     const choice = decisionRule(decision.id).choices.find((candidate) => checkChoice(campaign, candidate) === null)!;

@@ -41,7 +41,7 @@ export function GuideTip() {
       />
     );
   }
-  if (!step) return null;
+  if (!step || view === "dynasty") return null;
 
   const show: Record<GuideStep, () => void> = {
     resources: () => openEconomy("overview"),

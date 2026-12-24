@@ -28,7 +28,7 @@ export function RulerDetails() {
         items={[
           { label: t.dynasty.aged, value: t.dynasty.years(ageAt(ruler, week)) },
           { label: text.healthLabel, value: t.dynasty.health[healthStateOf(ruler.health)].name },
-          { label: text.reign, value: t.dynasty.seasons(seasonsBetween(reign.startWeek, week)) },
+          { label: text.reign, value: text.reigning(seasonsBetween(reign.startWeek, week)) },
           { label: t.dynasty.heir, value: heir ? nameOf(dynasty, heir) : t.dynasty.person.none },
         ]}
       />

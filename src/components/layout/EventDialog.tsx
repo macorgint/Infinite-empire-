@@ -41,6 +41,8 @@ function EventCard({ event, week }: { event: EconomicEventId; week: number }) {
         cancel.preventDefault();
         postponeEvent(week);
       }}
+      // Chrome peut fermer la fenêtre sans passer par `cancel` si le joueur n'a encore rien touché.
+      onClose={() => postponeEvent(week)}
     >
       <EventScene event={event} />
       <div className="event-body">

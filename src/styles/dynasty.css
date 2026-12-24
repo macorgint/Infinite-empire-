@@ -50,7 +50,7 @@
 /* Dans un titre ou une fiche, l'explication part vers la droite. */
 :is(h3, dd) > .explain p { right: auto; left: 0; }
 
-.sheet h3.spaced { margin: 1.4rem 0 0.5rem; }
+
 .split.even { grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); }
 .lore { font-size: 1.12rem; font-style: italic; }
 
@@ -72,9 +72,8 @@
   grid-template-columns: 13rem minmax(0, 1.15fr) minmax(0, 1fr);
   align-items: center;
   gap: 1.5rem 2rem;
-  padding: 1.25rem 1.5rem;
-  border-top: 9px solid transparent;
-  background: linear-gradient(rgb(255 248 224 / 0.7), rgb(255 248 224 / 0.35)) padding-box, var(--frieze) border-box;
+  padding: calc(1.25rem + 9px) 1.5rem 1.25rem;
+  background: var(--frieze) top / 100% 9px no-repeat, rgb(255 248 224 / 0.6);
 }
 
 .royal-portrait { display: grid; justify-items: center; gap: 0.7rem; text-align: center; }
@@ -87,7 +86,7 @@
 .standing { display: grid; gap: 0.9rem; }
 .standing-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; }
 .prestige { display: flex; align-items: baseline; justify-content: space-between; }
-.prestige strong { color: var(--gold-dark); font: 400 1.9rem/1 var(--display); font-variant-numeric: lining-nums; }
+.prestige strong { color: var(--gold-dark); font-size: 1.7rem; line-height: 1; font-variant-numeric: lining-nums; }
 
 .regency-note {
   grid-column: 1 / -1;
@@ -151,6 +150,8 @@
 }
 
 .round-button.raise:hover:not(:disabled) { background: var(--navy-600); }
+
+.abilities { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 0 2rem; }
 
 .abilities li {
   display: flex;
@@ -246,7 +247,7 @@
 .tree-card[data-reigned="true"] { border-width: 2px; border-color: var(--gold-bright); }
 .tree-card[data-ruler="true"] { border: 3px solid var(--gold-bright); background: var(--navy-700); color: var(--gold-bright); box-shadow: 0 0 26px rgb(232 199 124 / 0.35); }
 .tree-card[data-ruler="true"] span { color: var(--cream); }
-.tree-card[data-deceased="true"]:not([data-ruler="true"]) { background: #d3c6a6; }
+.tree-card[data-deceased="true"]:not([data-ruler="true"]) { border-style: dashed; background: #d3c6a6; }
 
 /* Personne : portrait et nom, dans une liste */
 .person {
@@ -279,6 +280,8 @@
 .suitor header { display: flex; align-items: center; gap: 0.8rem; }
 .suitor h4 { font-size: 1.25rem; }
 .suitor .action, .centered { justify-content: center; }
+.tab-panel .order > .action { justify-self: start; }
+.candidates .order > .action { justify-self: stretch; }
 
 /* Succession */
 .heir-banner {
@@ -479,3 +482,5 @@
   .moments li { grid-template-columns: minmax(0, 1fr); }
   .tree { max-height: 65dvh; padding-inline: 0.5rem; }
 }
+
+.event:focus { outline: none; }

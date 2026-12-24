@@ -1,6 +1,6 @@
 import { weekOf } from "@/core/calendar";
 import {
-  abdicate, answerDecision, appoint, declineSuitors, designateHeir, dismiss, grantFavour, improveRuler, inviteSuitors, marry, resolveSuccession, setStudy,
+  abdicate, answerDecision, appoint, declineSuitors, designateHeir, dismiss, grantFavour, improveRuler, inviteSuitors, marry, crown, setStudy,
   withDynasty, type AppointmentRefusal, type ChoiceRefusal, type FavourRefusal, type Improvement, type Luck, type MarriageRefusal,
 } from "@/core/dynasty";
 import type { AttributeId, Campaign, CharacterId, CourtRole, DecisionId } from "@/core/types";
@@ -32,7 +32,7 @@ export function execute(campaign: Campaign, act: RoyalAct): RoyalResult {
     case "decide":
       return answerDecision(campaign, act.id, act.choice);
     case "crown":
-      return done(resolveSuccession(campaign, act.id));
+      return done(crown(campaign, act.id));
     case "abdicate":
       return done(abdicate(campaign));
     case "designate":

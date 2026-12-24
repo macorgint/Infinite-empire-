@@ -601,7 +601,7 @@ describe("sauvegarde", () => {
 
   it("donne une dynastie aux anciennes parties sans toucher au reste", () => {
     const grown = wait(accept(orderConstruction(rich, rich.capital.provinceId, "market")), 30);
-    const { dynasty: _, ...old } = grown;
+    const old = Object.fromEntries(Object.entries(grown).filter(([key]) => key !== "dynasty"));
     const { campaign, isUpgraded } = decodeCampaign(JSON.stringify({ ...old, format: 2 }), world);
     expect(isUpgraded).toBe(true);
     const { dynasty, ...rest } = campaign;

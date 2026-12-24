@@ -240,7 +240,7 @@ export const dynastyTexts = {
     since: "Since",
     accession: "Came to the throne",
     healthLabel: "Health",
-    yearsLeft: (count: number) => `About ${years(count)} left at this pace`,
+    yearsLeft: (count: number) => `About ${years(count)} left at this pace.`,
     calendar: "One season of nine weeks is one year of a person's life.",
     regency: (regent: string, name: string) => `${regent} governs as regent until ${name} comes of age. The regent's attributes and traits count until then.`,
     standing: "Standing",
@@ -503,7 +503,7 @@ export const dynastyTexts = {
     shortage: { title: "A shortage of {resource}", text: "There was not enough {resource} in the city that week." },
   },
   story: {
-    opened: "{name} came to the throne at {age}. {accession}.",
+    opened: "{name} came to the throne at the age of {age}. {accession}.",
     ruled: "The reign lasted {length}.",
     ruling: "The reign has lasted {length}.",
     grew: "The city went from {before} to {after} people",

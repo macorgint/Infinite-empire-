@@ -227,7 +227,7 @@ export function resolveSuccession(campaign: Campaign, characterId: CharacterId):
     id, rulerId: characterId, startWeek: week, endWeek: null, end: null,
     accession: option.path === "heir" && dynasty.heirId === characterId && directLine(dynasty)[0]?.id !== characterId ? "designation" : accession,
     legitimacy, prestige: 0, reputation: clamp(Math.round(50 + (ruler.attributes.charisma - 5) * 2 + (past.reputation - 50) * 0.3 + reputation), 15, 85),
-    experience: 0, level: 1, points: 1, abilities: [], ambition: chooseAmbition(ruler, campaign, week), deeds: EMPTY_DEEDS, opening, closing: null, epithet: null,
+    experience: 0, level: 1, points: 1, abilities: [], ambition: chooseAmbition(ruler, campaign, legitimacy, week), deeds: EMPTY_DEEDS, opening, closing: null, epithet: null,
   };
   next = {
     ...counted, reigns: [...counted.reigns, reign], heirId: null, suitors: [], regentId: option.regentId, succession: null, decision: null,
