@@ -1,0 +1,242 @@
+/* Tablette en paysage et petits écrans d'ordinateur : le menu devient une colonne d'icônes. */
+@media (max-width: 1240px) {
+  .shell {
+    grid-template-columns: 6rem minmax(0, 1fr) 18.5rem;
+  }
+
+  .topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    padding-inline: 0.9rem;
+  }
+
+  .brand {
+    width: min-content;
+    font-size: 1.1rem;
+    white-space: normal;
+  }
+
+  .resources {
+    gap: 0.15rem;
+  }
+
+  .resource > button {
+    gap: 0.25rem 0.45rem;
+    padding-inline: 0.5rem;
+  }
+
+  .resource-value small {
+    display: none;
+  }
+
+  .resource:last-child .tooltip {
+    right: 0;
+    left: auto;
+    translate: 50% 0;
+  }
+
+  .sidenav {
+    gap: 0.5rem;
+    padding: 0.6rem 0.45rem;
+  }
+
+  .sidenav ul {
+    gap: 0.15rem;
+  }
+
+  .ruler-badge {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 0.25rem;
+    padding-bottom: 0.5rem;
+    text-align: center;
+  }
+
+  .ruler-badge .naos {
+    width: 3.5rem;
+  }
+
+  .ruler-badge strong {
+    font-size: 1rem;
+  }
+
+  .ruler-badge-text span {
+    display: none;
+  }
+
+  .nav-button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.15rem;
+    min-height: 3.35rem;
+    padding: 0.25rem 0.1rem;
+    border-radius: 0.9rem;
+    font-size: 0.88rem;
+    text-align: center;
+  }
+
+  .nav-button[aria-current]::after {
+    top: auto;
+    right: 14px;
+    bottom: -5px;
+    left: 14px;
+    width: auto;
+    height: 3px;
+  }
+
+  .info-scroll {
+    padding-inline: 1rem;
+  }
+
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Tablette en portrait : la fiche s'ouvre par-dessus la carte. */
+@media (max-width: 960px) {
+  .shell {
+    grid-template:
+      "top top" auto
+      "nav stage" minmax(0, 1fr)
+      "nav events" auto / 6rem minmax(0, 1fr);
+  }
+
+  .topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .info {
+    grid-area: stage;
+    z-index: 10;
+    justify-self: end;
+    width: min(21rem, 100%);
+    height: 100%;
+    box-shadow: -14px 0 34px rgb(8 14 28 / 0.45);
+    visibility: hidden;
+    transform: translateX(100%);
+    transition: transform 0.22s ease-out, visibility 0.22s;
+  }
+
+  .info[data-open="true"] {
+    visibility: visible;
+    transform: none;
+  }
+
+  .info .info-close {
+    display: grid;
+  }
+
+  .stage,
+  .shell {
+    overflow: hidden;
+  }
+
+  .sheet .ruler,
+  .hosts > li > .facts {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+}
+
+/* Téléphone : le menu passe en bas et défile. */
+@media (max-width: 640px) {
+  .shell {
+    grid-template:
+      "top" auto
+      "stage" minmax(0, 1fr)
+      "events" auto
+      "nav" auto / minmax(0, 1fr);
+  }
+
+  .topbar {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0.25rem;
+  }
+
+  .date,
+  .resource-name {
+    display: none;
+  }
+
+  .resource > button {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding-inline: 0.2rem;
+  }
+
+  .resource .icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .resource-value {
+    font-size: 1rem;
+  }
+
+  .resource .meter {
+    width: 100%;
+  }
+
+  .resource {
+    position: static;
+  }
+
+  .resource .tooltip,
+  .resource:last-child .tooltip {
+    right: auto;
+    left: 50%;
+    translate: none;
+  }
+
+  .sidenav {
+    flex-direction: row;
+    padding: 0.4rem;
+    border-top: 1px solid var(--gold);
+    border-right: 0;
+    overflow-x: auto;
+  }
+
+  .sidenav ul {
+    display: flex;
+  }
+
+  .ruler-badge {
+    padding: 0 0.4rem 0 0;
+    border: 0;
+  }
+
+  .ruler-badge .naos {
+    width: 2.75rem;
+  }
+
+  .ruler-badge-text {
+    display: none;
+  }
+
+  .nav-button {
+    width: 5rem;
+  }
+
+  .dispatches {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding-left: 0.6rem;
+  }
+
+  .dispatches h2 {
+    display: none;
+  }
+
+  .host-meters {
+    grid-template-columns: 1fr;
+  }
+
+  .map-legend {
+    display: none;
+  }
+}

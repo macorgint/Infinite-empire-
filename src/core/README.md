@@ -1,7 +1,10 @@
 # core
 
-Futures règles du jeu (dynastie, économie, temps…), en TypeScript pur.
+Règles et types du jeu, en TypeScript pur.
 ESLint y interdit les imports de Phaser, React et Next.js, pour que ces règles
 restent testables seules et réutilisables côté serveur.
 
-Vide pour l'instant : aucune mécanique n'est développée à cette étape.
+- `types/` : types des données du jeu (ressources, monde, dynastie, royaume).
+- `selectors.ts` : valeurs calculées à partir de ces données.
+
+Aucune mécanique n'est développée à cette étape.

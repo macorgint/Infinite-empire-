@@ -1,18 +1,44 @@
-/** Emplacements réservés : aucun de ces panneaux n'a encore de contenu. */
-const SECTIONS = ["Dynastie", "Territoires", "Économie", "Diplomatie"] as const;
+"use client";
+
+import { Icon } from "@/components/ui/Icon";
+import type { ViewId } from "@/core/types";
+import { t } from "@/i18n";
+import { useGameUi } from "@/state/GameUiProvider";
+import { RulerBadge } from "./RulerBadge";
+
+const SECTIONS: readonly ViewId[] = [
+  "map",
+  "capital",
+  "provinces",
+  "economy",
+  "dynasty",
+  "military",
+  "diplomacy",
+  "chronicle",
+];
 
 export function SideNav() {
+  const { view, navigate } = useGameUi();
   return (
-    <nav className="sidenav" aria-label="Panneaux du jeu (à venir)">
-      <ul>
-        {SECTIONS.map((label) => (
-          <li key={label}>
-            <button type="button" disabled title="À venir">
-              {label}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div className="sidenav">
+      <RulerBadge />
+      <nav aria-label={t.nav.label}>
+        <ul>
+          {SECTIONS.map((section) => (
+            <li key={section}>
+              <button
+                type="button"
+                className="nav-button"
+                aria-current={section === view ? "page" : undefined}
+                onClick={() => navigate(section)}
+              >
+                <Icon name={section} size={25} />
+                <span>{t.views[section].label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
   );
 }

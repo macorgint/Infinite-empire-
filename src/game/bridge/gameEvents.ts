@@ -1,3 +1,5 @@
+import type { Selection } from "@/core/types";
+
 /**
  * Seul point de contact entre l'interface React et les scènes Phaser.
  * Ce module n'importe ni React ni Phaser.
@@ -7,9 +9,14 @@ export interface GameEventMap {
   "game:ready": undefined;
   "game:stopped": undefined;
   "camera:changed": { zoom: number };
+  "map:selected": { selection: Selection | null };
   /** Interface vers Phaser */
   "camera:zoom": { direction: 1 | -1 };
   "camera:reset": undefined;
+  "selection:changed": { selection: Selection | null };
+  /** Largeur de carte, en pixels CSS, cachée à droite par le panneau d'information. */
+  "map:inset": { right: number };
+  "map:focus": { selection: Selection };
 }
 
 type Handler<K extends keyof GameEventMap> = (payload: GameEventMap[K]) => void;
