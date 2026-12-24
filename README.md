@@ -1,7 +1,7 @@
 # Infinite Empire
 
 Jeu web 2D de grande stratégie et de gestion dynastique, dans l'ancienne civilisation fictive de Nephar.
-Le joueur commence avec une seule province, Memses, et y développe sa capitale.
+Le joueur commence avec une seule province, Memses, et y développe sa capitale et son économie, semaine après semaine.
 Les armées, les dépêches, la dynastie et la diplomatie sont encore des exemples, sans mécanique de jeu.
 
 ## Technologies
@@ -29,7 +29,7 @@ Codespaces est gratuit dans la limite d'un quota mensuel : arrêtez l'espace apr
 npm run check
 ```
 
-Cette commande vérifie les types, le code (ESLint), le générateur de mondes et les règles de construction (Vitest), puis la compilation de production.
+Cette commande vérifie les types, le code (ESLint), le générateur de mondes et les règles de construction et d'économie (Vitest), puis la compilation de production.
 `npm test` lance seulement les tests.
 Pour essayer la version de production : `npm run build`, puis `npm start`.
 
@@ -44,10 +44,13 @@ Dans la page, vérifiez que :
 7. une dépêche en bas de l'écran ouvre le lieu ou la vue concernés ;
 8. le bouton « Seed » de la carte ouvre l'aperçu et le choix d'un nouveau monde ;
 9. recharger la page redonne le même monde et les mêmes chantiers ;
-10. « Capital », puis « Construction » : un bâtiment lancé retire son coût, avance puis s'achève ;
+10. « Capital », puis « Construction » : un bâtiment lancé retire son coût, avance à chaque fin de semaine puis s'achève ;
 11. un ordre impossible explique pourquoi ;
 12. « Provinces » ouvre la fiche complète de chaque province ; on ne peut construire qu'à Memses ;
-13. la carte redevient nette une à deux secondes après chaque changement de zoom.
+13. « Forecast » annonce la semaine suivante, et « End week » donne exactement ce résultat ;
+14. deux appuis très rapides sur « End week » ne closent qu'une semaine ;
+15. « Economy » : les sept onglets s'ouvrent, et un achat ou une vente change aussitôt les réserves ;
+16. la carte redevient nette une à deux secondes après chaque changement de zoom.
 
 Les ordres marqués d'un cadenas sont volontairement inactifs.
 
@@ -59,13 +62,45 @@ Les ordres marqués d'un cadenas sont volontairement inactifs.
 | Niveaux de la capitale et emplacements | `src/core/capital/development.ts` |
 | Ordres de construction et refus | `src/core/capital/construction.ts` |
 | Ressources et bâtiments de départ | `src/core/campaign/start.ts` |
-| Passage du temps | `src/core/campaign/advance.ts` |
-| Durée réelle d'un jour (une seconde) | `src/services/gameClock.ts` |
+| Fin de semaine | `src/core/campaign/advance.ts` |
+| Jours par semaine et semaines par saison | `src/core/calendar/calendar.ts` |
 | Nom de la capitale | `CAPITAL_NAME` dans `src/core/world/generateWorld.ts` |
 | Nombre et taille des empires voisins | `START` dans `src/core/world/realms.ts` |
 
-Le temps n'avance que lorsque la page est visible.
+Le temps n'avance que lorsque le joueur clôt une semaine de dix jours. « Skip ahead » en enchaîne jusqu'à six et s'arrête dès qu'une décision est utile.
 La partie est sauvegardée à part du monde, sous `infinite-empire.campaign`. Commencer un nouveau monde efface la partie en cours.
+
+## L'économie
+
+Six ressources : cobalt (la monnaie, `gold` dans le code), nourriture, eau, pierre, influence et cristaux.
+`planWeek` (`src/core/economy/plan.ts`) calcule toute la semaine sans rien modifier. L'interface l'affiche comme prévision,
+et `advanceWeek` l'applique une seule fois : prévision et résultat ne peuvent pas différer.
+Aucun composant React ne calcule de production.
+
+| Réglage | Fichier (`src/core/economy/` sauf mention) |
+| --- | --- |
+| Nom de la monnaie | `CURRENCY_NAME` dans `src/i18n/names.ts` |
+| Production, eau et entretien des bâtiments | `src/core/capital/buildings.ts` |
+| Production de base, bonus de terrain | `production.ts`, `context.ts` |
+| Consommation, pertes | `consumption.ts` |
+| Impôts, entretien, administration | `treasury.ts` |
+| Population et satisfaction | `population.ts` |
+| Capacités de stockage | `storage.ts` |
+| Prix, limites et marge des marchands | `resources.ts`, `marketPrices.ts` |
+| Décrets, effets temporaires | `decrees.ts`, `modifiers.ts` |
+| Événements | `eventLibrary.ts`, tirage dans `events.ts` |
+| Objectifs et récompenses | `objectives.ts` |
+| Alertes, remèdes et état de l'empire | `alerts.ts` |
+| Textes | `src/i18n/economyTexts.ts` |
+
+**Ajouter un événement** : son identifiant dans `src/core/types/economy.ts`, ses règles dans `eventLibrary.ts`, ses textes dans
+`economyTexts.ts` et son dessin dans `src/components/economy/EventScene.tsx`. TypeScript signale ce qui manque.
+
+**Équilibrage** : `src/core/campaign/bots.ts` contient cinq joueurs automatiques, un par stratégie. Les tests les font jouer pour vérifier
+qu'aucune stratégie n'échoue. Ils ne servent jamais dans le jeu.
+
+**Anciennes parties** : une sauvegarde d'avant l'économie garde sa ville, ses réserves et ses chantiers. Elle reçoit de l'eau et, si besoin,
+une petite production de départ (`heritage`) pour ne pas commencer en crise.
 
 ## Le monde généré
 
@@ -107,8 +142,9 @@ src/
   app/                Page et mise en page Next.js
   components/
     capital/          Écran de la capitale : ville, chantiers, croissance
+    economy/          Tableau de bord : réserves, trésor, marché, conseil, bilan
     game/             Chargement de Phaser dans React
-    layout/           Structure de l'écran : ressources, menu, panneau, dépêches
+    layout/           Structure de l'écran : ressources, menu, fin de semaine, événements, dépêches
     province/         Fiche complète d'une province
     panels/           Contenu du panneau d'information
     ui/               Composants réutilisables (icônes, jauges, portrait…)
@@ -117,8 +153,9 @@ src/
   core/               Types et règles du jeu, sans Phaser ni React
     world/            Générateur de mondes
     capital/          Bâtiments, niveaux et ordres de construction
-    campaign/         Partie en cours : départ, temps, sauvegarde
-    calendar/         Saisons et années
+    economy/          Production, consommation, population, trésor, marché, événements, objectifs
+    campaign/         Partie en cours : départ, fin de semaine, sauvegarde
+    calendar/         Semaines, saisons et années
     territory/        Contrôle et distance des provinces
   data/mock/          Données d'exemple
   game/
@@ -129,7 +166,7 @@ src/
     scenes/           Scènes Phaser
   i18n/               Textes fixes de l'interface
   services/           Génération en arrière-plan et sauvegarde locale
-  state/              Monde en cours, vue ouverte et sélection
+  state/              Monde et partie en cours, vue ouverte et sélection
   styles/             Styles, couleurs et polices
 ```
 

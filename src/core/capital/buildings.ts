@@ -3,66 +3,81 @@ import type { BuildingCategory, BuildingDefinition, BuildingType, Requirement, R
 const COST_GROWTH = 1.55;
 const DAYS_GROWTH = 0.5;
 
-/** Valeurs provisoires : l'équilibrage viendra avec l'économie complète. */
+/** Production, eau et entretien sont comptés par niveau et par semaine. */
 const DEFINITIONS: readonly BuildingDefinition[] = [
   {
     type: "estate", category: "economic", unique: false, maxLevel: 5,
-    cost: { gold: 180, stone: 60 }, days: 25, upkeep: 8,
-    effects: { food: 220 }, requires: [],
+    cost: { gold: 180, stone: 60 }, days: 25, upkeep: 3, waterUse: 12,
+    effects: { food: 48 }, requires: [],
   },
   {
     type: "granary", category: "economic", unique: false, maxLevel: 5,
-    cost: { gold: 150, stone: 120 }, days: 25, upkeep: 4,
-    effects: { foodStorage: 2_000 }, requires: [],
+    cost: { gold: 150, stone: 120 }, days: 25, upkeep: 2, waterUse: 0,
+    effects: { foodStorage: 2_000, preservation: 12 }, requires: [],
+  },
+  {
+    type: "quarry", category: "economic", unique: false, maxLevel: 5,
+    cost: { gold: 220, stone: 40 }, days: 30, upkeep: 5, waterUse: 4,
+    effects: { stone: 28 }, requires: [],
   },
   {
     type: "market", category: "economic", unique: true, maxLevel: 5,
-    cost: { gold: 320, stone: 140 }, days: 40, upkeep: 0,
-    effects: { gold: 120, trade: 5, prosperity: 4 }, requires: [],
+    cost: { gold: 320, stone: 140 }, days: 40, upkeep: 4, waterUse: 0,
+    effects: { gold: 32, trade: 5, prosperity: 4 }, requires: [],
   },
   {
     type: "workshop", category: "economic", unique: false, maxLevel: 4,
-    cost: { gold: 260, stone: 80 }, days: 35, upkeep: 12,
-    effects: { stone: 130, refining: 10 }, requires: [],
+    cost: { gold: 260, stone: 80 }, days: 35, upkeep: 4, waterUse: 5,
+    effects: { stone: 8, refining: 12 }, requires: [],
+  },
+  {
+    type: "warehouse", category: "economic", unique: false, maxLevel: 4,
+    cost: { gold: 180, stone: 140 }, days: 25, upkeep: 2, waterUse: 0,
+    effects: { goldStorage: 1_000, stoneStorage: 1_200, crystalStorage: 30 }, requires: [],
+  },
+  {
+    type: "wells", category: "infrastructure", unique: false, maxLevel: 5,
+    cost: { gold: 200, stone: 120 }, days: 30, upkeep: 4, waterUse: 0,
+    effects: { water: 40 }, requires: [],
   },
   {
     type: "irrigation", category: "infrastructure", unique: true, maxLevel: 4,
-    cost: { gold: 260, stone: 160 }, days: 40, upkeep: 10,
+    cost: { gold: 260, stone: 160 }, days: 40, upkeep: 4, waterUse: 0,
     effects: { farming: 15, waterEfficiency: 15 }, requires: [{ kind: "building", type: "estate", level: 1 }],
   },
   {
     type: "roads", category: "infrastructure", unique: true, maxLevel: 4,
-    cost: { gold: 220, stone: 220 }, days: 35, upkeep: 8,
-    effects: { connectivity: 15, trade: 5, prosperity: 2 }, requires: [],
+    cost: { gold: 220, stone: 220 }, days: 35, upkeep: 4, waterUse: 0,
+    effects: { connectivity: 15, trade: 5, prosperity: 2, housing: 600 }, requires: [],
   },
   {
     type: "reservoir", category: "infrastructure", unique: false, maxLevel: 4,
-    cost: { gold: 200, stone: 240 }, days: 35, upkeep: 6,
-    effects: { waterStorage: 600, prosperity: 1 }, requires: [],
+    cost: { gold: 200, stone: 240 }, days: 35, upkeep: 3, waterUse: 0,
+    effects: { water: 8, waterStorage: 600, prosperity: 1 }, requires: [],
   },
   {
     type: "palace", category: "royal", unique: true, maxLevel: 5,
-    cost: { gold: 500, stone: 400, influence: 30 }, days: 45, upkeep: 30,
-    effects: { influence: 12, stability: 3, administration: 10 }, requires: [],
+    cost: { gold: 500, stone: 400, influence: 30 }, days: 45, upkeep: 14, waterUse: 0,
+    effects: { influence: 2, stability: 3, administration: 10 }, requires: [],
   },
   {
     type: "administration", category: "royal", unique: true, maxLevel: 4,
-    cost: { gold: 380, stone: 220, influence: 40 }, days: 45, upkeep: 20,
-    effects: { administration: 20, stability: 4, influence: 4 }, requires: [{ kind: "building", type: "palace", level: 2 }],
+    cost: { gold: 380, stone: 220, influence: 40 }, days: 45, upkeep: 8, waterUse: 0,
+    effects: { administration: 20, stability: 4, influence: 2 }, requires: [{ kind: "building", type: "palace", level: 2 }],
   },
   {
     type: "temple", category: "royal", unique: true, maxLevel: 5,
-    cost: { gold: 420, stone: 300, influence: 20, crystals: 8 }, days: 55, upkeep: 18,
-    effects: { culture: 20, influence: 10, stability: 3 }, requires: [{ kind: "capitalLevel", level: 2 }],
+    cost: { gold: 420, stone: 300, influence: 20, crystals: 8 }, days: 55, upkeep: 8, waterUse: 0,
+    effects: { culture: 20, influence: 2, stability: 3 }, requires: [{ kind: "capitalLevel", level: 2 }],
   },
   {
     type: "training", category: "military", unique: true, maxLevel: 4,
-    cost: { gold: 300, stone: 160, food: 300 }, days: 40, upkeep: 25,
+    cost: { gold: 300, stone: 160, food: 300 }, days: 40, upkeep: 10, waterUse: 4,
     effects: { readiness: 20, security: 5 }, requires: [{ kind: "capitalLevel", level: 2 }],
   },
   {
     type: "walls", category: "military", unique: true, maxLevel: 5,
-    cost: { gold: 280, stone: 420 }, days: 50, upkeep: 10,
+    cost: { gold: 280, stone: 420 }, days: 50, upkeep: 4, waterUse: 0,
     effects: { security: 15, stability: 2 }, requires: [],
   },
 ];

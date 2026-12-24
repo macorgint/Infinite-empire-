@@ -1,6 +1,7 @@
 "use client";
 
 import { Meter } from "@/components/ui/Meter";
+import { weeksFor } from "@/core/calendar";
 import { progressOf } from "@/core/capital";
 import type { Project } from "@/core/types";
 import { t } from "@/i18n";
@@ -14,7 +15,7 @@ export function ProjectProgress({ label, project }: { label: string; project: Pr
         label={label}
         value={Math.round(progressOf(project, day) * 100)}
         max={100}
-        display={t.capital.daysLeft(project.endDay - day)}
+        display={t.capital.weeksLeft(weeksFor(project.endDay - day))}
         tone="gold"
       />
     </div>

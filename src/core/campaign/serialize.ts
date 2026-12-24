@@ -1,22 +1,67 @@
+import { DAYS_PER_WEEK } from "@/core/calendar";
 import { buildingDefinition, BUILDING_TYPES, CAPITAL_STAGES } from "@/core/capital";
-import type { Campaign } from "@/core/types";
-import { CAMPAIGN_FORMAT } from "./start";
+import { MODIFIERS, OBJECTIVES, RESOURCE_IDS, capacitiesOf, createEconomy, eventDefinition, heritageFor } from "@/core/economy";
+import type { Campaign, World } from "@/core/types";
+import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
 
 /** Relit une partie sauvegardée ; lève une erreur si elle est abîmée ou d'un autre monde. */
-export function decodeCampaign(text: string, worldSeed: string): Campaign {
-  const campaign = JSON.parse(text) as Campaign;
-  if (campaign?.format !== CAMPAIGN_FORMAT) throw new Error(`Format de partie inconnu : ${campaign?.format}`);
-  if (campaign.worldSeed !== worldSeed) throw new Error("Cette partie appartient à un autre monde");
-  const { capital, stocks, day, nextId } = campaign;
-  const numbers = [day, nextId, capital.population, capital.land.fertility, stocks.gold, stocks.food, stocks.stone, stocks.influence, stocks.crystals];
-  const valid =
-    numbers.every((value) => Number.isFinite(value) && value >= 0) &&
+export function decodeCampaign(text: string, world: World): { campaign: Campaign; isUpgraded: boolean } {
+  const saved = JSON.parse(text) as Campaign;
+  const isUpgraded = saved?.format === 1;
+  if (!isUpgraded && saved?.format !== CAMPAIGN_FORMAT) throw new Error(`Format de partie inconnu : ${saved?.format}`);
+  if (saved.worldSeed !== world.seed) throw new Error("Cette partie appartient à un autre monde");
+  if (!isSound(saved, isUpgraded)) throw new Error("La partie sauvegardée est abîmée");
+  return { campaign: isUpgraded ? addEconomy(saved, world) : saved, isUpgraded };
+}
+
+const isAmount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
+
+function isSound({ capital, stocks, day, nextId, economy }: Campaign, isOld: boolean): boolean {
+  const resources = isOld ? RESOURCE_IDS.filter((id) => id !== "water") : RESOURCE_IDS;
+  const numbers = [day, nextId, capital.population, capital.land.fertility, ...resources.map((id) => stocks[id])];
+  const isCitySound =
+    numbers.every(isAmount) &&
     CAPITAL_STAGES.some(({ level }) => level === capital.level) &&
     capital.buildings.every(
       ({ type, level }) => BUILDING_TYPES.includes(type) && level >= 0 && level <= buildingDefinition(type).maxLevel,
     );
-  if (!valid) throw new Error("La partie sauvegardée est abîmée");
-  return campaign;
+  if (!isCitySound || isOld) return isCitySound;
+  const known = OBJECTIVES.map(({ id }) => id);
+  return (
+    day % DAYS_PER_WEEK === 0 &&
+    isAmount(capital.land.water.availability) &&
+    isAmount(economy.satisfaction) &&
+    Object.values(economy.streaks).every(isAmount) &&
+    Object.values(economy.market.pressure).every(Number.isFinite) &&
+    Object.values(economy.book).every(Number.isFinite) &&
+    economy.modifiers.every(({ id }) => id in MODIFIERS) &&
+    economy.completed.every((id) => known.includes(id)) &&
+    (economy.event === null || eventDefinition(economy.event) !== undefined)
+  );
+}
+
+/**
+ * Partie d'avant l'économie : le monde, la ville, les réserves et les chantiers sont gardés.
+ * Elle reçoit de l'eau, des comptes neufs et, si la ville a grandi, l'apport de ses anciens ouvrages.
+ */
+function addEconomy(old: Campaign, world: World): Campaign {
+  const stocks = Object.fromEntries(
+    RESOURCE_IDS.map((id) => [id, Math.floor(old.stocks[id] ?? STARTING_EMPIRE.stocks[id])]),
+  ) as Record<(typeof RESOURCE_IDS)[number], number>;
+  const capital = { ...old.capital, population: Math.round(old.capital.population), land: landOf(world, old.capital.provinceId) };
+  // Une ville plus grande que Memses au premier jour a des citernes à moitié pleines.
+  stocks.water = Math.max(stocks.water, Math.round(capacitiesOf(capital).water / 2));
+  const campaign: Campaign = {
+    ...old,
+    format: CAMPAIGN_FORMAT,
+    // La semaine entamée est offerte.
+    day: Math.ceil(old.day / DAYS_PER_WEEK) * DAYS_PER_WEEK,
+    stocks,
+    capital,
+    economy: createEconomy(stocks.gold),
+  };
+  return { ...campaign, economy: { ...campaign.economy, heritage: heritageFor(campaign) } };
 }
 
 export const encodeCampaign = (campaign: Campaign): string => JSON.stringify(campaign);
+

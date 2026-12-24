@@ -14,7 +14,9 @@ export type IconName =
   | "people"
   | "check"
   | "alert"
-  | "back";
+  | "back"
+  | "hourglass"
+  | "forward";
 
 const soft = { fill: "currentColor", fillOpacity: 0.28 };
 const solid = { fill: "currentColor", stroke: "none" };
@@ -34,6 +36,12 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M12 9c-2-1.4-2-4.6 0-7 2 2.4 2 5.6 0 7Z" {...soft} />
       <path d="M12 13.500c-3 .2-5-1.5-5.2-4.7 3-.2 5 1.5 5.2 4.700ZM12 13.500c3 .2 5-1.5 5.2-4.7-3-.2-5 1.5-5.2 4.700Z" {...soft} />
       <path d="M12 18.500c-3 .2-5-1.5-5.2-4.7 3-.2 5 1.5 5.2 4.700ZM12 18.500c3 .2 5-1.5 5.2-4.7-3-.2-5 1.5-5.2 4.700Z" {...soft} />
+    </>
+  ),
+  water: (
+    <>
+      <path d="M12 2.500c4 5 6.5 8.3 6.5 12a6.5 6.5 0 0 1-13 0c0-3.7 2.5-7 6.5-12Z" {...soft} />
+      <path d="M8.5 14.500a3.5 3.5 0 0 0 3 3.5" />
     </>
   ),
   stone: (
@@ -156,6 +164,13 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M12 9.500v5M12 17.200v.1" />
     </>
   ),
+  hourglass: (
+    <>
+      <path d="M6 3h12M6 21h12" />
+      <path d="M7.5 3v4c0 2.5 4.5 3.5 4.5 5s-4.5 2.5-4.5 5v4h9v-4c0-2.5-4.5-3.5-4.5-5s4.5-2.5 4.5-5V3Z" {...soft} />
+    </>
+  ),
+  forward: <path d="m5 5 7 7-7 7M13 5l7 7-7 7" />,
   back: <path d="M20 12H5M11 5l-7 7 7 7" />,
   people: (
     <>

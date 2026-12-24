@@ -7,11 +7,14 @@ import { GameUiProvider, useGameUi } from "@/state/GameUiProvider";
 import { CampaignProvider } from "@/state/CampaignProvider";
 import { WorldProvider, useWorld } from "@/state/WorldProvider";
 import { DispatchBar } from "./DispatchBar";
+import { EventDialog } from "./EventDialog";
+import { GuideTip } from "./GuideTip";
 import { InfoPanel } from "./InfoPanel";
 import { MapOverlay } from "./MapOverlay";
 import { Notices } from "./Notices";
 import { ResourceBar } from "./ResourceBar";
 import { SideNav } from "./SideNav";
+import { WeekBar } from "./WeekBar";
 
 /** Interface HTML disposée autour de la zone de jeu Phaser. */
 export function GameShell() {
@@ -32,8 +35,10 @@ function Shell() {
         <ResourceBar />
         <SideNav />
         <Stage />
+        <WeekBar />
         <InfoPanel />
         <DispatchBar />
+        <EventDialog />
       </div>
       </CampaignProvider>
     </GameUiProvider>
@@ -52,7 +57,10 @@ function Stage() {
         <MapOverlay />
       </div>
       {View && <View key={view} />}
-      <Notices />
+      <div className="stage-messages">
+        <Notices />
+        <GuideTip />
+      </div>
     </main>
   );
 }

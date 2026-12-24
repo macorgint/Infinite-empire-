@@ -1,6 +1,6 @@
+import { missingFor, spend } from "@/core/economy/inventory";
 import type {
-  Building, BuildingType, Campaign, Capital, CapitalLevel, ConstructionStatus, Project, ProvinceId, Requirement, ResourceAmounts,
-  ResourceId,
+  Building, BuildingType, Campaign, Capital, CapitalLevel, CompletionEvent, ConstructionStatus, Project, ProvinceId, Requirement, ResourceAmounts,
 } from "@/core/types";
 import { buildingDefinition, costOfLevel, daysOfLevel, requirementsOfLevel } from "./buildings";
 import { freeSlots, nextStage } from "./development";
@@ -42,14 +42,6 @@ export function isMet(requirement: Requirement, { level, buildings }: Capital): 
   }
 }
 
-/** Ce qui manque pour payer, ou `null` si les réserves suffisent. */
-export function missingFor(stocks: Campaign["stocks"], cost: ResourceAmounts): ResourceAmounts | null {
-  const missing = (Object.entries(cost) as [ResourceId, number][])
-    .filter(([id, amount]) => stocks[id] < amount)
-    .map(([id, amount]) => [id, Math.ceil(amount - stocks[id])] as const);
-  return missing.length > 0 ? Object.fromEntries(missing) : null;
-}
-
 /** Contrôles communs à tous les chantiers ; les ressources viennent en dernier. */
 function checkProject({ stocks, capital }: Campaign, requires: readonly Requirement[], cost: ResourceAmounts): Refusal | null {
   const requirement = requires.find((candidate) => !isMet(candidate, capital));
@@ -84,19 +76,12 @@ export function checkExpansion(campaign: Campaign): Refusal | null {
   return checkProject(campaign, stage.requires, stage.cost);
 }
 
-/** Les ressources sont payées en entier au début du chantier. */
-function pay(stocks: Campaign["stocks"], cost: ResourceAmounts): Campaign["stocks"] {
-  const next = { ...stocks };
-  for (const [id, amount] of Object.entries(cost) as [ResourceId, number][]) next[id] -= amount;
-  return next;
-}
-
 const plan = (day: number, days: number, targetLevel: number): Project => ({ targetLevel, startDay: day, endDay: day + days });
 
 export function orderConstruction(campaign: Campaign, provinceId: ProvinceId, type: BuildingType): OrderResult {
   const refusal = checkConstruction(campaign, provinceId, type);
   if (refusal) return { ok: false, refusal };
-  const { capital, day, nextId, stocks } = campaign;
+  const { capital, day, nextId } = campaign;
   const building: Building = {
     id: `building-${nextId}`,
     type,
@@ -107,16 +92,15 @@ export function orderConstruction(campaign: Campaign, provinceId: ProvinceId, ty
   return {
     ok: true,
     campaign: {
-      ...campaign,
+      ...spend(campaign, costOfLevel(type, 1), "works"),
       nextId: nextId + 1,
-      stocks: pay(stocks, costOfLevel(type, 1)),
       capital: { ...capital, buildings: [...capital.buildings, building] },
     },
   };
 }
 
 export function orderUpgrade(campaign: Campaign, buildingId: string): OrderResult {
-  const { capital, day, stocks } = campaign;
+  const { capital, day } = campaign;
   const target = capital.buildings.find(({ id }) => id === buildingId);
   if (!target) throw new Error(`Bâtiment inconnu : ${buildingId}`);
   const refusal = checkUpgrade(campaign, target);
@@ -126,8 +110,7 @@ export function orderUpgrade(campaign: Campaign, buildingId: string): OrderResul
   return {
     ok: true,
     campaign: {
-      ...campaign,
-      stocks: pay(stocks, costOfLevel(target.type, level)),
+      ...spend(campaign, costOfLevel(target.type, level), "works"),
       capital: {
         ...capital,
         buildings: capital.buildings.map((building) => (building === target ? { ...building, project } : building)),
@@ -139,21 +122,16 @@ export function orderUpgrade(campaign: Campaign, buildingId: string): OrderResul
 export function orderExpansion(campaign: Campaign): OrderResult {
   const refusal = checkExpansion(campaign);
   if (refusal) return { ok: false, refusal };
-  const { capital, day, stocks } = campaign;
+  const { capital, day } = campaign;
   const stage = nextStage(capital.level)!;
   return {
     ok: true,
     campaign: {
-      ...campaign,
-      stocks: pay(stocks, stage.cost),
+      ...spend(campaign, stage.cost, "works"),
       capital: { ...capital, expansion: plan(day, stage.days, stage.level) },
     },
   };
 }
-
-export type CompletionEvent =
-  | { kind: "built" | "upgraded"; type: BuildingType; level: number }
-  | { kind: "expanded"; level: CapitalLevel };
 
 /** Achève les chantiers arrivés à terme : leurs effets comptent à partir de cet instant. */
 export function completeProjects(capital: Capital, day: number): { capital: Capital; events: CompletionEvent[] } {

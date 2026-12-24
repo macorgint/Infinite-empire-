@@ -3,6 +3,7 @@
   grid-template:
     "top top top" auto
     "nav stage info" minmax(0, 1fr)
+    "nav week info" auto
     "nav events info" auto / 14.5rem minmax(0, 1fr) 21rem;
   height: 100dvh;
   color: var(--cream);
@@ -38,7 +39,7 @@
 
 .resources {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 11rem));
+  grid-template-columns: repeat(6, minmax(0, 10rem));
   justify-content: center;
   gap: 0.5rem;
 }
@@ -68,8 +69,9 @@
   color: var(--resource);
 }
 
-[data-resource="gold"] { --resource: #ebc262; }
+[data-resource="gold"] { --resource: #9db4ff; }
 [data-resource="food"] { --resource: #b9cc72; }
+[data-resource="water"] { --resource: #7cc8f0; }
 [data-resource="stone"] { --resource: #d9cbb2; }
 [data-resource="influence"] { --resource: #e39a7d; }
 [data-resource="crystals"] { --resource: #6fd3cb; }
@@ -83,6 +85,14 @@
   color: var(--cream-soft);
   font-size: 0.9rem;
 }
+
+.resource-name .icon {
+  margin-left: 0.25rem;
+  color: #f1c661;
+  vertical-align: -2px;
+}
+
+.resource:is([data-state="short"], [data-state="low"]) .resource-name .icon { color: #f0957a; }
 
 .resource-value {
   font-size: 1.2rem;

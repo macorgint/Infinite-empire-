@@ -24,20 +24,25 @@ import type {
   WaterSource,
 } from "@/core/types";
 import { CAPITAL_NAME } from "@/core/world";
+import { economyTexts } from "./economyTexts";
+import { CURRENCY_NAME } from "./names";
+
+const currency = CURRENCY_NAME.toLowerCase();
 
 const resources: Record<ResourceId, { name: string; description: string }> = {
-  gold: { name: "Gold", description: "Pays armies, officials and royal works." },
-  food: { name: "Food", description: "Feeds the people and the armies between harvests." },
-  stone: { name: "Stone", description: "Cut in the mountains for walls, temples and monuments." },
-  influence: { name: "Influence", description: "The weight of the throne at court and abroad." },
-  crystals: { name: "Crystals", description: "Rare turquoise crystals prized by priests and envoys." },
+  gold: { name: CURRENCY_NAME, description: "The coin of Nephar. It pays works, upkeep and officials." },
+  food: { name: "Food", description: "Feeds the people every week. Without it, families leave." },
+  water: { name: "Water", description: "Every person and every field drinks. Nothing grows without it." },
+  stone: { name: "Stone", description: "Cut in the mountains for buildings, walls and monuments." },
+  influence: { name: "Influence", description: "The weight of the throne. It pays decrees and great works." },
+  crystals: { name: "Crystals", description: "Rare turquoise crystals. Great works need them, and merchants pay well." },
 };
 
 const views: Record<ViewId, { label: string; title: string; subtitle: string }> = {
   map: { label: "World Map", title: "World Map", subtitle: "The lands of Nephar" },
   capital: { label: "Capital", title: CAPITAL_NAME, subtitle: "Imperial capital of Nephar" },
   provinces: { label: "Provinces", title: "Provinces", subtitle: "Lands known to the crown" },
-  economy: { label: "Economy", title: "Royal Treasury", subtitle: "Stores and accounts for this season" },
+  economy: { label: "Economy", title: "Imperial Economy", subtitle: "Stores, people, accounts and trade" },
   dynasty: { label: "Dynasty", title: "House Akhemar", subtitle: "The bloodline of the Sun Throne" },
   military: { label: "Military", title: "Armies of Nephar", subtitle: "Hosts, commanders and garrisons" },
   diplomacy: { label: "Diplomacy", title: "Foreign Courts", subtitle: "Oaths, rivals and trading partners" },
@@ -104,7 +109,7 @@ const waterSources: Record<WaterSource, { name: string; description: string }> =
 
 const minerals: Record<MineralId, string> = {
   sandstone: "Sandstone",
-  gold: "Gold",
+  gold: CURRENCY_NAME,
   crystals: "Crystals",
   obsidian: "Obsidian",
   salt: "Mineral salt",
@@ -201,8 +206,11 @@ const buildingCategories: Record<BuildingCategory, string> = {
 const buildings: Record<BuildingType, { name: string; epithet: string; description: string }> = {
   estate: { name: "Agricultural Estate", epithet: "Fields of the Ring", description: "Ring fields worked by crown tenants. Each level feeds more of the city." },
   granary: { name: "Granary", epithet: "House of Full Jars", description: "Sealed towers that keep grain dry between two storms." },
+  quarry: { name: "Stone Quarry", epithet: "The Singing Cut", description: "Terraces cut into the sandstone. Every building starts here." },
   market: { name: "Royal Market", epithet: "Lantern Court", description: "Caravans pay the crown for a place under its lamps." },
   workshop: { name: "Resource Workshop", epithet: "Hall of Chisels", description: "Masons and crystal cutters turn raw stone into something worth hauling." },
+  warehouse: { name: "Royal Warehouse", epithet: "House of Seals", description: "Guarded halls for coin, stone and crystals." },
+  wells: { name: "Well Field", epithet: "The Deep Voices", description: "Shafts that reach the water under the city." },
   irrigation: { name: "Irrigation Network", epithet: "Veins of Nephar", description: "Buried channels carry water to the roots and lose little to the sun." },
   roads: { name: "Road Network", epithet: "The Paved Rays", description: "Raised roads that sand skiffs can follow in any season." },
   reservoir: { name: "Water Reservoir", epithet: "The Quiet Basin", description: "A covered basin that stores water for the dry months." },
@@ -223,17 +231,23 @@ const capitalStages: Record<CapitalLevel, { name: string; description: string }>
 
 /** Chaque texte reçoit une quantité déjà mise en forme, avec son signe. */
 const effects: Record<EffectId, (amount: string) => string> = {
-  gold: (amount) => `${amount} gold per season`,
-  food: (amount) => `${amount} food per season`,
-  stone: (amount) => `${amount} stone per season`,
-  influence: (amount) => `${amount} influence per season`,
-  crystals: (amount) => `${amount} crystals per season`,
+  gold: (amount) => `${amount} ${currency} per week`,
+  food: (amount) => `${amount} food per week`,
+  water: (amount) => `${amount} water per week`,
+  stone: (amount) => `${amount} stone per week`,
+  influence: (amount) => `${amount} influence per week`,
+  crystals: (amount) => `${amount} crystals per week`,
   farming: (amount) => `${amount}% food production`,
   refining: (amount) => `${amount}% stone and crystal production`,
-  trade: (amount) => `${amount}% gold income`,
+  trade: (amount) => `${amount}% market and trade income`,
   foodStorage: (amount) => `${amount} food storage`,
   waterStorage: (amount) => `${amount} water storage`,
-  waterEfficiency: (amount) => `${amount} water efficiency`,
+  goldStorage: (amount) => `${amount} ${currency} storage`,
+  stoneStorage: (amount) => `${amount} stone storage`,
+  crystalStorage: (amount) => `${amount} crystal storage`,
+  preservation: (amount) => `${amount.replace("+", "")}% less grain spoiled`,
+  housing: (amount) => `${amount} homes`,
+  waterEfficiency: (amount) => `${amount.replace("+", "")}% less water used by farms`,
   connectivity: (amount) => `${amount} connectivity`,
   administration: (amount) => `${amount} administration`,
   culture: (amount) => `${amount} culture`,
@@ -309,7 +323,7 @@ export const en = {
   stances,
   resourceBar: {
     label: "Imperial resources",
-    perSeason: "per season",
+    perWeek: "per week",
     stored: "Stored",
     income: "Income",
     expenses: "Expenses",
@@ -317,7 +331,7 @@ export const en = {
   },
   nav: { label: "Game sections" },
   date: (year: number) => `Year ${year}`,
-  day: (day: number) => `Day ${day}`,
+  week: (week: number) => `Week ${week}`,
   years: (count: number) => `${count} ${count === 1 ? "year" : "years"}`,
   ruler: {
     open: "Show the ruler",
@@ -417,7 +431,7 @@ export const en = {
     level: (level: number) => `Level ${level} of 5`,
   },
   orders: {
-    imperial: ["Raise a garrison", "Adjust taxes"],
+    imperial: ["Raise a garrison", "Appoint a governor"],
     independent: ["Send an envoy", "Propose trade", "Offer protection"],
     foreign: ["Send an envoy", "Propose trade", "Place a spy"],
     neutral: ["Send explorers", "Found a settlement", "Claim the land"],
@@ -448,9 +462,9 @@ export const en = {
     connectivity: "Connectivity",
     readiness: "Military readiness",
     waterEfficiency: "Water efficiency",
-    waterStorage: "Water storage",
+    satisfaction: "Satisfaction",
     condition: "State of the city",
-    production: "Production per season",
+    production: "Balance per week",
     buildings: "Buildings",
     emptySlot: "Free slot",
     chooseBuilding: "Choose a building",
@@ -458,8 +472,8 @@ export const en = {
     unlocksAt: (level: number) => `Opens at capital level ${level}`,
     works: "Works in progress",
     noWorks: "No works in progress. Your crews are waiting for orders.",
-    daysLeft: (days: number) => (days === 1 ? "1 day left" : `${days} days left`),
-    duration: (days: number) => `${days} days`,
+    weeksLeft: (weeks: number) => (weeks === 1 ? "Done next week" : `${weeks} weeks left`),
+    duration: (weeks: number) => (weeks === 1 ? "1 week" : `${weeks} weeks`),
     cost: "Cost",
     free: "None",
     buildingLevel: (level: number, max: number) => `Level ${level} of ${max}`,
@@ -468,7 +482,8 @@ export const en = {
     upgrade: (level: number) => `Upgrade to level ${level}`,
     upgradeNamed: (name: string, level: number) => `Upgrade ${name} to level ${level}`,
     perLevel: (max: number) => `Each level, up to ${max}`,
-    upkeep: (gold: string) => `Upkeep ${gold} gold per level`,
+    upkeep: (amount: string) => `Upkeep ${amount} ${currency} per week`,
+    waterUse: (amount: string) => `Uses ${amount} water per week`,
     owned: (count: number) => `${count} in the city`,
     unique: "One per city",
     category: "Category",
@@ -503,15 +518,23 @@ export const en = {
   notices: {
     label: "Messages",
     dismiss: "Dismiss message",
-    started: (name: string, days: number) => `Construction of the ${name} has begun. ${days} days of work.`,
-    upgrading: (name: string, level: number, days: number) => `Upgrade of the ${name} to level ${level} has begun. ${days} days of work.`,
-    expanding: (days: number) => `${CAPITAL_NAME} starts to grow. ${days} days of work.`,
+    started: (name: string, duration: string) => `Construction of the ${name} has begun. It takes ${duration}.`,
+    upgrading: (name: string, level: number, duration: string) => `Upgrade of the ${name} to level ${level} has begun. It takes ${duration}.`,
+    expanding: (duration: string) => `${CAPITAL_NAME} starts to grow. It takes ${duration}.`,
     built: (name: string) => `The ${name} is complete. Its effects now apply.`,
     upgraded: (name: string, level: number) => `The ${name} is now level ${level}.`,
     expanded: (level: number, slots: number) => `${CAPITAL_NAME} reached level ${level}. ${slots} slots are now open.`,
     refused: (name: string, reason: string) => `${name}: ${reason}`,
     migrated: (seed: string) =>
       `Your world ${seed} kept its land. Its realms were redrawn for the new beginning: ${CAPITAL_NAME} is now your only province.`,
+    economy: `Your game now has a full economy. ${CAPITAL_NAME}, its buildings and your stores are as you left them. Time only moves when you end a week.`,
+    week: (weeks: number, balance: string, people: string) =>
+      `${weeks === 1 ? "The week is over" : `${weeks} weeks have passed`}: ${balance} ${currency}, ${people} people.`,
+    objective: (title: string, reward: string) => `Goal reached: ${title}. You receive ${reward}.`,
+    bought: (quantity: string, name: string, total: string) => `You bought ${quantity} ${name} for ${total} ${currency}.`,
+    sold: (quantity: string, name: string, total: string) => `You sold ${quantity} ${name} for ${total} ${currency}.`,
+    decreed: (name: string, duration: string) => `${name} is in force for ${duration}.`,
+    answered: (title: string, effects: string) => `${title}: ${effects}.`,
     notSaved: "This browser refused to save your progress.",
   },
   provinces: {
@@ -532,14 +555,7 @@ export const en = {
     futureText: "Farms, garrisons and roads outside the capital will open once the empire can expand.",
     map: (name: string) => `Map of ${name} and its surroundings`,
   },
-  economy: {
-    resource: "Resource",
-    stored: "Stored",
-    income: "Income",
-    expenses: "Expenses",
-    balance: "Balance",
-    sources: "Main producers",
-  },
+  economy: economyTexts,
   dynasty: {
     generations: ["Previous generation", "Reigning generation", "Heirs"],
     succession: "Line of succession",

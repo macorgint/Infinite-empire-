@@ -1,13 +1,17 @@
-import type { ResourceId } from "./resources";
-import type { DevelopmentLevel, MineralStock, ProvinceId } from "./world";
+import type { Economy } from "./economy";
+import type { ResourceAmounts, ResourceId, Stocks } from "./resources";
+import type { DevelopmentLevel, MineralStock, ProvinceId, TerrainType, WaterSource } from "./world";
 
 export type BuildingCategory = "economic" | "infrastructure" | "royal" | "military";
 
 export type BuildingType =
   | "estate"
   | "granary"
+  | "quarry"
   | "market"
   | "workshop"
+  | "warehouse"
+  | "wells"
   | "irrigation"
   | "roads"
   | "reservoir"
@@ -17,19 +21,22 @@ export type BuildingType =
   | "training"
   | "walls";
 
-export type ResourceAmounts = Readonly<Partial<Record<ResourceId, number>>>;
-
 /**
- * Ce qu'un bâtiment améliore. Les cinq ressources sont une production par saison ;
- * `farming`, `refining` et `trade` sont des pourcentages ; le reste, des points.
+ * Ce qu'un bâtiment améliore. Les ressources sont une production par semaine ;
+ * `farming`, `refining`, `trade`, `preservation` et `waterEfficiency` sont des pourcentages ; le reste, des points.
  */
 export type EffectId =
   | ResourceId
   | "farming"
   | "refining"
   | "trade"
+  | "preservation"
+  | "goldStorage"
   | "foodStorage"
   | "waterStorage"
+  | "stoneStorage"
+  | "crystalStorage"
+  | "housing"
   | "waterEfficiency"
   | "connectivity"
   | "administration"
@@ -59,8 +66,10 @@ export interface BuildingDefinition {
   /** Coût et durée (en jours) du premier niveau. */
   cost: ResourceAmounts;
   days: number;
-  /** Entretien en or, par niveau et par saison. */
+  /** Entretien en monnaie, par niveau et par semaine. */
   upkeep: number;
+  /** Eau consommée, par niveau et par semaine. */
+  waterUse: number;
   /** Effets gagnés à chaque niveau achevé. */
   effects: Effects;
   requires: readonly Requirement[];
@@ -89,6 +98,8 @@ export interface Building {
 export interface CapitalLand {
   fertility: number;
   minerals: readonly MineralStock[];
+  water: { availability: number; source: WaterSource };
+  terrain: TerrainType;
 }
 
 export interface Capital {
@@ -110,6 +121,7 @@ export interface Campaign {
   day: number;
   /** Sert à numéroter les bâtiments. */
   nextId: number;
-  stocks: Readonly<Record<ResourceId, number>>;
+  stocks: Stocks;
   capital: Capital;
+  economy: Economy;
 }

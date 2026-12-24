@@ -7,11 +7,12 @@ import {
   CREWS, busyCrews, buildingDefinition, checkUpgrade, costOfLevel, daysOfLevel, effectsAt, freeSlots, listSlots, stageOf, statusOf,
 } from "@/core/capital";
 import type { Building } from "@/core/types";
-import { formatNumber, formatSigned, t } from "@/i18n";
+import { formatChange, formatNumber, t } from "@/i18n";
 import { describeEffects } from "@/i18n/capitalTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { BuildingGlyph } from "./BuildingGlyph";
 import { CostList } from "./CostList";
+import { LevelPreview } from "./LevelPreview";
 import { OrderButton } from "./OrderButton";
 import { ProjectProgress } from "./ProjectProgress";
 
@@ -77,10 +78,10 @@ export function CitySection({ onBuild }: { onBuild: () => void }) {
                 {stocks.map(({ id, income, expenses }) => (
                   <tr key={id}>
                     <th scope="row"><ResourceTag id={id} /></th>
-                    <td className="number">{formatSigned(income)}</td>
-                    <td className="number">{formatSigned(-expenses)}</td>
+                    <td className="number">{formatChange(id, income)}</td>
+                    <td className="number">{formatChange(id, -expenses)}</td>
                     <td className="number" data-trend={income < expenses ? "down" : "up"}>
-                      <strong>{formatSigned(income - expenses)}</strong>
+                      <strong>{formatChange(id, income - expenses)}</strong>
                     </td>
                   </tr>
                 ))}
@@ -90,14 +91,12 @@ export function CitySection({ onBuild }: { onBuild: () => void }) {
         </section>
         <section className="ratings">
           <h3>{t.capital.condition}</h3>
+          <Meter label={t.capital.satisfaction} value={campaign.economy.satisfaction} max={100} tone="gold" />
           <Meter label={t.capital.prosperity} value={report.prosperity} max={100} tone="gold" />
           <Meter label={t.capital.stability} value={report.stability} max={100} />
           {RATINGS.map((id) => (
             <Meter key={id} label={t.capital[id]} value={report[id]} max={100} />
           ))}
-          <p className="note">
-            {t.capital.waterStorage}: <strong>{formatNumber(report.waterStorage)}</strong>
-          </p>
         </section>
       </div>
 
@@ -164,6 +163,7 @@ function BuildingCard({ building }: { building: Building }) {
           <p className="note">{t.refusals.maxLevel}</p>
         ) : (
           <>
+            <LevelPreview type={type} buildingId={id} />
             <CostList cost={costOfLevel(type, next)} days={daysOfLevel(type, next)} />
             <OrderButton
               label={t.capital.upgrade(next)}

@@ -1,95 +1,40 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
-import { dateOf, type GameDate } from "@/core/calendar";
-import { advanceCampaign, listStocks, reportOf, startCampaign } from "@/core/campaign";
-import {
-  orderConstruction, orderExpansion, orderUpgrade, type CapitalReport, type CompletionEvent, type OrderResult, type Refusal,
-} from "@/core/capital";
-import type { BuildingType, Campaign, ProvinceId, ResourceStock } from "@/core/types";
+import { dateOf, weekOf, type GameDate } from "@/core/calendar";
+import { listStocks, reportOf, startCampaign } from "@/core/campaign";
+import type { CapitalReport } from "@/core/capital";
+import { listAlerts, planWeek, statusOfEconomy, type Alert, type EconomicStatus, type Trade } from "@/core/economy";
+import type {
+  BuildingType, Campaign, DecreeId, EconomicEventId, GuideStep, ResourceStock, TaxPolicy, WeekPlan, World,
+} from "@/core/types";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { loadCampaign, saveCampaign } from "@/services/campaignStorage";
-import { startClock } from "@/services/gameClock";
+import { reduceCampaign, type CampaignState, type Notice, type NoticeContent } from "./campaignReducer";
 import { useWorld } from "./WorldProvider";
-
-type Order =
-  | { kind: "construct"; provinceId: ProvinceId; type: BuildingType }
-  | { kind: "upgrade"; buildingId: string; type: BuildingType }
-  | { kind: "expand" };
-
-/** Ce que l'interface doit annoncer au joueur. */
-export type NoticeContent =
-  | { kind: "ordered"; order: Order; campaign: Campaign }
-  | { kind: "refused"; order: Order; refusal: Refusal }
-  | { kind: "completed"; event: CompletionEvent }
-  | { kind: "migrated"; seed: string }
-  | { kind: "notSaved" };
-
-export interface Notice {
-  id: number;
-  content: NoticeContent;
-}
-
-interface State {
-  campaign: Campaign;
-  notices: readonly Notice[];
-  nextNotice: number;
-}
-
-type Action =
-  | { type: "advance"; days: number }
-  | { type: "order"; order: Order }
-  | { type: "notify"; content: NoticeContent }
-  | { type: "dismiss"; id: number };
-
-/** Au-delà, les messages les plus anciens laissent la place. */
-const MAX_NOTICES = 3;
-
-function announce(state: State, contents: readonly NoticeContent[]): State {
-  if (contents.length === 0) return state;
-  const added = contents.map((content, index) => ({ id: state.nextNotice + index, content }));
-  return { ...state, notices: [...state.notices, ...added].slice(-MAX_NOTICES), nextNotice: state.nextNotice + added.length };
-}
-
-function execute(campaign: Campaign, order: Order): OrderResult {
-  switch (order.kind) {
-    case "construct":
-      return orderConstruction(campaign, order.provinceId, order.type);
-    case "upgrade":
-      return orderUpgrade(campaign, order.buildingId);
-    case "expand":
-      return orderExpansion(campaign);
-  }
-}
-
-function reduce(state: State, action: Action): State {
-  switch (action.type) {
-    case "advance": {
-      const { campaign, events } = advanceCampaign(state.campaign, action.days);
-      return announce({ ...state, campaign }, events.map((event) => ({ kind: "completed", event })));
-    }
-    case "order": {
-      const { order } = action;
-      const result = execute(state.campaign, order);
-      if (!result.ok) return announce(state, [{ kind: "refused", order, refusal: result.refusal }]);
-      return announce({ ...state, campaign: result.campaign }, [{ kind: "ordered", order, campaign: result.campaign }]);
-    }
-    case "notify":
-      return announce(state, [action.content]);
-    case "dismiss":
-      return { ...state, notices: state.notices.filter(({ id }) => id !== action.id) };
-  }
-}
 
 interface GameCampaign {
   campaign: Campaign;
   report: CapitalReport;
+  /** Ce que donnera la semaine en cours si le joueur la clôt maintenant. */
+  plan: WeekPlan;
+  alerts: readonly Alert[];
+  status: EconomicStatus;
   stocks: readonly ResourceStock[];
   date: GameDate;
   notices: readonly Notice[];
+  endWeek(): void;
+  /** Enchaîne les semaines calmes, jusqu'à la prochaine décision. */
+  skipWeeks(): void;
   construct(type: BuildingType): void;
   upgrade(buildingId: string, type: BuildingType): void;
   expand(): void;
+  exchange(trade: Trade): void;
+  decree(id: DecreeId): void;
+  chooseTax(tax: TaxPolicy): void;
+  answer(event: EconomicEventId, choice: string): void;
+  markGuide(step: GuideStep): void;
+  stopGuide(): void;
   dismissNotice(id: number): void;
 }
 
@@ -101,20 +46,26 @@ export function useCampaign(): GameCampaign {
   return context;
 }
 
-/** Partie en cours : fait passer le temps, exécute les ordres et sauvegarde. */
+function openCampaign(world: World, isMigrated: boolean): CampaignState {
+  const saved = loadCampaign(world);
+  const contents: NoticeContent[] = [];
+  if (isMigrated) contents.push({ kind: "migrated", seed: world.seed });
+  if (saved?.isUpgraded) contents.push({ kind: "economy" });
+  return {
+    campaign: saved?.campaign ?? startCampaign(world),
+    notices: contents.map((content, id) => ({ id, content })),
+    nextNotice: contents.length,
+  };
+}
+
+/** Partie en cours : exécute les ordres, clôt les semaines et sauvegarde. Le temps n'avance que sur ordre du joueur. */
 export function CampaignProvider({ children }: { children: ReactNode }) {
   const { world, isMigrated } = useWorld();
-  const [state, dispatch] = useReducer(reduce, null, (): State => ({
-    campaign: loadCampaign(world.seed) ?? startCampaign(world),
-    notices: isMigrated ? [{ id: 0, content: { kind: "migrated", seed: world.seed } }] : [],
-    nextNotice: 1,
-  }));
+  const [state, dispatch] = useReducer(reduceCampaign, null, () => openCampaign(world, isMigrated));
   const { campaign, notices } = state;
   const saveFailed = useRef(false);
-  // Stable d'un rendu à l'autre : le temps qui passe ne prolonge pas les messages.
+  // Stable d'un rendu à l'autre : une nouvelle décision ne prolonge pas les messages.
   const dismissNotice = useCallback((id: number) => dispatch({ type: "dismiss", id }), []);
-
-  useEffect(() => startClock((days) => dispatch({ type: "advance", days })), []);
 
   useEffect(() => {
     if (saveCampaign(campaign) || saveFailed.current) return;
@@ -131,20 +82,33 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     return gameEvents.on("game:ready", send);
   }, [level, buildings]);
 
-  const value = useMemo<GameCampaign>(() => {
-    const report = reportOf(campaign);
+  const game = useMemo<Omit<GameCampaign, "notices" | "dismissNotice">>(() => {
+    const plan = planWeek(campaign);
+    const alerts = listAlerts(campaign, plan);
+    const week = weekOf(campaign.day);
     return {
       campaign,
-      report,
-      stocks: listStocks(campaign, report),
+      report: reportOf(campaign),
+      plan,
+      alerts,
+      status: statusOfEconomy(campaign, plan, alerts),
+      stocks: listStocks(campaign, plan),
       date: dateOf(campaign.day),
-      notices,
+      endWeek: () => dispatch({ type: "endWeek", week }),
+      skipWeeks: () => dispatch({ type: "skip", week }),
       construct: (type) => dispatch({ type: "order", order: { kind: "construct", provinceId: campaign.capital.provinceId, type } }),
       upgrade: (buildingId, type) => dispatch({ type: "order", order: { kind: "upgrade", buildingId, type } }),
       expand: () => dispatch({ type: "order", order: { kind: "expand" } }),
-      dismissNotice,
+      exchange: (trade) => dispatch({ type: "trade", trade }),
+      decree: (id) => dispatch({ type: "decree", id }),
+      chooseTax: (tax) => dispatch({ type: "tax", tax }),
+      answer: (event, choice) => dispatch({ type: "answer", event, choice }),
+      markGuide: (seen) => dispatch({ type: "guide", seen }),
+      stopGuide: () => dispatch({ type: "stopGuide" }),
     };
-  }, [campaign, notices, dismissNotice]);
+  }, [campaign]);
+
+  const value = useMemo<GameCampaign>(() => ({ ...game, notices, dismissNotice }), [game, notices, dismissNotice]);
 
   return <CampaignContext value={value}>{children}</CampaignContext>;
 }

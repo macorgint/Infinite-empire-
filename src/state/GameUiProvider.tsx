@@ -8,11 +8,24 @@ import {
   useReducer,
   type ReactNode,
 } from "react";
-import type { DispatchTarget, ProvinceId, Selection, ViewId } from "@/core/types";
+import type { Remedy } from "@/core/economy";
+import type { BuildingType, DispatchTarget, ProvinceId, Selection, ViewId } from "@/core/types";
 import { gameEvents } from "@/game/bridge/gameEvents";
+
+export const CAPITAL_TABS = ["city", "build", "growth"] as const;
+export type CapitalTab = (typeof CAPITAL_TABS)[number];
+export const ECONOMY_TABS = ["overview", "production", "population", "treasury", "market", "council", "report"] as const;
+export type EconomyTab = (typeof ECONOMY_TABS)[number];
 
 interface UiState {
   view: ViewId;
+  capitalTab: CapitalTab;
+  economyTab: EconomyTab;
+  /** Bâtiment à montrer dans le catalogue, quand un conseil y renvoie. */
+  wantedBuilding: BuildingType | null;
+  forecastOpen: boolean;
+  /** Semaine de l'événement que le joueur a mis de côté ; un nouvel événement s'ouvre de lui-même. */
+  postponedEvent: number | null;
   selection: Selection | null;
   /** Sur petit écran, le panneau d'information s'ouvre par-dessus la vue. */
   infoOpen: boolean;
@@ -25,6 +38,10 @@ interface UiState {
 
 type UiAction =
   | { type: "navigate"; view: ViewId }
+  | { type: "openCapital"; tab: CapitalTab; building: BuildingType | null }
+  | { type: "openEconomy"; tab: EconomyTab }
+  | { type: "showForecast"; open: boolean }
+  | { type: "postponeEvent"; week: number | null }
   | { type: "select"; selection: Selection | null }
   | { type: "showOnMap"; selection: Selection }
   | { type: "openProvince"; id: ProvinceId | null }
@@ -34,6 +51,11 @@ type UiAction =
 
 const INITIAL_STATE: UiState = {
   view: "map",
+  capitalTab: "city",
+  economyTab: "overview",
+  wantedBuilding: null,
+  forecastOpen: false,
+  postponedEvent: null,
   selection: null,
   infoOpen: false,
   dismissedDispatches: [],
@@ -44,7 +66,17 @@ const INITIAL_STATE: UiState = {
 function reduce(state: UiState, action: UiAction): UiState {
   switch (action.type) {
     case "navigate":
-      return { ...state, view: action.view, infoOpen: false, openProvinceId: null };
+      return { ...state, view: action.view, infoOpen: false, openProvinceId: null, wantedBuilding: null, forecastOpen: false };
+    case "openCapital":
+      return {
+        ...state, view: "capital", capitalTab: action.tab, wantedBuilding: action.building, infoOpen: false, openProvinceId: null, forecastOpen: false,
+      };
+    case "openEconomy":
+      return { ...state, view: "economy", economyTab: action.tab, infoOpen: false, openProvinceId: null, forecastOpen: false };
+    case "showForecast":
+      return { ...state, forecastOpen: action.open };
+    case "postponeEvent":
+      return { ...state, postponedEvent: action.week };
     case "openProvince":
       return {
         ...state,
@@ -72,8 +104,28 @@ function reduce(state: UiState, action: UiAction): UiState {
   }
 }
 
+function destinationOf(remedy: Remedy): UiAction {
+  switch (remedy.kind) {
+    case "build":
+      return { type: "openCapital", tab: "build", building: remedy.type };
+    case "expand":
+      return { type: "openCapital", tab: "growth", building: null };
+    case "market":
+      return { type: "openEconomy", tab: "market" };
+    case "decree":
+    case "tax":
+      return { type: "openEconomy", tab: "council" };
+  }
+}
+
 interface GameUi extends UiState {
   navigate(view: ViewId): void;
+  openCapital(tab: CapitalTab, building?: BuildingType): void;
+  openEconomy(tab: EconomyTab): void;
+  /** Ouvre l'écran où un conseil peut être suivi. */
+  followRemedy(remedy: Remedy): void;
+  showForecast(open: boolean): void;
+  postponeEvent(week: number | null): void;
   select(selection: Selection | null): void;
   showOnMap(selection: Selection): void;
   /** Ouvre la fiche complète d'une province, ou revient à la liste. */
@@ -121,6 +173,11 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
     () => ({
       ...state,
       navigate: (view) => dispatch({ type: "navigate", view }),
+      openCapital: (tab, building) => dispatch({ type: "openCapital", tab, building: building ?? null }),
+      openEconomy: (tab) => dispatch({ type: "openEconomy", tab }),
+      followRemedy: (remedy) => dispatch(destinationOf(remedy)),
+      showForecast: (open) => dispatch({ type: "showForecast", open }),
+      postponeEvent: (week) => dispatch({ type: "postponeEvent", week }),
       select: (target) => dispatch({ type: "select", selection: target }),
       showOnMap: (target) => dispatch({ type: "showOnMap", selection: target }),
       openProvince: (id) => dispatch({ type: "openProvince", id }),
