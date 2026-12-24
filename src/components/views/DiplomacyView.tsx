@@ -1,53 +1,82 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState } from "react";
+import { KingdomSheet } from "@/components/realm/KingdomSheet";
+import { RelationTag } from "@/components/realm/LandAffairs";
+import { Banner } from "@/components/realm/parts";
+import { OfferCard, TreatyList } from "@/components/realm/Treaties";
+import { useRealm } from "@/components/realm/useRealm";
 import { ViewSheet } from "@/components/ui/ViewSheet";
-import { powerColor } from "@/game/config/allegiance";
-import { formatSigned, t } from "@/i18n";
-import { useWorld } from "@/state/WorldProvider";
+import { activeTreaties, foreignKingdoms, hopsIn, landsOf, openWars, relationStatus, scoreBetween, strengthOf } from "@/core/realm";
+import type { Kingdom } from "@/core/types";
+import { t } from "@/i18n";
+import { compareStrength, kingdomName, sovereignName } from "@/i18n/describeRealm";
+import { useGameUi } from "@/state/GameUiProvider";
+
+const text = t.realm.diplomacy;
+const SORTS = ["nearest", "relation", "strength"] as const;
+type Sort = (typeof SORTS)[number];
 
 export function DiplomacyView() {
-  const { realm, index } = useWorld();
-  const { foreignPowers } = realm;
-  const colorOf = (id: string) => {
-    const power = index.power(id);
-    return powerColor(power, power?.rivalIndex == null ? "independent" : "foreign");
-  };
+  const { realm } = useRealm();
+  const { openKingdomId } = useGameUi();
+  const opened = openKingdomId === null ? undefined : realm.kingdoms[openKingdomId];
   return (
-    <ViewSheet view="diplomacy">
-      <ul className="courts">
-        {foreignPowers.map((power) => (
-          <li key={power.id} data-stance={power.stance}>
-            <div className="court-title">
-              <h3>
-                <i className="banner" style={{ background: colorOf(power.id) }} aria-hidden="true" />
-                {power.name}
-              </h3>
-              <span className="stance">{t.stances[power.stance]}</span>
-            </div>
-            <p className="court-ruler">{power.ruler}</p>
-            <p>
-              <strong>{t.cultures[power.culture].name}.</strong> {t.cultures[power.culture].description}
-            </p>
-            <p>{power.note}</p>
-            <div className="opinion">
-              <span className="meter-legend">
-                <span>{t.diplomacy.opinion}</span>
-                <strong>{formatSigned(power.opinion)}</strong>
-              </span>
-              <span
-                className="opinion-scale"
-                style={{ "--position": `${(power.opinion + 100) / 2}%` } as CSSProperties}
-                aria-hidden="true"
-              />
-            </div>
-            <p className="treaties">
-              <span>{t.diplomacy.treaties}</span>
-              {power.treaties.length > 0 ? power.treaties.join(", ") : t.diplomacy.noTreaties}
-            </p>
-          </li>
-        ))}
-      </ul>
+    // La clé ramène le défilement en haut d'un royaume à l'autre.
+    <ViewSheet key={opened?.id ?? "courts"} view="diplomacy">
+      {opened && opened.id !== realm.playerId ? <KingdomSheet kingdom={opened} /> : <Courts />}
     </ViewSheet>
+  );
+}
+
+function Courts() {
+  const { campaign, realm, playerId } = useRealm();
+  const [sort, setSort] = useState<Sort>("nearest");
+  const hops = hopsIn(realm, campaign.capital.provinceId);
+  const rank: Record<Sort, (kingdom: Kingdom) => number> = {
+    nearest: ({ capitalId }) => hops.get(capitalId) ?? 99,
+    relation: ({ id }) => -scoreBetween(campaign, playerId, id),
+    strength: ({ id }) => -strengthOf(campaign, id),
+  };
+  const kingdoms = foreignKingdoms(realm).map((kingdom) => ({ kingdom, value: rank[sort](kingdom) })).toSorted((a, b) => a.value - b.value);
+  const treaties = activeTreaties(realm, playerId);
+  const fallen = Object.values(realm.kingdoms).filter(({ fallenWeek }) => fallenWeek !== null);
+  return (
+    <>
+      <p className="note">{text.intro}</p>
+      {realm.offers.length > 0 && (
+        <section>
+          <h3>{text.offers}</h3>
+          <ul className="offers">{realm.offers.map((offer) => <li key={offer.id}><OfferCard offer={offer} /></li>)}</ul>
+        </section>
+      )}
+      <section>
+        <h3>{text.yourTreaties}</h3>
+        <TreatyList treaties={treaties} />
+      </section>
+      <section>
+        <h3>{text.kingdoms}</h3>
+        <div className="filters" role="group" aria-label={text.sort}>
+          {SORTS.map((id) => <button key={id} type="button" aria-pressed={id === sort} onClick={() => setSort(id)}>{text[id]}</button>)}
+        </div>
+        <ul className="courts">{kingdoms.map(({ kingdom }) => <li key={kingdom.id}><Court kingdom={kingdom} distance={hops.get(kingdom.capitalId) ?? 0} /></li>)}</ul>
+      </section>
+      {fallen.length > 0 && <p className="note">{text.fallen}: {fallen.map(({ id }) => kingdomName(realm, id)).join(", ")}</p>}
+    </>
+  );
+}
+
+function Court({ kingdom, distance }: { kingdom: Kingdom; distance: number }) {
+  const { campaign, realm, playerId } = useRealm();
+  const { openKingdom } = useGameUi();
+  const { id } = kingdom;
+  const foes = openWars(realm, id).length;
+  return (
+    <button type="button" className="court" data-relation={relationStatus(campaign, playerId, id)} onClick={() => openKingdom(id)}>
+      <span className="court-title"><strong><Banner id={id} />{kingdomName(realm, id)}</strong><RelationTag status={relationStatus(campaign, playerId, id)} score={scoreBetween(campaign, playerId, id)} /></span>
+      <span className="court-ruler">{sovereignName(campaign, id)}</span>
+      <span>{t.realm.behaviours[kingdom.behaviour].name}. {t.realm.briefing.provinces(landsOf(realm, id).length)}. {text.distance(distance)}.</span>
+      <span>{compareStrength(strengthOf(campaign, playerId), strengthOf(campaign, id))}{foes > 0 && `. ${t.realm.briefing.wars(foes)}`}</span>
+    </button>
   );
 }

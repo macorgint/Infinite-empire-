@@ -1,0 +1,99 @@
+"use client";
+
+import { useState } from "react";
+import { Icon } from "@/components/ui/Icon";
+import { Meter } from "@/components/ui/Meter";
+import { COMPANY, UNITS, canMuster, checkRecruit, kingdomOf, landsOf, manpowerCap, menOf, armiesOf, payOf, recruitCost, recruitSlots, sum, type UnitDefinition } from "@/core/realm";
+import type { ProvinceId, UnitId } from "@/core/types";
+import { formatNumber, formatTenth, t } from "@/i18n";
+import { describeRecruitRefusal, landName, unitRequirements, weeksText } from "@/i18n/describeRealm";
+import { useGameUi } from "@/state/GameUiProvider";
+import { Explain } from "@/components/dynasty/Explain";
+import { Order, Pick, Price } from "./parts";
+import { useRealm } from "./useRealm";
+
+const text = t.realm.military;
+const MOST = 10;
+
+/** Effectifs, solde et recrues disponibles. */
+export function ForcesSummary() {
+  const { campaign, realm, playerId } = useRealm();
+  const cap = manpowerCap(campaign, playerId);
+  return (
+    <div className="forces">
+      <p className="headline"><strong>{formatNumber(menOf(realm, playerId))}</strong> {text.total}</p>
+      <p className="headline"><strong>{formatNumber(sum(armiesOf(realm, playerId).map(({ troops }) => payOf(troops))))}</strong> {text.upkeep} ({t.resources.gold.name})</p>
+      <div>
+        <Meter label={text.manpower} value={Math.round(kingdomOf(realm, playerId).manpower)} max={Math.round(cap)} display={`${formatNumber(kingdomOf(realm, playerId).manpower)} ${t.resourceBar.of} ${formatNumber(cap)}`} tone="gold" />
+        <Explain name={text.manpower}>{text.manpowerHelp}</Explain>
+      </div>
+    </div>
+  );
+}
+
+/** Instruction en cours, puis les huit armes et ce que chacune fait bien. */
+export function RecruitSection() {
+  const { campaign, realm, playerId, week, order } = useRealm();
+  const { recruiting } = useGameUi();
+  const places = landsOf(realm, playerId).filter(({ id }) => canMuster(campaign, playerId, id));
+  const [place, setPlace] = useState<ProvinceId>(recruiting.landId ?? campaign.capital.provinceId);
+  const landId = places.some(({ id }) => id === place) ? place : (places[0]?.id ?? campaign.capital.provinceId);
+  const queue = realm.recruits.filter(({ kingdomId }) => kingdomId === playerId);
+  return (
+    <>
+      <ForcesSummary />
+      <section>
+        <h3>{text.training}</h3>
+        <p className="note">{text.slots(queue.length, recruitSlots(campaign, playerId))}</p>
+        {queue.length === 0 ? <p className="note">{text.noTraining}</p> : (
+          <ul className="ledger">
+            {queue.map(({ id, unit, men, landId: where, start, until }) => (
+              <li key={id}>
+                <Meter label={`${formatNumber(men)} ${t.realm.units[unit].name}, ${landName(realm, where)}`} value={week - start} max={until - start} display={text.ready(weeksText(until - week))} />
+                <button type="button" className="text-button" onClick={() => order({ kind: "cancelRecruit", id })}>{t.realm.cancel}</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section>
+        <h3>{text.order}</h3>
+        {places.length > 1 && <Pick label={text.where} value={landId} options={places.map(({ id, name }) => [id, name])} onPick={setPlace} />}
+        <ul className="units">{UNITS.map((unit) => <li key={unit.id}><UnitCard unit={unit} landId={landId} /></li>)}</ul>
+      </section>
+    </>
+  );
+}
+
+const describeEdge = ({ beats, terrain }: UnitDefinition): readonly string[] => [
+  ...(beats ? [text.beats(t.realm.units[beats.unit as UnitId].name)] : []),
+  ...Object.entries(terrain ?? {}).map(([id, percent]) => text.ground(t.terrains[id as keyof typeof t.terrains], `${percent > 0 ? "+" : ""}${percent}%`)),
+];
+
+function UnitCard({ unit, landId }: { unit: UnitDefinition; landId: ProvinceId }) {
+  const { campaign, playerId, order } = useRealm();
+  const [companies, setCompanies] = useState(1);
+  const { id, role, attack, defence, speed, siege, capacity, weeks, upkeep, requires } = unit;
+  const men = companies * COMPANY;
+  const refusal = checkRecruit(campaign, playerId, landId, id, men);
+  const { name, role: about } = t.realm.units[id];
+  return (
+    <article className="unit" data-locked={refusal?.reason === "requirement"}>
+      <header><h4>{name}</h4><span>{t.realm.roles[role]}</span></header>
+      <p>{about}</p>
+      <dl className="unit-stats">
+        {[[text.attack, attack], [text.defence, defence], [text.speed, formatTenth(speed)], [text.siege, formatTenth(siege)]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+      {describeEdge(unit).length > 0 && <p className="effect">{describeEdge(unit).join(". ")}</p>}
+      <p className="note">{text.capacity}: {formatNumber(capacity)}{requires.length > 0 && `. ${text.requirement}: ${unitRequirements(id)}`}</p>
+      <div className="quantity">
+        <button type="button" className="round-button" aria-label={`− ${name}`} disabled={companies <= 1} onClick={() => setCompanies(companies - 1)}><Icon name="minus" size={18} /></button>
+        <output>{t.realm.men(formatNumber(men))}</output>
+        <button type="button" className="round-button" aria-label={`+ ${name}`} disabled={companies >= MOST} onClick={() => setCompanies(companies + 1)}><Icon name="plus" size={18} /></button>
+      </div>
+      <Price cost={recruitCost(campaign, playerId, id, men)} weeks={weeks} />
+      <p className="note">{text.upkeep}: {formatTenth(upkeep * companies)}</p>
+      <Order label={text.order} fullLabel={`${text.order}: ${name}`} refusal={refusal && describeRecruitRefusal(refusal)} onOrder={() => order({ kind: "recruit", landId, unit: id, men })} />
+    </article>
+  );
+}

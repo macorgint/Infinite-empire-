@@ -10,8 +10,10 @@ import {
 } from "react";
 import type { Remedy } from "@/core/economy";
 import type { DynastyTab } from "@/core/dynasty";
-import type { BuildingType, CharacterId, DispatchTarget, ProvinceId, Selection, ViewId } from "@/core/types";
+import type { AdviceTarget } from "@/core/realm";
+import type { BuildingType, CharacterId, KingdomId, ProvinceId, Selection, UnitId, ViewId } from "@/core/types";
 import { gameEvents } from "@/game/bridge/gameEvents";
+import type { MapMode } from "@/game/map/mapPlan";
 
 export const CAPITAL_TABS = ["city", "build", "growth"] as const;
 export type CapitalTab = (typeof CAPITAL_TABS)[number];
@@ -19,11 +21,30 @@ export const ECONOMY_TABS = ["overview", "production", "population", "treasury",
 export type EconomyTab = (typeof ECONOMY_TABS)[number];
 export const DYNASTY_TABS: readonly DynastyTab[] = ["ruler", "family", "succession", "court", "chronicle", "goals"];
 
+export const MILITARY_TABS = ["armies", "recruit", "reports"] as const;
+export type MilitaryTab = (typeof MILITARY_TABS)[number];
+
+export const GOVERNMENT_TABS = ["factions", "council", "provinces"] as const;
+export type GovernmentTab = (typeof GOVERNMENT_TABS)[number];
+
 interface UiState {
   view: ViewId;
   capitalTab: CapitalTab;
   economyTab: EconomyTab;
   dynastyTab: DynastyTab;
+  militaryTab: MilitaryTab;
+  governmentTab: GovernmentTab;
+  mapMode: MapMode;
+  /** Royaume étranger dont la fiche est ouverte dans la vue Diplomatie. */
+  openKingdomId: KingdomId | null;
+  /** Royaume contre lequel le joueur prépare une guerre. */
+  warTargetId: KingdomId | null;
+  /** Rapport de bataille ouvert. */
+  battleId: string | null;
+  /** Armée qui attend une destination sur la carte. */
+  marchingId: string | null;
+  /** Recrutement demandé depuis une province ou un conseil. */
+  recruiting: { landId: ProvinceId | null; unit: UnitId };
   /** Personne dont la fiche est ouverte, par-dessus la vue. */
   personId: CharacterId | null;
   briefingOpen: boolean;
@@ -48,6 +69,13 @@ type UiAction =
   | { type: "openEconomy"; tab: EconomyTab }
   | { type: "openDynasty"; tab: DynastyTab }
   | { type: "openPerson"; id: CharacterId | null }
+  | { type: "openMilitary"; tab: MilitaryTab; landId?: ProvinceId | null; unit?: UnitId }
+  | { type: "openGovernment"; tab: GovernmentTab }
+  | { type: "openKingdom"; id: KingdomId | null }
+  | { type: "prepareWar"; id: KingdomId | null }
+  | { type: "openBattle"; id: string | null }
+  | { type: "march"; armyId: string | null }
+  | { type: "setMapMode"; mode: MapMode }
   | { type: "showBriefing"; open: boolean }
   | { type: "showForecast"; open: boolean }
   | { type: "postponeEvent"; week: number | null }
@@ -63,6 +91,14 @@ const INITIAL_STATE: UiState = {
   capitalTab: "city",
   economyTab: "overview",
   dynastyTab: "ruler",
+  militaryTab: "armies",
+  governmentTab: "factions",
+  mapMode: "political",
+  openKingdomId: null,
+  warTargetId: null,
+  battleId: null,
+  marchingId: null,
+  recruiting: { landId: null, unit: "infantry" },
   personId: null,
   briefingOpen: false,
   wantedBuilding: null,
@@ -75,18 +111,38 @@ const INITIAL_STATE: UiState = {
   openProvinceId: null,
 };
 
+/** Ce qui se referme quand on change d'écran. */
+const CLOSED = {
+  infoOpen: false, openProvinceId: null, openKingdomId: null, wantedBuilding: null, forecastOpen: false, briefingOpen: false, warTargetId: null, battleId: null, marchingId: null,
+} as const;
+
 function reduce(state: UiState, action: UiAction): UiState {
   switch (action.type) {
     case "navigate":
-      return { ...state, view: action.view, infoOpen: false, openProvinceId: null, wantedBuilding: null, forecastOpen: false };
+      return { ...state, ...CLOSED, view: action.view };
     case "openCapital":
-      return {
-        ...state, view: "capital", capitalTab: action.tab, wantedBuilding: action.building, infoOpen: false, openProvinceId: null, forecastOpen: false,
-      };
+      return { ...state, ...CLOSED, view: "capital", capitalTab: action.tab, wantedBuilding: action.building };
     case "openEconomy":
-      return { ...state, view: "economy", economyTab: action.tab, infoOpen: false, openProvinceId: null, forecastOpen: false };
+      return { ...state, ...CLOSED, view: "economy", economyTab: action.tab };
     case "openDynasty":
-      return { ...state, view: "dynasty", dynastyTab: action.tab, infoOpen: false, openProvinceId: null, forecastOpen: false, personId: null, briefingOpen: false };
+      return { ...state, ...CLOSED, view: "dynasty", dynastyTab: action.tab, personId: null };
+    case "openMilitary":
+      return {
+        ...state, ...CLOSED, view: "military", militaryTab: action.tab,
+        recruiting: { landId: action.landId === undefined ? state.recruiting.landId : action.landId, unit: action.unit ?? state.recruiting.unit },
+      };
+    case "openGovernment":
+      return { ...state, ...CLOSED, view: "government", governmentTab: action.tab };
+    case "openKingdom":
+      return { ...state, ...CLOSED, view: "diplomacy", openKingdomId: action.id };
+    case "prepareWar":
+      return { ...state, warTargetId: action.id };
+    case "openBattle":
+      return { ...state, battleId: action.id };
+    case "march":
+      return action.armyId === null ? { ...state, marchingId: null } : { ...state, ...CLOSED, view: "map", marchingId: action.armyId };
+    case "setMapMode":
+      return { ...state, mapMode: action.mode };
     case "openPerson":
       return { ...state, personId: action.id };
     case "showBriefing":
@@ -97,17 +153,16 @@ function reduce(state: UiState, action: UiAction): UiState {
       return { ...state, postponedEvent: action.week };
     case "openProvince":
       return {
-        ...state,
+        ...state, ...CLOSED,
         view: "provinces",
         openProvinceId: action.id,
         selection: action.id === null ? state.selection : { kind: "province", id: action.id },
-        infoOpen: false,
       };
     case "select":
       return { ...state, selection: action.selection, infoOpen: action.selection !== null };
     case "showOnMap":
       return {
-        ...state,
+        ...state, ...CLOSED,
         view: "map",
         selection: action.selection,
         infoOpen: true,
@@ -121,6 +176,19 @@ function reduce(state: UiState, action: UiAction): UiState {
       return { ...state, dismissedDispatches: [...state.dismissedDispatches, action.id] };
   }
 }
+
+const adviceAction = (target: AdviceTarget): UiAction => {
+  switch (target.kind) {
+    case "land":
+      return { type: "openProvince", id: target.id };
+    case "kingdom":
+      return { type: "openKingdom", id: target.id };
+    case "army":
+      return { type: "openMilitary", tab: "armies" };
+    case "view":
+      return { type: "navigate", view: target.view };
+  }
+};
 
 function destinationOf(remedy: Remedy): UiAction {
   switch (remedy.kind) {
@@ -143,6 +211,15 @@ interface GameUi extends UiState {
   openDynasty(tab: DynastyTab): void;
   /** Ouvre la fiche d'une personne, ou la ferme. */
   openPerson(id: CharacterId | null): void;
+  openMilitary(tab: MilitaryTab, options?: { landId?: ProvinceId | null; unit?: UnitId }): void;
+  openGovernment(tab: GovernmentTab): void;
+  /** Ouvre la fiche d'un royaume, ou revient à la liste. */
+  openKingdom(id: KingdomId | null): void;
+  prepareWar(id: KingdomId | null): void;
+  openBattle(id: string | null): void;
+  /** Demande une destination pour une armée, sur la carte. */
+  march(armyId: string | null): void;
+  setMapMode(mode: MapMode): void;
   showBriefing(open: boolean): void;
   /** Ouvre l'écran où un conseil peut être suivi. */
   followRemedy(remedy: Remedy): void;
@@ -155,7 +232,7 @@ interface GameUi extends UiState {
   showThrone(): void;
   closeInfo(): void;
   dismissDispatch(id: string): void;
-  follow(target: DispatchTarget): void;
+  follow(target: AdviceTarget): void;
 }
 
 const GameUiContext = createContext<GameUi | null>(null);
@@ -199,6 +276,13 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       openEconomy: (tab) => dispatch({ type: "openEconomy", tab }),
       openDynasty: (tab) => dispatch({ type: "openDynasty", tab }),
       openPerson: (id) => dispatch({ type: "openPerson", id }),
+      openMilitary: (tab, options) => dispatch({ type: "openMilitary", tab, ...options }),
+      openGovernment: (tab) => dispatch({ type: "openGovernment", tab }),
+      openKingdom: (id) => dispatch({ type: "openKingdom", id }),
+      prepareWar: (id) => dispatch({ type: "prepareWar", id }),
+      openBattle: (id) => dispatch({ type: "openBattle", id }),
+      march: (armyId) => dispatch({ type: "march", armyId }),
+      setMapMode: (mode) => dispatch({ type: "setMapMode", mode }),
       showBriefing: (open) => dispatch({ type: "showBriefing", open }),
       followRemedy: (remedy) => dispatch(destinationOf(remedy)),
       showForecast: (open) => dispatch({ type: "showForecast", open }),
@@ -209,10 +293,7 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       showThrone: () => dispatch({ type: "showThrone" }),
       closeInfo: () => dispatch({ type: "closeInfo" }),
       dismissDispatch: (id) => dispatch({ type: "dismissDispatch", id }),
-      follow: (target) =>
-        target.kind === "view"
-          ? dispatch({ type: "navigate", view: target.view })
-          : dispatch({ type: "showOnMap", selection: target.selection }),
+      follow: (target) => dispatch(adviceAction(target)),
     }),
     [state],
   );

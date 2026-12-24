@@ -1,9 +1,10 @@
 import { createDynasty } from "@/core/dynasty";
 import { createEconomy } from "@/core/economy";
+import { createRealm } from "@/core/realm";
 import type { Building, BuildingType, Campaign, CapitalLand, ProvinceId, Stocks, World } from "@/core/types";
 import { createWorldIndex } from "@/core/world";
 
-export const CAMPAIGN_FORMAT = 3;
+export const CAMPAIGN_FORMAT = 4;
 
 /** Ce que possède le joueur au premier jour, dans tous les mondes. */
 export const STARTING_EMPIRE: {
@@ -27,7 +28,7 @@ export function startCampaign(world: World): Campaign {
   const buildings = STARTING_EMPIRE.buildings.map<Building>((type, slot) => ({
     id: `building-${slot + 1}`, type, level: 1, slot, project: null,
   }));
-  return {
+  const campaign: Omit<Campaign, "realm"> = {
     format: CAMPAIGN_FORMAT,
     worldSeed: world.seed,
     day: 0,
@@ -44,4 +45,5 @@ export function startCampaign(world: World): Campaign {
     economy: createEconomy(STARTING_EMPIRE.stocks.gold),
     dynasty: createDynasty(world.seed, 0, { population: capital.population, level: 1 }),
   };
+  return { ...campaign, realm: createRealm(world, campaign, 0) };
 }

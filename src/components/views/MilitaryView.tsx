@@ -1,56 +1,50 @@
 "use client";
 
-import { Facts } from "@/components/ui/Facts";
-import { Icon } from "@/components/ui/Icon";
-import { Meter } from "@/components/ui/Meter";
+import { ArmyCard } from "@/components/realm/ArmyCard";
+import { BattleList } from "@/components/realm/Battles";
+import { ForcesSummary, RecruitSection } from "@/components/realm/RecruitSection";
+import { useRealm } from "@/components/realm/useRealm";
+import { Tabs } from "@/components/ui/Tabs";
 import { ViewSheet } from "@/components/ui/ViewSheet";
-import { formatNumber, t } from "@/i18n";
-import { useGameUi } from "@/state/GameUiProvider";
-import { useWorld } from "@/state/WorldProvider";
+import { armiesOf } from "@/core/realm";
+import { t } from "@/i18n";
+import { MILITARY_TABS, useGameUi } from "@/state/GameUiProvider";
 
+const text = t.realm.military;
+
+/** Armées, recrutement et rapports de bataille. */
 export function MilitaryView() {
-  const { showOnMap } = useGameUi();
-  const { index, realm } = useWorld();
-  const totalStrength = realm.armies.reduce((total, army) => total + army.strength, 0);
+  const { militaryTab, openMilitary } = useGameUi();
+  const Section = { armies: Armies, recruit: RecruitSection, reports: Reports }[militaryTab];
   return (
     <ViewSheet view="military">
-      <p className="headline">
-        <strong>{formatNumber(totalStrength)}</strong> {t.military.total}
-      </p>
-      <ul className="hosts">
-        {realm.armies.map((army) => (
-          <li key={army.id}>
-            <div className="host-title">
-              <h3>{army.name}</h3>
-              <button
-                type="button"
-                className="action"
-                onClick={() => showOnMap({ kind: "settlement", id: army.stationedAt })}
-              >
-                <Icon name="locate" size={20} />
-                {t.info.showOnMap}
-              </button>
-            </div>
-            <Facts
-              items={[
-                { label: t.military.commander, value: army.commander },
-                { label: t.military.stationed, value: index.settlement(army.stationedAt)?.name },
-                { label: t.military.orders, value: army.orders },
-              ]}
-            />
-            <div className="host-meters">
-              <Meter
-                label={t.military.strength}
-                value={army.strength}
-                max={army.maxStrength}
-                display={`${formatNumber(army.strength)} ${t.resourceBar.of} ${formatNumber(army.maxStrength)}`}
-                tone="gold"
-              />
-              <Meter label={t.military.morale} value={army.morale} max={100} display={`${army.morale}%`} />
-            </div>
-          </li>
-        ))}
-      </ul>
+      <Tabs name="military" label={text.sections} tabs={MILITARY_TABS} labels={text.tabs} current={militaryTab} onChange={(tab) => openMilitary(tab)}>
+        <Section key={militaryTab} />
+      </Tabs>
     </ViewSheet>
   );
+}
+
+function Armies() {
+  const { realm, playerId } = useRealm();
+  const { openMilitary } = useGameUi();
+  const armies = armiesOf(realm, playerId);
+  return (
+    <>
+      <ForcesSummary />
+      {armies.length === 0 ? (
+        <section className="tablet-inset">
+          <p>{text.noArmies}</p>
+          <button type="button" className="action" onClick={() => openMilitary("recruit")}>{text.order}</button>
+        </section>
+      ) : <ul className="hosts">{armies.map((army) => <li key={army.id}><ArmyCard army={army} /></li>)}</ul>}
+    </>
+  );
+}
+
+function Reports() {
+  const { realm, playerId } = useRealm();
+  const isOurs = ({ attacker, defender }: (typeof realm.battles)[number]) => [attacker, defender].some(({ kingdomId, allies }) => kingdomId === playerId || allies.includes(playerId));
+  const battles = realm.battles.toReversed().toSorted((a, b) => Number(isOurs(b)) - Number(isOurs(a)));
+  return <BattleList battles={battles} />;
 }

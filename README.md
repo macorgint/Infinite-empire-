@@ -2,7 +2,7 @@
 
 Jeu web 2D de grande stratégie et de gestion dynastique, dans l'ancienne civilisation fictive de Nephar.
 Le joueur commence avec une seule province, Memses, et y développe sa capitale, son économie et sa dynastie, semaine après semaine.
-Les armées, les dépêches des provinces et la diplomatie sont encore des exemples, sans mécanique de jeu.
+Autour de Memses, des royaumes gouvernés par de vrais souverains commercent, s'allient et se font la guerre.
 
 ## Technologies
 
@@ -29,7 +29,7 @@ Codespaces est gratuit dans la limite d'un quota mensuel : arrêtez l'espace apr
 npm run check
 ```
 
-Cette commande vérifie les types, le code (ESLint), le générateur de mondes et les règles de construction, d'économie et de dynastie (Vitest), puis la compilation de production.
+Cette commande vérifie les types, le code (ESLint), le générateur de mondes et les règles de construction, d'économie, de dynastie et de politique (Vitest), puis la compilation de production.
 `npm test` lance seulement les tests.
 Pour essayer la version de production : `npm run build`, puis `npm start`.
 
@@ -55,9 +55,13 @@ Dans la page, vérifiez que :
 18. « Family », puis « Call the matchmakers » : trois prétendants arrivent, et le mariage choisi change l'arbre ;
 19. « Royal court » : nommer ou renvoyer un ministre change les gains affichés en haut de l'écran ;
 20. une décision royale arrive dans les premières semaines ; elle arrête le temps jusqu'à la réponse ;
-21. « Ruler », puis « Abdicate » (dès 50 ans, avec un héritier adulte) montre une succession sans attendre la mort du souverain.
-
-Les ordres marqués d'un cadenas sont volontairement inactifs.
+21. « Ruler », puis « Abdicate » (dès 50 ans, avec un héritier adulte) montre une succession sans attendre la mort du souverain ;
+22. les cinq plans de la carte (« Political », « Economic », « Military », « Diplomatic », « Stability ») changent ses couleurs et sa légende ;
+23. « Diplomacy » : ouvrir un royaume montre son souverain, son avis sur vous avec ses raisons, et ce que vous pouvez lui proposer ;
+24. « Provinces » : une terre libre voisine se colonise, une cité indépendante s'intègre par la diplomatie ;
+25. « Military » : recruter coûte des ressources et des hommes ; « Move », puis une province de la carte, trace la marche ;
+26. « Declare war » montre toutes les conséquences avant de confirmer ; « War » suit ensuite le siège, la lassitude et la paix ;
+27. « Government » : cinq factions, huit décisions et un gouverneur par province.
 
 ## La capitale
 
@@ -140,6 +144,39 @@ et ses textes dans `decisionTexts.ts`. TypeScript et les tests signalent ce qui 
 
 **Anciennes parties** : une sauvegarde d'avant la dynastie garde tout. Kherune en prend la tête, comme si la maison existait depuis le début.
 
+## Les royaumes
+
+Le module `src/core/realm/` fait vivre la carte politique : 64 provinces, des empires, des cités indépendantes et des terres libres.
+Chaque fin de semaine, `advance.ts` traite tous les royaumes une seule fois et dans un ordre fixe : revenus, relations et traités,
+décisions des souverains, marches, batailles et sièges, provinces, factions, puis événements.
+Les voisins suivent les mêmes coûts et les mêmes règles que le joueur. Tout hasard vient de la graine (`realmRandom`).
+
+| Réglage | Fichier (`src/core/realm/` sauf mention) |
+| --- | --- |
+| Royaumes de départ, souverains, gouvernements | `state.ts`, `people.ts`, `governments.ts` |
+| Avis d'un royaume et raisons | `relations.ts` |
+| Actions diplomatiques, chances de succès | `diplomacy.ts` |
+| Traités et rupture | `treaties.ts` |
+| Unités, recrutement, solde | `units.ts`, `armies.ts` |
+| Marche et ravitaillement | `movement.ts` |
+| Combats et sièges | `combat.ts`, `sieges.ts` |
+| Déclaration, objectifs, justification | `wars.ts` |
+| Lassitude et conditions de paix | `weariness.ts`, `peace.ts` |
+| Colonisation, annexion, occupation | `conquest.ts`, `lands.ts` |
+| Gouverneurs et politiques de province | `governance.ts` |
+| Factions et décisions | `factions.ts` |
+| Événements politiques | `events.ts` |
+| Conduite des autres royaumes | `ai.ts` |
+| Conseils et rapport impérial | `briefing.ts` |
+| Plans de la carte | `src/game/map/mapPlan.ts` |
+| Textes | `src/i18n/realmTexts.ts`, `src/i18n/describeRealm.ts` |
+
+**Équilibrage** : `src/core/campaign/realmBots.ts` contient des joueurs automatiques (passif, pacifique, diplomate, conquérant).
+`simulation.test.ts` les fait régner 162 semaines dans trois mondes et contrôle chaque semaine que l'état reste cohérent.
+
+**Anciennes parties** : une sauvegarde d'avant les royaumes garde sa ville, son économie et sa dynastie. Le monde politique y est ajouté
+à partir de la carte déjà enregistrée, et Memses reste la capitale.
+
 ## Le monde généré
 
 Chaque monde naît d'une **graine**, un court texte comme `KARU` ou `7QK2-M9XD`.
@@ -185,6 +222,7 @@ src/
     game/             Chargement de Phaser dans React
     layout/           Structure de l'écran : ressources, menu, fin de semaine, événements, dépêches
     province/         Fiche complète d'une province
+    realm/            Royaumes, traités, armées, batailles et affaires d'État
     panels/           Contenu du panneau d'information
     ui/               Composants réutilisables (icônes, jauges, onglets…)
     views/            Une vue par entrée du menu
@@ -194,10 +232,10 @@ src/
     capital/          Bâtiments, niveaux et ordres de construction
     economy/          Production, consommation, population, trésor, marché, événements, objectifs
     dynasty/          Personnages, famille, succession, cour, décisions, chronique
+    realm/            Royaumes, diplomatie, armées, guerres, occupation, factions
     campaign/         Partie en cours : départ, fin de semaine, sauvegarde
     calendar/         Semaines, saisons et années
     territory/        Contrôle et distance des provinces
-  data/mock/          Données d'exemple
   game/
     assets/           Liste des images à charger
     bridge/           Messages échangés entre l'interface et Phaser

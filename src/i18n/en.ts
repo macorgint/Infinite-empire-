@@ -8,12 +8,9 @@ import type {
   CultureId,
   DispatchCategory,
   EffectId,
-  ForeignPower,
   LandmarkKind,
   MineralId,
   NaturalBarrier,
-  OwnershipStatus,
-  PowerKind,
   RegionKind,
   ResourceId,
   SettlementType,
@@ -26,6 +23,7 @@ import { CAPITAL_NAME } from "@/core/world";
 import { dynastyTexts } from "./dynastyTexts";
 import { economyTexts } from "./economyTexts";
 import { CURRENCY_NAME } from "./names";
+import { realmTexts } from "./realmTexts";
 
 const currency = CURRENCY_NAME.toLowerCase();
 
@@ -44,8 +42,10 @@ const views: Record<ViewId, { label: string; title: string; subtitle: string }> 
   provinces: { label: "Provinces", title: "Provinces", subtitle: "Lands known to the crown" },
   economy: { label: "Economy", title: "Imperial Economy", subtitle: "Stores, people, accounts and trade" },
   dynasty: { label: "Dynasty", title: "House Akhemar", subtitle: "Rulers, family, court and heirs" },
-  military: { label: "Military", title: "Armies of Nephar", subtitle: "Hosts, commanders and garrisons" },
+  military: { label: "Military", title: "Armies of Nephar", subtitle: "Hosts, commanders and recruits" },
+  war: { label: "War", title: "War Room", subtitle: "Wars, sieges and terms of peace" },
   diplomacy: { label: "Diplomacy", title: "Foreign Courts", subtitle: "Oaths, rivals and trading partners" },
+  government: { label: "Government", title: "Government", subtitle: "Factions, council and governors" },
   chronicle: { label: "Imperial Chronicle", title: "Imperial Chronicle", subtitle: "What each reign leaves behind" },
 };
 
@@ -142,25 +142,6 @@ const landmarks: Record<LandmarkKind, { type: string; name: (proper: string) => 
   site: { type: "Settlement site", name: (proper) => `Site of ${proper}`, description: "Unclaimed ground with water or resources within reach. A city could stand here." },
 };
 
-/** Plusieurs formes par genre : deux royaumes voisins ne portent pas forcément le même titre. */
-const powers: Record<PowerKind, readonly { realm: (proper: string) => string; ruler: string }[]> = {
-  empire: [{ realm: (proper) => `Empire of ${proper}`, ruler: "Pharaoh" }],
-  local: [
-    { realm: (proper) => `Free City of ${proper}`, ruler: "Elder" },
-    { realm: (proper) => `Clans of ${proper}`, ruler: "Speaker" },
-    { realm: (proper) => `Hold of ${proper}`, ruler: "Warden" },
-  ],
-  kingdom: [
-    { realm: (proper) => `Kingdom of ${proper}`, ruler: "Queen" },
-    { realm: (proper) => `Crown of ${proper}`, ruler: "King" },
-    { realm: (proper) => `League of ${proper}`, ruler: "Archon" },
-  ],
-  hostile: [
-    { realm: (proper) => `Dominion of ${proper}`, ruler: "Warlord" },
-    { realm: (proper) => `Hosts of ${proper}`, ruler: "Overlord" },
-  ],
-};
-
 const settlementTypes: Record<SettlementType, { name: string; description: string }> = {
   capital: { name: "Imperial capital", description: "Seat of the Sun Throne, built in tiers around its energy spires." },
   city: { name: "Royal seat", description: "Capital of its realm, under a sun ring of its own." },
@@ -169,13 +150,6 @@ const settlementTypes: Record<SettlementType, { name: string; description: strin
   fortress: { name: "Fortress", description: "A walled post that watches a dangerous border." },
   mine: { name: "Mining town", description: "Crews here work the deposits nearby." },
   oasis: { name: "Oasis town", description: "Caravans rest here beside open water." },
-};
-
-const ownership: Record<OwnershipStatus, string> = {
-  imperial: "Imperial",
-  neutral: "Neutral",
-  independent: "Independent",
-  foreign: "Foreign empire",
 };
 
 const cultures: Record<CultureId, { name: string; description: string }> = {
@@ -217,7 +191,7 @@ const buildings: Record<BuildingType, { name: string; epithet: string; descripti
   palace: { name: "Royal Palace", epithet: "House of Two Horizons", description: "Seat of the throne and its council. The capital cannot outgrow it." },
   administration: { name: "Administrative Complex", epithet: "Hall of Measures", description: "Scribes count, judge and record in the name of the crown." },
   temple: { name: "Temple of Nephar", epithet: "Stair of First Light", description: "Rites at dawn draw pilgrims and lend the throne their respect." },
-  training: { name: "Training Grounds", epithet: "Court of Lions", description: "Drill yards for the hosts that later campaigns will need." },
+  training: { name: "Training Grounds", epithet: "Court of Lions", description: "Drill yards that open new kinds of soldiers." },
   walls: { name: "Defensive Walls", epithet: "The Pale Ring", description: "Sloped walls that turn away raiders and drifting sand." },
 };
 
@@ -265,11 +239,15 @@ const constructionStatus: Record<ConstructionStatus, string> = {
 
 /** Ce que le joueur peut faire d'une province, dit en clair. */
 const management: Record<Management, { title: string; text: string }> = {
-  capital: { title: "Your capital", text: "This is the only province you control. You can build and develop here." },
-  controlled: { title: "Under your control", text: "Building outside the capital opens in a later phase." },
-  neutral: { title: "Not under your control", text: "Nobody rules this territory. You cannot build here until the empire can expand into it." },
-  independent: { title: "Not under your control", text: "A local power governs this territory. You cannot build here." },
-  foreign: { title: "Not under your control", text: "A foreign empire holds this territory. You cannot build here." },
+  capital: { title: "Your capital", text: "The seat of the throne. You build and develop it from the Capital screen." },
+  imperial: { title: "Under your control", text: "It pays taxes, sends recruits and follows your policy." },
+  autonomous: { title: "Autonomous", text: "It keeps its own laws. It is calm, pays less and integrates slowly." },
+  occupied: { title: "Occupied", text: "A foreign army holds it. Peace will decide who keeps it." },
+  contested: { title: "Under siege", text: "An army is trying to take it." },
+  rebellious: { title: "In revolt", text: "It pays nothing until order returns." },
+  neutral: { title: "Free land", text: "Nobody rules it. It can join you peacefully, or be seized by an army." },
+  independent: { title: "Not under your control", text: "An independent power governs it. Speak with its ruler." },
+  foreign: { title: "Not under your control", text: "A foreign kingdom holds it. Speak with its ruler, or prepare for war." },
 };
 
 const categories: Record<DispatchCategory, string> = {
@@ -278,12 +256,6 @@ const categories: Record<DispatchCategory, string> = {
   war: "War",
   works: "Works",
   omen: "Omen",
-};
-
-const stances: Record<ForeignPower["stance"], string> = {
-  friendly: "Friendly",
-  neutral: "Neutral",
-  hostile: "Hostile",
 };
 
 /** Tous les textes fixes de l'interface. Une traduction reprend cette même structure. */
@@ -299,9 +271,7 @@ export const en = {
   strategicTraits,
   barriers,
   landmarks,
-  powers,
   settlementTypes,
-  ownership,
   cultures,
   seasons,
   buildingCategories,
@@ -311,7 +281,6 @@ export const en = {
   constructionStatus,
   management,
   categories,
-  stances,
   resourceBar: {
     label: "Imperial resources",
     perWeek: "per week",
@@ -397,8 +366,6 @@ export const en = {
     inProvince: "Province",
     settlements: "Settlements",
     actions: "Actions",
-    orders: "Orders",
-    ordersNote: "Orders open in a later phase of development.",
     showOnMap: "Show on map",
     openCapital: "Manage the capital",
     openProvince: "Open province record",
@@ -410,12 +377,6 @@ export const en = {
     hint: "Select a province, a settlement or a named place on the map to inspect it.",
     level: (level: number) => `Level ${level} of 5`,
   },
-  orders: {
-    imperial: ["Raise a garrison", "Appoint a governor"],
-    independent: ["Send an envoy", "Propose trade", "Offer protection"],
-    foreign: ["Send an envoy", "Propose trade", "Place a spy"],
-    neutral: ["Send explorers", "Found a settlement", "Claim the land"],
-  } satisfies Record<OwnershipStatus, string[]>,
   dispatches: {
     label: "Royal dispatches",
     empty: "No dispatches are waiting. The scribes are resting.",
@@ -511,7 +472,7 @@ export const en = {
     refused: (name: string, reason: string) => `${name}: ${reason}`,
     migrated: (seed: string) =>
       `Your world ${seed} kept its land. Its realms were redrawn for the new beginning: ${CAPITAL_NAME} is now your only province.`,
-    renewed: `Your game now has a ruler, a family and a court. ${CAPITAL_NAME}, its buildings and your stores are as you left them.`,
+    renewed: `Your game has grown: living kingdoms, armies and factions now act around you. ${CAPITAL_NAME}, its buildings, your family and your stores are as you left them.`,
     week: (weeks: number, balance: string, people: string) =>
       `${weeks === 1 ? "The week is over" : `${weeks} weeks have passed`}: ${balance} ${currency}, ${people} people.`,
     objective: (title: string, reward: string) => `Goal reached: ${title}. You receive ${reward}.`,
@@ -535,25 +496,11 @@ export const en = {
     borders: (count: number) => (count === 1 ? "Shares a border" : `${count} borders away`),
     home: "The capital itself",
     neighbors: "Neighbouring provinces",
-    future: "Province development",
-    futureText: "Farms, garrisons and roads outside the capital will open once the empire can expand.",
     map: (name: string) => `Map of ${name} and its surroundings`,
   },
   economy: economyTexts,
   dynasty: dynastyTexts,
-  military: {
-    strength: "Strength",
-    morale: "Morale",
-    commander: "Commander",
-    stationed: "Stationed at",
-    orders: "Standing orders",
-    total: "Soldiers under arms",
-  },
-  diplomacy: {
-    opinion: "Opinion of the empire",
-    treaties: "Treaties",
-    noTreaties: "No treaty signed",
-  },
+  realm: realmTexts,
 };
 
 export type Messages = typeof en;

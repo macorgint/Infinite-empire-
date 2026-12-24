@@ -14,6 +14,7 @@ export type BaseSource =
   | "season" | "morale" | "thirst" | "arrears" | "farming" | "refining"
   | "ruler" | "court" | "salaries"
   | "people" | "farms" | "industry" | "scribes" | "spoilage" | "evaporation"
+  | "provinces" | "provinceCosts" | "armyPay" | "rations" | "tribute" | "reparations" | "merchants" | "nobles"
   | ModifierId;
 
 export type LineSource = BuildingType | BaseSource;
@@ -55,7 +56,7 @@ export interface Factor<Id extends string> {
 export type GrowthFactorId = "births" | "prosperity" | "satisfaction" | "stability" | "crowding" | "foodShortage" | "waterShortage" | "limit";
 export type SatisfactionFactorId =
   | "base" | "prosperity" | "culture" | "stability" | "taxes" | "reserves" | "crowding" | "foodShortage" | "waterShortage" | "arrears"
-  | "ruler" | "court" | "legitimacy" | "reputation" | ModifierId;
+  | "ruler" | "court" | "legitimacy" | "reputation" | "war" | "realm" | ModifierId;
 
 export interface PopulationPlan {
   before: number;
@@ -83,6 +84,8 @@ export interface WeekBook {
   purchases: number;
   works: number;
   decrees: number;
+  /** Armées, diplomatie et provinces. */
+  realm: number;
   /** Événements et récompenses : solde signé. */
   fortune: number;
 }

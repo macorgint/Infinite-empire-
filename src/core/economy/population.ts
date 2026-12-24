@@ -1,5 +1,7 @@
 import { legitimacyMood, reputationMood } from "@/core/dynasty/effects";
 import { reignOf } from "@/core/dynasty/query";
+import { factionWeight } from "@/core/realm/factions";
+import { wearinessOf } from "@/core/realm/weariness";
 import type { Campaign, Factor, GrowthFactorId, PopulationPlan, ResourceFlow, SatisfactionFactorId } from "@/core/types";
 import type { EconomyContext } from "./context";
 import { TAXES } from "./treasury";
@@ -46,6 +48,9 @@ function planSatisfaction(context: EconomyContext, shortages: Shortages, food: R
     { id: "court", points: context.court.satisfaction },
     { id: "legitimacy", points: legitimacyMood(reignOf(campaign.dynasty)) },
     { id: "reputation", points: reputationMood(reignOf(campaign.dynasty)) },
+    // Une guerre longue se paie aussi dans les rues de la capitale.
+    { id: "war", points: wearinessOf(campaign.realm, campaign.realm.playerId) * -0.12 },
+    { id: "realm", points: factionWeight(campaign).satisfaction },
     ...modifiers.map(({ id, effects }) => ({ id, points: effects.satisfaction ?? 0 })),
   ];
   const factors = all.map(({ id, points }) => ({ id, points: Math.round(points) })).filter(({ points }) => points !== 0);

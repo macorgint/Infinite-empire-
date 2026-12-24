@@ -1,0 +1,209 @@
+"use client";
+
+import { useState } from "react";
+import { AttributeList } from "@/components/dynasty/AttributeList";
+import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
+import { TraitList } from "@/components/dynasty/TraitList";
+import { Facts } from "@/components/ui/Facts";
+import { Icon } from "@/components/ui/Icon";
+import { Tabs } from "@/components/ui/Tabs";
+import { LandTag } from "@/components/ui/Tags";
+import { WEEKS_PER_SEASON } from "@/core/calendar";
+import { ageAt } from "@/core/dynasty";
+import {
+  ACTION_IDS, DIPLOMATIC_ACTIONS, activeTreaties, alliesOf, areAtWar, breakable, chanceFrom, checkAction, enemiesOf, involves, landsOf, menOf, overlordOf, populationOfLand, relationFactors, relationStatus, reportsOn,
+  rulerOfKingdom, scoreBetween, strengthOf, sum, vassalsOf, verdictFor,
+} from "@/core/realm";
+import type { DiplomaticActionId, Kingdom, ProvinceId } from "@/core/types";
+import { formatNumber, t } from "@/i18n";
+import { describeSeason } from "@/i18n/describeDynasty";
+import { compareStrength, describeDiplomaticRefusal, describeMen, describeNews, describeTreaty, kingdomName, landName, sovereignTitle, weeksText } from "@/i18n/describeRealm";
+import { useGameUi } from "@/state/GameUiProvider";
+import { RelationTag } from "./LandAffairs";
+import { Balance, Banner, KingdomLinks, Order, Pick, Price, Reasons, Why } from "./parts";
+import { TreatyList } from "./Treaties";
+import { useRealm } from "./useRealm";
+
+const text = t.realm.kingdom;
+const TABS = ["overview", "relations", "actions"] as const;
+type KingdomTab = (typeof TABS)[number];
+
+/** Fiche d'un royaume étranger : son souverain, ce qu'il pense, et ce que l'on peut lui proposer. */
+export function KingdomSheet({ kingdom }: { kingdom: Kingdom }) {
+  const { campaign, realm, playerId } = useRealm();
+  const { openKingdom, showOnMap } = useGameUi();
+  const [tab, setTab] = useState<KingdomTab>("overview");
+  const { id } = kingdom;
+  const Section = { overview: Overview, relations: Relations, actions: Dealings }[tab];
+  return (
+    <article className="kingdom-sheet">
+      <div className="province-actions">
+        <button type="button" className="action" onClick={() => openKingdom(null)}><Icon name="back" size={20} />{t.realm.diplomacy.kingdoms}</button>
+        <button type="button" className="action" onClick={() => showOnMap({ kind: "province", id: kingdom.capitalId })}><Icon name="locate" size={20} />{t.info.showOnMap}</button>
+      </div>
+      <header className="kingdom-head">
+        <h3><Banner id={id} />{kingdomName(realm, id)}</h3>
+        <RelationTag status={relationStatus(campaign, playerId, id)} score={scoreBetween(campaign, playerId, id)} />
+      </header>
+      {kingdom.fallenWeek !== null ? <p className="note">{t.realm.diplomaticRefusals.fallen}</p> : (
+        <Tabs name="kingdom" label={text.sections} tabs={TABS} labels={text.tabs} current={tab} onChange={setTab}>
+          <Section key={tab} kingdom={kingdom} />
+        </Tabs>
+      )}
+    </article>
+  );
+}
+
+function Overview({ kingdom }: { kingdom: Kingdom }) {
+  const { campaign, realm, playerId, week } = useRealm();
+  const { openProvince } = useGameUi();
+  const { id, government, behaviour, ambition, priority, culture, heir, knownUntil, reignStart, crisisUntil } = kingdom;
+  const ruler = rulerOfKingdom(campaign, id);
+  const lands = landsOf(realm, id);
+  const isKnown = reportsOn(campaign, id);
+  const years = Math.floor((week - reignStart) / WEEKS_PER_SEASON);
+  const wealth = lands.map(({ mainResource }) => t.resources[mainResource].name);
+  const overlord = overlordOf(realm, id);
+  return (
+    <div className="split">
+      <div className="stack">
+        <section className="sovereign">
+          <span className="naos"><CharacterPortrait dynasty={campaign.dynasty} person={ruler} week={week} /></span>
+          <div>
+            <h4>{sovereignTitle(kingdom, ruler)}</h4>
+            <p>{text.house(kingdom.house)}, {t.dynasty.years(ageAt(ruler, week))}</p>
+            <p className="note">{years > 0 ? text.rules(t.dynasty.years(years)) : text.justCrowned}</p>
+            {crisisUntil !== null && <p className="warning"><Icon name="alert" size={18} />{text.crisis}</p>}
+          </div>
+        </section>
+        <AttributeList attributes={ruler.attributes} />
+        <TraitList traits={ruler.traits} />
+      </div>
+      <div className="stack">
+        <Facts
+          items={[
+            { label: text.government, value: <>{t.realm.governments[government].name}<small>{t.realm.governments[government].text}</small></> },
+            { label: text.personality, value: <>{t.realm.behaviours[behaviour].name}<small>{t.realm.behaviours[behaviour].text}</small></> },
+            { label: text.ambition, value: t.realm.ambitions[ambition] },
+            { label: text.priority, value: t.realm.priorities[priority] },
+            { label: text.heir, value: heir ? <>{heir.name}<small>{t.dynasty.years(ageAt(heir, week))}</small></> : text.noHeir },
+            { label: text.culture, value: t.cultures[culture].name },
+            { label: text.population, value: formatNumber(sum(lands.map((land) => populationOfLand(campaign, land)))) },
+            { label: text.profile, value: [...new Set(wealth)].join(", ") },
+            { label: text.strength, value: <>{compareStrength(strengthOf(campaign, playerId), strengthOf(campaign, id))}<small>{t.realm.men(describeMen(campaign, id, menOf(realm, id)))}</small></> },
+            ...(isKnown ? [{ label: text.treasury, value: formatNumber(kingdom.stocks.gold) }] : []),
+            { label: text.allies, value: <KingdomLinks ids={alliesOf(realm, id)} /> },
+            ...(overlord ? [{ label: t.realm.treaties.vassalage.name, value: text.vassalOf(kingdomName(realm, overlord)) }] : []),
+            ...(vassalsOf(realm, id).length > 0 ? [{ label: text.vassals, value: <KingdomLinks ids={vassalsOf(realm, id)} /> }] : []),
+            ...(enemiesOf(realm, id).length > 0 ? [{ label: t.realm.relations.atWar, value: <KingdomLinks ids={enemiesOf(realm, id)} /> }] : []),
+          ]}
+        />
+        <p className="note">{isKnown ? (knownUntil > week ? text.known(weeksText(knownUntil - week)) : null) : text.unknown}</p>
+        <h4>{text.lands}</h4>
+        <ul className="link-list">
+          {lands.map((land) => (
+            <li key={land.id}>
+              <button type="button" onClick={() => openProvince(land.id)}><strong>{land.name}{land.id === kingdom.capitalId && <small>{text.capital}</small>}</strong><LandTag landId={land.id} /></button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function Relations({ kingdom: { id } }: { kingdom: Kingdom }) {
+  const { campaign, realm, playerId } = useRealm();
+  const news = realm.news.filter(({ kingdoms }) => kingdoms.includes(id)).slice(-8).toReversed();
+  return (
+    <div className="split">
+      <div className="stack">
+        <section>
+          <Balance label={t.realm.diplomacy.relation} value={scoreBetween(campaign, playerId, id)} />
+          <p className="note">{text.relationHelp}</p>
+        </section>
+        <section>
+          <h4>{text.reasons}</h4>
+          <Reasons items={relationFactors(campaign, playerId, id).map((factor) => ({ id: factor.id, label: t.realm.relationCauses[factor.id], points: factor.points }))} />
+        </section>
+      </div>
+      <div className="stack">
+        <section>
+          <h4>{t.realm.diplomacy.treatyHistory}</h4>
+          <TreatyList treaties={activeTreaties(realm, playerId).filter((treaty) => involves(treaty, id))} />
+        </section>
+        <section>
+          <h4>{text.history}</h4>
+          {news.length === 0 ? <p className="note">{text.nothing}</p> : <ul className="moments">{news.map((item) => <li key={item.id}><small>{describeSeason(item.week)}</small><strong>{describeNews(campaign, item)}</strong></li>)}</ul>}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+const TONES = ["basic", "advanced", "hostile"] as const;
+
+function Dealings({ kingdom }: { kingdom: Kingdom }) {
+  const { realm, playerId } = useRealm();
+  const { prepareWar } = useGameUi();
+  const { id } = kingdom;
+  const isWar = areAtWar(realm, playerId, id);
+  const offers = realm.offers.filter(({ from }) => from === id);
+  return (
+    <>
+      {isWar && <p className="warning"><Icon name="war" size={20} />{t.realm.diplomaticRefusals.atWar}</p>}
+      {offers.length > 0 && <p className="note">{t.realm.advice.offers.title}</p>}
+      {TONES.map((tone) => (
+        <section key={tone}>
+          <h4>{text[tone]}</h4>
+          <ul className="dealings">
+            {ACTION_IDS.filter((action) => DIPLOMATIC_ACTIONS[action].tone === tone && isRelevant(action)).map((action) => <li key={action}><Dealing id={id} action={action} /></li>)}
+            {tone === "hostile" && !isWar && (
+              <li className="dealing">
+                <h5>{text.war}</h5>
+                <p>{text.warText}</p>
+                <Order label={text.war} tone="danger" refusal={null} onOrder={() => prepareWar(id)} />
+              </li>
+            )}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+
+  /** Une démarche sans objet encombrerait l'écran sans rien apprendre. */
+  function isRelevant(action: DiplomaticActionId): boolean {
+    if (action === "breakTreaty") return breakable(realm, playerId, id).length > 0;
+    if (action === "integrateVassal") return vassalsOf(realm, playerId).includes(id);
+    return true;
+  }
+}
+
+function Dealing({ id, action }: { id: string; action: DiplomaticActionId }) {
+  const { campaign, realm, playerId, order } = useRealm();
+  const needsLand = action === "demandLand" || action === "ultimatum";
+  const lands = needsLand ? landsOf(realm, id) : [];
+  const treaties = action === "breakTreaty" ? breakable(realm, playerId, id) : [];
+  const [chosenLand, setLand] = useState<ProvinceId | null>(null);
+  const [chosenTreaty, setTreaty] = useState<string | null>(null);
+  const landId = lands.some((land) => land.id === chosenLand) ? chosenLand : (lands.find(({ claims }) => claims.includes(playerId)) ?? lands[0])?.id ?? null;
+  const treaty = treaties.find((candidate) => candidate.id === chosenTreaty) ?? treaties[0];
+  const refusal = checkAction(campaign, playerId, id, action, landId);
+  const verdict = verdictFor(campaign, playerId, id, action, landId);
+  const { name, text: about, effect } = t.realm.actions[action];
+  return (
+    <article className="dealing">
+      <h5>{name}</h5>
+      <p>{about}</p>
+      <p className="effect">{effect}</p>
+      {lands.length > 1 && <Pick label={text.choose} value={landId!} options={lands.map((land) => [land.id, landName(realm, land.id)])} onPick={setLand} />}
+      {treaties.length > 1 && <Pick label={text.chooseTreaty} value={treaty!.id} options={treaties.map((candidate) => [candidate.id, describeTreaty(realm, candidate, playerId).name])} onPick={setTreaty} />}
+      {treaty && <p className="risk">{t.realm.treaties[treaty.kind].breaking}</p>}
+      {verdict && refusal?.reason !== "already" && (
+        <Why label={text.chance(chanceFrom(verdict))} items={verdict.factors.map((factor) => ({ id: factor.id, label: t.realm.verdicts[factor.id], points: factor.points }))} />
+      )}
+      <Price cost={DIPLOMATIC_ACTIONS[action].cost} />
+      <Order label={text.send} fullLabel={`${text.send}: ${name}`} refusal={refusal && describeDiplomaticRefusal(refusal)} onOrder={() => order({ kind: "negotiate", to: id, action, landId, treatyId: treaty?.id ?? null })} />
+    </article>
+  );
+}

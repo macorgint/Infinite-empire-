@@ -12,8 +12,10 @@ const SECTIONS: readonly ViewId[] = [
   "provinces",
   "economy",
   "dynasty",
-  "military",
+  "government",
   "diplomacy",
+  "military",
+  "war",
   "chronicle",
 ];
 

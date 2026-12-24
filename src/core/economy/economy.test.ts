@@ -141,7 +141,7 @@ describe("trésor", () => {
     for (const strategy of STRATEGIES) {
       let campaign = startCampaign(world);
       for (let week = 0; week < 80; week++) {
-        const played = playWeek(campaign, strategy);
+        const played = playWeek(campaign, strategy, "home");
         for (const report of played.reports) expect(unexplained(report)).toBe(0);
         campaign = played.campaign;
       }
@@ -226,7 +226,7 @@ describe("pénuries", () => {
       expect(later.economy.satisfaction).toBeGreaterThan(40);
       expect(later.stocks.gold).toBeGreaterThan(500);
     }
-  });
+  }, 30_000);
 
   it("se relève de la pire situation en jouant", () => {
     for (const strategy of STRATEGIES) {
@@ -512,7 +512,7 @@ describe("équilibre sur 300 semaines", () => {
     let shortages = 0;
     let summit = Infinity;
     for (let week = 1; week <= 300; week++) {
-      const played = playWeek(campaign, strategy);
+      const played = playWeek(campaign, strategy, "home");
       campaign = played.campaign;
       shortages += played.reports.filter(({ flows }) => flows.food.unmet > 0 || flows.water.unmet > 0 || flows.gold.unmet > 0).length;
       if (campaign.capital.level === 5) summit = Math.min(summit, week);

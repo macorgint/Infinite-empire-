@@ -10,7 +10,9 @@ import { formatAmount, formatChange, formatNumber, formatSigned, t } from "@/i18
 import { describeAmounts, describeRefusal } from "@/i18n/capitalTexts";
 import { describeChoice, describeDecreeRefusal } from "@/i18n/describeEconomy";
 import { describeEntry } from "@/i18n/describeDynasty";
+import { describeNews } from "@/i18n/describeRealm";
 import { describeRoyalAct, describeRoyalRefusal } from "@/i18n/describeRoyalActs";
+import { describeStateAct, describeStateRefusal } from "@/i18n/describeStateActs";
 import { useCampaign } from "@/state/CampaignProvider";
 import { LASTING_NOTICES, type Notice, type NoticeContent } from "@/state/campaignReducer";
 import { useGameUi } from "@/state/GameUiProvider";
@@ -30,7 +32,7 @@ export function Notices() {
 }
 
 function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; onDismiss: (id: number) => void }) {
-  const { openEconomy, openDynasty } = useGameUi();
+  const { openEconomy, openDynasty, showBriefing } = useGameUi();
   const isLasting = LASTING_NOTICES.has(content.kind);
   useEffect(() => {
     if (isLasting) return;
@@ -38,7 +40,9 @@ function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; on
     return () => clearTimeout(timer);
   }, [isLasting, onDismiss, id]);
 
-  const { tone, icon, text } = describe(content);
+  const description = describe(content);
+  if (!description) return null;
+  const { tone, icon, text } = description;
   return (
     <div className="notice" data-tone={tone}>
       <Icon name={icon} size={20} />
@@ -47,6 +51,11 @@ function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; on
         {content.kind === "week" && (
           <button type="button" className="notice-link" onClick={() => openEconomy("report")}>
             {t.economy.tabs.report}
+          </button>
+        )}
+        {content.kind === "realmNews" && (
+          <button type="button" className="notice-link" onClick={() => showBriefing(true)}>
+            {t.realm.briefing.open}
           </button>
         )}
         {content.kind === "news" && (
@@ -64,7 +73,7 @@ function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; on
 
 const durationOf = (days: number) => t.capital.duration(weeksFor(days));
 
-function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; icon: "check" | "alert" | "works" | "hourglass" | "trade" | "court"; text: string } {
+function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; icon: "check" | "alert" | "works" | "hourglass" | "trade" | "court" | "war" | "diplomacy" | "government"; text: string } | null {
   switch (content.kind) {
     case "ordered": {
       const { order, campaign } = content;
@@ -137,6 +146,16 @@ function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; ico
       return { tone: content.luck === "lose" ? "bad" : content.luck === "win" ? "good" : "plain", icon: "court", text: describeRoyalAct(content.before, content.act, content.luck) };
     case "royalRefused":
       return { tone: "bad", icon: "alert", text: describeRoyalRefusal(content.before.dynasty, content.refusal) };
+    case "realmNews": {
+      const { item, campaign } = content;
+      return { tone: item.tone, icon: item.topic === "military" ? "war" : item.topic === "diplomacy" ? "diplomacy" : "government", text: describeNews(campaign, item) };
+    }
+    case "state": {
+      const said = describeStateAct(content.before, content.act, content.outcome);
+      return said && { ...said, icon: said.tone === "bad" ? "alert" : "check" };
+    }
+    case "stateRefused":
+      return { tone: "bad", icon: "alert", text: describeStateRefusal(content.campaign, content.refusal) };
     case "renewed":
       return { tone: "plain", icon: "court", text: t.notices.renewed };
     case "notSaved":

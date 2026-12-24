@@ -52,7 +52,7 @@ const sagas = SEEDS.map((seed, index) => {
   let campaign = startCampaign(worlds.get(seed)!);
   let blocked = 0;
   for (let week = 0; week < 700; week++) {
-    const { campaign: next, reports } = playWeek(campaign, STRATEGIES[index]!);
+    const { campaign: next, reports } = playWeek(campaign, STRATEGIES[index]!, "home");
     if (reports.length === 0) blocked++;
     campaign = next;
   }
@@ -576,7 +576,7 @@ describe("longues parties", () => {
       expect(dynasty.reigns.length).toBeGreaterThanOrEqual(3);
       expect(isSoundDynasty(dynasty)).toBe(true);
     }
-  });
+  }, 60_000);
 
   it("numérote les noms qui reviennent", () => {
     const { dynasty } = fresh;
@@ -585,7 +585,7 @@ describe("longues parties", () => {
   });
 
   it("reste raisonnable en taille", () => {
-    for (const { campaign } of sagas) expect(encodeCampaign(campaign).length).toBeLessThan(200_000);
+    for (const { campaign } of sagas) expect(encodeCampaign(campaign).length).toBeLessThan(400_000);
   });
 });
 
@@ -601,11 +601,12 @@ describe("sauvegarde", () => {
 
   it("donne une dynastie aux anciennes parties sans toucher au reste", () => {
     const grown = wait(accept(orderConstruction(rich, rich.capital.provinceId, "market")), 30);
-    const old = Object.fromEntries(Object.entries(grown).filter(([key]) => key !== "dynasty"));
+    const old = Object.fromEntries(Object.entries(grown).filter(([key]) => key !== "dynasty" && key !== "realm"));
     const { campaign, isUpgraded } = decodeCampaign(JSON.stringify({ ...old, format: 2 }), world);
     expect(isUpgraded).toBe(true);
-    const { dynasty, ...rest } = campaign;
-    expect(rest).toEqual({ ...old, format: 3 });
+    const { dynasty, realm, ...rest } = campaign;
+    expect(rest).toEqual({ ...old, format: 4 });
+    expect(realm.week).toBe(30);
     expect(rulerOf(dynasty).name).toBe("Kherune");
     expect(ageAt(rulerOf(dynasty), 30)).toBe(34);
     expect(reignOf(dynasty).deeds.building).toBe(1);

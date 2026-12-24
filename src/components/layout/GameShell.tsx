@@ -5,6 +5,10 @@ import { DecisionDialog } from "@/components/dynasty/DecisionDialog";
 import { PersonDialog } from "@/components/dynasty/PersonDialog";
 import { SuccessionDialog } from "@/components/dynasty/SuccessionDialog";
 import { GameLoader } from "@/components/game/GameLoader";
+import { MapPlanBridge } from "@/components/game/MapPlanBridge";
+import { BattleDialog } from "@/components/realm/Battles";
+import { DeclareWarDialog } from "@/components/realm/DeclareWarDialog";
+import { RealmEventDialog } from "@/components/realm/RealmEventDialog";
 import { DASHBOARD_VIEWS } from "@/components/views";
 import { t } from "@/i18n";
 import { GameUiProvider, useGameUi } from "@/state/GameUiProvider";
@@ -45,6 +49,9 @@ function Shell() {
         <EventDialog />
         <SuccessionDialog />
         <DecisionDialog />
+        <RealmEventDialog />
+        <DeclareWarDialog />
+        <BattleDialog />
         <PersonDialog />
         <BriefingDialog />
       </div>
@@ -62,6 +69,7 @@ function Stage() {
     <main className="stage" aria-label={t.views[view].label}>
       <div className="map-layer" data-hidden={!onMap}>
         <GameLoader active={onMap} />
+        <MapPlanBridge />
         <MapOverlay />
       </div>
       {View && <View key={view} />}

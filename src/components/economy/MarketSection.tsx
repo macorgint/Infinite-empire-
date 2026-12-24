@@ -2,22 +2,22 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { KingdomLink } from "@/components/realm/parts";
 import { ResourceTag } from "@/components/ui/Tags";
 import { GOODS, TRADE_GOODS, listTradeProspects, quote, reachOf, type Trade } from "@/core/economy";
 import type { TradeGood } from "@/core/types";
 import { formatAmount, formatNumber, formatPrice, formatSigned, t } from "@/i18n";
 import { describeWeek } from "@/i18n/describeEconomy";
 import { useCampaign } from "@/state/CampaignProvider";
-import { useWorld } from "@/state/WorldProvider";
 import { weekOf } from "@/core/calendar";
 import { HistoryChart } from "./HistoryChart";
 
 const { market: text } = t.economy;
 const PROSPECTS = 5;
 
-/** Marché royal : une fiche par ressource, puis les villes avec qui commercer un jour. */
+/** Marché royal : une fiche par ressource, puis les royaumes avec qui commercer. */
 export function MarketSection() {
-  const { world } = useWorld();
+  const { campaign } = useCampaign();
   return (
     <>
       <p className="note">{text.intro}</p>
@@ -32,15 +32,13 @@ export function MarketSection() {
         <h3>{text.routes}</h3>
         <p className="note">{text.routesNote}</p>
         <ul className="ledger">
-          {listTradeProspects(world, PROSPECTS).map(({ settlementId, name, kind, offers, weeks }) => (
-            <li key={settlementId}>
+          {listTradeProspects(campaign, PROSPECTS).map(({ kingdomId, distance, weekly, isOpen }) => (
+            <li key={kingdomId}>
               <div>
-                <strong>{name}</strong>
-                <span>
-                  {t.ownership[kind]}, {text.away(weeks)}
-                </span>
+                <strong><KingdomLink id={kingdomId} /></strong>
+                <span>{t.realm.diplomacy.distance(distance)}</span>
               </div>
-              <ResourceTag id={offers} />
+              <span className="route-income" data-open={isOpen}>{isOpen ? t.realm.diplomacy.weekly(formatSigned(weekly)) : text.couldBring(formatNumber(weekly))}</span>
             </li>
           ))}
         </ul>

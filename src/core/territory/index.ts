@@ -1,11 +1,12 @@
-import type { Campaign, OwnershipStatus, Province, ProvinceId, World } from "@/core/types";
+import { statusOf } from "@/core/realm/query";
+import type { Campaign, LandStatus, ProvinceId, World } from "@/core/types";
 
-/** Ce que le joueur peut faire d'une province. `controlled` servira aux provinces conquises. */
-export type Management = "capital" | "controlled" | Exclude<OwnershipStatus, "imperial">;
+/** Ce que le joueur peut faire d'une province. */
+export type Management = "capital" | LandStatus;
 
-export function managementOf({ id, ownership }: Province, campaign: Campaign): Management {
-  if (ownership.status !== "imperial") return ownership.status;
-  return id === campaign.capital.provinceId ? "capital" : "controlled";
+export function managementOf(id: ProvinceId, { capital, realm }: Campaign): Management {
+  const status = statusOf(realm, id);
+  return id === capital.provinceId && status === "imperial" ? "capital" : status;
 }
 
 /** Nombre de frontières entre une province et toutes les autres, par largeur d'abord. */

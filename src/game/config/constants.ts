@@ -13,7 +13,7 @@ export const TILES = {
   /** Pixels de texture par pixel d'écran, au minimum : écran ordinaire, puis écran dense. */
   sharpness: { standard: 1, dense: 0.7 },
   /** Tuiles gardées en mémoire en plus de celles qui sont visibles. */
-  spare: 28,
+  spare: 20,
   /** Temps de dessin accordé par image, en millisecondes. */
   budget: 6,
   /** Durée du fondu d'une tuile, en millisecondes. */

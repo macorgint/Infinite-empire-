@@ -1,7 +1,7 @@
 import { buildingDefinition } from "@/core/capital/buildings";
 import { salariesOf } from "@/core/dynasty/effects";
 import type { LedgerLine, LineGroup, TaxPolicy, WeekBook } from "@/core/types";
-import { LineBook, addFlatModifiers, crownPercents, modifierPercents, type EconomyContext } from "./context";
+import { LineBook, addFlatModifiers, addRealmLines, crownPercents, modifierPercents, type EconomyContext } from "./context";
 import { richness } from "./production";
 
 const TAX_PER_HEAD = 0.009;
@@ -48,6 +48,7 @@ export function treasuryLines(context: EconomyContext): LedgerLine[] {
     .add("ruler", "other", ((taxes.total + commercial) * context.ruler.revenue) / 100)
     .add("court", "other", ((taxes.total + commercial) * context.court.revenue) / 100);
   addFlatModifiers(other, context);
+  addRealmLines(other, context);
 
   return [...taxes.lines, ...market.lines, ...trade.lines, ...commerce.lines, ...other.lines, ...upkeep.lines];
 }
@@ -75,7 +76,8 @@ export function summarizeTreasury(lines: readonly LedgerLine[]): TreasurySummary
   return { income, expenses, totalIncome, totalExpenses, net: totalIncome - totalExpenses };
 }
 
-export const emptyBook = (opening: number): WeekBook => ({ opening, sales: 0, purchases: 0, works: 0, decrees: 0, fortune: 0 });
+export const emptyBook = (opening: number): WeekBook => ({ opening, sales: 0, purchases: 0, works: 0, decrees: 0, realm: 0, fortune: 0 });
 
 /** Solde des mouvements décidés par le joueur pendant la semaine. */
-export const bookBalance = ({ sales, purchases, works, decrees, fortune }: WeekBook): number => sales + fortune - purchases - works - decrees;
+export const bookBalance = ({ sales, purchases, works, decrees, realm, fortune }: WeekBook): number =>
+  sales + fortune - purchases - works - decrees - realm;

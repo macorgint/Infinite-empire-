@@ -1,4 +1,5 @@
-import type { Campaign, DevelopmentLevel, Province, Settlement } from "./types";
+import { isPlayerSeat, landOf, landsOf, populationOfLand } from "./realm/query";
+import type { Campaign, DevelopmentLevel, ProvinceId, Settlement } from "./types";
 
 export interface RealmSummary {
   provinces: number;
@@ -6,28 +7,19 @@ export interface RealmSummary {
   population: number;
 }
 
-/** Habitants d'une province : ceux de la capitale changent au fil de la partie. */
-export function populationOf(province: Province, settlements: readonly Settlement[], { capital }: Campaign): number {
-  if (province.id !== capital.provinceId) return province.population;
-  const city = settlements.find(({ type }) => type === "capital");
-  return Math.round(province.population - (city?.population ?? 0) + capital.population);
-}
+/** Habitants d'une province, ville de Memses comprise. */
+export const populationOf = (id: ProvinceId, campaign: Campaign): number => Math.round(populationOfLand(campaign, landOf(campaign.realm, id)));
 
 /** Niveau de développement : celui de Memses est le niveau de la capitale. */
-export const developmentOf = ({ id, development }: Province, { capital }: Campaign): DevelopmentLevel =>
-  id === capital.provinceId ? capital.level : development;
+export const developmentOf = (id: ProvinceId, campaign: Campaign): DevelopmentLevel => (isPlayerSeat(campaign, id) ? campaign.capital.level : landOf(campaign.realm, id).development);
 
 /** Résumé du royaume : seules les terres du joueur sont comptées. */
-export function summarizeRealm(
-  provinces: readonly Province[],
-  settlements: readonly Settlement[],
-  campaign: Campaign,
-): RealmSummary {
-  const held = provinces.filter(({ ownership }) => ownership.status === "imperial");
+export function summarizeRealm(settlements: readonly Settlement[], campaign: Campaign): RealmSummary {
+  const held = landsOf(campaign.realm, campaign.realm.playerId);
   const heldIds = new Set(held.map(({ id }) => id));
   return {
     provinces: held.length,
     settlements: settlements.filter(({ provinceId }) => heldIds.has(provinceId)).length,
-    population: held.reduce((total, province) => total + populationOf(province, settlements, campaign), 0),
+    population: held.reduce((total, { id }) => total + populationOf(id, campaign), 0),
   };
 }

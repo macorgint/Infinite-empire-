@@ -95,6 +95,12 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M4 21h16" />
     </>
   ),
+  government: (
+    <>
+      <path d="M3 21h18M4.500 9h15L12 3.500Z" {...soft} />
+      <path d="M6.5 9.500V18M10.200 9.500V18M13.800 9.500V18M17.500 9.500V18M4.500 18h15" />
+    </>
+  ),
   military: (
     <>
       <path d="M12 2.500c3 2 5.5 2.5 7.5 2.5 0 8-2 13-7.5 16.500C6.5 18 4.5 13 4.5 5c2 0 4.5-.5 7.5-2.500Z" {...soft} />

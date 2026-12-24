@@ -181,7 +181,10 @@ export type DynastyObjectiveId =
 export type ChronicleKind =
   | "accession" | "regency" | "majority" | "marriage" | "birth" | "adoption" | "death" | "abdication" | "epithet" | "crisis"
   | "appointed" | "dismissed" | "heirNamed" | "built" | "cityGrew" | "economicGoal" | "dynastyGoal" | "ambition" | "decision"
-  | "level" | "ailing" | "ageing" | "shortage";
+  | "level" | "ailing" | "ageing" | "shortage"
+  // Politique et guerre : `detail` garde les noms cités, séparés par « | ».
+  | "warDeclared" | "warSuffered" | "peace" | "victory" | "defeat" | "conquest" | "landJoined" | "landLost" | "alliance" | "treaty" | "treatyBroken"
+  | "vassal" | "submission" | "governor" | "commander" | "factionCrisis" | "factionCalm" | "revolt" | "reform" | "sacked" | "realmEvent";
 
 export interface ChronicleEntry {
   id: string;

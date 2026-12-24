@@ -1,4 +1,5 @@
 import type { Building, CapitalLevel, Selection } from "@/core/types";
+import type { MapPlan } from "../map/mapPlan";
 
 /**
  * Seul point de contact entre l'interface React et les scènes Phaser.
@@ -6,6 +7,8 @@ import type { Building, CapitalLevel, Selection } from "@/core/types";
  */
 export interface GameEventMap {
   /** Phaser vers interface */
+  /** La scène écoute l'interface ; `game:ready` viendra quand le terrain sera dessiné. */
+  "game:started": undefined;
   "game:ready": undefined;
   "game:stopped": undefined;
   "camera:changed": { zoom: number };
@@ -17,6 +20,8 @@ export interface GameEventMap {
   /** Largeur de carte, en pixels CSS, cachée à droite par le panneau d'information. */
   "map:inset": { right: number };
   "map:focus": { selection: Selection };
+  /** Plan politique : territoires, armées, guerres et routes. */
+  "plan:changed": { plan: MapPlan };
   "capital:changed": { level: CapitalLevel; buildings: readonly Building[] };
 }
 

@@ -1,5 +1,6 @@
-import type { Point, World } from "@/core/types";
+import type { Point, ProvinceId, World } from "@/core/types";
 import { NO_PROVINCE } from "@/core/world";
+import type { MapPlan } from "./mapPlan";
 
 /** Ignore les îlots trop petits pour être lisibles. */
 const MIN_OUTLINE_POINTS = 16;
@@ -17,24 +18,16 @@ export type Outlines = ReadonlyMap<string, readonly Outline[]>;
 
 export interface Territories {
   provinces: Outlines;
-  powers: Outlines;
   regions: Outlines;
 }
 
-/** Contours adoucis des provinces, des puissances et des régions, tirés des grilles du monde. */
+/** Contours adoucis des provinces et des régions, tirés des grilles du monde. Ceux des royaumes changent : voir `createRealmTracer`. */
 export function createTerritories(world: World): Territories {
   const { province, region } = world.layers;
   const isLand = (cell: number) => province[cell] !== NO_PROVINCE;
-  const powerIds = world.provinces.map(({ ownership }) => ownership.powerId);
   return {
     provinces: new Map(
       world.provinces.map(({ id }, index) => [id, traceOutlines(world, (cell) => province[cell] === index)]),
-    ),
-    powers: new Map(
-      world.powers.map(({ id }) => [
-        id,
-        traceOutlines(world, (cell) => isLand(cell) && powerIds[province[cell]!] === id),
-      ]),
     ),
     regions: new Map(
       world.regions.map(({ id }, index) => [
@@ -43,6 +36,36 @@ export function createTerritories(world: World): Territories {
       ]),
     ),
   };
+}
+
+/** Le plan du moment et le contour de chaque royaume. */
+export interface LivePlan {
+  plan: MapPlan;
+  realms: Outlines;
+}
+
+/** Trace les royaumes d'un plan. Seul celui qui change de frontières est repris. */
+export function createRealmTracer(world: World): (plan: MapPlan) => LivePlan {
+  let traced = new Map<string, readonly Outline[]>();
+  return (plan) => {
+    const next = new Map<string, readonly Outline[]>();
+    const realms = new Map(plan.realms.map(({ id, lands }) => {
+      const key = lands.join();
+      const outlines = traced.get(key) ?? traceRealm(world, lands);
+      next.set(key, outlines);
+      return [id, outlines] as const;
+    }));
+    traced = next;
+    return { plan, realms };
+  };
+}
+
+/** Contour commun de plusieurs provinces : le territoire d'un royaume, tel qu'il est aujourd'hui. */
+function traceRealm(world: World, lands: readonly ProvinceId[]): readonly Outline[] {
+  const { province } = world.layers;
+  const held = new Set(lands);
+  const isHeld = world.provinces.map(({ id }) => held.has(id));
+  return traceOutlines(world, (cell) => province[cell] !== NO_PROVINCE && isHeld[province[cell]!]!);
 }
 
 /** Suit le bord des cellules d'un territoire, puis l'adoucit. */
