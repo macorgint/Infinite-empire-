@@ -1,6 +1,7 @@
 import { buildingDefinition } from "@/core/capital/buildings";
+import { salariesOf } from "@/core/dynasty/effects";
 import type { LedgerLine, LineGroup, TaxPolicy, WeekBook } from "@/core/types";
-import { LineBook, addFlatModifiers, modifierPercents, type EconomyContext } from "./context";
+import { LineBook, addFlatModifiers, crownPercents, modifierPercents, type EconomyContext } from "./context";
 import { richness } from "./production";
 
 const TAX_PER_HEAD = 0.009;
@@ -34,13 +35,18 @@ export function treasuryLines(context: EconomyContext): LedgerLine[] {
 
   const upkeep = new LineBook("gold");
   for (const [type, level] of levels) upkeep.add(type, "maintenance", -buildingDefinition(type).upkeep * level);
-  upkeep.scale(modifiers.map(({ id, effects: { upkeep: percent } }) => [id, percent] as const), "maintenance");
+  const thrift = [...modifiers.map(({ id, effects: { upkeep: percent } }) => [id, percent] as const), ...crownPercents(context, "upkeep")];
+  upkeep.scale(thrift, "maintenance");
 
   const other = new LineBook("gold")
     .add("crownLands", "other", 20)
     .add("heritage", "other", economy.heritage.gold ?? 0)
     // Une ville plus grande demande plus de scribes.
-    .add("scribes", "administration", -(10 + capital.population * 0.001 + (capital.level - 1) * 8));
+    .add("scribes", "administration", -(10 + capital.population * 0.001 + (capital.level - 1) * 8))
+    .add("salaries", "administration", -salariesOf(campaign.dynasty))
+    // Un bon souverain et un bon vizir font mieux rentrer l'impôt et le commerce.
+    .add("ruler", "other", ((taxes.total + commercial) * context.ruler.revenue) / 100)
+    .add("court", "other", ((taxes.total + commercial) * context.court.revenue) / 100);
   addFlatModifiers(other, context);
 
   return [...taxes.lines, ...market.lines, ...trade.lines, ...commerce.lines, ...other.lines, ...upkeep.lines];

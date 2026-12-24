@@ -16,7 +16,6 @@ import type {
   PowerKind,
   RegionKind,
   ResourceId,
-  RulerStatId,
   SettlementType,
   StrategicTrait,
   TerrainType,
@@ -24,6 +23,7 @@ import type {
   WaterSource,
 } from "@/core/types";
 import { CAPITAL_NAME } from "@/core/world";
+import { dynastyTexts } from "./dynastyTexts";
 import { economyTexts } from "./economyTexts";
 import { CURRENCY_NAME } from "./names";
 
@@ -43,10 +43,10 @@ const views: Record<ViewId, { label: string; title: string; subtitle: string }> 
   capital: { label: "Capital", title: CAPITAL_NAME, subtitle: "Imperial capital of Nephar" },
   provinces: { label: "Provinces", title: "Provinces", subtitle: "Lands known to the crown" },
   economy: { label: "Economy", title: "Imperial Economy", subtitle: "Stores, people, accounts and trade" },
-  dynasty: { label: "Dynasty", title: "House Akhemar", subtitle: "The bloodline of the Sun Throne" },
+  dynasty: { label: "Dynasty", title: "House Akhemar", subtitle: "Rulers, family, court and heirs" },
   military: { label: "Military", title: "Armies of Nephar", subtitle: "Hosts, commanders and garrisons" },
   diplomacy: { label: "Diplomacy", title: "Foreign Courts", subtitle: "Oaths, rivals and trading partners" },
-  chronicle: { label: "Imperial Chronicle", title: "Imperial Chronicle", subtitle: "What the scribes chose to keep" },
+  chronicle: { label: "Imperial Chronicle", title: "Imperial Chronicle", subtitle: "What each reign leaves behind" },
 };
 
 /** `proper` est nul pour la région principale de son genre. */
@@ -144,7 +144,7 @@ const landmarks: Record<LandmarkKind, { type: string; name: (proper: string) => 
 
 /** Plusieurs formes par genre : deux royaumes voisins ne portent pas forcément le même titre. */
 const powers: Record<PowerKind, readonly { realm: (proper: string) => string; ruler: string }[]> = {
-  empire: [{ realm: (proper) => `Empire of ${proper}`, ruler: "Empress" }],
+  empire: [{ realm: (proper) => `Empire of ${proper}`, ruler: "Pharaoh" }],
   local: [
     { realm: (proper) => `Free City of ${proper}`, ruler: "Elder" },
     { realm: (proper) => `Clans of ${proper}`, ruler: "Speaker" },
@@ -272,14 +272,6 @@ const management: Record<Management, { title: string; text: string }> = {
   foreign: { title: "Not under your control", text: "A foreign empire holds this territory. You cannot build here." },
 };
 
-const stats: Record<RulerStatId, string> = {
-  statecraft: "Statecraft",
-  stewardship: "Stewardship",
-  warfare: "Warfare",
-  devotion: "Devotion",
-  intrigue: "Intrigue",
-};
-
 const categories: Record<DispatchCategory, string> = {
   court: "Court",
   trade: "Trade",
@@ -318,7 +310,6 @@ export const en = {
   effects,
   constructionStatus,
   management,
-  stats,
   categories,
   stances,
   resourceBar: {
@@ -333,17 +324,6 @@ export const en = {
   date: (year: number) => `Year ${year}`,
   week: (week: number) => `Week ${week}`,
   years: (count: number) => `${count} ${count === 1 ? "year" : "years"}`,
-  ruler: {
-    open: "Show the ruler",
-    current: "Current ruler",
-    portrait: (name: string) => `Placeholder portrait of ${name}`,
-    dynasty: "Dynasty",
-    age: "Age",
-    reign: "Reign",
-    legitimacy: "Legitimacy",
-    traits: "Personality",
-    abilities: "Abilities",
-  },
   map: {
     label: "World map",
     loading: "Unrolling the map…",
@@ -497,8 +477,12 @@ export const en = {
     houses: (count: string) => `Homes for ${count}`,
     topLevel: `${CAPITAL_NAME} has reached its highest level.`,
     monument: "Royal monument",
-    progress: "Progress",
-    seasonsLeft: (count: number) => `${count} seasons to completion`,
+    monumentName: "Gate of the First Light",
+    monumentStates: {
+      none: "No reign has built it yet. An architect will bring the plans when the city has stone to spare.",
+      building: (weeks: string) => `The masons are at work. The gate should stand in about ${weeks}.`,
+      raised: (name: string) => `Raised by ${name}. At dawn, the light passes through the gate and reaches the palace steps.`,
+    },
     illustration: `Illustration of ${CAPITAL_NAME} with the buildings it has today`,
   },
   refusals: {
@@ -527,7 +511,7 @@ export const en = {
     refused: (name: string, reason: string) => `${name}: ${reason}`,
     migrated: (seed: string) =>
       `Your world ${seed} kept its land. Its realms were redrawn for the new beginning: ${CAPITAL_NAME} is now your only province.`,
-    economy: `Your game now has a full economy. ${CAPITAL_NAME}, its buildings and your stores are as you left them. Time only moves when you end a week.`,
+    renewed: `Your game now has a ruler, a family and a court. ${CAPITAL_NAME}, its buildings and your stores are as you left them.`,
     week: (weeks: number, balance: string, people: string) =>
       `${weeks === 1 ? "The week is over" : `${weeks} weeks have passed`}: ${balance} ${currency}, ${people} people.`,
     objective: (title: string, reward: string) => `Goal reached: ${title}. You receive ${reward}.`,
@@ -556,12 +540,7 @@ export const en = {
     map: (name: string) => `Map of ${name} and its surroundings`,
   },
   economy: economyTexts,
-  dynasty: {
-    generations: ["Previous generation", "Reigning generation", "Heirs"],
-    succession: "Line of succession",
-    born: (year: number) => `Born ${year}`,
-    lived: (from: number, to: number) => `${from} to ${to}`,
-  },
+  dynasty: dynastyTexts,
   military: {
     strength: "Strength",
     morale: "Morale",
@@ -575,7 +554,6 @@ export const en = {
     treaties: "Treaties",
     noTreaties: "No treaty signed",
   },
-  chronicle: { filter: "Show", all: "All records" },
 };
 
 export type Messages = typeof en;

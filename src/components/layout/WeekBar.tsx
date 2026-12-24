@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { ObjectiveMeter, useObjectives } from "@/components/economy/ObjectiveList";
 import { Icon } from "@/components/ui/Icon";
+import { isWaiting } from "@/core/campaign";
 import type { EconomicStatus } from "@/core/economy";
 import { t } from "@/i18n";
 import { describeAlert } from "@/i18n/describeEconomy";
@@ -30,7 +31,9 @@ export function WeekBar() {
   const { week: text } = t.economy;
   const tone = STATUS_TONE[status];
   const [reason] = tone === "good" ? [] : alerts;
-  const isWaiting = campaign.economy.event !== null;
+  const { economy, dynasty } = campaign;
+  // Une seule question à la fois : l'événement, puis la succession, puis la décision.
+  const question = economy.event ? text.answer : dynasty.succession ? text.succeed : text.decide;
 
   useEffect(() => {
     if (!forecastOpen) return;
@@ -66,10 +69,10 @@ export function WeekBar() {
           <Icon name="omen" size={20} />
           <span>{text.forecast}</span>
         </button>
-        {isWaiting ? (
+        {isWaiting(campaign) ? (
           <button type="button" className="end-week" data-waiting="true" onClick={() => postponeEvent(null)}>
             <Icon name="chronicle" size={20} />
-            {text.answer}
+            {question}
           </button>
         ) : (
           <>

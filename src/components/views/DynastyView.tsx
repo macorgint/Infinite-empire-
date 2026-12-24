@@ -1,58 +1,40 @@
 "use client";
 
-import { RulerDetails } from "@/components/panels/RulerDetails";
+import type { ComponentType } from "react";
+import { CourtSection } from "@/components/dynasty/CourtSection";
+import { FamilySection } from "@/components/dynasty/FamilySection";
+import { GoalsSection } from "@/components/dynasty/GoalsSection";
+import { HouseChronicle } from "@/components/dynasty/HouseChronicle";
+import { RulerSection } from "@/components/dynasty/RulerSection";
+import { SuccessionSection } from "@/components/dynasty/SuccessionSection";
+import { Icon } from "@/components/ui/Icon";
+import { Tabs } from "@/components/ui/Tabs";
 import { ViewSheet } from "@/components/ui/ViewSheet";
-import type { DynastyMember } from "@/core/types";
-import { RULER } from "@/data/mock/dynasty";
+import type { DynastyTab } from "@/core/dynasty";
 import { t } from "@/i18n";
-import { useWorld } from "@/state/WorldProvider";
+import { DYNASTY_TABS, useGameUi } from "@/state/GameUiProvider";
 
+const SECTIONS: Readonly<Record<DynastyTab, ComponentType>> = {
+  ruler: RulerSection, family: FamilySection, succession: SuccessionSection, court: CourtSection, chronicle: HouseChronicle, goals: GoalsSection,
+};
+
+/** La maison royale : souverain, famille, succession, cour, histoire et objectifs. */
 export function DynastyView() {
-  const { dynasty } = useWorld().realm;
-  const heirs = dynasty
-    .filter((member) => member.successionRank !== undefined)
-    .sort((a, b) => (a.successionRank ?? 0) - (b.successionRank ?? 0));
+  const { dynastyTab, openDynasty, showBriefing } = useGameUi();
+  const Section = SECTIONS[dynastyTab];
   return (
-    <ViewSheet view="dynasty">
-      <RulerDetails ruler={RULER} />
-      <div className="family">
-        {t.dynasty.generations.map((label, generation) => (
-          <section key={label}>
-            <h3>{label}</h3>
-            <ul>
-              {dynasty.filter((member) => member.generation === generation).map((member) => (
-                <Member key={member.id} member={member} />
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-      <section>
-        <h3>{t.dynasty.succession}</h3>
-        <ol className="succession">
-          {heirs.map(({ id, name, role }) => (
-            <li key={id}>
-              <strong>{name}</strong>
-              <span>{role}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+    <ViewSheet
+      view="dynasty"
+      action={
+        <button type="button" className="action" onClick={() => showBriefing(true)}>
+          <Icon name="chronicle" size={20} />
+          {t.dynasty.briefing.open}
+        </button>
+      }
+    >
+      <Tabs name="dynasty" label={t.dynasty.sections} tabs={DYNASTY_TABS} labels={t.dynasty.tabs} current={dynastyTab} onChange={openDynasty}>
+        <Section />
+      </Tabs>
     </ViewSheet>
-  );
-}
-
-function Member({ member }: { member: DynastyMember }) {
-  return (
-    <li className="member" data-ruler={member.isRuler} data-deceased={member.deathYear !== undefined}>
-      <strong>{member.name}</strong>
-      <span>{member.role}</span>
-      <span>
-        {member.deathYear === undefined
-          ? t.dynasty.born(member.birthYear)
-          : t.dynasty.lived(member.birthYear, member.deathYear)}
-      </span>
-      <small>{member.note}</small>
-    </li>
   );
 }

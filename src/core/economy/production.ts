@@ -1,6 +1,8 @@
 import { buildingDefinition } from "@/core/capital/buildings";
+import { legitimacyInfluence } from "@/core/dynasty/effects";
+import { reignOf } from "@/core/dynasty/query";
 import type { BuildingType, LedgerLine, MineralId, TerrainType } from "@/core/types";
-import { SEASON_EFFECTS, LineBook, addFlatModifiers, modifierPercents, type EconomyContext } from "./context";
+import { SEASON_EFFECTS, LineBook, addFlatModifiers, crownPercents, modifierPercents, type EconomyContext } from "./context";
 import { drinkingWater, eatenFood, evaporation, farmWater, industryWater, spoilage } from "./consumption";
 
 /** Terrains rocheux, plus généreux pour les carrières. */
@@ -48,6 +50,7 @@ export function foodLines(context: EconomyContext, thirst: number): LedgerLine[]
       ["season", SEASON_EFFECTS[season].food],
       ...modifierPercents(context, "food"),
       ...upperHand(context),
+      ...crownPercents(context, "food"),
       ["thirst", thirst * -50],
     ])
     .add("heritage", "base", campaign.economy.heritage.food ?? 0);
@@ -64,7 +67,7 @@ export function stoneLines(context: EconomyContext): LedgerLine[] {
     .add("veins", "base", veins)
     .add("quarry", "building", output(context, "quarry", "stone") * (ROCKY.has(terrain) ? ROCKY_BONUS : 1))
     .add("workshop", "building", output(context, "workshop", "stone"))
-    .scale([["refining", effects.refining], ...modifierPercents(context, "stone"), ...upperHand(context)])
+    .scale([["refining", effects.refining], ...modifierPercents(context, "stone"), ...crownPercents(context, "craft"), ...upperHand(context)])
     .add("heritage", "base", campaign.economy.heritage.stone ?? 0);
   addFlatModifiers(book, context);
   return book.lines;
@@ -73,6 +76,8 @@ export function stoneLines(context: EconomyContext): LedgerLine[] {
 export function influenceLines(context: EconomyContext): LedgerLine[] {
   const book = new LineBook("influence").add("throne", "base", 1);
   for (const type of ["palace", "administration", "temple"] as const) book.add(type, "building", output(context, type, "influence"));
+  const { ruler, court, campaign } = context;
+  book.add("ruler", "other", ruler.influence + legitimacyInfluence(reignOf(campaign.dynasty))).add("court", "other", court.influence);
   addFlatModifiers(book, context);
   return book.lines;
 }
@@ -81,7 +86,7 @@ export function influenceLines(context: EconomyContext): LedgerLine[] {
 export function crystalLines(context: EconomyContext): LedgerLine[] {
   const book = new LineBook("crystals")
     .add("veins", "base", richness(context, "crystals") * 0.011)
-    .scale([["refining", context.effects.refining]]);
+    .scale([["refining", context.effects.refining], ...crownPercents(context, "craft")]);
   addFlatModifiers(book, context);
   return book.lines;
 }

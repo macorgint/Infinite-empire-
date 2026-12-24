@@ -9,22 +9,28 @@ import {
   type ReactNode,
 } from "react";
 import type { Remedy } from "@/core/economy";
-import type { BuildingType, DispatchTarget, ProvinceId, Selection, ViewId } from "@/core/types";
+import type { DynastyTab } from "@/core/dynasty";
+import type { BuildingType, CharacterId, DispatchTarget, ProvinceId, Selection, ViewId } from "@/core/types";
 import { gameEvents } from "@/game/bridge/gameEvents";
 
 export const CAPITAL_TABS = ["city", "build", "growth"] as const;
 export type CapitalTab = (typeof CAPITAL_TABS)[number];
 export const ECONOMY_TABS = ["overview", "production", "population", "treasury", "market", "council", "report"] as const;
 export type EconomyTab = (typeof ECONOMY_TABS)[number];
+export const DYNASTY_TABS: readonly DynastyTab[] = ["ruler", "family", "succession", "court", "chronicle", "goals"];
 
 interface UiState {
   view: ViewId;
   capitalTab: CapitalTab;
   economyTab: EconomyTab;
+  dynastyTab: DynastyTab;
+  /** Personne dont la fiche est ouverte, par-dessus la vue. */
+  personId: CharacterId | null;
+  briefingOpen: boolean;
   /** Bâtiment à montrer dans le catalogue, quand un conseil y renvoie. */
   wantedBuilding: BuildingType | null;
   forecastOpen: boolean;
-  /** Semaine de l'événement que le joueur a mis de côté ; un nouvel événement s'ouvre de lui-même. */
+  /** Semaine où le joueur a mis de côté l'événement, la décision ou la succession ; la question suivante s'ouvre d'elle-même. */
   postponedEvent: number | null;
   selection: Selection | null;
   /** Sur petit écran, le panneau d'information s'ouvre par-dessus la vue. */
@@ -40,6 +46,9 @@ type UiAction =
   | { type: "navigate"; view: ViewId }
   | { type: "openCapital"; tab: CapitalTab; building: BuildingType | null }
   | { type: "openEconomy"; tab: EconomyTab }
+  | { type: "openDynasty"; tab: DynastyTab }
+  | { type: "openPerson"; id: CharacterId | null }
+  | { type: "showBriefing"; open: boolean }
   | { type: "showForecast"; open: boolean }
   | { type: "postponeEvent"; week: number | null }
   | { type: "select"; selection: Selection | null }
@@ -53,6 +62,9 @@ const INITIAL_STATE: UiState = {
   view: "map",
   capitalTab: "city",
   economyTab: "overview",
+  dynastyTab: "ruler",
+  personId: null,
+  briefingOpen: false,
   wantedBuilding: null,
   forecastOpen: false,
   postponedEvent: null,
@@ -73,6 +85,12 @@ function reduce(state: UiState, action: UiAction): UiState {
       };
     case "openEconomy":
       return { ...state, view: "economy", economyTab: action.tab, infoOpen: false, openProvinceId: null, forecastOpen: false };
+    case "openDynasty":
+      return { ...state, view: "dynasty", dynastyTab: action.tab, infoOpen: false, openProvinceId: null, forecastOpen: false, personId: null, briefingOpen: false };
+    case "openPerson":
+      return { ...state, personId: action.id };
+    case "showBriefing":
+      return { ...state, briefingOpen: action.open };
     case "showForecast":
       return { ...state, forecastOpen: action.open };
     case "postponeEvent":
@@ -122,6 +140,10 @@ interface GameUi extends UiState {
   navigate(view: ViewId): void;
   openCapital(tab: CapitalTab, building?: BuildingType): void;
   openEconomy(tab: EconomyTab): void;
+  openDynasty(tab: DynastyTab): void;
+  /** Ouvre la fiche d'une personne, ou la ferme. */
+  openPerson(id: CharacterId | null): void;
+  showBriefing(open: boolean): void;
   /** Ouvre l'écran où un conseil peut être suivi. */
   followRemedy(remedy: Remedy): void;
   showForecast(open: boolean): void;
@@ -175,6 +197,9 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       navigate: (view) => dispatch({ type: "navigate", view }),
       openCapital: (tab, building) => dispatch({ type: "openCapital", tab, building: building ?? null }),
       openEconomy: (tab) => dispatch({ type: "openEconomy", tab }),
+      openDynasty: (tab) => dispatch({ type: "openDynasty", tab }),
+      openPerson: (id) => dispatch({ type: "openPerson", id }),
+      showBriefing: (open) => dispatch({ type: "showBriefing", open }),
       followRemedy: (remedy) => dispatch(destinationOf(remedy)),
       showForecast: (open) => dispatch({ type: "showForecast", open }),
       postponeEvent: (week) => dispatch({ type: "postponeEvent", week }),

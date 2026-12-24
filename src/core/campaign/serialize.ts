@@ -1,5 +1,6 @@
-import { DAYS_PER_WEEK } from "@/core/calendar";
+import { DAYS_PER_WEEK, weekOf } from "@/core/calendar";
 import { buildingDefinition, BUILDING_TYPES, CAPITAL_STAGES } from "@/core/capital";
+import { createDynasty, isSoundDynasty } from "@/core/dynasty";
 import { MODIFIERS, OBJECTIVES, RESOURCE_IDS, capacitiesOf, createEconomy, eventDefinition, heritageFor } from "@/core/economy";
 import type { Campaign, World } from "@/core/types";
 import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
@@ -7,11 +8,12 @@ import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
 /** Relit une partie sauvegardée ; lève une erreur si elle est abîmée ou d'un autre monde. */
 export function decodeCampaign(text: string, world: World): { campaign: Campaign; isUpgraded: boolean } {
   const saved = JSON.parse(text) as Campaign;
-  const isUpgraded = saved?.format === 1;
-  if (!isUpgraded && saved?.format !== CAMPAIGN_FORMAT) throw new Error(`Format de partie inconnu : ${saved?.format}`);
+  const format = saved?.format;
+  if (format !== 1 && format !== 2 && format !== CAMPAIGN_FORMAT) throw new Error(`Format de partie inconnu : ${format}`);
   if (saved.worldSeed !== world.seed) throw new Error("Cette partie appartient à un autre monde");
-  if (!isSound(saved, isUpgraded)) throw new Error("La partie sauvegardée est abîmée");
-  return { campaign: isUpgraded ? addEconomy(saved, world) : saved, isUpgraded };
+  if (!isSound(saved, format === 1) || (format === CAMPAIGN_FORMAT && !isSoundDynasty(saved.dynasty))) throw new Error("La partie sauvegardée est abîmée");
+  if (format === CAMPAIGN_FORMAT) return { campaign: saved, isUpgraded: false };
+  return { campaign: format === 1 ? addEconomy(addDynasty(saved), world) : addDynasty(saved), isUpgraded: true };
 }
 
 const isAmount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
@@ -38,6 +40,13 @@ function isSound({ capital, stocks, day, nextId, economy }: Campaign, isOld: boo
     economy.completed.every((id) => known.includes(id)) &&
     (economy.event === null || eventDefinition(economy.event) !== undefined)
   );
+}
+
+/** Partie d'avant la dynastie : tout est gardé, et Kherune en prend la tête comme si elle l'avait fondée. */
+function addDynasty(old: Campaign): Campaign {
+  const week = weekOf(Math.ceil(old.day / DAYS_PER_WEEK) * DAYS_PER_WEEK);
+  const works = old.capital.buildings.reduce((sum, { level }) => sum + level, 0) - STARTING_EMPIRE.buildings.length;
+  return { ...old, format: CAMPAIGN_FORMAT, dynasty: createDynasty(old.worldSeed, week, old.capital, Math.max(0, works)) };
 }
 
 /**

@@ -1,4 +1,9 @@
 import { checkConstruction, checkUpgrade, orderConstruction, orderExpansion, orderUpgrade } from "@/core/capital";
+import {
+  ABILITIES, ATTRIBUTES, COURT_ROLES, ROLE_ATTRIBUTE, answerDecision, appoint, checkChoice, checkImprovement, decisionRule, eligibleCourtiers, improveRuler,
+  marry, reignOf, resolveSuccession,
+} from "@/core/dynasty";
+import { weekOf } from "@/core/calendar";
 import { answerEvent, checkDecree, eventDefinition, listAlerts, missingFor, orderDecree, planWeek, quote, setTax, trade } from "@/core/economy";
 import type { BuildingType, Campaign, WeekReport } from "@/core/types";
 import { advanceWeek } from "./advance";
@@ -33,6 +38,40 @@ function answer(campaign: Campaign): Campaign {
   const choice = eventDefinition(event).choices.find(({ cost = {} }) => !missingFor(campaign.stocks, cost))!;
   const result = answerEvent(campaign, event, choice.id);
   return result.ok ? result.campaign : campaign;
+}
+
+/** Joueur absent : il ne répond à rien. Seule une succession se règle, dans l'ordre prévu. */
+export function ignoring(campaign: Campaign): Campaign {
+  const { economy, dynasty } = campaign;
+  const quiet = { ...campaign, economy: { ...economy, event: null }, dynasty: { ...dynasty, decision: null } };
+  return dynasty.succession ? resolveSuccession(quiet, dynasty.succession.options[0]!.characterId) : quiet;
+}
+
+/** Répond à la vie de la dynastie : succession, décision, mariage, progrès et charges vacantes. */
+export function holdCourt(start: Campaign): Campaign {
+  let campaign = start;
+  const { succession } = campaign.dynasty;
+  if (succession) campaign = resolveSuccession(campaign, succession.options[0]!.characterId);
+  const { decision } = campaign.dynasty;
+  if (decision) {
+    const choice = decisionRule(decision.id).choices.find((candidate) => checkChoice(campaign, candidate) === null)!;
+    campaign = accepted(answerDecision(campaign, decision.id, choice.id), campaign);
+  }
+  const [suitor] = campaign.dynasty.suitors;
+  if (suitor) campaign = marry(campaign, suitor);
+  if (reignOf(campaign.dynasty).points > 0) {
+    const wishes = [
+      ...ABILITIES.map(({ id }) => ({ kind: "ability", id }) as const),
+      ...ATTRIBUTES.map((id) => ({ kind: "attribute", id }) as const),
+    ];
+    const wish = wishes.find((improvement) => checkImprovement(campaign.dynasty, improvement) === null);
+    if (wish) campaign = improveRuler(campaign, wish);
+  }
+  const vacant = COURT_ROLES.find((role) => campaign.dynasty.court[role] === null);
+  const [best] = vacant
+    ? [...eligibleCourtiers(campaign.dynasty, weekOf(campaign.day))].sort((a, b) => b.attributes[ROLE_ATTRIBUTE[vacant]] - a.attributes[ROLE_ATTRIBUTE[vacant]])
+    : [];
+  return vacant && best && campaign.stocks.influence > 60 ? accepted(appoint(campaign, vacant, best.id), campaign) : campaign;
 }
 
 function construct(campaign: Campaign, type: BuildingType): Campaign {
@@ -87,7 +126,7 @@ function remedy(start: Campaign): Campaign {
 }
 
 export function playWeek(start: Campaign, { wants, upgrades }: Strategy): { campaign: Campaign; reports: readonly WeekReport[] } {
-  let campaign = remedy(tradeAtMarket(answer(start)));
+  let campaign = remedy(tradeAtMarket(holdCourt(answer(start))));
   if (campaign.economy.tax === "high" && campaign.stocks.gold > 500) campaign = setTax(campaign, "fair");
   campaign = accepted(orderExpansion(campaign), campaign);
   const palace = campaign.capital.buildings.find(({ type }) => type === "palace")!;
@@ -95,5 +134,5 @@ export function playWeek(start: Campaign, { wants, upgrades }: Strategy): { camp
   const next = wants.find((type, rank) => countOf(campaign, type) - (type === "estate" || type === "granary" ? 1 : 0) < wants.slice(0, rank + 1).filter((other) => other === type).length);
   if (next) campaign = construct(campaign, next);
   for (const type of upgrades) if (campaign.capital.buildings.some((building) => building.type === type && building.level < campaign.capital.level + 1)) campaign = upgrade(campaign, type);
-  return advanceWeek(answer(campaign));
+  return advanceWeek(holdCourt(answer(campaign)));
 }

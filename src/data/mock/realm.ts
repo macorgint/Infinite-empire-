@@ -1,10 +1,7 @@
 import type {
   Army,
-  ChronicleEntry,
   Dispatch,
   ForeignPower,
-  Monument,
-  DynastyMember,
   Power,
   Province,
   Settlement,
@@ -14,22 +11,12 @@ import { hopsFrom } from "@/core/territory";
 import type { WorldIndex } from "@/core/world";
 import { t } from "@/i18n";
 import { powerName, powerRuler } from "@/i18n/worldNames";
-import { createDynasty } from "./dynasty";
-
-export const MONUMENT: Monument = {
-  name: "Colossus of the Two Horizons",
-  description: "A gate of pale stone aligned with the first sunrise after the storms.",
-  progress: 12,
-  seasonsLeft: 31,
-};
 
 /** Données d'exemple qui citent des lieux : elles sont écrites pour chaque monde généré. */
 export interface Realm {
   dispatches: readonly Dispatch[];
   armies: readonly Army[];
   foreignPowers: readonly ForeignPower[];
-  chronicle: readonly ChronicleEntry[];
-  dynasty: readonly DynastyMember[];
 }
 
 interface Cast {
@@ -41,7 +28,6 @@ interface Cast {
   mineland: Province;
   ally: Power | undefined;
   enemy: Power | undefined;
-  friend: Power | undefined;
 }
 
 export function createRealm(world: World, index: WorldIndex): Realm {
@@ -50,11 +36,6 @@ export function createRealm(world: World, index: WorldIndex): Realm {
     dispatches: createDispatches(cast),
     armies: createArmies(cast),
     foreignPowers: world.powers.filter(({ kind }) => kind !== "empire").map(createForeignPower),
-    chronicle: createChronicle(cast),
-    dynasty: createDynasty({
-      ally: cast.ally?.name ?? cast.capital.name,
-      allyRuler: cast.ally ? powerRuler(cast.ally) : "the old court",
-    }),
   };
 }
 
@@ -81,7 +62,6 @@ function chooseCast(world: World, index: WorldIndex): Cast {
     mineland: highest(({ minerals }) => minerals[0]?.richness ?? 0),
     ally,
     enemy: nearest("hostile"),
-    friend: nearest("kingdom"),
   };
 }
 
@@ -185,51 +165,4 @@ function createForeignPower(power: Power): ForeignPower {
     ruler: powerRuler(power),
     ...attitudes[power.titleIndex % attitudes.length]!,
   };
-}
-
-function createChronicle({ mineland, enemy, friend }: Cast): readonly ChronicleEntry[] {
-  return [
-    {
-      id: "c1",
-      date: { year: 312, season: "Season of Storms" },
-      category: "omen",
-      title: "The veil draws near",
-      text: "Storms at the edge of the world were seen from the palace roof, eleven days before the feast.",
-    },
-    {
-      id: "c2",
-      date: { year: 310, season: "Season of Harvest" },
-      category: "war",
-      title: "Truce of the Red Dunes",
-      text: `After a summer of raids, Tahenra III and ${enemy ? powerRuler(enemy) : "the outland chiefs"} agreed to four years of peace.`,
-    },
-    {
-      id: "c3",
-      date: { year: 308, season: "Season of Sowing" },
-      category: "works",
-      title: "First stone of the Colossus",
-      text: `Crews from ${mineland.name} brought the foundation block across the desert in forty days.`,
-    },
-    {
-      id: "c4",
-      date: { year: 305, season: "Season of Storms" },
-      category: "court",
-      title: "Birth of the heir",
-      text: "Princess Iseret was presented to the first sun at dawn, as custom demands.",
-    },
-    {
-      id: "c5",
-      date: { year: 303, season: "Season of Harvest" },
-      category: "trade",
-      title: `Trade pact with ${friend?.name ?? "the free caravans"}`,
-      text: "Foreign markets opened to imperial grain for the first time in a generation.",
-    },
-    {
-      id: "c6",
-      date: { year: 301, season: "Season of Sowing" },
-      category: "court",
-      title: "Coronation of Tahenra III",
-      text: "At twenty-three she took the Sun Throne, three days after the death of Emperor Rahotep Sen.",
-    },
-  ];
 }

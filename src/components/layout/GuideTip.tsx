@@ -2,22 +2,46 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import type { GuideStep } from "@/core/types";
+import { isWaiting } from "@/core/campaign";
+import type { DynastyGuideStep, GuideStep } from "@/core/types";
 import { t } from "@/i18n";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 
 const STEPS: readonly GuideStep[] = ["resources", "buildings", "needs", "treasury", "market", "cycle"];
+const DYNASTY_STEPS: readonly DynastyGuideStep[] = ["ruler", "attributes", "traits", "heirs", "succession", "court", "decisions"];
 
-/** Conseils de début de partie : un seul à la fois, chacun mène à l'écran dont il parle. */
+/** Conseils de début de partie : l'économie d'abord, puis la dynastie dès que le joueur l'ouvre ou que quelques semaines ont passé. */
 export function GuideTip() {
-  const { campaign, markGuide, stopGuide } = useCampaign();
-  const { openCapital, openEconomy, showForecast } = useGameUi();
-  // Une fois l'écran ouvert, le conseil se replie pour le laisser voir.
-  const [shown, setShown] = useState<GuideStep | null>(null);
-  const { seen, hidden } = campaign.economy.guide;
-  const step = STEPS.find((id) => !seen.includes(id));
-  if (hidden || !step || campaign.economy.event) return null;
+  const { campaign, markGuide, stopGuide, markDynastyGuide, stopDynastyGuide } = useCampaign();
+  const { view, openCapital, openEconomy, openDynasty, showForecast } = useGameUi();
+  const { economy, dynasty, day } = campaign;
+  if (isWaiting(campaign)) return null;
+
+  const step = economy.guide.hidden ? undefined : STEPS.find((id) => !economy.guide.seen.includes(id));
+  const royalStep = dynasty.guide.hidden ? undefined : DYNASTY_STEPS.find((id) => !dynasty.guide.seen.includes(id));
+  const { guide } = t.economy;
+
+  if (royalStep && (view === "dynasty" || (!step && day > 0))) {
+    const position = DYNASTY_STEPS.indexOf(royalStep) + 1;
+    const { guide: royal } = t.dynasty;
+    const show: Record<DynastyGuideStep, () => void> = {
+      ruler: () => openDynasty("ruler"),
+      attributes: () => openDynasty("ruler"),
+      traits: () => openDynasty("ruler"),
+      heirs: () => openDynasty("family"),
+      succession: () => openDynasty("succession"),
+      court: () => openDynasty("court"),
+      decisions: () => openDynasty("chronicle"),
+    };
+    return (
+      <Tip
+        key={royalStep} {...royal.steps[royalStep]} label={royal.label} progress={royal.step(position, DYNASTY_STEPS.length)} isLast={position === DYNASTY_STEPS.length}
+        onShow={show[royalStep]} onNext={() => markDynastyGuide(royalStep)} onStop={stopDynastyGuide}
+      />
+    );
+  }
+  if (!step) return null;
 
   const show: Record<GuideStep, () => void> = {
     resources: () => openEconomy("overview"),
@@ -27,30 +51,52 @@ export function GuideTip() {
     market: () => openEconomy("market"),
     cycle: () => showForecast(true),
   };
-  const { guide } = t.economy;
-  const { title, text, show: label } = guide.steps[step];
   const position = STEPS.indexOf(step) + 1;
   return (
-    <aside className="guide" data-shown={shown === step} aria-label={guide.label}>
+    <Tip
+      key={step} {...guide.steps[step]} label={guide.label} progress={guide.step(position, STEPS.length)} isLast={position === STEPS.length}
+      onShow={show[step]} onNext={() => markGuide(step)} onStop={stopGuide}
+    />
+  );
+}
+
+interface TipProps {
+  label: string;
+  progress: string;
+  title: string;
+  text: string;
+  show: string;
+  isLast: boolean;
+  onShow: () => void;
+  onNext: () => void;
+  onStop: () => void;
+}
+
+/** Un conseil à la fois. Une fois l'écran ouvert, il se replie pour le laisser voir. */
+function Tip({ label, progress, title, text, show, isLast, onShow, onNext, onStop }: TipProps) {
+  const [shown, setShown] = useState(false);
+  const { guide } = t.economy;
+  return (
+    <aside className="guide" data-shown={shown} aria-label={label}>
       <header>
         <div>
-          <span>{guide.step(position, STEPS.length)}</span>
+          <span>{progress}</span>
           <h2>{title}</h2>
         </div>
-        <button type="button" className="round-button" aria-label={guide.stop} onClick={stopGuide}>
+        <button type="button" className="round-button" aria-label={guide.stop} onClick={onStop}>
           <Icon name="close" size={18} />
         </button>
       </header>
       <p>{text}</p>
       <footer>
         <button type="button" className="text-button" onClick={() => {
-            setShown(step);
-            show[step]();
+            setShown(true);
+            onShow();
           }}>
-          {label}
+          {show}
         </button>
-        <button type="button" className="action" onClick={() => markGuide(step)}>
-          {position === STEPS.length ? guide.done : guide.next}
+        <button type="button" className="action" onClick={onNext}>
+          {isLast ? guide.done : guide.next}
         </button>
       </footer>
     </aside>

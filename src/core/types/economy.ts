@@ -1,5 +1,6 @@
 import type { SeasonId } from "@/core/calendar";
 import type { BuildingType, CapitalLevel } from "./capital";
+import type { CourtModifierId } from "./dynasty";
 import type { ResourceAmounts, ResourceId } from "./resources";
 import type { DispatchCategory } from "./realm";
 import type { PowerId, SettlementId } from "./world";
@@ -11,6 +12,7 @@ export type BaseSource =
   | "fields" | "cityWells" | "oldQuarry" | "veins" | "throne" | "heritage"
   | "taxes" | "crownLands" | "oreSales" | "tolls" | "tradeBonus" | "routes"
   | "season" | "morale" | "thirst" | "arrears" | "farming" | "refining"
+  | "ruler" | "court" | "salaries"
   | "people" | "farms" | "industry" | "scribes" | "spoilage" | "evaporation"
   | ModifierId;
 
@@ -52,7 +54,8 @@ export interface Factor<Id extends string> {
 
 export type GrowthFactorId = "births" | "prosperity" | "satisfaction" | "stability" | "crowding" | "foodShortage" | "waterShortage" | "limit";
 export type SatisfactionFactorId =
-  | "base" | "prosperity" | "culture" | "stability" | "taxes" | "reserves" | "crowding" | "foodShortage" | "waterShortage" | "arrears" | ModifierId;
+  | "base" | "prosperity" | "culture" | "stability" | "taxes" | "reserves" | "crowding" | "foodShortage" | "waterShortage" | "arrears"
+  | "ruler" | "court" | "legitimacy" | "reputation" | ModifierId;
 
 export interface PopulationPlan {
   before: number;
@@ -110,7 +113,7 @@ export type DecreeId = "rationing" | "harvestCall" | "corvee" | "festival" | "ch
 export type EventModifierId =
   | "hiddenSpring" | "rockfall" | "demandFood" | "demandStone" | "brokenChannels" | "merchantDebt" | "crystalVein" | "dustStorm"
   | "fairAudit" | "feast";
-export type ModifierId = DecreeId | EventModifierId;
+export type ModifierId = DecreeId | EventModifierId | CourtModifierId;
 
 export interface ActiveModifier {
   id: ModifierId;

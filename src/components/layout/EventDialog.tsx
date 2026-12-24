@@ -16,8 +16,8 @@ import { useGameUi } from "@/state/GameUiProvider";
 export function EventDialog() {
   const { event } = useCampaign().campaign.economy;
   const week = weekOf(useCampaign().campaign.day);
-  const { postponedEvent } = useGameUi();
-  return event && postponedEvent !== week ? <EventCard key={`${event}-${week}`} event={event} week={week} /> : null;
+  const { postponedEvent, personId, briefingOpen } = useGameUi();
+  return event && postponedEvent !== week && !personId && !briefingOpen ? <EventCard key={`${event}-${week}`} event={event} week={week} /> : null;
 }
 
 function EventCard({ event, week }: { event: EconomicEventId; week: number }) {

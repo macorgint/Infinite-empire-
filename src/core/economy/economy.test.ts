@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STARTING_EMPIRE, advanceUntilDecision, advanceWeek, decodeCampaign, encodeCampaign, startCampaign } from "@/core/campaign";
-import { STRATEGIES, playWeek } from "@/core/campaign/bots";
+import { STRATEGIES, ignoring, playWeek } from "@/core/campaign/bots";
 import { orderConstruction } from "@/core/capital";
 import type { Building, BuildingType, Campaign, Economy, Stocks } from "@/core/types";
 import { generateWorld } from "@/core/world";
@@ -30,7 +30,7 @@ const amountOf = (campaign: Campaign, resource: string, source: string) =>
 /** Passe des semaines sans jamais agir : les événements sont ignorés. */
 const wait = (start: Campaign, weeks: number) => {
   let campaign = start;
-  for (let week = 0; week < weeks; week++) campaign = advanceWeek(governed(campaign, { event: null })).campaign;
+  for (let week = 0; week < weeks; week++) campaign = advanceWeek(ignoring(campaign)).campaign;
   return campaign;
 };
 const accept = <T extends { campaign: Campaign }>(result: ({ ok: true } & T) | { ok: false }) => {
@@ -372,7 +372,7 @@ describe("événements", () => {
       let campaign = startCampaign(worlds.get(seed)!);
       const log: { id: string; week: number }[] = [];
       for (let week = 0; week < 200; week++) {
-        campaign = advanceWeek(governed(campaign, { event: null })).campaign;
+        campaign = advanceWeek(ignoring(campaign)).campaign;
         const last = campaign.economy.eventLog.at(-1);
         if (last && last !== log.at(-1) && campaign.economy.event) log.push(last);
       }
@@ -426,10 +426,11 @@ describe("cycle", () => {
   it("applique exactement la prévision", () => {
     let campaign = fresh;
     for (let week = 0; week < 40; week++) {
-      campaign = governed(campaign, { event: null });
+      campaign = ignoring(campaign);
       const plan = planWeek(campaign);
       const outcome = advanceWeek(campaign);
-      if (outcome.objectives.length === 0) for (const id of RESOURCE_IDS) expect(outcome.campaign.stocks[id]).toBe(plan.flows[id].after);
+      const isRewarded = outcome.objectives.length > 0 || outcome.campaign.dynasty.completed.length > campaign.dynasty.completed.length;
+      if (!isRewarded) for (const id of RESOURCE_IDS) expect(outcome.campaign.stocks[id]).toBe(plan.flows[id].after);
       expect(outcome.campaign.capital.population).toBe(plan.population.after);
       expect(outcome.campaign.economy.satisfaction).toBe(plan.population.satisfaction.after);
       expect(outcome.campaign.day).toBe(campaign.day + 10);
