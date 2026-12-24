@@ -80,11 +80,6 @@
   gap: 1rem;
 }
 
-.ruler h4 {
-  margin-bottom: 0.4rem;
-  font-size: 1.1rem;
-}
-
 .ruler-identity {
   display: grid;
   grid-template-columns: 6.5rem minmax(0, 1fr);
@@ -96,34 +91,4 @@
   margin-top: 0.5rem;
   color: var(--ink-soft);
   line-height: 1.25;
-}
-
-.ruler-facts {
-  display: grid;
-  gap: 0.7rem;
-}
-
-.traits {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.traits li {
-  display: grid;
-  grid-template-columns: 4.6rem 1fr;
-  gap: 0.6rem;
-}
-
-.traits strong {
-  color: var(--turquoise-dark);
-}
-
-.stats {
-  display: grid;
-  gap: 0.45rem;
-}
-
-.stats .meter {
-  grid-template-columns: 8.5rem 1fr;
-  align-items: center;
 }

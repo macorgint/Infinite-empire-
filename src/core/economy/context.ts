@@ -1,6 +1,7 @@
 import { dateOf, type SeasonId } from "@/core/calendar";
 import { reportCapital, totalEffects, type CapitalReport } from "@/core/capital/effects";
-import type { BuildingType, Campaign, EffectId, LedgerLine, LineGroup, LineSource, ResourceAmounts, ResourceId } from "@/core/types";
+import { courtBonus, rulerBonus } from "@/core/dynasty/effects";
+import type { BuildingType, Campaign, EffectId, LedgerLine, LineGroup, LineSource, RealmBonus, ResourceAmounts, ResourceId } from "@/core/types";
 import { activeModifiers, type ModifierEffects } from "./modifiers";
 import { roundAmount } from "./resources";
 
@@ -31,6 +32,9 @@ export interface EconomyContext {
   modifiers: readonly { id: Campaign["economy"]["modifiers"][number]["id"]; effects: ModifierEffects }[];
   /** Niveaux achevés, réunis par type de bâtiment. */
   levels: ReadonlyMap<BuildingType, number>;
+  /** Ce que le souverain et sa cour apportent, chacun sur sa propre ligne. */
+  ruler: RealmBonus;
+  court: RealmBonus;
   morale: number;
   arrears: number;
 }
@@ -46,6 +50,8 @@ export function createContext(campaign: Campaign): EconomyContext {
     report: reportCapital(capital),
     modifiers: activeModifiers(campaign),
     levels,
+    ruler: rulerBonus(campaign.dynasty),
+    court: courtBonus(campaign.dynasty),
     morale: Math.round((economy.satisfaction - EVEN_MOOD) * MOOD_WEIGHT),
     arrears: economy.streaks.gold >= ARREARS_AFTER ? ARREARS_PENALTY : 0,
   };
@@ -83,6 +89,9 @@ export class LineBook {
 /** Pourcentages venus des décrets et des événements. */
 export const modifierPercents = ({ modifiers }: EconomyContext, id: ResourceId) =>
   modifiers.map(({ id: source, effects }) => [source, effects.percent?.[id]] as const);
+
+/** Pourcentages venus du souverain et de sa cour. */
+export const crownPercents = ({ ruler, court }: EconomyContext, id: "food" | "craft" | "upkeep") => [["ruler", ruler[id]], ["court", court[id]]] as const;
 
 export function addFlatModifiers(book: LineBook, { modifiers }: EconomyContext): void {
   for (const { id, effects } of modifiers) {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  BUILDING_CATEGORIES, BUILDING_TYPES, buildingDefinition, checkConstruction, costOfLevel, daysOfLevel, freeSlots, stageOf,
+  BUILDING_CATEGORIES, BUILDING_TYPES, buildingDefinition, checkConstruction, priceOfLevel, daysOfLevel, freeSlots, stageOf,
 } from "@/core/capital";
 import type { BuildingCategory, BuildingType } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
@@ -93,7 +93,7 @@ function CatalogueEntry({ type }: { type: BuildingType }) {
       )}
       <footer>
         <LevelPreview type={type} buildingId={null} />
-        <CostList cost={costOfLevel(type, 1)} days={daysOfLevel(type, 1)} />
+        <CostList cost={priceOfLevel(campaign, type, 1)} days={daysOfLevel(type, 1)} />
         <OrderButton
           label={t.capital.build}
           fullLabel={t.capital.buildNamed(name)}

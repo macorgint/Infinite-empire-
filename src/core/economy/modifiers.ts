@@ -31,6 +31,22 @@ export const MODIFIERS: Readonly<Record<ModifierId, ModifierEffects>> = {
   dustStorm: { percent: { water: -15 } },
   fairAudit: { upkeep: -30 },
   feast: { satisfaction: 10 },
+  // Décisions royales et vie de la dynastie.
+  nobleExemption: { flat: { gold: -14 } },
+  greatWorks: { percent: { stone: -10 }, satisfaction: 2 },
+  holySeason: { satisfaction: 8 },
+  newConduits: { flat: { water: 14 } },
+  austerity: { upkeep: -30, satisfaction: -5 },
+  resentment: { percent: { gold: -20 }, satisfaction: -3 },
+  royalRest: { flat: { influence: -1 }, upkeep: 5 },
+  schoolOfWells: { percent: { stone: 6 }, flat: { water: 6 } },
+  openGranaries: { satisfaction: 9 },
+  patrolledRoads: { percent: { gold: 15 } },
+  mourning: { satisfaction: -4 },
+  coronationJoy: { satisfaction: 9 },
+  regencyCouncil: { percent: { gold: -15 }, satisfaction: -3 },
+  contestedThrone: { percent: { gold: -20, stone: -10 }, satisfaction: -7 },
+  goodVenture: { flat: { gold: 13 } },
 };
 
 export const activeModifiers = ({ economy }: Campaign): readonly { id: ModifierId; effects: ModifierEffects }[] =>

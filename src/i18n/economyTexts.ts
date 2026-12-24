@@ -26,6 +26,21 @@ const modifiers: Record<ModifierId, string> = {
   dustStorm: "Dust in the wells",
   fairAudit: "Honest accounts",
   feast: "Harvest feast",
+  nobleExemption: "Tax exemption of the old families",
+  greatWorks: "Work on the great gate",
+  holySeason: "Rite of deep water",
+  newConduits: "New stone conduits",
+  austerity: "Palace austerity",
+  resentment: "Resentful old families",
+  royalRest: "Rest of the ruler",
+  schoolOfWells: "School of the Wells",
+  openGranaries: "Open granaries",
+  patrolledRoads: "Patrolled roads",
+  mourning: "Mourning the ruler",
+  coronationJoy: "Royal celebrations",
+  regencyCouncil: "Council of a new reign",
+  contestedThrone: "Contested throne",
+  goodVenture: "Share in the caravans",
 };
 
 /** Origines des lignes de compte qui ne sont pas des bâtiments. */
@@ -55,6 +70,9 @@ const sources: Record<BaseSource, string> = {
   scribes: "Scribes and officials",
   spoilage: "Spoiled grain",
   evaporation: "Evaporation",
+  ruler: "Your ruler",
+  court: "Royal court",
+  salaries: "Salaries of the court",
 };
 
 const groups: Record<LineGroup, string> = {
@@ -155,6 +173,10 @@ const satisfaction: Record<SatisfactionFactorId, string> = {
   foodShortage: "Food shortage",
   waterShortage: "Water shortage",
   arrears: "Unpaid crews",
+  ruler: "Your ruler",
+  court: "Royal court",
+  legitimacy: "Legitimacy of the throne",
+  reputation: "Reputation of the ruler",
 };
 
 const priceFactors: Record<PriceFactorId, string> = {
@@ -316,6 +338,8 @@ export const economyTexts = {
     skip: "Skip ahead",
     skipHelp: "Ends up to six weeks and stops as soon as something needs you.",
     answer: "Answer the dispatch",
+    decide: "Answer the court",
+    succeed: "Choose a successor",
     forecast: "Forecast",
     forecastTitle: "What next week brings",
     closeForecast: "Close the forecast",

@@ -1,8 +1,8 @@
 # Infinite Empire
 
 Jeu web 2D de grande stratégie et de gestion dynastique, dans l'ancienne civilisation fictive de Nephar.
-Le joueur commence avec une seule province, Memses, et y développe sa capitale et son économie, semaine après semaine.
-Les armées, les dépêches, la dynastie et la diplomatie sont encore des exemples, sans mécanique de jeu.
+Le joueur commence avec une seule province, Memses, et y développe sa capitale, son économie et sa dynastie, semaine après semaine.
+Les armées, les dépêches des provinces et la diplomatie sont encore des exemples, sans mécanique de jeu.
 
 ## Technologies
 
@@ -29,7 +29,7 @@ Codespaces est gratuit dans la limite d'un quota mensuel : arrêtez l'espace apr
 npm run check
 ```
 
-Cette commande vérifie les types, le code (ESLint), le générateur de mondes et les règles de construction et d'économie (Vitest), puis la compilation de production.
+Cette commande vérifie les types, le code (ESLint), le générateur de mondes et les règles de construction, d'économie et de dynastie (Vitest), puis la compilation de production.
 `npm test` lance seulement les tests.
 Pour essayer la version de production : `npm run build`, puis `npm start`.
 
@@ -39,7 +39,7 @@ Dans la page, vérifiez que :
 2. glisser à la souris ou au doigt déplace la carte ;
 3. la molette, le pincement et les boutons + et − changent le zoom ;
 4. un clic sur une ville ou une province met à jour le panneau de droite ;
-5. un clic dans le voile de tempête ou sur la croix revient à la fiche de l'impératrice ;
+5. un clic dans le voile de tempête ou sur la croix revient à la fiche du souverain ;
 6. chaque bouton du menu ouvre sa vue ;
 7. une dépêche en bas de l'écran ouvre le lieu ou la vue concernés ;
 8. le bouton « Seed » de la carte ouvre l'aperçu et le choix d'un nouveau monde ;
@@ -50,7 +50,12 @@ Dans la page, vérifiez que :
 13. « Forecast » annonce la semaine suivante, et « End week » donne exactement ce résultat ;
 14. deux appuis très rapides sur « End week » ne closent qu'une semaine ;
 15. « Economy » : les sept onglets s'ouvrent, et un achat ou une vente change aussitôt les réserves ;
-16. la carte redevient nette une à deux secondes après chaque changement de zoom.
+16. la carte redevient nette une à deux secondes après chaque changement de zoom ;
+17. « Dynasty » : les six onglets s'ouvrent, et un appui sur une personne de l'arbre ouvre sa fiche ;
+18. « Family », puis « Call the matchmakers » : trois prétendants arrivent, et le mariage choisi change l'arbre ;
+19. « Royal court » : nommer ou renvoyer un ministre change les gains affichés en haut de l'écran ;
+20. une décision royale arrive dans les premières semaines ; elle arrête le temps jusqu'à la réponse ;
+21. « Ruler », puis « Abdicate » (dès 50 ans, avec un héritier adulte) montre une succession sans attendre la mort du souverain.
 
 Les ordres marqués d'un cadenas sont volontairement inactifs.
 
@@ -102,6 +107,39 @@ qu'aucune stratégie n'échoue. Ils ne servent jamais dans le jeu.
 **Anciennes parties** : une sauvegarde d'avant l'économie garde sa ville, ses réserves et ses chantiers. Elle reçoit de l'eau et, si besoin,
 une petite production de départ (`heritage`) pour ne pas commencer en crise.
 
+## La dynastie
+
+Une saison de jeu (neuf semaines) vaut **une année de vie** : un règne dure environ 200 à 400 semaines.
+Rien n'avance en temps réel. La partie ne se termine jamais : une succession trouve toujours quelqu'un.
+Tout hasard vient de la graine, de la semaine et du sujet (`dynastyRandom`) : recharger la page ne change pas un tirage.
+Une personne est désignée partout par son identifiant ; `characters` contient les vivants et les morts.
+
+| Réglage | Fichier (`src/core/dynasty/` sauf mention) |
+| --- | --- |
+| Nom, caractère et attributs du fondateur | `state.ts` |
+| Titre « Pharaoh » | `title` dans `src/i18n/dynastyTexts.ts` |
+| Semaines par année de vie, âge adulte | `time.ts` |
+| Traits, attributs, talents | `traits.ts`, `attributes.ts`, `abilities.ts` |
+| Effets sur l'économie et leurs limites | `effects.ts` |
+| Santé et longévité | `health.ts` |
+| Expérience et niveaux | `progression.ts` |
+| Mariages et naissances | `marriage.ts` |
+| Ordre de succession et crises | `succession.ts` |
+| Cour, traitements, nominations | `court.ts` |
+| Opinions et loyauté | `relationships.ts`, `favour.ts` |
+| Légitimité, prestige, réputation | `standing.ts` |
+| Surnoms des souverains | `epithets.ts` |
+| Rêves et objectifs | `ambitions.ts`, `objectives.ts` |
+| Décisions | `decisionLibrary.ts`, tirage dans `decisions.ts` |
+| Rapport royal | `briefing.ts` ; durée d'absence dans `src/services/visitStorage.ts` |
+| Textes | `src/i18n/dynastyTexts.ts`, `src/i18n/decisionTexts.ts` |
+| Portraits provisoires | `src/components/dynasty/CharacterPortrait.tsx` |
+
+**Ajouter une décision** : son identifiant dans `src/core/types/dynasty.ts`, ses règles dans `decisionLibrary.ts` (toujours un choix gratuit)
+et ses textes dans `decisionTexts.ts`. TypeScript et les tests signalent ce qui manque.
+
+**Anciennes parties** : une sauvegarde d'avant la dynastie garde tout. Kherune en prend la tête, comme si la maison existait depuis le début.
+
 ## Le monde généré
 
 Chaque monde naît d'une **graine**, un court texte comme `KARU` ou `7QK2-M9XD`.
@@ -142,18 +180,20 @@ src/
   app/                Page et mise en page Next.js
   components/
     capital/          Écran de la capitale : ville, chantiers, croissance
+    dynasty/          Souverain, arbre, succession, cour, chronique, portraits et fenêtres royales
     economy/          Tableau de bord : réserves, trésor, marché, conseil, bilan
     game/             Chargement de Phaser dans React
     layout/           Structure de l'écran : ressources, menu, fin de semaine, événements, dépêches
     province/         Fiche complète d'une province
     panels/           Contenu du panneau d'information
-    ui/               Composants réutilisables (icônes, jauges, portrait…)
+    ui/               Composants réutilisables (icônes, jauges, onglets…)
     views/            Une vue par entrée du menu
     world/            Fenêtre du monde : graine, aperçu, nouveau monde
   core/               Types et règles du jeu, sans Phaser ni React
     world/            Générateur de mondes
     capital/          Bâtiments, niveaux et ordres de construction
     economy/          Production, consommation, population, trésor, marché, événements, objectifs
+    dynasty/          Personnages, famille, succession, cour, décisions, chronique
     campaign/         Partie en cours : départ, fin de semaine, sauvegarde
     calendar/         Semaines, saisons et années
     territory/        Contrôle et distance des provinces

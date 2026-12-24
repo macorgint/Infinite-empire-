@@ -1,5 +1,9 @@
 "use client";
 
+import { BriefingDialog } from "@/components/dynasty/BriefingDialog";
+import { DecisionDialog } from "@/components/dynasty/DecisionDialog";
+import { PersonDialog } from "@/components/dynasty/PersonDialog";
+import { SuccessionDialog } from "@/components/dynasty/SuccessionDialog";
 import { GameLoader } from "@/components/game/GameLoader";
 import { DASHBOARD_VIEWS } from "@/components/views";
 import { t } from "@/i18n";
@@ -39,6 +43,10 @@ function Shell() {
         <InfoPanel />
         <DispatchBar />
         <EventDialog />
+        <SuccessionDialog />
+        <DecisionDialog />
+        <PersonDialog />
+        <BriefingDialog />
       </div>
       </CampaignProvider>
     </GameUiProvider>

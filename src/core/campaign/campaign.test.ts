@@ -8,6 +8,7 @@ import { weeksFor } from "@/core/calendar";
 import { capacitiesOf, planWeek } from "@/core/economy";
 import type { BuildingType, Campaign, ResourceId } from "@/core/types";
 import { generateWorld } from "@/core/world";
+import { ignoring } from "./bots";
 import { STARTING_EMPIRE, advanceWeek, decodeCampaign, encodeCampaign, startCampaign } from ".";
 
 const world = generateWorld("KARU");
@@ -25,7 +26,7 @@ function pass(start: Campaign, weeks: number) {
   let campaign = start;
   const events = [];
   for (let week = 0; week < weeks; week++) {
-    const outcome = advanceWeek({ ...campaign, economy: { ...campaign.economy, event: null } });
+    const outcome = advanceWeek(ignoring(campaign));
     campaign = outcome.campaign;
     events.push(...outcome.completed);
   }

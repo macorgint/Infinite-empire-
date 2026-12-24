@@ -139,7 +139,6 @@
     overflow: hidden;
   }
 
-  .sheet .ruler,
   .hosts > li > .facts {
     grid-template-columns: 1fr;
     gap: 0.9rem;

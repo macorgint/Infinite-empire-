@@ -1,11 +1,12 @@
 "use client";
 
 import { Icon } from "@/components/ui/Icon";
-import { Meter } from "@/components/ui/Meter";
-import { CAPITAL_STAGES, checkExpansion, isMet } from "@/core/capital";
-import { MONUMENT } from "@/data/mock/realm";
+import { weekOf } from "@/core/calendar";
+import { CAPITAL_STAGES, checkExpansion, isMet, priceOfStage } from "@/core/capital";
+import type { Campaign } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
 import { describeRequirement } from "@/i18n/capitalTexts";
+import { nameById } from "@/i18n/describeDynasty";
 import { useCampaign } from "@/state/CampaignProvider";
 import { CostList } from "./CostList";
 import { OrderButton } from "./OrderButton";
@@ -20,7 +21,8 @@ export function GrowthSection() {
       <section>
         <h3>{t.capital.growth}</h3>
         <ol className="stages">
-          {CAPITAL_STAGES.map(({ level, slots, housing, cost, days, requires }) => {
+          {CAPITAL_STAGES.map((stage) => {
+            const { level, slots, housing, days, requires } = stage;
             const { name, description } = t.capitalStages[level];
             const isNext = level === capital.level + 1;
             return (
@@ -53,7 +55,7 @@ export function GrowthSection() {
                       <ProjectProgress label={t.capital.growth} project={capital.expansion} />
                     ) : (
                       <>
-                        <CostList cost={cost} days={days} />
+                        <CostList cost={priceOfStage(campaign, stage)} days={days} />
                         <OrderButton label={t.capital.expand(level)} refusal={checkExpansion(campaign)} onOrder={expand} />
                       </>
                     ))}
@@ -66,11 +68,18 @@ export function GrowthSection() {
       </section>
       <section className="tablet-inset">
         <h3>{t.capital.monument}</h3>
-        <p className="inset-title">{MONUMENT.name}</p>
-        <p>{MONUMENT.description}</p>
-        <Meter label={t.capital.progress} value={MONUMENT.progress} max={100} display={`${MONUMENT.progress}%`} tone="gold" />
-        <p className="note">{t.capital.seasonsLeft(MONUMENT.seasonsLeft)}</p>
+        <p className="inset-title">{t.capital.monumentName}</p>
+        <p>{describeMonument(campaign)}</p>
       </section>
     </div>
   );
+}
+
+/** Le monument naît d'une décision royale : son état se lit dans l'histoire de la dynastie. */
+function describeMonument({ dynasty, day }: Campaign): string {
+  const { monumentStates } = t.capital;
+  const raised = dynasty.chronicle.findLast(({ kind, detail }) => kind === "decision" && detail?.startsWith("monumentDone/"));
+  if (raised) return monumentStates.raised(nameById(dynasty, dynasty.reigns.find(({ id }) => id === raised.reignId)!.rulerId));
+  const works = dynasty.followUps.find(({ id }) => id === "monumentDone");
+  return works ? monumentStates.building(t.economy.weeks(Math.max(1, works.week - weekOf(day)))) : monumentStates.none;
 }

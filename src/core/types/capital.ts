@@ -1,3 +1,4 @@
+import type { Dynasty } from "./dynasty";
 import type { Economy } from "./economy";
 import type { ResourceAmounts, ResourceId, Stocks } from "./resources";
 import type { DevelopmentLevel, MineralStock, ProvinceId, TerrainType, WaterSource } from "./world";
@@ -124,4 +125,5 @@ export interface Campaign {
   stocks: Stocks;
   capital: Capital;
   economy: Economy;
+  dynasty: Dynasty;
 }

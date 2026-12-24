@@ -1,9 +1,10 @@
+import { buildingCost } from "@/core/dynasty/effects";
 import { missingFor, spend } from "@/core/economy/inventory";
 import type {
   Building, BuildingType, Campaign, Capital, CapitalLevel, CompletionEvent, ConstructionStatus, Project, ProvinceId, Requirement, ResourceAmounts,
 } from "@/core/types";
 import { buildingDefinition, costOfLevel, daysOfLevel, requirementsOfLevel } from "./buildings";
-import { freeSlots, nextStage } from "./development";
+import { freeSlots, nextStage, type CapitalStage } from "./development";
 
 /** Chantiers menés en même temps, agrandissement de la ville compris. */
 export const CREWS = 2;
@@ -42,6 +43,11 @@ export function isMet(requirement: Requirement, { level, buildings }: Capital): 
   }
 }
 
+/** Prix d'un niveau pour cet empire, architecte et souverain compris : c'est celui qui est affiché et payé. */
+export const priceOfLevel = (campaign: Campaign, type: BuildingType, level: number): ResourceAmounts =>
+  buildingCost(campaign, costOfLevel(type, level), buildingDefinition(type).category);
+export const priceOfStage = (campaign: Campaign, { cost }: CapitalStage): ResourceAmounts => buildingCost(campaign, cost, "expansion");
+
 /** Contrôles communs à tous les chantiers ; les ressources viennent en dernier. */
 function checkProject({ stocks, capital }: Campaign, requires: readonly Requirement[], cost: ResourceAmounts): Refusal | null {
   const requirement = requires.find((candidate) => !isMet(candidate, capital));
@@ -56,7 +62,7 @@ export function checkConstruction(campaign: Campaign, provinceId: ProvinceId, ty
   const { capital } = campaign;
   if (provinceId !== capital.provinceId) return { reason: "notControlled" };
   if (buildingDefinition(type).unique && capital.buildings.some((building) => building.type === type)) return { reason: "duplicate" };
-  const refusal = checkProject(campaign, requirementsOfLevel(type, 1), costOfLevel(type, 1));
+  const refusal = checkProject(campaign, requirementsOfLevel(type, 1), priceOfLevel(campaign, type, 1));
   if (refusal?.reason === "requirement") return refusal;
   return freeSlots(capital).length === 0 ? { reason: "slots" } : refusal;
 }
@@ -65,7 +71,7 @@ export function checkUpgrade(campaign: Campaign, building: Building): Refusal | 
   if (building.project) return { reason: "busy" };
   const level = building.level + 1;
   if (level > buildingDefinition(building.type).maxLevel) return { reason: "maxLevel" };
-  return checkProject(campaign, requirementsOfLevel(building.type, level), costOfLevel(building.type, level));
+  return checkProject(campaign, requirementsOfLevel(building.type, level), priceOfLevel(campaign, building.type, level));
 }
 
 export function checkExpansion(campaign: Campaign): Refusal | null {
@@ -73,7 +79,7 @@ export function checkExpansion(campaign: Campaign): Refusal | null {
   const stage = nextStage(capital.level);
   if (!stage) return { reason: "maxLevel" };
   if (capital.expansion) return { reason: "busy" };
-  return checkProject(campaign, stage.requires, stage.cost);
+  return checkProject(campaign, stage.requires, priceOfStage(campaign, stage));
 }
 
 const plan = (day: number, days: number, targetLevel: number): Project => ({ targetLevel, startDay: day, endDay: day + days });
@@ -92,7 +98,7 @@ export function orderConstruction(campaign: Campaign, provinceId: ProvinceId, ty
   return {
     ok: true,
     campaign: {
-      ...spend(campaign, costOfLevel(type, 1), "works"),
+      ...spend(campaign, priceOfLevel(campaign, type, 1), "works"),
       nextId: nextId + 1,
       capital: { ...capital, buildings: [...capital.buildings, building] },
     },
@@ -110,7 +116,7 @@ export function orderUpgrade(campaign: Campaign, buildingId: string): OrderResul
   return {
     ok: true,
     campaign: {
-      ...spend(campaign, costOfLevel(target.type, level), "works"),
+      ...spend(campaign, priceOfLevel(campaign, target.type, level), "works"),
       capital: {
         ...capital,
         buildings: capital.buildings.map((building) => (building === target ? { ...building, project } : building)),
@@ -127,7 +133,7 @@ export function orderExpansion(campaign: Campaign): OrderResult {
   return {
     ok: true,
     campaign: {
-      ...spend(campaign, stage.cost, "works"),
+      ...spend(campaign, priceOfStage(campaign, stage), "works"),
       capital: { ...capital, expansion: plan(day, stage.days, stage.level) },
     },
   };

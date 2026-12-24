@@ -2,7 +2,6 @@
 
 import { Facts } from "@/components/ui/Facts";
 import { summarizeRealm } from "@/core/selectors";
-import { RULER } from "@/data/mock/dynasty";
 import { formatNumber, t } from "@/i18n";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
@@ -19,8 +18,8 @@ export function ThronePanel() {
   const summary = summarizeRealm(world.provinces, world.settlements, campaign);
   return (
     <>
-      <PanelHeading title={t.info.throne} subtitle={showRuler ? t.ruler.current : RULER.dynasty} />
-      {showRuler && <RulerDetails ruler={RULER} />}
+      <PanelHeading title={t.info.throne} subtitle={showRuler ? t.dynasty.ruler.current : t.dynasty.house(campaign.dynasty.house)} />
+      {showRuler && <RulerDetails />}
       <section className="panel-section">
         <h3>{t.info.realm}</h3>
         <Facts

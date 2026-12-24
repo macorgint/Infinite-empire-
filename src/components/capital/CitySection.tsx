@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import { ResourceTag } from "@/components/ui/Tags";
 import {
-  CREWS, busyCrews, buildingDefinition, checkUpgrade, costOfLevel, daysOfLevel, effectsAt, freeSlots, listSlots, stageOf, statusOf,
+  CREWS, busyCrews, buildingDefinition, checkUpgrade, priceOfLevel, daysOfLevel, effectsAt, freeSlots, listSlots, stageOf, statusOf,
 } from "@/core/capital";
 import type { Building } from "@/core/types";
 import { formatChange, formatNumber, t } from "@/i18n";
@@ -164,7 +164,7 @@ function BuildingCard({ building }: { building: Building }) {
         ) : (
           <>
             <LevelPreview type={type} buildingId={id} />
-            <CostList cost={costOfLevel(type, next)} days={daysOfLevel(type, next)} />
+            <CostList cost={priceOfLevel(campaign, type, next)} days={daysOfLevel(type, next)} />
             <OrderButton
               label={t.capital.upgrade(next)}
               fullLabel={t.capital.upgradeNamed(name, next)}

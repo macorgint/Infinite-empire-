@@ -1,58 +1,40 @@
 "use client";
 
+import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
+import { StandingMeters } from "@/components/dynasty/StandingMeters";
+import { useDynasty } from "@/components/dynasty/useDynasty";
 import { Facts } from "@/components/ui/Facts";
-import { Meter } from "@/components/ui/Meter";
-import { RulerPortrait } from "@/components/ui/RulerPortrait";
-import type { Ruler, RulerStatId } from "@/core/types";
+import { ageAt, healthStateOf, heirOf, seasonsBetween } from "@/core/dynasty";
 import { t } from "@/i18n";
-import { useCampaign } from "@/state/CampaignProvider";
+import { nameOf } from "@/i18n/describeDynasty";
+import { useGameUi } from "@/state/GameUiProvider";
 
-const STATS: readonly RulerStatId[] = ["statecraft", "stewardship", "warfare", "devotion", "intrigue"];
-const MAX_STAT = 20;
-
-/** Fiche du souverain, partagée par le panneau du trône et la vue Dynastie. */
-export function RulerDetails({ ruler }: { ruler: Ruler }) {
-  const { year } = useCampaign().date;
+/** Le souverain en quelques lignes, dans le panneau du trône. La vue Dynastie dit le reste. */
+export function RulerDetails() {
+  const { dynasty, week, ruler, reign } = useDynasty();
+  const { openDynasty } = useGameUi();
+  const heir = heirOf(dynasty);
+  const { ruler: text } = t.dynasty;
   return (
     <div className="ruler">
       <div className="ruler-identity">
-        <span className="naos">
-          <RulerPortrait name={ruler.name} />
-        </span>
+        <span className="naos"><CharacterPortrait dynasty={dynasty} person={ruler} week={week} /></span>
         <div>
-          <h3 className="cartouche">{ruler.name}</h3>
-          <p>{ruler.epithet}</p>
+          <h3 className="cartouche">{nameOf(dynasty, ruler)}</h3>
+          <p>{t.dynasty.fullTitle}</p>
         </div>
       </div>
-      <div className="ruler-facts">
-        <Facts
-          items={[
-            { label: t.ruler.dynasty, value: ruler.dynasty },
-            { label: t.ruler.age, value: t.years(year - ruler.birthYear) },
-            { label: t.ruler.reign, value: t.years(year - ruler.accessionYear) },
-          ]}
-        />
-        <Meter label={t.ruler.legitimacy} value={ruler.legitimacy} max={100} display={`${ruler.legitimacy}%`} tone="gold" />
-      </div>
-      <section>
-        <h4>{t.ruler.traits}</h4>
-        <ul className="traits">
-          {ruler.traits.map(({ name, effect }) => (
-            <li key={name}>
-              <strong>{name}</strong>
-              <span>{effect}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section>
-        <h4>{t.ruler.abilities}</h4>
-        <div className="stats">
-          {STATS.map((stat) => (
-            <Meter key={stat} label={t.stats[stat]} value={ruler.stats[stat]} max={MAX_STAT} />
-          ))}
-        </div>
-      </section>
+      <Facts
+        items={[
+          { label: t.dynasty.aged, value: t.dynasty.years(ageAt(ruler, week)) },
+          { label: text.healthLabel, value: t.dynasty.health[healthStateOf(ruler.health)].name },
+          { label: text.reign, value: text.reigning(seasonsBetween(reign.startWeek, week)) },
+          { label: t.dynasty.heir, value: heir ? nameOf(dynasty, heir) : t.dynasty.person.none },
+        ]}
+      />
+      <StandingMeters />
+      <p>{ruler.traits.map((id) => t.dynasty.traits[id].name).join(", ")}</p>
+      <button type="button" className="action" onClick={() => openDynasty("ruler")}>{t.dynasty.house(dynasty.house)}</button>
     </div>
   );
 }

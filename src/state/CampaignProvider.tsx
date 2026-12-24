@@ -6,11 +6,12 @@ import { listStocks, reportOf, startCampaign } from "@/core/campaign";
 import type { CapitalReport } from "@/core/capital";
 import { listAlerts, planWeek, statusOfEconomy, type Alert, type EconomicStatus, type Trade } from "@/core/economy";
 import type {
-  BuildingType, Campaign, DecreeId, EconomicEventId, GuideStep, ResourceStock, TaxPolicy, WeekPlan, World,
+  BuildingType, Campaign, DecreeId, DynastyGuideStep, EconomicEventId, GuideStep, ResourceStock, TaxPolicy, WeekPlan, World,
 } from "@/core/types";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { loadCampaign, saveCampaign } from "@/services/campaignStorage";
 import { reduceCampaign, type CampaignState, type Notice, type NoticeContent } from "./campaignReducer";
+import type { RoyalAct } from "./royalActs";
 import { useWorld } from "./WorldProvider";
 
 interface GameCampaign {
@@ -35,6 +36,10 @@ interface GameCampaign {
   answer(event: EconomicEventId, choice: string): void;
   markGuide(step: GuideStep): void;
   stopGuide(): void;
+  /** Donne un ordre à la maison royale. */
+  command(act: RoyalAct): void;
+  markDynastyGuide(step: DynastyGuideStep): void;
+  stopDynastyGuide(): void;
   dismissNotice(id: number): void;
 }
 
@@ -50,7 +55,7 @@ function openCampaign(world: World, isMigrated: boolean): CampaignState {
   const saved = loadCampaign(world);
   const contents: NoticeContent[] = [];
   if (isMigrated) contents.push({ kind: "migrated", seed: world.seed });
-  if (saved?.isUpgraded) contents.push({ kind: "economy" });
+  if (saved?.isUpgraded) contents.push({ kind: "renewed" });
   return {
     campaign: saved?.campaign ?? startCampaign(world),
     notices: contents.map((content, id) => ({ id, content })),
@@ -105,6 +110,9 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
       answer: (event, choice) => dispatch({ type: "answer", event, choice }),
       markGuide: (seen) => dispatch({ type: "guide", seen }),
       stopGuide: () => dispatch({ type: "stopGuide" }),
+      command: (act) => dispatch({ type: "royal", act }),
+      markDynastyGuide: (seen) => dispatch({ type: "dynastyGuide", seen }),
+      stopDynastyGuide: () => dispatch({ type: "stopDynastyGuide" }),
     };
   }, [campaign]);
 

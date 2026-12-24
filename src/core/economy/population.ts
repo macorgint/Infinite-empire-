@@ -1,3 +1,5 @@
+import { legitimacyMood, reputationMood } from "@/core/dynasty/effects";
+import { reignOf } from "@/core/dynasty/query";
 import type { Campaign, Factor, GrowthFactorId, PopulationPlan, ResourceFlow, SatisfactionFactorId } from "@/core/types";
 import type { EconomyContext } from "./context";
 import { TAXES } from "./treasury";
@@ -40,6 +42,10 @@ function planSatisfaction(context: EconomyContext, shortages: Shortages, food: R
     { id: "foodShortage", points: shortages.food > 0 ? -5 - 18 * shortages.food : 0 },
     { id: "waterShortage", points: shortages.water > 0 ? -5 - 18 * shortages.water : 0 },
     { id: "arrears", points: arrears < 0 ? -6 : 0 },
+    { id: "ruler", points: context.ruler.satisfaction },
+    { id: "court", points: context.court.satisfaction },
+    { id: "legitimacy", points: legitimacyMood(reignOf(campaign.dynasty)) },
+    { id: "reputation", points: reputationMood(reignOf(campaign.dynasty)) },
     ...modifiers.map(({ id, effects }) => ({ id, points: effects.satisfaction ?? 0 })),
   ];
   const factors = all.map(({ id, points }) => ({ id, points: Math.round(points) })).filter(({ points }) => points !== 0);

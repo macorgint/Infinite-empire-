@@ -10,12 +10,6 @@ export type ViewId =
   | "diplomacy"
   | "chronicle";
 
-/** Date écrite dans la chronique ; la date courante vient de `core/calendar`. */
-export interface CalendarDate {
-  year: number;
-  season: string;
-}
-
 export type DispatchCategory = "court" | "trade" | "war" | "works" | "omen";
 
 /** Ce que l'interface ouvre quand le joueur choisit une dépêche. */
@@ -30,14 +24,6 @@ export interface Dispatch {
   body: string;
   urgent?: boolean;
   target: DispatchTarget;
-}
-
-export interface Monument {
-  name: string;
-  description: string;
-  /** De 0 à 100. */
-  progress: number;
-  seasonsLeft: number;
 }
 
 export interface Army {
@@ -62,12 +48,4 @@ export interface ForeignPower {
   opinion: number;
   treaties: readonly string[];
   note: string;
-}
-
-export interface ChronicleEntry {
-  id: string;
-  date: CalendarDate;
-  category: DispatchCategory;
-  title: string;
-  text: string;
 }

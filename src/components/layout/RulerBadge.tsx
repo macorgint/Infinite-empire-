@@ -1,23 +1,29 @@
 "use client";
 
-import { RulerPortrait } from "@/components/ui/RulerPortrait";
-import { RULER } from "@/data/mock/dynasty";
+import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
+import { useDynasty } from "@/components/dynasty/useDynasty";
+import { ageAt } from "@/core/dynasty";
 import { t } from "@/i18n";
+import { nameOf } from "@/i18n/describeDynasty";
 import { useGameUi } from "@/state/GameUiProvider";
 
-/** Identité impériale : ouvre la fiche complète dans le panneau d'information. */
+/** Identité impériale : ouvre l'écran de la dynastie. */
 export function RulerBadge() {
-  const { showThrone } = useGameUi();
+  const { openDynasty } = useGameUi();
+  const { dynasty, week, ruler, reign } = useDynasty();
+  const name = nameOf(dynasty, ruler);
   return (
-    <button type="button" className="ruler-badge" onClick={showThrone} title={t.ruler.open}>
+    <button type="button" className="ruler-badge" onClick={() => openDynasty("ruler")} title={t.dynasty.open(name)}>
       <span className="naos">
-        <RulerPortrait name={RULER.name} />
+        <CharacterPortrait dynasty={dynasty} person={ruler} week={week} />
       </span>
       <span className="ruler-badge-text">
-        <strong>{RULER.name}</strong>
-        <span>{RULER.dynasty}</span>
+        <strong>{name}</strong>
         <span>
-          {t.ruler.legitimacy} {RULER.legitimacy}
+          {t.dynasty.title}, {ageAt(ruler, week)}
+        </span>
+        <span>
+          {t.dynasty.ruler.legitimacy} {Math.round(reign.legitimacy)}
         </span>
       </span>
     </button>

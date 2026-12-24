@@ -9,6 +9,8 @@ import type { CapitalLevel } from "@/core/types";
 import { formatAmount, formatChange, formatNumber, formatSigned, t } from "@/i18n";
 import { describeAmounts, describeRefusal } from "@/i18n/capitalTexts";
 import { describeChoice, describeDecreeRefusal } from "@/i18n/describeEconomy";
+import { describeEntry } from "@/i18n/describeDynasty";
+import { describeRoyalAct, describeRoyalRefusal } from "@/i18n/describeRoyalActs";
 import { useCampaign } from "@/state/CampaignProvider";
 import { LASTING_NOTICES, type Notice, type NoticeContent } from "@/state/campaignReducer";
 import { useGameUi } from "@/state/GameUiProvider";
@@ -28,7 +30,7 @@ export function Notices() {
 }
 
 function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; onDismiss: (id: number) => void }) {
-  const { openEconomy } = useGameUi();
+  const { openEconomy, openDynasty } = useGameUi();
   const isLasting = LASTING_NOTICES.has(content.kind);
   useEffect(() => {
     if (isLasting) return;
@@ -45,6 +47,11 @@ function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; on
         {content.kind === "week" && (
           <button type="button" className="notice-link" onClick={() => openEconomy("report")}>
             {t.economy.tabs.report}
+          </button>
+        )}
+        {content.kind === "news" && (
+          <button type="button" className="notice-link" onClick={() => openDynasty("chronicle")}>
+            {t.dynasty.notices.more}
           </button>
         )}
       </p>
@@ -121,8 +128,17 @@ function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; ico
       return { tone: "bad", icon: "alert", text: t.economy.event.unaffordable(describeAmounts(content.missing)) };
     case "migrated":
       return { tone: "plain", icon: "works", text: t.notices.migrated(content.seed) };
-    case "economy":
-      return { tone: "plain", icon: "hourglass", text: t.notices.economy };
+    case "news": {
+      const { title, text } = describeEntry(content.campaign.dynasty, content.entry);
+      const { kind } = content.entry;
+      return { tone: kind === "death" || kind === "ailing" ? "bad" : "good", icon: "court", text: `${title}. ${text}` };
+    }
+    case "royal":
+      return { tone: content.luck === "lose" ? "bad" : content.luck === "win" ? "good" : "plain", icon: "court", text: describeRoyalAct(content.before, content.act, content.luck) };
+    case "royalRefused":
+      return { tone: "bad", icon: "alert", text: describeRoyalRefusal(content.before.dynasty, content.refusal) };
+    case "renewed":
+      return { tone: "plain", icon: "court", text: t.notices.renewed };
     case "notSaved":
       return { tone: "bad", icon: "alert", text: t.notices.notSaved };
   }

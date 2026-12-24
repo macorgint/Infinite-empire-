@@ -1,9 +1,11 @@
 import { DAYS_PER_WEEK, weekOf } from "@/core/calendar";
 import { completeProjects } from "@/core/capital";
+import { advanceDynasty } from "@/core/dynasty";
 import {
-  HISTORY_WEEKS, claimObjectives, createReport, drawEvent, emptyBook, listAlerts, nextStreak, planWeek, reopenMarket, summarizeWeek,
+  HISTORY_WEEKS, createReport, drawEvent, emptyBook, listAlerts, nextStreak, planWeek, reopenMarket, summarizeWeek,
 } from "@/core/economy";
-import type { Campaign, CompletionEvent, ObjectiveId, ResourceId, Stocks, WeekReport } from "@/core/types";
+import type { Campaign, ChronicleEntry, CompletionEvent, ObjectiveId, ResourceId, Stocks, WeekReport } from "@/core/types";
+import { claimProgress } from "./progress";
 
 /** Ce qui s'est passé pendant une ou plusieurs semaines. */
 export interface WeekOutcome {
@@ -11,17 +13,24 @@ export interface WeekOutcome {
   reports: readonly WeekReport[];
   completed: readonly CompletionEvent[];
   objectives: readonly ObjectiveId[];
+  /** Moments que la chronique a retenus. */
+  chronicle: readonly ChronicleEntry[];
 }
+
+const unchanged = (campaign: Campaign): WeekOutcome => ({ campaign, reports: [], completed: [], objectives: [], chronicle: [] });
+
+/** Le temps attend tant que le trône doit une réponse. */
+export const isWaiting = ({ economy, dynasty }: Campaign): boolean => economy.event !== null || dynasty.decision !== null || dynasty.succession !== null;
 
 /**
  * Clôt une semaine : seul endroit où le temps passe. La production, les chantiers, le
  * marché et les événements y avancent ensemble, dans cet ordre, une seule fois.
  *
  * `week` est la semaine que l'appelant croit clore. Si elle l'est déjà (double appui, message
- * reçu deux fois), rien ne change. Un événement sans réponse bloque aussi le passage.
+ * reçu deux fois), rien ne change. Un événement, une décision ou une succession sans réponse bloque aussi le passage.
  */
 export function advanceWeek(campaign: Campaign, week = weekOf(campaign.day)): WeekOutcome {
-  if (week !== weekOf(campaign.day) || campaign.economy.event) return { campaign, reports: [], completed: [], objectives: [] };
+  if (week !== weekOf(campaign.day) || isWaiting(campaign)) return unchanged(campaign);
 
   const plan = planWeek(campaign);
   const { flows, population } = plan;
@@ -57,8 +66,10 @@ export function advanceWeek(campaign: Campaign, week = weekOf(campaign.day)): We
   if (event) {
     next = { ...next, economy: { ...next.economy, event, eventLog: [...next.economy.eventLog, { id: event, week: week + 1 }] } };
   }
-  const claimed = claimObjectives(next);
-  return { campaign: claimed.campaign, reports: [report], completed, objectives: claimed.reached };
+  next = advanceDynasty(next, { report, completed });
+  const claimed = claimProgress(next);
+  const known = campaign.dynasty.chronicle.length;
+  return { campaign: claimed.campaign, reports: [report], completed, objectives: claimed.reached, chronicle: claimed.campaign.dynasty.chronicle.slice(known) };
 }
 
 export const MAX_SKIP = 6;
@@ -68,20 +79,22 @@ export const MAX_SKIP = 6;
  * événement, chantier fini, objectif atteint, réserve pleine ou nouveau danger.
  */
 export function advanceUntilDecision(start: Campaign, week = weekOf(start.day), limit = MAX_SKIP): WeekOutcome {
-  if (week !== weekOf(start.day)) return { campaign: start, reports: [], completed: [], objectives: [] };
+  if (week !== weekOf(start.day)) return unchanged(start);
   const dangers = (campaign: Campaign) =>
     new Set(listAlerts(campaign, planWeek(campaign)).filter(({ severity }) => severity !== "notice").map((alert) => `${alert.id}-${alert.resource}-${alert.severity}`));
   const known = dangers(start);
   let campaign = start;
   const reports: WeekReport[] = [];
+  const chronicle: ChronicleEntry[] = [];
   for (let passed = 0; passed < limit; passed++) {
     const outcome = advanceWeek(campaign);
     reports.push(...outcome.reports);
+    chronicle.push(...outcome.chronicle);
     campaign = outcome.campaign;
     const isCalm =
-      outcome.reports.length > 0 && outcome.completed.length === 0 && outcome.objectives.length === 0 && !campaign.economy.event &&
+      outcome.reports.length > 0 && outcome.completed.length === 0 && outcome.objectives.length === 0 && !isWaiting(campaign) && outcome.chronicle.every(({ weight }) => weight < 3) &&
       [...dangers(campaign)].every((danger) => known.has(danger));
-    if (!isCalm) return { campaign, reports, completed: outcome.completed, objectives: outcome.objectives };
+    if (!isCalm) return { campaign, reports, completed: outcome.completed, objectives: outcome.objectives, chronicle };
   }
-  return { campaign, reports, completed: [], objectives: [] };
+  return { campaign, reports, completed: [], objectives: [], chronicle };
 }

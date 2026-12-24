@@ -1,11 +1,10 @@
-import { advanceUntilDecision, advanceWeek, type WeekOutcome } from "@/core/campaign";
+import { advanceUntilDecision, advanceWeek, claimProgress, type WeekOutcome } from "@/core/campaign";
 import { orderConstruction, orderExpansion, orderUpgrade, type OrderResult, type Refusal } from "@/core/capital";
-import {
-  answerEvent, claimObjectives, orderDecree, setTax, trade, type DecreeRefusal, type Trade, type TradeRefusal,
-} from "@/core/economy";
+import { answerEvent, orderDecree, setTax, trade, type DecreeRefusal, type Trade, type TradeRefusal } from "@/core/economy";
 import type {
-  BuildingType, Campaign, CompletionEvent, DecreeId, EconomicEventId, GuideStep, ObjectiveId, ProvinceId, ResourceAmounts, TaxPolicy, WeekReport,
+  BuildingType, Campaign, ChronicleEntry, CompletionEvent, DecreeId, DynastyGuideStep, EconomicEventId, GuideStep, ObjectiveId, ProvinceId, ResourceAmounts, TaxPolicy, WeekReport,
 } from "@/core/types";
+import { execute as executeRoyal, type RoyalAct, type RoyalRefusal } from "./royalActs";
 
 export type Order =
   | { kind: "construct"; provinceId: ProvinceId; type: BuildingType }
@@ -26,7 +25,11 @@ export type NoticeContent =
   | { kind: "answered"; event: EconomicEventId; choice: string }
   | { kind: "answerRefused"; event: EconomicEventId; missing: ResourceAmounts }
   | { kind: "migrated"; seed: string }
-  | { kind: "economy" }
+  /** Moment de la vie de la maison, tel que la chronique l'a retenu. */
+  | { kind: "news"; campaign: Campaign; entry: ChronicleEntry }
+  | { kind: "royal"; act: RoyalAct; before: Campaign; luck: "win" | "lose" | null }
+  | { kind: "royalRefused"; before: Campaign; refusal: RoyalRefusal }
+  | { kind: "renewed" }
   | { kind: "notSaved" };
 
 export interface Notice {
@@ -51,11 +54,14 @@ export type CampaignAction =
   | { type: "answer"; event: EconomicEventId; choice: string }
   | { type: "guide"; seen: GuideStep }
   | { type: "stopGuide" }
+  | { type: "royal"; act: RoyalAct }
+  | { type: "dynastyGuide"; seen: DynastyGuideStep }
+  | { type: "stopDynastyGuide" }
   | { type: "notify"; content: NoticeContent }
   | { type: "dismiss"; id: number };
 
 /** Messages qui restent affichés jusqu'à ce que le joueur les ait lus. */
-export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "economy", "notSaved"]);
+export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "renewed", "notSaved"]);
 
 /** Au-delà, les messages les plus anciens laissent la place. */
 const MAX_NOTICES = 4;
@@ -69,18 +75,28 @@ function announce(state: CampaignState, contents: readonly NoticeContent[]): Cam
   return { ...state, notices: [...kept, ...added].slice(-MAX_NOTICES), nextNotice: state.nextNotice + added.length };
 }
 
+/** Moments que le joueur doit apprendre tout de suite ; les autres attendent dans la chronique. */
+const NEWS: ReadonlySet<ChronicleEntry["kind"]> = new Set(["birth", "death", "marriage", "majority", "adoption", "ambition", "dynastyGoal", "level", "ailing"]);
+const MAX_NEWS = 2;
+
+/** Les nouvelles les plus marquantes, deux au plus : une semaine chargée ne noie pas le joueur. */
+const newsOf = (campaign: Campaign, chronicle: readonly ChronicleEntry[]): readonly NoticeContent[] =>
+  chronicle.filter(({ kind }) => NEWS.has(kind)).sort((a, b) => b.weight - a.weight).slice(0, MAX_NEWS).map((entry) => ({ kind: "news", campaign, entry }));
+
 /** Enregistre une décision du joueur et remet les récompenses qu'elle vient de gagner. */
 function settle(state: CampaignState, campaign: Campaign, content: readonly NoticeContent[]): CampaignState {
-  const claimed = claimObjectives(campaign);
-  return announce({ ...state, campaign: claimed.campaign }, [...content, ...claimed.reached.map((id) => ({ kind: "objective", id }) as const)]);
+  const { campaign: next, reached } = claimProgress(campaign);
+  const gained = next.dynasty.chronicle.slice(campaign.dynasty.chronicle.length);
+  return announce({ ...state, campaign: next }, [...content, ...reached.map((id) => ({ kind: "objective", id }) as const), ...newsOf(next, gained)]);
 }
 
-function closeWeeks(state: CampaignState, { campaign, reports, completed, objectives }: WeekOutcome): CampaignState {
+function closeWeeks(state: CampaignState, { campaign, reports, completed, objectives, chronicle }: WeekOutcome): CampaignState {
   if (reports.length === 0) return state;
   return announce({ ...state, campaign }, [
     { kind: "week", reports },
     ...completed.map((event) => ({ kind: "completed", event }) as const),
     ...objectives.map((id) => ({ kind: "objective", id }) as const),
+    ...newsOf(campaign, chronicle),
   ]);
 }
 
@@ -99,6 +115,12 @@ const withGuide = (state: CampaignState, guide: Partial<Campaign["economy"]["gui
   const { campaign } = state;
   const { economy } = campaign;
   return { ...state, campaign: { ...campaign, economy: { ...economy, guide: { ...economy.guide, ...guide } } } };
+};
+
+const withDynastyGuide = (state: CampaignState, guide: Partial<Campaign["dynasty"]["guide"]>): CampaignState => {
+  const { campaign } = state;
+  const { dynasty } = campaign;
+  return { ...state, campaign: { ...campaign, dynasty: { ...dynasty, guide: { ...dynasty.guide, ...guide } } } };
 };
 
 export function reduceCampaign(state: CampaignState, action: CampaignAction): CampaignState {
@@ -139,6 +161,20 @@ export function reduceCampaign(state: CampaignState, action: CampaignAction): Ca
     }
     case "stopGuide":
       return withGuide(state, { hidden: true });
+    case "royal": {
+      const { act } = action;
+      const result = executeRoyal(campaign, act);
+      if (!result.ok) return announce(state, [{ kind: "royalRefused", before: campaign, refusal: result.refusal }]);
+      // Un second appui sur la même réponse ne trouve plus rien à changer.
+      if (result.campaign === campaign) return state;
+      return settle(state, result.campaign, act.kind === "study" ? [] : [{ kind: "royal", act, before: campaign, luck: result.luck ?? null }]);
+    }
+    case "dynastyGuide": {
+      const { seen } = campaign.dynasty.guide;
+      return seen.includes(action.seen) ? state : withDynastyGuide(state, { seen: [...seen, action.seen] });
+    }
+    case "stopDynastyGuide":
+      return withDynastyGuide(state, { hidden: true });
     case "notify":
       return announce(state, [action.content]);
     case "dismiss":
