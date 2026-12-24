@@ -11,7 +11,10 @@ export type IconName =
   | "close"
   | "locate"
   | "lock"
-  | "people";
+  | "people"
+  | "check"
+  | "alert"
+  | "back";
 
 const soft = { fill: "currentColor", fillOpacity: 0.28 };
 const solid = { fill: "currentColor", stroke: "none" };
@@ -146,6 +149,14 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M8.5 11V7.500a3.5 3.5 0 0 1 7 0V11" />
     </>
   ),
+  check: <path d="m4.5 12.500 5 5L19.5 7" />,
+  alert: (
+    <>
+      <path d="M12 3 2.5 20h19Z" {...soft} />
+      <path d="M12 9.500v5M12 17.200v.1" />
+    </>
+  ),
+  back: <path d="M20 12H5M11 5l-7 7 7 7" />,
   people: (
     <>
       <circle cx="9" cy="8" r="3.5" {...soft} />

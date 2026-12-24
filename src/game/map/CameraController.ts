@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import type { Point } from "@/core/types";
 import { CAMERA } from "../config/constants";
-import type { VisibleArea } from "./ChunkLayer";
+import type { VisibleArea } from "./TileLayer";
 
 interface View extends Point {
   zoom: number;

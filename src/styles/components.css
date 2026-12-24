@@ -87,12 +87,6 @@
   box-shadow: 0 0 0 1px rgb(43 30 18 / 0.5);
 }
 
-[data-status="imperial"] { --status: var(--imperial); }
-[data-status="vassal"] { --status: var(--vassal); }
-[data-status="foreign"] { --status: var(--foreign); }
-[data-status="hostile"] { --status: var(--hostile); }
-[data-status="unclaimed"] { --status: var(--unclaimed); }
-
 .resource-tag {
   display: inline-flex;
   align-items: center;

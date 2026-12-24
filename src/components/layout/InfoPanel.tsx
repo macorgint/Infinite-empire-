@@ -16,7 +16,7 @@ import { useWorld } from "@/state/WorldProvider";
 const OVERLAY_QUERY = "(max-width: 960px)";
 
 export function InfoPanel() {
-  const { selection, infoOpen, closeInfo } = useGameUi();
+  const { selection, infoOpen, closeInfo, openProvinceId } = useGameUi();
   const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -43,7 +43,8 @@ export function InfoPanel() {
       </button>
       {/* La clé ramène le défilement en haut à chaque nouvelle sélection. */}
       <div className="info-scroll" key={selection ? `${selection.kind}-${selection.id}` : "throne"}>
-        <PanelContent selection={selection} />
+        {/* La fiche complète d'une province n'est pas répétée à côté d'elle. */}
+        <PanelContent selection={openProvinceId === null ? selection : null} />
       </div>
     </aside>
   );

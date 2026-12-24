@@ -1,22 +1,23 @@
-import type { OwnershipStatus } from "@/core/types";
-
-/** Dimensions du décor d'ensemble, en pixels : des puissances de deux, pour un dézoom net. */
-export const OVERVIEW_TEXTURE = { width: 4096, height: 2048 } as const;
-
-/** Tuiles détaillées, peintes à la demande autour de la zone visible. */
-export const CHUNK = {
-  /** Côté d'une tuile, en unités du monde. */
-  size: 768,
-  /** Côté de la texture, en pixels. */
-  texture: 1024,
-  /** Débord sur les tuiles voisines, en unités du monde : cache les raccords. */
-  overlap: 4,
-  /** En dessous de ce zoom, le décor d'ensemble suffit. */
-  minZoom: 0.5,
+/**
+ * Pyramide de tuiles : chaque niveau double la finesse du précédent. La carte affiche toujours
+ * le niveau dont les pixels correspondent à ceux de l'écran.
+ */
+export const TILES = {
+  /** Côté d'une tuile du niveau 0, en unités du monde ; divisé par deux à chaque niveau. */
+  baseSize: 2048,
+  levels: 5,
+  /** Côté de la texture, en pixels : une puissance de deux. */
+  texture: 512,
+  /** Bord caché de chaque côté de la texture, en pixels : évite les coutures. */
+  gutter: 4,
+  /** Pixels de texture par pixel d'écran, au minimum : écran ordinaire, puis écran dense. */
+  sharpness: { standard: 1, dense: 0.7 },
   /** Tuiles gardées en mémoire en plus de celles qui sont visibles. */
-  spare: 8,
+  spare: 28,
   /** Temps de dessin accordé par image, en millisecondes. */
-  budget: 7,
+  budget: 6,
+  /** Durée du fondu d'une tuile, en millisecondes. */
+  fade: 180,
 } as const;
 
 /** Zoom à partir duquel chaque niveau de détail apparaît (ou disparaît, pour `regionMax`). */
@@ -48,14 +49,5 @@ export const COLORS = {
   goldBright: 0xf0d38a,
   cream: 0xf6ead0,
 } as const;
-
-/** Couleurs d'allégeance : garder identiques aux variables CSS de `styles/tokens.css`. */
-export const OWNERSHIP_COLORS: Record<OwnershipStatus, string> = {
-  imperial: "#e0a93a",
-  vassal: "#1fa39b",
-  foreign: "#4468b8",
-  hostile: "#b3392a",
-  unclaimed: "#cbbd9d",
-};
 
 export const MAP_FONT = "Marcellus";

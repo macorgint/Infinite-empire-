@@ -1,14 +1,17 @@
 "use client";
 
-import type { Ownership, OwnershipStatus, ResourceId } from "@/core/types";
+import type { CSSProperties } from "react";
+import type { Ownership, OwnershipStatus, Power, ResourceId } from "@/core/types";
+import { powerColor } from "@/game/config/allegiance";
 import { t } from "@/i18n";
 import { powerName, powerRuler } from "@/i18n/worldNames";
 import { useWorld } from "@/state/WorldProvider";
 import { Icon } from "./Icon";
 
-export function OwnershipTag({ status }: { status: OwnershipStatus }) {
+/** `power` donne à chaque empire étranger sa propre couleur. */
+export function OwnershipTag({ status, power }: { status: OwnershipStatus; power?: Power }) {
   return (
-    <span className="ownership" data-status={status}>
+    <span className="ownership" style={{ "--status": powerColor(power, status) } as CSSProperties}>
       {t.ownership[status]}
     </span>
   );
@@ -20,7 +23,7 @@ export function OwnershipFact({ ownership: { status, powerId } }: { ownership: O
   const power = index.power(powerId);
   return (
     <>
-      <OwnershipTag status={status} />
+      <OwnershipTag status={status} power={power} />
       <small>
         {power
           ? power.kind === "empire"

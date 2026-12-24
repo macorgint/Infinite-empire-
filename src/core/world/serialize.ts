@@ -1,7 +1,7 @@
 import type { World, WorldLayers } from "@/core/types";
 import { hashText } from "./random";
 
-export const WORLD_FORMAT = 1;
+export const WORLD_FORMAT = 2;
 
 type LayerName = keyof WorldLayers;
 

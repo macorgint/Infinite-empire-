@@ -8,7 +8,7 @@ import {
   useReducer,
   type ReactNode,
 } from "react";
-import type { DispatchTarget, Selection, ViewId } from "@/core/types";
+import type { DispatchTarget, ProvinceId, Selection, ViewId } from "@/core/types";
 import { gameEvents } from "@/game/bridge/gameEvents";
 
 interface UiState {
@@ -19,12 +19,15 @@ interface UiState {
   dismissedDispatches: readonly string[];
   /** Lieu à montrer sur la carte ; un nouvel objet relance le déplacement. */
   focus: { selection: Selection } | null;
+  /** Province dont la fiche complète est ouverte dans la vue Provinces. */
+  openProvinceId: ProvinceId | null;
 }
 
 type UiAction =
   | { type: "navigate"; view: ViewId }
   | { type: "select"; selection: Selection | null }
   | { type: "showOnMap"; selection: Selection }
+  | { type: "openProvince"; id: ProvinceId | null }
   | { type: "showThrone" }
   | { type: "closeInfo" }
   | { type: "dismissDispatch"; id: string };
@@ -35,12 +38,21 @@ const INITIAL_STATE: UiState = {
   infoOpen: false,
   dismissedDispatches: [],
   focus: null,
+  openProvinceId: null,
 };
 
 function reduce(state: UiState, action: UiAction): UiState {
   switch (action.type) {
     case "navigate":
-      return { ...state, view: action.view, infoOpen: false };
+      return { ...state, view: action.view, infoOpen: false, openProvinceId: null };
+    case "openProvince":
+      return {
+        ...state,
+        view: "provinces",
+        openProvinceId: action.id,
+        selection: action.id === null ? state.selection : { kind: "province", id: action.id },
+        infoOpen: false,
+      };
     case "select":
       return { ...state, selection: action.selection, infoOpen: action.selection !== null };
     case "showOnMap":
@@ -64,6 +76,8 @@ interface GameUi extends UiState {
   navigate(view: ViewId): void;
   select(selection: Selection | null): void;
   showOnMap(selection: Selection): void;
+  /** Ouvre la fiche complète d'une province, ou revient à la liste. */
+  openProvince(id: ProvinceId | null): void;
   showThrone(): void;
   closeInfo(): void;
   dismissDispatch(id: string): void;
@@ -109,6 +123,7 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       navigate: (view) => dispatch({ type: "navigate", view }),
       select: (target) => dispatch({ type: "select", selection: target }),
       showOnMap: (target) => dispatch({ type: "showOnMap", selection: target }),
+      openProvince: (id) => dispatch({ type: "openProvince", id }),
       showThrone: () => dispatch({ type: "showThrone" }),
       closeInfo: () => dispatch({ type: "closeInfo" }),
       dismissDispatch: (id) => dispatch({ type: "dismissDispatch", id }),

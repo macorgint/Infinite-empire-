@@ -1,3 +1,5 @@
+import { BuildingArt } from "@/components/capital/BuildingGlyph";
+import type { Building, BuildingType, CapitalLevel } from "@/core/types";
 import { t } from "@/i18n";
 
 const LIGHT = "#f6dfae";
@@ -29,8 +31,56 @@ function Citadel({ x, half, height }: { x: number; half: number; height: number 
   );
 }
 
-/** Vue provisoire de la capitale, à remplacer par une image de `public/assets/backgrounds`. */
-export function CapitalVista() {
+/** Place de chaque bâtiment dans la ville : centre, sol et taille. Le palais est dessiné à part. */
+const PLOTS: Record<Exclude<BuildingType, "palace">, readonly { x: number; y: number; size: number }[]> = {
+  estate: [{ x: 180, y: 236, size: 78 }, { x: 96, y: 232, size: 66 }, { x: 262, y: 244, size: 66 }],
+  irrigation: [{ x: 318, y: 226, size: 72 }],
+  granary: [{ x: 640, y: 222, size: 62 }, { x: 700, y: 226, size: 54 }],
+  workshop: [{ x: 800, y: 232, size: 66 }, { x: 866, y: 236, size: 60 }],
+  reservoir: [{ x: 736, y: 246, size: 70 }, { x: 40, y: 246, size: 60 }],
+  administration: [{ x: 610, y: 214, size: 92 }],
+  temple: [{ x: 372, y: 214, size: 100 }],
+  market: [{ x: 566, y: 238, size: 76 }],
+  training: [{ x: 924, y: 240, size: 68 }],
+  walls: [{ x: 420, y: 240, size: 64 }],
+  roads: [{ x: 487, y: 256, size: 64 }],
+};
+
+/** Ordre de dessin : ce qui est au fond d'abord. */
+const BACK_TO_FRONT = (Object.keys(PLOTS) as (keyof typeof PLOTS)[]).sort((a, b) => PLOTS[a][0]!.y - PLOTS[b][0]!.y);
+
+function CityBuildings({ buildings }: { buildings: readonly Building[] }) {
+  return BACK_TO_FRONT.flatMap((type) =>
+    buildings
+      .filter((building) => building.type === type)
+      .slice(0, PLOTS[type].length)
+      .map(({ id, level, project }, index) => {
+        const { x, y, size } = PLOTS[type][index]!;
+        // Un bâtiment grandit avec son niveau ; un chantier reste une silhouette.
+        const scale = (size * (1 + Math.max(0, level - 1) * 0.08)) / 64;
+        return (
+          <g key={id} transform={`translate(${x - 32 * scale} ${y - 54 * scale}) scale(${scale})`}>
+            <g opacity={level === 0 ? 0.4 : 1}>
+              <BuildingArt type={type} />
+            </g>
+            {project && (
+              <path d="M6 54V14M22 54V14M42 54V14M58 54V14M6 26h52M6 40h52M6 14h52" stroke="#6a3f22" strokeWidth="1.6" fill="none" />
+            )}
+          </g>
+        );
+      }),
+  );
+}
+
+/** Maisons du peuple, plus nombreuses à chaque niveau de la capitale. */
+const HOUSES = [
+  [424, 214, 30], [528, 216, 26], [330, 212, 28], [668, 212, 30], [290, 216, 24], [716, 214, 26], [760, 212, 32],
+  [250, 214, 28], [800, 214, 24], [214, 214, 24], [836, 212, 28], [172, 212, 26], [876, 214, 26], [128, 214, 28], [914, 212, 28],
+] as const;
+
+/** Vue provisoire de la capitale, avec ses bâtiments réels ; à remplacer par des images de `public/assets`. */
+export function CapitalVista({ level, buildings }: { level: CapitalLevel; buildings: readonly Building[] }) {
+  const palace = buildings.find(({ type }) => type === "palace")?.level ?? 1;
   return (
     <svg
       className="vista"
@@ -65,11 +115,17 @@ export function CapitalVista() {
         <path d="M0 172h330v10H0Z" />
       </g>
       <path d="M0 173h330" stroke={ENERGY} strokeWidth="3" />
+      <g stroke="#5c3324" strokeWidth="1" strokeLinejoin="round">
+        {HOUSES.slice(0, level * 3).map(([x, y, width]) => (
+          <g key={x}>
+            <path d={`M${x} ${y}v-14h${width}v14Z`} fill={LIGHT} />
+            <path d={`M${x + width} ${y}v-14l6-4v15Z`} fill={SHADE} />
+            <path d={`M${x} ${y - 14}h${width}l6-4H${x + 6}Z`} fill="#e8c78d" />
+          </g>
+        ))}
+      </g>
       <g stroke="#5c3324" strokeWidth="1.1" strokeLinejoin="round">
-        <Citadel x={372} half={52} height={92} />
-        <Citadel x={600} half={52} height={92} />
-        <Citadel x={716} half={34} height={58} />
-        <Citadel x={486} half={84} height={150} />
+        <Citadel x={486} half={58 + palace * 7} height={92 + palace * 13} />
       </g>
       {/* Anneau solaire en suspension */}
       <g fill="none">
@@ -83,14 +139,14 @@ export function CapitalVista() {
         <path d="M468 222v-34h36v34Z" />
         <path d="M478 222v-24h16v24Z" fill="#2a1a22" />
         <path d="M432 158h34v-7h-38ZM506 158h34l4-7h-38Z" fill="#23817f" />
-        <path d="M300 220v-22h40v22ZM344 220v-16h34v16ZM598 220v-18h36v18ZM640 220v-24h44v24ZM760 220v-18h42v18Z" />
       </g>
       <path d="M0 220q240-10 480-2t480-4v46H0Z" fill="url(#vista-sand)" />
       <path d="M40 240q90-16 190-2M300 250q120-18 250-4M610 238q110-14 240 2" stroke="#7e4a30" strokeWidth="2" fill="none" opacity=".4" />
+      <CityBuildings buildings={buildings} />
       {/* Glisseurs des sables */}
       <g stroke="#3f2a18" strokeWidth="1.3" strokeLinejoin="round">
-        {[[182, 232], [806, 236]].map(([x, y]) => (
-          <g key={x} transform={`translate(${x} ${y})`}>
+        {[[262, 200], [844, 196]].map(([x, y]) => (
+          <g key={x} transform={`translate(${x} ${y}) scale(.55)`}>
             <path d="M-26 10H26" stroke={ENERGY} strokeWidth="3" opacity=".8" />
             <path d="M-34-4H36L26 6h-50Z" fill="#8a5636" />
             <path d="M2-46 6-6l24-4Z" fill="#23817f" />

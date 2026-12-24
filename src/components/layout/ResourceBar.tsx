@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import type { ResourceId, ResourceStock } from "@/core/types";
-import { RESOURCES, TODAY } from "@/data/mock/realm";
 import { formatNumber, formatSigned, t } from "@/i18n";
+import { useCampaign } from "@/state/CampaignProvider";
 
 export function ResourceBar() {
+  const { stocks, date } = useCampaign();
   const [openId, setOpenId] = useState<ResourceId | null>(null);
 
   // Au doigt, l'info-bulle s'ouvre d'un appui et se ferme au suivant.
@@ -27,7 +28,7 @@ export function ResourceBar() {
     <header className="topbar">
       <h1 className="brand">{t.brand}</h1>
       <ul className="resources" aria-label={t.resourceBar.label}>
-        {RESOURCES.map((stock) => (
+        {stocks.map((stock) => (
           <ResourceItem
             key={stock.id}
             stock={stock}
@@ -37,8 +38,9 @@ export function ResourceBar() {
         ))}
       </ul>
       <p className="date">
-        <strong>{t.date(TODAY.year)}</strong>
-        <span>{TODAY.season}</span>
+        <strong>{t.date(date.year)}</strong>
+        <span>{t.seasons[date.season]}</span>
+        <span>{t.day(date.day)}</span>
       </p>
     </header>
   );

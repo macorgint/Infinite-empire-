@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { hopsFrom } from "@/core/territory";
 import type { World } from "@/core/types";
 import {
+  CAPITAL_NAME,
   NO_PROVINCE,
   TERRAIN,
   createWorldIndex,
@@ -60,7 +62,7 @@ describe("graines", () => {
    * augmenter `GENERATOR_VERSION`, puis mettre à jour l'empreinte.
    */
   it("garde l'empreinte de la version actuelle du générateur", () => {
-    expect(fingerprintWorld(worlds.get("KARU")!)).toMatchInlineSnapshot(`"B57F44F7-44A465C0"`);
+    expect(fingerprintWorld(worlds.get("KARU")!)).toMatchInlineSnapshot(`"6329355D-54BE7E9C"`);
   });
 
   it("change nettement la géographie d'une graine à l'autre", () => {
@@ -130,7 +132,8 @@ describe.each([...worlds])("monde %s", (_, world) => {
     for (const list of [provinces, settlements, landmarks, regions]) {
       expect(new Set(list.map(({ id }) => id)).size).toBe(list.length);
     }
-    const names = [...provinces, ...settlements, ...landmarks].map(({ name }) => name);
+    // Memses est à la fois une ville et sa province.
+    const names = [...provinces, ...settlements.filter(({ type }) => type !== "capital"), ...landmarks].map(({ name }) => name);
     expect(new Set(names).size).toBe(names.length);
   });
 
@@ -157,17 +160,48 @@ describe.each([...worlds])("monde %s", (_, world) => {
     expect(home.neighbors.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("entoure l'empire de royaumes, d'ennemis et de terres libres", () => {
+  it("ne donne au joueur que la province de Memses", () => {
+    const owned = provinces.filter(({ ownership }) => ownership.status === "imperial");
+    expect(owned.map(({ name }) => name)).toEqual([CAPITAL_NAME]);
+    expect(index.capital.name).toBe(CAPITAL_NAME);
+    expect(index.settlementsOf(owned[0]!.id)).toHaveLength(1);
+    expect(owned[0]!.population).toBeLessThanOrEqual(15_000);
+  });
+
+  it("place des empires étrangers petits, variés et à bonne distance", () => {
+    const hops = hopsFrom(world, index.capital.provinceId);
+    const rivals = world.powers.filter(({ kind }) => kind === "kingdom" || kind === "hostile");
+    expect(rivals.length).toBeGreaterThanOrEqual(4);
+    expect(rivals.length).toBeLessThanOrEqual(5);
+    expect(new Set(rivals.map(({ culture }) => culture)).size).toBe(rivals.length);
+    expect(new Set(rivals.map(({ name }) => name)).size).toBe(rivals.length);
+    expect(rivals.map(({ rivalIndex }) => rivalIndex)).toEqual(rivals.map((_, rank) => rank));
+    const seats = rivals.map(({ capitalId }) => index.province(index.settlement(capitalId)!.provinceId)!);
+    expect(new Set(seats.map(({ regionId }) => regionId)).size).toBeGreaterThanOrEqual(3);
+    for (const { id } of rivals) {
+      const lands = provinces.filter(({ ownership }) => ownership.powerId === id);
+      expect(lands.length).toBeLessThanOrEqual(3);
+      expect(Math.min(...lands.map((land) => hops.get(land.id)!))).toBeGreaterThanOrEqual(3);
+      // Ni collé à Memses, ni si loin qu'il ne compte pas.
+      expect(Math.min(...lands.map((land) => hops.get(land.id)!))).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it("entoure Memses de terres libres et de quelques cités indépendantes", () => {
+    const hops = hopsFrom(world, index.capital.provinceId);
     const owned = (status: string) => count(provinces, ({ ownership }) => ownership.status === status);
-    expect(owned("imperial")).toBeGreaterThanOrEqual(4);
-    expect(owned("vassal")).toBeGreaterThanOrEqual(1);
-    expect(owned("foreign")).toBeGreaterThanOrEqual(6);
-    expect(owned("hostile")).toBeGreaterThanOrEqual(4);
-    expect(owned("unclaimed")).toBeGreaterThanOrEqual(24);
+    expect(owned("neutral")).toBeGreaterThanOrEqual(40);
+    expect(owned("independent")).toBeGreaterThanOrEqual(4);
+    const near = provinces.filter(({ id }) => hops.get(id)! === 1 || hops.get(id)! === 2);
+    expect(near.length).toBeGreaterThanOrEqual(9);
+    expect(count(near, ({ ownership }) => ownership.status === "neutral") / near.length).toBeGreaterThan(0.6);
+    expect(new Set(near.map(({ terrain }) => terrain)).size).toBeGreaterThanOrEqual(3);
+  });
+
+  it("donne à chaque puissance un territoire continu qui contient son siège", () => {
     for (const { id, capitalId } of world.powers) {
       const members = new Set(provinces.filter(({ ownership }) => ownership.powerId === id).map((province) => province.id));
       expect(members.has(index.settlement(capitalId)!.provinceId)).toBe(true);
-      // Chaque puissance forme un territoire continu.
       const reached = new Set([[...members][0]!]);
       for (const member of reached) {
         for (const neighbor of index.province(member)!.neighbors) if (members.has(neighbor.id)) reached.add(neighbor.id);

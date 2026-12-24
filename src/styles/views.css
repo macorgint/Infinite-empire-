@@ -311,10 +311,9 @@
   border-top: 5px solid var(--stance);
 }
 
-[data-stance="vassal"] { --stance: var(--vassal); }
 [data-stance="friendly"] { --stance: #5a7a35; }
 [data-stance="neutral"] { --stance: var(--gold); }
-[data-stance="hostile"] { --stance: var(--rival); }
+[data-stance="hostile"] { --stance: var(--carnelian); }
 
 .stance {
   font-weight: 700;
@@ -401,4 +400,13 @@
 .chronicle-date {
   color: var(--turquoise-dark);
   font-weight: 500;
+}
+
+.banner {
+  display: inline-block;
+  width: 0.9rem;
+  height: 1.15rem;
+  margin-right: 0.55rem;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+  vertical-align: -0.1em;
 }

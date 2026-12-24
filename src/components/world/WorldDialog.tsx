@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { Icon } from "@/components/ui/Icon";
-import type { World } from "@/core/types";
+import type { OwnershipStatus, World } from "@/core/types";
 import { MAX_SEED_LENGTH, createSeed, fingerprintWorld, normalizeSeed } from "@/core/world";
 import { t } from "@/i18n";
 import { requestWorld } from "@/services/worldGenerator";
@@ -146,19 +146,17 @@ function PreviewResult({ world, currentSeed, currentFingerprint, onBegin }: Prev
       <WorldSummary world={world} fingerprint={fingerprint}>
         {isSame ? t.world.same : t.world.different}
       </WorldSummary>
-      {!isSame && (
-        <>
-          <p className="note">{t.world.foundWarning(currentSeed)}</p>
-          <button type="button" className="action" onClick={onBegin}>
-            {t.world.found}
-          </button>
-        </>
-      )}
+      <p className="note">{isSame ? t.world.restartWarning : t.world.foundWarning(currentSeed)}</p>
+      <button type="button" className="action" onClick={onBegin}>
+        {isSame ? t.world.restart : t.world.found}
+      </button>
     </>
   );
 }
 
 function WorldSummary({ world, fingerprint, children }: { world: World; fingerprint: string; children: ReactNode }) {
+  const count = (status: OwnershipStatus) =>
+    new Set(world.provinces.filter(({ ownership }) => ownership.status === status).map(({ ownership }) => ownership.powerId)).size;
   return (
     <div className="world-summary">
       <p>
@@ -167,7 +165,7 @@ function WorldSummary({ world, fingerprint, children }: { world: World; fingerpr
       <p>
         {t.world.fingerprint} <strong>{fingerprint}</strong>
       </p>
-      <p>{t.world.contents(world.provinces.length, world.regions.length, world.powers.length - 1)}</p>
+      <p>{t.world.contents(world.provinces.length, world.regions.length, count("foreign"), count("independent"))}</p>
       <p className="note">{children}</p>
     </div>
   );

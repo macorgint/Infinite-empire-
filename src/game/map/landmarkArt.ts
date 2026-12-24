@@ -5,27 +5,8 @@ import { createRandom } from "./noise";
 
 type LandmarkPainter = (context: Context, landmark: Landmark, random: () => number) => void;
 
-/** Dessins des lieux remarquables. Chaînes, canyons, mers de dunes et lacs sont peints avec le sol. */
+/** Dessins des lieux remarquables. Chaînes, volcans, canyons, mers de dunes et lacs sont peints avec le sol. */
 const PAINTERS: Partial<Record<LandmarkKind, LandmarkPainter>> = {
-  volcano(context, { position: { x, y }, radius }) {
-    const size = radius * 0.62;
-    pool(context, x + size * 0.4, y + size * 0.32, size * 1.5, "rgba(10, 6, 14, 0.45)", 0.36);
-    facet(context, x, y, size, "#857683", [[-1.35, 0.42], [-0.42, -0.72], [-0.1, -0.6], [-0.05, 0.55]]);
-    facet(context, x, y, size, "#2a222d", [[-0.05, 0.55], [-0.1, -0.6], [0.4, -0.74], [1.4, 0.38]]);
-    glow(context, x, y - size * 0.72, size * 0.95, "255, 122, 48", 0.6);
-    pool(context, x, y - size * 0.7, size * 0.43, "#3a1b1d", 0.34);
-    pool(context, x, y - size * 0.68, size * 0.31, "#ff8a3c", 0.34);
-    context.strokeStyle = "#ff9a4a";
-    context.lineWidth = size * 0.035;
-    context.beginPath();
-    context.moveTo(x - size * 0.18, y - size * 0.62);
-    context.lineTo(x - size * 0.3, y - size * 0.2);
-    context.lineTo(x - size * 0.22, y + size * 0.02);
-    context.lineTo(x - size * 0.42, y + size * 0.4);
-    context.moveTo(x + size * 0.22, y - size * 0.6);
-    context.lineTo(x + size * 0.42, y - size * 0.1);
-    context.stroke();
-  },
   oasis(context, { position: { x, y } }) {
     glow(context, x, y, 44, "94, 226, 210", 0.35);
     pool(context, x, y, 21, "#e9dcb8", 0.55);

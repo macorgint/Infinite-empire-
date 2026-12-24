@@ -1,4 +1,5 @@
 import type {
+  CultureId,
   Deposit,
   DevelopmentLevel,
   Landmark,
@@ -7,8 +8,10 @@ import type {
   Neighbor,
   Point,
   Power,
+  PowerKind,
   Province,
   Region,
+  RegionKind,
   ResourceId,
   Settlement,
   SettlementType,
@@ -35,7 +38,7 @@ import { findLandmarks, placeRuins, type LandmarkPlan } from "./landmarks";
 import { clamp01, length, percent } from "./math";
 import { NameSmith } from "./names";
 import { generateProvinces, type ProvinceMap } from "./provinces";
-import { STATUS_OF, generateRealms } from "./realms";
+import { STATUS_OF, generateRealms, isRival, type Realm } from "./realms";
 import { distanceToVeil, generateRegions, type RegionMap } from "./regions";
 import { generateDeposits, type DepositSite } from "./resources";
 import { planRoads, toUnits, toWorldPath, travelCost } from "./routes";
@@ -46,16 +49,18 @@ import { NO_PROVINCE, TERRAIN, TERRAIN_TYPES } from "./terrainTypes";
 import { generateWater, type Hydrology } from "./water";
 
 /** À augmenter dès qu'une même graine ne donne plus exactement le même monde. */
-export const GENERATOR_VERSION = 1;
+export const GENERATOR_VERSION = 2;
 
-/** La capitale garde son nom dans tous les mondes : c'est le berceau de la dynastie. */
-export const CAPITAL_NAME = "Nepharis";
+/** Seul endroit où changer le nom de la capitale et de sa province : il est le même dans tous les mondes. */
+export const CAPITAL_NAME = "Memses";
 
 /** Noms des personnages déjà écrits, à ne pas redonner à un lieu. */
 const RESERVED_NAMES = [
-  CAPITAL_NAME, "Nephar", "Akhemar", "Tahenra", "Rahotep", "Merytes", "Kaelun", "Menkhet", "Iseret", "Sahuren",
+  CAPITAL_NAME, "Nepharis", "Nephar", "Akhemar", "Tahenra", "Rahotep", "Merytes", "Kaelun", "Menkhet", "Iseret", "Sahuren",
 ];
 
+/** Habitants de la province de Memses au début d'une partie. */
+const STARTING_POPULATION = 15_000;
 const DRY_LIMIT = 0.3;
 const RESERVOIR_WATER = 0.5;
 
@@ -140,11 +145,11 @@ export function generateWorld(input: string): World {
     const rank = realm?.provinces.indexOf(index);
     return {
       id: ids.province(index),
-      name: names.create(tongueOf(index)),
+      name: realm?.kind === "empire" ? CAPITAL_NAME : names.create(tongueOf(index)),
       regionId: ids.region(survey.regionIndex),
       terrain: survey.terrain,
       area,
-      population: populationOf(populationCapacity, rank),
+      population: populationOf(populationCapacity, realm?.kind, rank),
       populationCapacity,
       fertility: percent(survey.fertility),
       water: {
@@ -159,9 +164,9 @@ export function generateWorld(input: string): World {
       developmentPotential,
       temperature: Math.round(12 + survey.temperature * 46),
       mainResource: mainResourceOf(survey),
-      development: developmentOf(rank, developmentPotential),
+      development: developmentOf(realm?.kind, rank, developmentPotential),
       ownership: {
-        status: realm ? STATUS_OF[realm.kind] : "unclaimed",
+        status: realm ? STATUS_OF[realm.kind] : "neutral",
         powerId: realmIndex === undefined ? null : `power-${realmIndex + 1}`,
       },
       neighbors: shape.neighbors.map<Neighbor>((neighbor) => ({
@@ -176,7 +181,7 @@ export function generateWorld(input: string): World {
     const province = provinceList[plan.province]!;
     const isMain = settlements.findIndex((other) => other.province === plan.province) === index;
     const share: Record<SettlementType, number> = {
-      capital: 0.4, city: 0.32, town: 0.2, cistern: 0.18, mine: 0.14, oasis: 0.16, fortress: 0.07,
+      capital: 0.6, city: 0.32, town: 0.2, cistern: 0.18, mine: 0.14, oasis: 0.16, fortress: 0.07,
     };
     return {
       id: ids.settlement(index),
@@ -185,11 +190,12 @@ export function generateWorld(input: string): World {
       type: plan.type,
       population: Math.max(400, Math.round((province.population * share[plan.type] * (isMain ? 1 : 0.5)) / 100) * 100),
       mainResource: plan.type === "capital" || plan.type === "city" ? "influence" : province.mainResource,
-      development: (plan.type === "capital" ? 5 : Math.max(1, province.development - (isMain ? 0 : 1))) as DevelopmentLevel,
+      development: Math.max(1, province.development - (isMain ? 0 : 1)) as DevelopmentLevel,
       position: centerOf(plan.cell),
     };
   });
 
+  const cultures = chooseCultures(realms, surveys);
   const powers = realms.map<Power>((realm, index) => {
     const tongue = realm.kind === "hostile" ? "outland" : "nepharian";
     const seat = settlements.findIndex((plan) => plan.province === realm.provinces[0]);
@@ -199,6 +205,8 @@ export function generateWorld(input: string): World {
       name: realm.kind === "empire" ? "Nephar" : names.create(tongue),
       rulerName: names.create(tongue),
       titleIndex: index,
+      culture: cultures[index]!,
+      rivalIndex: isRival(realm.kind) ? realms.slice(0, index).filter(({ kind }) => isRival(kind)).length : null,
       capitalId: ids.settlement(seat),
     };
   });
@@ -431,14 +439,39 @@ function mainResourceOf({ fertility, stocks }: Survey): ResourceId {
   return fertility * 130 > best.richness ? "food" : from[best.id];
 }
 
-/** Les terres libres ne portent que quelques nomades. */
-function populationOf(capacity: number, rank: number | undefined): number {
-  const share = rank === undefined ? 0.03 : rank === 0 ? 0.85 : 0.5;
+const CULTURE_OF: Record<RegionKind, CultureId> = {
+  golden: "duneborn",
+  highlands: "terracers",
+  azure: "lakekeepers",
+  obsidian: "ashforged",
+  shattered: "riftclans",
+  verdant: "grovetenders",
+  wastes: "stormwalkers",
+};
+
+/** La région du siège fait la culture ; deux empires étrangers n'ont jamais la même. */
+function chooseCultures(realms: readonly Realm[], surveys: readonly Survey[]): CultureId[] {
+  const taken = new Set<CultureId>();
+  return realms.map(({ kind, provinces }) => {
+    if (kind === "empire") return "sunthrone";
+    const native = CULTURE_OF[surveys[provinces[0]!]!.region];
+    if (kind === "local") return native;
+    const culture = taken.has(native) ? Object.values(CULTURE_OF).find((other) => !taken.has(other))! : native;
+    taken.add(culture);
+    return culture;
+  });
+}
+
+/** Memses commence petite ; les terres libres ne portent que quelques nomades. */
+function populationOf(capacity: number, kind: PowerKind | undefined, rank: number | undefined): number {
+  if (kind === "empire") return Math.min(STARTING_POPULATION, Math.round((capacity * 0.4) / 100) * 100);
+  const share = rank === undefined ? 0.03 : kind === "local" ? 0.35 : rank === 0 ? 0.6 : 0.4;
   return Math.max(200, Math.round((capacity * share) / 100) * 100);
 }
 
-function developmentOf(rank: number | undefined, potential: number): DevelopmentLevel {
+function developmentOf(kind: PowerKind | undefined, rank: number | undefined, potential: number): DevelopmentLevel {
   if (rank === undefined) return 0;
-  if (rank === 0) return 4;
-  return potential > 60 ? 3 : potential > 25 ? 2 : 1;
+  if (kind === "empire") return 1;
+  if (kind === "local") return potential > 45 ? 2 : 1;
+  return rank === 0 ? 3 : potential > 45 ? 2 : 1;
 }

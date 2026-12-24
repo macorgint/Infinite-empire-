@@ -1,4 +1,4 @@
-import type { Selection } from "@/core/types";
+import type { Building, CapitalLevel, Selection } from "@/core/types";
 
 /**
  * Seul point de contact entre l'interface React et les scènes Phaser.
@@ -17,6 +17,7 @@ export interface GameEventMap {
   /** Largeur de carte, en pixels CSS, cachée à droite par le panneau d'information. */
   "map:inset": { right: number };
   "map:focus": { selection: Selection };
+  "capital:changed": { level: CapitalLevel; buildings: readonly Building[] };
 }
 
 type Handler<K extends keyof GameEventMap> = (payload: GameEventMap[K]) => void;

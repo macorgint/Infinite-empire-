@@ -59,11 +59,23 @@ export type StrategicTrait =
   | "ancientRuins";
 
 /** Statut d'un territoire vis-à-vis de l'empire du joueur. */
-export type OwnershipStatus = "imperial" | "vassal" | "foreign" | "hostile" | "unclaimed";
+export type OwnershipStatus = "imperial" | "neutral" | "independent" | "foreign";
 
-export type PowerKind = "empire" | "vassal" | "kingdom" | "hostile";
+/** `empire` est le joueur ; `kingdom` et `hostile` sont des empires étrangers ; `local`, une cité libre. */
+export type PowerKind = "empire" | "kingdom" | "hostile" | "local";
 
-/** Puissance politique : l'empire du joueur ou un royaume voisin. */
+/** Identité d'une civilisation, née de la région où elle s'est établie. */
+export type CultureId =
+  | "sunthrone"
+  | "duneborn"
+  | "terracers"
+  | "lakekeepers"
+  | "ashforged"
+  | "riftclans"
+  | "grovetenders"
+  | "stormwalkers";
+
+/** Puissance politique : l'empire du joueur, un empire étranger ou une cité libre. */
 export interface Power {
   id: PowerId;
   kind: PowerKind;
@@ -71,6 +83,9 @@ export interface Power {
   rulerName: string;
   /** Choisit une forme de titre parmi celles de l'interface. */
   titleIndex: number;
+  culture: CultureId;
+  /** Rang parmi les empires étrangers : il donne à chacun sa couleur. Nul pour les autres puissances. */
+  rivalIndex: number | null;
   capitalId: SettlementId;
 }
 
