@@ -1,21 +1,28 @@
-import type { Building, BuildingType, Campaign, ResourceId, World } from "@/core/types";
+import { createEconomy } from "@/core/economy";
+import type { Building, BuildingType, Campaign, CapitalLand, ProvinceId, Stocks, World } from "@/core/types";
 import { createWorldIndex } from "@/core/world";
 
-export const CAMPAIGN_FORMAT = 1;
+export const CAMPAIGN_FORMAT = 2;
 
 /** Ce que possède le joueur au premier jour, dans tous les mondes. */
 export const STARTING_EMPIRE: {
-  stocks: Readonly<Record<ResourceId, number>>;
+  stocks: Stocks;
   buildings: readonly BuildingType[];
 } = {
-  stocks: { gold: 1_200, food: 2_400, stone: 900, influence: 80, crystals: 20 },
+  stocks: { gold: 1_200, food: 2_400, water: 600, stone: 900, influence: 80, crystals: 20 },
   buildings: ["palace", "estate", "granary"],
 };
 
+/** Terres dont vit la ville, copiées du monde. */
+export function landOf(world: World, provinceId: ProvinceId): CapitalLand {
+  const province = world.provinces.find(({ id }) => id === provinceId);
+  if (!province) throw new Error("La capitale n'a pas de province");
+  const { fertility, minerals, water, terrain } = province;
+  return { fertility, minerals, water, terrain };
+}
+
 export function startCampaign(world: World): Campaign {
-  const { capital, province } = createWorldIndex(world);
-  const home = province(capital.provinceId);
-  if (!home) throw new Error("La capitale n'a pas de province");
+  const { capital } = createWorldIndex(world);
   const buildings = STARTING_EMPIRE.buildings.map<Building>((type, slot) => ({
     id: `building-${slot + 1}`, type, level: 1, slot, project: null,
   }));
@@ -26,12 +33,13 @@ export function startCampaign(world: World): Campaign {
     nextId: buildings.length + 1,
     stocks: { ...STARTING_EMPIRE.stocks },
     capital: {
-      provinceId: home.id,
+      provinceId: capital.provinceId,
       level: 1,
       population: capital.population,
-      land: { fertility: home.fertility, minerals: home.minerals },
+      land: landOf(world, capital.provinceId),
       buildings,
       expansion: null,
     },
+    economy: createEconomy(STARTING_EMPIRE.stocks.gold),
   };
 }

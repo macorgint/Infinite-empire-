@@ -1,0 +1,147 @@
+import { advanceUntilDecision, advanceWeek, type WeekOutcome } from "@/core/campaign";
+import { orderConstruction, orderExpansion, orderUpgrade, type OrderResult, type Refusal } from "@/core/capital";
+import {
+  answerEvent, claimObjectives, orderDecree, setTax, trade, type DecreeRefusal, type Trade, type TradeRefusal,
+} from "@/core/economy";
+import type {
+  BuildingType, Campaign, CompletionEvent, DecreeId, EconomicEventId, GuideStep, ObjectiveId, ProvinceId, ResourceAmounts, TaxPolicy, WeekReport,
+} from "@/core/types";
+
+export type Order =
+  | { kind: "construct"; provinceId: ProvinceId; type: BuildingType }
+  | { kind: "upgrade"; buildingId: string; type: BuildingType }
+  | { kind: "expand" };
+
+/** Ce que l'interface doit annoncer au joueur. */
+export type NoticeContent =
+  | { kind: "ordered"; order: Order; campaign: Campaign }
+  | { kind: "refused"; order: Order; refusal: Refusal }
+  | { kind: "week"; reports: readonly WeekReport[] }
+  | { kind: "completed"; event: CompletionEvent }
+  | { kind: "objective"; id: ObjectiveId }
+  | { kind: "traded"; trade: Trade; total: number }
+  | { kind: "tradeRefused"; trade: Trade; refusal: TradeRefusal }
+  | { kind: "decreed"; id: DecreeId }
+  | { kind: "decreeRefused"; id: DecreeId; refusal: DecreeRefusal }
+  | { kind: "answered"; event: EconomicEventId; choice: string }
+  | { kind: "answerRefused"; event: EconomicEventId; missing: ResourceAmounts }
+  | { kind: "migrated"; seed: string }
+  | { kind: "economy" }
+  | { kind: "notSaved" };
+
+export interface Notice {
+  id: number;
+  content: NoticeContent;
+}
+
+export interface CampaignState {
+  campaign: Campaign;
+  notices: readonly Notice[];
+  nextNotice: number;
+}
+
+export type CampaignAction =
+  /** `week` est la semaine que le joueur voyait en appuyant : un double appui n'en clôt pas deux. */
+  | { type: "endWeek"; week: number }
+  | { type: "skip"; week: number }
+  | { type: "order"; order: Order }
+  | { type: "trade"; trade: Trade }
+  | { type: "decree"; id: DecreeId }
+  | { type: "tax"; tax: TaxPolicy }
+  | { type: "answer"; event: EconomicEventId; choice: string }
+  | { type: "guide"; seen: GuideStep }
+  | { type: "stopGuide" }
+  | { type: "notify"; content: NoticeContent }
+  | { type: "dismiss"; id: number };
+
+/** Messages qui restent affichés jusqu'à ce que le joueur les ait lus. */
+export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "economy", "notSaved"]);
+
+/** Au-delà, les messages les plus anciens laissent la place. */
+const MAX_NOTICES = 4;
+
+function announce(state: CampaignState, contents: readonly NoticeContent[]): CampaignState {
+  if (contents.length === 0) return state;
+  // Une nouvelle semaine efface les nouvelles de la précédente.
+  const isNewWeek = contents.some(({ kind }) => kind === "week");
+  const kept = isNewWeek ? state.notices.filter(({ content }) => LASTING_NOTICES.has(content.kind)) : state.notices;
+  const added = contents.map((content, index) => ({ id: state.nextNotice + index, content }));
+  return { ...state, notices: [...kept, ...added].slice(-MAX_NOTICES), nextNotice: state.nextNotice + added.length };
+}
+
+/** Enregistre une décision du joueur et remet les récompenses qu'elle vient de gagner. */
+function settle(state: CampaignState, campaign: Campaign, content: readonly NoticeContent[]): CampaignState {
+  const claimed = claimObjectives(campaign);
+  return announce({ ...state, campaign: claimed.campaign }, [...content, ...claimed.reached.map((id) => ({ kind: "objective", id }) as const)]);
+}
+
+function closeWeeks(state: CampaignState, { campaign, reports, completed, objectives }: WeekOutcome): CampaignState {
+  if (reports.length === 0) return state;
+  return announce({ ...state, campaign }, [
+    { kind: "week", reports },
+    ...completed.map((event) => ({ kind: "completed", event }) as const),
+    ...objectives.map((id) => ({ kind: "objective", id }) as const),
+  ]);
+}
+
+function execute(campaign: Campaign, order: Order): OrderResult {
+  switch (order.kind) {
+    case "construct":
+      return orderConstruction(campaign, order.provinceId, order.type);
+    case "upgrade":
+      return orderUpgrade(campaign, order.buildingId);
+    case "expand":
+      return orderExpansion(campaign);
+  }
+}
+
+const withGuide = (state: CampaignState, guide: Partial<Campaign["economy"]["guide"]>): CampaignState => {
+  const { campaign } = state;
+  const { economy } = campaign;
+  return { ...state, campaign: { ...campaign, economy: { ...economy, guide: { ...economy.guide, ...guide } } } };
+};
+
+export function reduceCampaign(state: CampaignState, action: CampaignAction): CampaignState {
+  const { campaign } = state;
+  switch (action.type) {
+    case "endWeek":
+      return closeWeeks(state, advanceWeek(campaign, action.week));
+    case "skip":
+      return closeWeeks(state, advanceUntilDecision(campaign, action.week));
+    case "order": {
+      const { order } = action;
+      const result = execute(campaign, order);
+      if (!result.ok) return announce(state, [{ kind: "refused", order, refusal: result.refusal }]);
+      return settle(state, result.campaign, [{ kind: "ordered", order, campaign: result.campaign }]);
+    }
+    case "trade": {
+      const result = trade(campaign, action.trade);
+      if (!result.ok) return announce(state, [{ kind: "tradeRefused", trade: action.trade, refusal: result.refusal }]);
+      return settle(state, result.campaign, [{ kind: "traded", trade: action.trade, total: result.total }]);
+    }
+    case "decree": {
+      const result = orderDecree(campaign, action.id);
+      if (!result.ok) return announce(state, [{ kind: "decreeRefused", id: action.id, refusal: result.refusal }]);
+      return settle(state, result.campaign, [{ kind: "decreed", id: action.id }]);
+    }
+    case "tax":
+      return settle(state, setTax(campaign, action.tax), []);
+    case "answer": {
+      // Un second appui sur la même réponse n'a plus d'événement à régler.
+      if (campaign.economy.event !== action.event) return state;
+      const result = answerEvent(campaign, action.event, action.choice);
+      if (!result.ok) return announce(state, [{ kind: "answerRefused", event: action.event, missing: result.missing }]);
+      return settle(state, result.campaign, [{ kind: "answered", event: action.event, choice: action.choice }]);
+    }
+    case "guide": {
+      const { seen } = campaign.economy.guide;
+      return seen.includes(action.seen) ? state : withGuide(state, { seen: [...seen, action.seen] });
+    }
+    case "stopGuide":
+      return withGuide(state, { hidden: true });
+    case "notify":
+      return announce(state, [action.content]);
+    case "dismiss":
+      return { ...state, notices: state.notices.filter(({ id }) => id !== action.id) };
+  }
+}

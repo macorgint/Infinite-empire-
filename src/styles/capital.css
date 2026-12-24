@@ -50,9 +50,7 @@
 
 .city-figures > div {
   display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: baseline;
-  gap: 0 0.6rem;
+  align-content: start;
   padding: 0.75rem 1rem;
 }
 
@@ -61,7 +59,6 @@
 }
 
 .city-figures dt {
-  grid-column: 1 / -1;
   color: var(--ink-soft);
 }
 
@@ -106,7 +103,7 @@
   background: rgb(255 248 224 / 0.62);
 }
 
-.slot[data-state="constructing"],
+.slot[data-state="building"],
 .slot[data-state="upgrading"] {
   box-shadow: inset 0 4px 0 var(--gold);
 }
@@ -180,7 +177,7 @@ button.slot-empty:hover {
   margin-right: 0.5rem;
 }
 
-.building-status [data-status="constructing"],
+.building-status [data-status="building"],
 .building-status [data-status="upgrading"] {
   color: var(--carnelian-dark);
 }
@@ -433,7 +430,7 @@ button.slot-empty:hover {
   color: var(--tone);
 }
 
-.notice button {
+.notice-dismiss {
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -441,7 +438,7 @@ button.slot-empty:hover {
   color: var(--cream-soft);
 }
 
-.notice button:hover {
+.notice-dismiss:hover {
   color: var(--gold-bright);
 }
 

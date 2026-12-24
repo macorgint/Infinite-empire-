@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
+import { shortageOf } from "@/components/economy/stockState";
 import type { ResourceId, ResourceStock } from "@/core/types";
-import { formatNumber, formatSigned, t } from "@/i18n";
+import { formatAmount, formatChange, t } from "@/i18n";
 import { useCampaign } from "@/state/CampaignProvider";
 
 export function ResourceBar() {
@@ -40,7 +41,7 @@ export function ResourceBar() {
       <p className="date">
         <strong>{t.date(date.year)}</strong>
         <span>{t.seasons[date.season]}</span>
-        <span>{t.day(date.day)}</span>
+        <span>{t.week(date.week)}</span>
       </p>
     </header>
   );
@@ -56,17 +57,21 @@ function ResourceItem({ stock, open, onToggle }: ResourceItemProps) {
   const { id, quantity, capacity, income, expenses } = stock;
   const { name, description } = t.resources[id];
   const balance = income - expenses;
+  const state = shortageOf(stock);
   const tooltipId = `resource-${id}`;
 
   return (
-    <li className="resource" data-resource={id} data-open={open}>
+    <li className="resource" data-resource={id} data-open={open} data-state={state ?? undefined}>
       <button type="button" aria-describedby={tooltipId} aria-expanded={open} onClick={onToggle}>
         <Icon name={id} size={28} />
         <span className="resource-text">
-          <span className="resource-name">{name}</span>
+          <span className="resource-name">
+            {name}
+            {state && <Icon name="alert" size={15} />}
+          </span>
           <span className="resource-value">
-            {formatNumber(quantity)}
-            <small data-trend={balance < 0 ? "down" : "up"}>{formatSigned(balance)}</small>
+            {formatAmount(id, quantity)}
+            <small data-trend={balance < 0 ? "down" : "up"}>{formatChange(id, balance)}</small>
           </span>
         </span>
         <Meter label={`${name}, ${t.resourceBar.stored}`} value={quantity} max={capacity} display={null} />
@@ -77,15 +82,21 @@ function ResourceItem({ stock, open, onToggle }: ResourceItemProps) {
         <dl>
           <dt>{t.resourceBar.stored}</dt>
           <dd>
-            {formatNumber(quantity)} {t.resourceBar.of} {formatNumber(capacity)}
+            {formatAmount(id, quantity)} {t.resourceBar.of} {formatAmount(id, capacity)}
           </dd>
           <dt>{t.resourceBar.income}</dt>
-          <dd>{formatSigned(income)}</dd>
+          <dd>{formatChange(id, income)}</dd>
           <dt>{t.resourceBar.expenses}</dt>
-          <dd>{formatSigned(-expenses)}</dd>
+          <dd>{formatChange(id, -expenses)}</dd>
         </dl>
+        {state && (
+          <p className="tooltip-state">
+            <Icon name="alert" size={16} />
+            {t.economy.overview.states[state]}
+          </p>
+        )}
         <p className="tooltip-note">
-          {formatSigned(balance)} {t.resourceBar.perSeason}
+          {formatChange(id, balance)} {t.resourceBar.perWeek}
         </p>
       </div>
     </li>

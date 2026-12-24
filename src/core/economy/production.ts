@@ -1,0 +1,89 @@
+import { buildingDefinition } from "@/core/capital/buildings";
+import type { BuildingType, LedgerLine, MineralId, TerrainType } from "@/core/types";
+import { SEASON_EFFECTS, LineBook, addFlatModifiers, modifierPercents, type EconomyContext } from "./context";
+import { drinkingWater, eatenFood, evaporation, farmWater, industryWater, spoilage } from "./consumption";
+
+/** Terrains rocheux, plus généreux pour les carrières. */
+const ROCKY: ReadonlySet<TerrainType> = new Set(["plateau", "mountains", "canyon", "rockyDesert", "volcanic"]);
+const ROCKY_BONUS = 1.25;
+
+/** Une terre moyenne donne la production annoncée ; les autres, de 60 à 140 %. */
+const suitability = (note: number) => 0.6 + note * 0.008;
+
+const richness = ({ campaign }: EconomyContext, id: MineralId) =>
+  campaign.capital.land.minerals.find((mineral) => mineral.id === id)?.richness ?? 0;
+
+/** Production annoncée d'un type de bâtiment, tous niveaux réunis. */
+const output = ({ levels }: EconomyContext, type: BuildingType, resource: "food" | "water" | "stone" | "influence") =>
+  (levels.get(type) ?? 0) * (buildingDefinition(type).effects[resource] ?? 0);
+
+const upperHand = ({ morale, arrears }: EconomyContext) => [["morale", morale], ["arrears", arrears]] as const;
+
+export function waterLines(context: EconomyContext): LedgerLine[] {
+  const { campaign, season } = context;
+  const { water } = campaign.capital.land;
+  const book = new LineBook("water")
+    .add("cityWells", "base", 50 + water.availability * 0.6)
+    .add("wells", "building", output(context, "wells", "water") * suitability(water.availability))
+    .add("reservoir", "building", output(context, "reservoir", "water"))
+    .scale([["season", SEASON_EFFECTS[season].water], ["arrears", context.arrears], ...modifierPercents(context, "water")])
+    .add("heritage", "base", campaign.economy.heritage.water ?? 0);
+  addFlatModifiers(book, context);
+  return book
+    .add("people", "consumption", -drinkingWater(context))
+    .add("farms", "consumption", -farmWater(context))
+    .add("industry", "consumption", -industryWater(context))
+    .add("evaporation", "loss", -evaporation(context)).lines;
+}
+
+/** `thirst` : part des besoins en eau qui n'a pas été couverte, de 0 à 1. */
+export function foodLines(context: EconomyContext, thirst: number): LedgerLine[] {
+  const { campaign, season, effects } = context;
+  const { fertility } = campaign.capital.land;
+  const book = new LineBook("food")
+    .add("fields", "base", 40 + fertility * 0.35)
+    .add("estate", "building", output(context, "estate", "food") * suitability(fertility))
+    .scale([
+      ["irrigation", effects.farming],
+      ["season", SEASON_EFFECTS[season].food],
+      ...modifierPercents(context, "food"),
+      ...upperHand(context),
+      ["thirst", thirst * -50],
+    ])
+    .add("heritage", "base", campaign.economy.heritage.food ?? 0);
+  addFlatModifiers(book, context);
+  return book.add("people", "consumption", -eatenFood(context)).add("spoilage", "loss", -spoilage(context)).lines;
+}
+
+export function stoneLines(context: EconomyContext): LedgerLine[] {
+  const { campaign, effects } = context;
+  const { terrain } = campaign.capital.land;
+  const veins = richness(context, "sandstone") * 0.12 + richness(context, "obsidian") * 0.06;
+  const book = new LineBook("stone")
+    .add("oldQuarry", "base", 20 + campaign.capital.level * 5)
+    .add("veins", "base", veins)
+    .add("quarry", "building", output(context, "quarry", "stone") * (ROCKY.has(terrain) ? ROCKY_BONUS : 1))
+    .add("workshop", "building", output(context, "workshop", "stone"))
+    .scale([["refining", effects.refining], ...modifierPercents(context, "stone"), ...upperHand(context)])
+    .add("heritage", "base", campaign.economy.heritage.stone ?? 0);
+  addFlatModifiers(book, context);
+  return book.lines;
+}
+
+export function influenceLines(context: EconomyContext): LedgerLine[] {
+  const book = new LineBook("influence").add("throne", "base", 1);
+  for (const type of ["palace", "administration", "temple"] as const) book.add(type, "building", output(context, type, "influence"));
+  addFlatModifiers(book, context);
+  return book.lines;
+}
+
+/** Sans gisement dans la province, seuls le marché et les découvertes donnent des cristaux. */
+export function crystalLines(context: EconomyContext): LedgerLine[] {
+  const book = new LineBook("crystals")
+    .add("veins", "base", richness(context, "crystals") * 0.011)
+    .scale([["refining", context.effects.refining]]);
+  addFlatModifiers(book, context);
+  return book.lines;
+}
+
+export { richness };

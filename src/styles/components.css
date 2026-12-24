@@ -98,6 +98,8 @@
   color: var(--gold-dark);
 }
 
+.resource-tag[data-resource="gold"] .icon { color: #2c4fa8; }
+.resource-tag[data-resource="water"] .icon { color: #1f6a94; }
 .resource-tag[data-resource="food"] .icon { color: #56702b; }
 .resource-tag[data-resource="stone"] .icon { color: #6f5f4b; }
 .resource-tag[data-resource="influence"] .icon { color: var(--carnelian-dark); }

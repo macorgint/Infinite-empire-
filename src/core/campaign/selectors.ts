@@ -1,10 +1,9 @@
 import { reportCapital, type CapitalReport } from "@/core/capital";
-import type { Campaign, ResourceId, ResourceStock } from "@/core/types";
-
-const ORDER: readonly ResourceId[] = ["gold", "food", "stone", "influence", "crystals"];
+import { RESOURCE_IDS } from "@/core/economy";
+import type { Campaign, ResourceStock, WeekPlan } from "@/core/types";
 
 /** Réserves de l'empire, telles que l'interface les montre. */
-export const listStocks = ({ stocks }: Campaign, { flows }: CapitalReport): ResourceStock[] =>
-  ORDER.map((id) => ({ id, quantity: Math.floor(stocks[id]), ...flows[id] }));
+export const listStocks = ({ stocks }: Campaign, { flows }: WeekPlan): ResourceStock[] =>
+  RESOURCE_IDS.map((id) => ({ id, quantity: stocks[id], capacity: flows[id].capacity, income: flows[id].income, expenses: flows[id].expenses }));
 
 export const reportOf = ({ capital }: Campaign): CapitalReport => reportCapital(capital);

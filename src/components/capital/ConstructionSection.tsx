@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BUILDING_CATEGORIES, BUILDING_TYPES, buildingDefinition, checkConstruction, costOfLevel, daysOfLevel, freeSlots, stageOf,
 } from "@/core/capital";
@@ -8,8 +8,10 @@ import type { BuildingCategory, BuildingType } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
 import { describeEffects, describeRequirement } from "@/i18n/capitalTexts";
 import { useCampaign } from "@/state/CampaignProvider";
+import { useGameUi } from "@/state/GameUiProvider";
 import { BuildingGlyph } from "./BuildingGlyph";
 import { CostList } from "./CostList";
+import { LevelPreview } from "./LevelPreview";
 import { OrderButton } from "./OrderButton";
 
 /** Catalogue des bâtiments, par catégorie. */
@@ -49,11 +51,17 @@ export function ConstructionSection() {
 function CatalogueEntry({ type }: { type: BuildingType }) {
   const { campaign, construct } = useCampaign();
   const { name, epithet, description } = t.buildings[type];
-  const { effects, unique, upkeep, requires, maxLevel } = buildingDefinition(type);
+  const { effects, unique, upkeep, waterUse, requires, maxLevel } = buildingDefinition(type);
   const { provinceId, buildings } = campaign.capital;
+  const isWanted = useGameUi().wantedBuilding === type;
+  const entryRef = useRef<HTMLElement>(null);
+  // Un conseil a mené ici : le bâtiment dont il parlait vient au centre de l'écran.
+  useEffect(() => {
+    if (isWanted) entryRef.current?.scrollIntoView({ block: "center" });
+  }, [isWanted]);
   const owned = buildings.filter((building) => building.type === type).length;
   return (
-    <article className="building" data-type={type}>
+    <article ref={entryRef} className="building" data-type={type} data-wanted={isWanted}>
       <header>
         <BuildingGlyph type={type} />
         <div>
@@ -74,6 +82,7 @@ function CatalogueEntry({ type }: { type: BuildingType }) {
           {describeEffects(effects).map((effect) => (
             <li key={effect}>{effect}</li>
           ))}
+          {waterUse > 0 && <li data-kind="upkeep">{t.capital.waterUse(formatNumber(waterUse))}</li>}
           {upkeep > 0 && <li data-kind="upkeep">{t.capital.upkeep(formatNumber(upkeep))}</li>}
         </ul>
       </div>
@@ -83,6 +92,7 @@ function CatalogueEntry({ type }: { type: BuildingType }) {
         </p>
       )}
       <footer>
+        <LevelPreview type={type} buildingId={null} />
         <CostList cost={costOfLevel(type, 1)} days={daysOfLevel(type, 1)} />
         <OrderButton
           label={t.capital.build}

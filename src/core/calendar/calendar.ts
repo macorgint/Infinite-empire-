@@ -2,7 +2,10 @@
 export const SEASONS = ["sowing", "harvest", "storms"] as const;
 export type SeasonId = (typeof SEASONS)[number];
 
+/** La semaine nepharienne compte dix jours : c'est le cycle économique, neuf par saison. */
+export const DAYS_PER_WEEK = 10;
 export const DAYS_PER_SEASON = 90;
+export const WEEKS_PER_SEASON = DAYS_PER_SEASON / DAYS_PER_WEEK;
 const FIRST_YEAR = 312;
 const FIRST_SEASON = 2;
 
@@ -11,7 +14,15 @@ export interface GameDate {
   season: SeasonId;
   /** De 1 à `DAYS_PER_SEASON`. */
   day: number;
+  /** De 1 à `WEEKS_PER_SEASON`. */
+  week: number;
 }
+
+/** Semaines entières écoulées depuis le début de la partie. */
+export const weekOf = (elapsedDays: number): number => Math.floor(elapsedDays / DAYS_PER_WEEK);
+
+/** Semaines à attendre pour qu'une durée en jours soit écoulée. */
+export const weeksFor = (days: number): number => Math.max(1, Math.ceil(days / DAYS_PER_WEEK));
 
 export function dateOf(elapsedDays: number): GameDate {
   const seasons = FIRST_SEASON + Math.floor(elapsedDays / DAYS_PER_SEASON);
@@ -19,5 +30,6 @@ export function dateOf(elapsedDays: number): GameDate {
     year: FIRST_YEAR + Math.floor(seasons / SEASONS.length),
     season: SEASONS[seasons % SEASONS.length]!,
     day: (elapsedDays % DAYS_PER_SEASON) + 1,
+    week: Math.floor((elapsedDays % DAYS_PER_SEASON) / DAYS_PER_WEEK) + 1,
   };
 }

@@ -1,0 +1,75 @@
+import { buildingDefinition } from "@/core/capital/buildings";
+import type { LedgerLine, LineGroup, TaxPolicy, WeekBook } from "@/core/types";
+import { LineBook, addFlatModifiers, modifierPercents, type EconomyContext } from "./context";
+import { richness } from "./production";
+
+const TAX_PER_HEAD = 0.009;
+
+/** Part de l'impôt normal, et effet sur l'humeur des habitants. */
+export const TAXES: Readonly<Record<TaxPolicy, { rate: number; satisfaction: number }>> = {
+  low: { rate: 0.7, satisfaction: 8 },
+  fair: { rate: 1, satisfaction: 0 },
+  high: { rate: 1.3, satisfaction: -14 },
+};
+
+export function treasuryLines(context: EconomyContext): LedgerLine[] {
+  const { campaign, effects, report, levels, modifiers, morale } = context;
+  const { capital, economy } = campaign;
+
+  const taxes = new LineBook("gold")
+    .add("taxes", "tax", capital.population * TAX_PER_HEAD * TAXES[economy.tax].rate)
+    .scale([["morale", morale]], "tax");
+
+  const market = new LineBook("gold")
+    .add("market", "market", (levels.get("market") ?? 0) * (buildingDefinition("market").effects.gold ?? 0));
+  const trade = new LineBook("gold")
+    .add("tolls", "trade", 8 + report.connectivity * 0.4)
+    .add("oreSales", "trade", richness(context, "gold") * 0.2 + richness(context, "salt") * 0.1);
+  const commerce = new LineBook("gold");
+  const commercial = market.total + trade.total;
+  for (const [source, percent = 0] of [["tradeBonus", effects.trade] as const, ...modifierPercents(context, "gold")]) {
+    commerce.add(source, "trade", (commercial * percent) / 100);
+  }
+  commerce.add("routes", "trade", economy.routes.reduce((total, { status, revenue }) => total + (status === "active" ? revenue : 0), 0));
+
+  const upkeep = new LineBook("gold");
+  for (const [type, level] of levels) upkeep.add(type, "maintenance", -buildingDefinition(type).upkeep * level);
+  upkeep.scale(modifiers.map(({ id, effects: { upkeep: percent } }) => [id, percent] as const), "maintenance");
+
+  const other = new LineBook("gold")
+    .add("crownLands", "other", 20)
+    .add("heritage", "other", economy.heritage.gold ?? 0)
+    // Une ville plus grande demande plus de scribes.
+    .add("scribes", "administration", -(10 + capital.population * 0.001 + (capital.level - 1) * 8));
+  addFlatModifiers(other, context);
+
+  return [...taxes.lines, ...market.lines, ...trade.lines, ...commerce.lines, ...other.lines, ...upkeep.lines];
+}
+
+/** Recettes et dépenses d'une semaine, par poste, tels que le trésor les présente. */
+export interface TreasurySummary {
+  income: readonly { id: "tax" | "market" | "trade" | "other"; amount: number }[];
+  expenses: readonly { id: "maintenance" | "administration" | "otherExpenses"; amount: number }[];
+  totalIncome: number;
+  totalExpenses: number;
+  net: number;
+}
+
+export function summarizeTreasury(lines: readonly LedgerLine[]): TreasurySummary {
+  const sum = (group: LineGroup) =>
+    lines.reduce((total, line) => total + (line.resource === "gold" && line.group === group ? line.amount : 0), 0);
+  const income = (["tax", "market", "trade", "other"] as const).map((id) => ({ id, amount: sum(id) }));
+  const expenses = [
+    { id: "maintenance" as const, amount: -sum("maintenance") },
+    { id: "administration" as const, amount: -sum("administration") },
+    { id: "otherExpenses" as const, amount: -sum("loss") - sum("consumption") },
+  ];
+  const totalIncome = income.reduce((total, { amount }) => total + amount, 0);
+  const totalExpenses = expenses.reduce((total, { amount }) => total + amount, 0);
+  return { income, expenses, totalIncome, totalExpenses, net: totalIncome - totalExpenses };
+}
+
+export const emptyBook = (opening: number): WeekBook => ({ opening, sales: 0, purchases: 0, works: 0, decrees: 0, fortune: 0 });
+
+/** Solde des mouvements décidés par le joueur pendant la semaine. */
+export const bookBalance = ({ sales, purchases, works, decrees, fortune }: WeekBook): number => sales + fortune - purchases - works - decrees;

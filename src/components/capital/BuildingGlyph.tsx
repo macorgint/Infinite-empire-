@@ -46,6 +46,39 @@ const ART: Record<BuildingType, ReactNode> = {
       ))}
     </>
   ),
+  quarry: (
+    <>
+      <path d="M4 54 12 22 26 14 34 24 42 54Z" fill={SHADE} />
+      <path d="M12 54V44h12V34h12V24h12l10 30Z" fill={LIGHT} />
+      <path d="M12 44h12v4H12ZM24 34h12v4H24ZM36 24h12v4H36Z" fill={MID} />
+      <path d="M46 54V44h10v10Z" fill={GOLD} />
+      <path d="M50 24V8M50 9H34v9" stroke={DARK} strokeWidth="2" fill="none" />
+      <path d="M30 18h8v6h-8Z" fill={MID} />
+      <path d="M41 40v10" stroke={ENERGY} strokeWidth="2.5" />
+    </>
+  ),
+  warehouse: (
+    <>
+      <path d="M6 54V32h40v22Z" fill={LIGHT} />
+      <path d="M46 54V32l10-5v23Z" fill={SHADE} />
+      <path d="M4 32 26 16l22 16Z" fill={TEAL} />
+      <path d="M26 16h10l22 11-10 5Z" fill="#155f5e" />
+      <path d="M17 54V38h18v16Z" fill={DARK} />
+      <path d="M20 54v-7h6v7ZM27 54v-5h5v5Z" fill={GOLD} />
+      <circle cx="26" cy="26" r="3" fill={ENERGY} />
+    </>
+  ),
+  wells: (
+    <>
+      <path d="M12 54 16 40h32l4 14Z" fill={LIGHT} />
+      <path d="M40 40h8l4 14h-9Z" fill={SHADE} />
+      <ellipse cx="32" cy="40" rx="16" ry="5" fill="#2fb0ab" />
+      <path d="M18 40V16M46 40V16" stroke={MID} strokeWidth="4" />
+      <path d="M12 18 32 6l20 12Z" fill={TEAL} />
+      <path d="M32 14v22" stroke={ENERGY} strokeWidth="2.5" />
+      <path d="M28 26h8v7h-8Z" fill={GOLD} />
+    </>
+  ),
   workshop: (
     <>
       <path d="M8 54V34l14-8v8l14-8v28Z" fill={LIGHT} />

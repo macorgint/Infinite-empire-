@@ -202,6 +202,29 @@ const QUARTERS: Record<Exclude<BuildingType, "palace" | "walls" | "roads">, { at
       }
     },
   },
+  quarry: {
+    at: [[96, 66], [5, 66]],
+    paint(context, x, y) {
+      shape(context, SHADE, [[x - 9, y], [x - 6, y - 11], [x + 1, y - 14], [x + 8, y]]);
+      shape(context, LIGHT, [[x - 5, y], [x - 5, y - 4], [x - 1, y - 4], [x - 1, y - 8], [x + 3, y - 8], [x + 9, y]]);
+    },
+  },
+  warehouse: {
+    at: [[52, 95], [70, 95]],
+    paint(context, x, y) {
+      block(context, x - 6, y, 11, 6, 3);
+      shape(context, TEAL, [[x - 7, y - 6], [x + 5, y - 6], [x - 1, y - 11]]);
+      door(context, x - 3, y, 5, 4.5);
+    },
+  },
+  wells: {
+    at: [[40, 84], [60, 84], [16, 93]],
+    paint(context, x, y) {
+      shape(context, LIGHT, [[x - 5, y], [x - 4, y - 3], [x + 4, y - 3], [x + 5, y]]);
+      shape(context, TEAL, [[x - 5, y - 9], [x + 5, y - 9], [x, y - 13]]);
+      energy(context, [[x, y - 9], [x, y - 3]], 1.1);
+    },
+  },
   market: {
     at: [[66, 86]],
     paint(context, x, y) {

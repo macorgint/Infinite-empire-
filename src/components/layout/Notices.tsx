@@ -2,15 +2,20 @@
 
 import { useEffect } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { weeksFor } from "@/core/calendar";
 import { daysOfLevel, stageOf } from "@/core/capital";
+import { OBJECTIVES, decreeDefinition, eventDefinition } from "@/core/economy";
 import type { CapitalLevel } from "@/core/types";
-import { t } from "@/i18n";
-import { describeRefusal } from "@/i18n/capitalTexts";
-import { useCampaign, type Notice, type NoticeContent } from "@/state/CampaignProvider";
+import { formatAmount, formatChange, formatNumber, formatSigned, t } from "@/i18n";
+import { describeAmounts, describeRefusal } from "@/i18n/capitalTexts";
+import { describeChoice, describeDecreeRefusal } from "@/i18n/describeEconomy";
+import { useCampaign } from "@/state/CampaignProvider";
+import { LASTING_NOTICES, type Notice, type NoticeContent } from "@/state/campaignReducer";
+import { useGameUi } from "@/state/GameUiProvider";
 
 const VISIBLE_FOR = 6_500;
 
-/** Annonces du jeu : ordre accepté ou refusé, chantier achevé. */
+/** Annonces du jeu : ordre accepté ou refusé, semaine close, chantier achevé. */
 export function Notices() {
   const { notices, dismissNotice } = useCampaign();
   return (
@@ -23,8 +28,8 @@ export function Notices() {
 }
 
 function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; onDismiss: (id: number) => void }) {
-  // La mise à jour d'une ancienne partie reste affichée jusqu'à ce que le joueur l'ait lue.
-  const isLasting = content.kind === "migrated" || content.kind === "notSaved";
+  const { openEconomy } = useGameUi();
+  const isLasting = LASTING_NOTICES.has(content.kind);
   useEffect(() => {
     if (isLasting) return;
     const timer = setTimeout(() => onDismiss(id), VISIBLE_FOR);
@@ -35,30 +40,49 @@ function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; on
   return (
     <div className="notice" data-tone={tone}>
       <Icon name={icon} size={20} />
-      <p>{text}</p>
-      <button type="button" aria-label={t.notices.dismiss} onClick={() => onDismiss(id)}>
+      <p>
+        {text}
+        {content.kind === "week" && (
+          <button type="button" className="notice-link" onClick={() => openEconomy("report")}>
+            {t.economy.tabs.report}
+          </button>
+        )}
+      </p>
+      <button type="button" className="notice-dismiss" aria-label={t.notices.dismiss} onClick={() => onDismiss(id)}>
         <Icon name="close" size={16} />
       </button>
     </div>
   );
 }
 
-function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; icon: "check" | "alert" | "works"; text: string } {
+const durationOf = (days: number) => t.capital.duration(weeksFor(days));
+
+function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; icon: "check" | "alert" | "works" | "hourglass" | "trade" | "court"; text: string } {
   switch (content.kind) {
     case "ordered": {
       const { order, campaign } = content;
       if (order.kind === "expand") {
-        return { tone: "plain", icon: "works", text: t.notices.expanding(stageOf((campaign.capital.level + 1) as CapitalLevel).days) };
+        return { tone: "plain", icon: "works", text: t.notices.expanding(durationOf(stageOf((campaign.capital.level + 1) as CapitalLevel).days)) };
       }
       const { name } = t.buildings[order.type];
-      if (order.kind === "construct") return { tone: "plain", icon: "works", text: t.notices.started(name, daysOfLevel(order.type, 1)) };
+      if (order.kind === "construct") return { tone: "plain", icon: "works", text: t.notices.started(name, durationOf(daysOfLevel(order.type, 1))) };
       const level = campaign.capital.buildings.find(({ id }) => id === order.buildingId)?.project?.targetLevel ?? 1;
-      return { tone: "plain", icon: "works", text: t.notices.upgrading(name, level, daysOfLevel(order.type, level)) };
+      return { tone: "plain", icon: "works", text: t.notices.upgrading(name, level, durationOf(daysOfLevel(order.type, level))) };
     }
     case "refused": {
       const { order, refusal } = content;
       const name = order.kind === "expand" ? t.capital.growth : t.buildings[order.type].name;
       return { tone: "bad", icon: "alert", text: t.notices.refused(name, describeRefusal(refusal)) };
+    }
+    case "week": {
+      const { reports } = content;
+      const balance = reports.reduce((total, { flows }) => total + flows.gold.after - flows.gold.before, 0);
+      const people = reports.at(-1)!.population.after - reports[0]!.population.before;
+      return {
+        tone: balance < 0 || people < 0 ? "bad" : "plain",
+        icon: "hourglass",
+        text: t.notices.week(reports.length, formatChange("gold", balance), formatSigned(people)),
+      };
     }
     case "completed": {
       const { event } = content;
@@ -70,8 +94,35 @@ function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; ico
             : t.notices.upgraded(t.buildings[event.type].name, event.level);
       return { tone: "good", icon: "check", text };
     }
+    case "objective": {
+      const { reward } = OBJECTIVES.find(({ id }) => id === content.id)!;
+      return { tone: "good", icon: "check", text: t.notices.objective(t.economy.objectives[content.id].title, describeAmounts(reward)) };
+    }
+    case "traded": {
+      const { trade, total } = content;
+      const say = trade.side === "buy" ? t.notices.bought : t.notices.sold;
+      return {
+        tone: "good",
+        icon: "trade",
+        text: say(formatAmount(trade.good, trade.quantity), t.resources[trade.good].name.toLowerCase(), formatNumber(total)),
+      };
+    }
+    case "tradeRefused":
+      return { tone: "bad", icon: "alert", text: t.economy.tradeRefusals[content.refusal] };
+    case "decreed":
+      return { tone: "good", icon: "court", text: t.notices.decreed(t.economy.modifiers[content.id], t.economy.weeks(decreeDefinition(content.id).weeks)) };
+    case "decreeRefused":
+      return { tone: "bad", icon: "alert", text: t.notices.refused(t.economy.modifiers[content.id], describeDecreeRefusal(content.refusal)) };
+    case "answered": {
+      const choice = eventDefinition(content.event).choices.find(({ id }) => id === content.choice)!;
+      return { tone: "plain", icon: "court", text: t.notices.answered(t.economy.events[content.event].title, describeChoice(choice).join(". ")) };
+    }
+    case "answerRefused":
+      return { tone: "bad", icon: "alert", text: t.economy.event.unaffordable(describeAmounts(content.missing)) };
     case "migrated":
       return { tone: "plain", icon: "works", text: t.notices.migrated(content.seed) };
+    case "economy":
+      return { tone: "plain", icon: "hourglass", text: t.notices.economy };
     case "notSaved":
       return { tone: "bad", icon: "alert", text: t.notices.notSaved };
   }
