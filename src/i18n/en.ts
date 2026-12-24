@@ -1,12 +1,19 @@
 import type {
   DispatchCategory,
   ForeignPower,
+  LandmarkKind,
+  MineralId,
+  NaturalBarrier,
   OwnershipStatus,
-  ProvinceType,
+  PowerKind,
+  RegionKind,
   ResourceId,
   RulerStatId,
   SettlementType,
+  StrategicTrait,
+  TerrainType,
   ViewId,
+  WaterSource,
 } from "@/core/types";
 
 const resources: Record<ResourceId, { name: string; description: string }> = {
@@ -28,29 +35,130 @@ const views: Record<ViewId, { label: string; title: string; subtitle: string }> 
   chronicle: { label: "Imperial Chronicle", title: "Imperial Chronicle", subtitle: "What the scribes chose to keep" },
 };
 
-const provinceTypes: Record<ProvinceType, string> = {
-  heartland: "Royal heartland",
-  delta: "River delta",
-  valley: "Fertile valley",
-  mountains: "Mountain march",
-  desert: "Desert frontier",
-  coast: "Coastal land",
+/** `proper` est nul pour la région principale de son genre. */
+const regions: Record<RegionKind, { name: (proper: string | null) => string; description: string }> = {
+  golden: {
+    name: (proper) => (proper ? `Expanse of ${proper}` : "The Golden Expanse"),
+    description: "Great dunes drift here over buried structures.",
+  },
+  highlands: {
+    name: (proper) => (proper ? `Highlands of ${proper}` : "The Karthaean Highlands"),
+    description: "Terraced sandstone rises here above the desert heat.",
+  },
+  azure: {
+    name: (proper) => (proper ? `Basin of ${proper}` : "The Azure Basin"),
+    description: "Mineral lakes glow turquoise here above deep water.",
+  },
+  obsidian: {
+    name: (proper) => (proper ? `Frontier of ${proper}` : "The Obsidian Frontier"),
+    description: "The ground here is dark glass, still warm in places.",
+  },
+  shattered: {
+    name: (proper) => (proper ? `Reaches of ${proper}` : "The Shattered Reaches"),
+    description: "Canyons split this land into lonely mesas.",
+  },
+  verdant: {
+    name: (proper) => (proper ? `Sanctuary of ${proper}` : "The Verdant Sanctuaries"),
+    description: "Sail trees and ring fields grow in this rare green land.",
+  },
+  wastes: {
+    name: (proper) => (proper ? `Wastes of ${proper}` : "The Outer Wastes"),
+    description: "Few travellers cross this edge of the known world.",
+  },
 };
 
-const settlementTypes: Record<SettlementType, string> = {
-  capital: "Imperial capital",
-  city: "City",
-  town: "Town",
-  port: "Port",
-  fortress: "Fortress",
-  mine: "Quarry town",
+const terrains: Record<TerrainType, string> = {
+  veil: "Storm veil",
+  goldenSand: "Golden sand",
+  dunes: "Great dunes",
+  rockyDesert: "Rocky desert",
+  plateau: "Sandstone plateau",
+  mountains: "Mountains",
+  canyon: "Canyons",
+  fertile: "Fertile land",
   oasis: "Oasis",
+  lake: "Mineral lake",
+  aquifer: "Underground water",
+  volcanic: "Volcanic rock",
+  ruins: "Ancient ruins",
+};
+
+const waterSources: Record<WaterSource, { name: string; description: string }> = {
+  lake: { name: "Mineral lakes", description: "Its people draw water from the lakes." },
+  spring: { name: "Natural springs", description: "Springs feed its settlements all year." },
+  oasis: { name: "Oasis", description: "Life gathers around a single oasis." },
+  aquifer: { name: "Underground aquifer", description: "Deep wells reach the water below." },
+  seasonal: { name: "Seasonal channels", description: "Water comes only when the storms break." },
+  reservoir: { name: "Artificial reservoir", description: "It lives by its reservoir and the conduit that fills it." },
+  none: { name: "No reliable source", description: "No reliable water is known here." },
+};
+
+const minerals: Record<MineralId, string> = {
+  sandstone: "Sandstone",
+  gold: "Gold",
+  crystals: "Crystals",
+  obsidian: "Obsidian",
+  salt: "Mineral salt",
+};
+
+const strategicTraits: Record<StrategicTrait, string> = {
+  waterStronghold: "Abundant water",
+  breadbasket: "Rich farmland",
+  naturalFortress: "Natural fortress",
+  crossroads: "Crossroads",
+  frontier: "Contested frontier",
+  richVeins: "Rich deposits",
+  ancientRuins: "Ancient ruins",
+};
+
+const barriers: Record<NaturalBarrier, string> = { mountains: "Mountains", canyon: "Canyon" };
+
+const landmarks: Record<LandmarkKind, { type: string; name: (proper: string) => string; description: string }> = {
+  range: { type: "Mountain range", name: (proper) => `${proper} Range`, description: "A wall of rock that armies and caravans must go around." },
+  canyon: { type: "Canyon", name: (proper) => `${proper} Rift`, description: "A deep cut in the rock, crossed in only a few places." },
+  duneSea: { type: "Dune sea", name: (proper) => `Sea of ${proper}`, description: "Moving dunes taller than city walls. The wind redraws every trail." },
+  lake: { type: "Mineral lake", name: (proper) => `Lake ${proper}`, description: "Still turquoise water with a white rim of salt." },
+  volcano: { type: "Volcano", name: (proper) => `Mount ${proper}`, description: "An active cone. Obsidian lies on its slopes." },
+  oasis: { type: "Oasis", name: (proper) => `${proper} Oasis`, description: "Open water in the middle of the desert, and a stop for every caravan." },
+  spring: { type: "Natural spring", name: (proper) => `${proper} Springs`, description: "Clear water rises here at the foot of the mountains." },
+  reservoir: { type: "Artificial reservoir", name: (proper) => `${proper} Reservoir`, description: "A stone basin fed by a conduit from distant water." },
+  ruins: { type: "Ancient ruins", name: (proper) => `Ruins of ${proper}`, description: "Broken pylons older than any dynasty. Something under them still glows." },
+  crystalField: { type: "Crystal field", name: (proper) => `${proper} Crystals`, description: "Turquoise crystals push through the ground and hum before a storm." },
+  monolith: { type: "Monolith", name: (proper) => `The ${proper} Monolith`, description: "A black slab that casts light instead of shadow. Nobody knows who raised it." },
+  site: { type: "Settlement site", name: (proper) => `Site of ${proper}`, description: "Unclaimed ground with water or resources within reach. A city could stand here." },
+};
+
+/** Plusieurs formes par genre : deux royaumes voisins ne portent pas forcément le même titre. */
+const powers: Record<PowerKind, readonly { realm: (proper: string) => string; ruler: string }[]> = {
+  empire: [{ realm: (proper) => `Empire of ${proper}`, ruler: "Empress" }],
+  vassal: [{ realm: (proper) => `Principality of ${proper}`, ruler: "Prince" }],
+  kingdom: [
+    { realm: (proper) => `Kingdom of ${proper}`, ruler: "Queen" },
+    { realm: (proper) => `Crown of ${proper}`, ruler: "King" },
+    { realm: (proper) => `League of ${proper}`, ruler: "Archon" },
+  ],
+  hostile: [
+    { realm: (proper) => `Dominion of ${proper}`, ruler: "Warlord" },
+    { realm: (proper) => `Hosts of ${proper}`, ruler: "Overlord" },
+  ],
+};
+
+const settlementTypes: Record<SettlementType, { name: string; description: string }> = {
+  capital: { name: "Imperial capital", description: "Seat of the Sun Throne, built in tiers around its energy spires." },
+  city: { name: "Royal seat", description: "Capital of its realm, under a sun ring of its own." },
+  town: { name: "Town", description: "A market town that grew where water is close." },
+  cistern: { name: "Cistern city", description: "A city built around stored water in a dry land." },
+  fortress: { name: "Fortress", description: "A walled post that watches a dangerous border." },
+  mine: { name: "Mining town", description: "Crews here work the deposits nearby." },
+  oasis: { name: "Oasis town", description: "Caravans rest here beside open water." },
 };
 
 const ownership: Record<OwnershipStatus, string> = {
   imperial: "Imperial",
   vassal: "Vassal",
-  rival: "Rival",
+  foreign: "Foreign",
+  hostile: "Hostile",
+  unclaimed: "Unclaimed",
 };
 
 const stats: Record<RulerStatId, string> = {
@@ -82,7 +190,14 @@ export const en = {
   brand: "Infinite Empire",
   resources,
   views,
-  provinceTypes,
+  regions,
+  terrains,
+  waterSources,
+  minerals,
+  strategicTraits,
+  barriers,
+  landmarks,
+  powers,
   settlementTypes,
   ownership,
   stats,
@@ -120,16 +235,57 @@ export const en = {
     zoomLevel: "Zoom level",
     recenter: "Return to the capital",
     legend: "Allegiance",
+    openWorld: "World details and new world",
+  },
+  world: {
+    title: "World of Nephar",
+    current: "Your world",
+    seed: "Seed",
+    fingerprint: "Fingerprint",
+    contents: (provinces: number, regions: number, powers: number) =>
+      `${provinces} provinces, ${regions} regions, ${powers} neighbouring powers`,
+    saved: "Saved in this browser. It stays the same when you come back.",
+    notSaved: "This browser refused to save the world. Note the seed to find it again.",
+    newWorld: "New world",
+    newWorldHelp: "The same seed always gives the same world. Preview one before you leave yours.",
+    random: "Random seed",
+    preview: "Preview",
+    generating: "Shaping the land…",
+    same: "Identical to your world",
+    different: "Different from your world",
+    found: "Begin in this world",
+    foundWarning: (seed: string) => `This replaces your saved world. To return to it later, note its seed: ${seed}`,
+    failed: "This world could not be generated. Try another seed.",
+    thumbnail: (seed: string) => `Map of the world ${seed}`,
+    close: "Close",
   },
   info: {
     label: "Information",
     close: "Close panel",
     throne: "The throne",
     realm: "The realm",
-    province: "Province",
     settlement: "Settlement",
-    type: "Type",
+    region: "Region",
+    terrain: "Terrain",
     population: "Population",
+    capacity: (count: string) => `Room for ${count}`,
+    climate: "Climate",
+    degrees: (value: number) => `${value} °C on average`,
+    land: "Land and water",
+    fertility: "Fertility",
+    water: "Water",
+    waterSource: "Water source",
+    minerals: "Mineral resources",
+    noMinerals: "No known deposits",
+    strategy: "Strategic position",
+    strategicValue: "Strategic value",
+    potential: "Development potential",
+    barriers: "Natural barriers",
+    noBarriers: "None, open on every side",
+    towards: (barrier: string, names: string) => `${barrier} towards ${names}`,
+    landmarks: "Notable places",
+    noSettlement: "Nobody has built a city here yet.",
+    unclaimedHolder: "Free land, known only to nomads",
     mainResource: "Main resource",
     development: "Development",
     ownership: "Ownership",
@@ -146,13 +302,15 @@ export const en = {
     vassalProvinces: "Vassal lands",
     totalSettlements: "Settlements",
     totalPopulation: "Subjects",
-    hint: "Select a province or a settlement on the map to inspect it.",
+    hint: "Select a province, a settlement or a named place on the map to inspect it.",
     level: (level: number) => `Level ${level} of 5`,
   },
   orders: {
     imperial: ["Fund public works", "Raise a garrison", "Adjust taxes"],
     vassal: ["Demand tribute", "Send an envoy", "Offer protection"],
-    rival: ["Send an envoy", "Place a spy", "Prepare a campaign"],
+    foreign: ["Send an envoy", "Propose trade", "Place a spy"],
+    hostile: ["Offer a truce", "Place a spy", "Prepare a campaign"],
+    unclaimed: ["Send explorers", "Found a settlement", "Claim the land"],
   } satisfies Record<OwnershipStatus, string[]>,
   dispatches: {
     label: "Royal dispatches",
@@ -165,11 +323,13 @@ export const en = {
     monument: "Royal monument",
     progress: "Progress",
     seasonsLeft: (count: number) => `${count} seasons to completion`,
-    illustration: "Placeholder illustration of Nepharis beside the river",
+    illustration: "Placeholder illustration of Nepharis, a tiered city under a sun ring",
   },
   provinces: {
     name: "Province",
-    type: "Type",
+    filter: "Show",
+    all: "All",
+    water: "Water",
     population: "Population",
     resource: "Resource",
     development: "Development",

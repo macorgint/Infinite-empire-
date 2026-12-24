@@ -1,13 +1,14 @@
 "use client";
 
 import { Icon } from "@/components/ui/Icon";
-import { DISPATCHES } from "@/data/mock/realm";
 import { t } from "@/i18n";
 import { useGameUi } from "@/state/GameUiProvider";
+import { useWorld } from "@/state/WorldProvider";
 
 export function DispatchBar() {
   const { dismissedDispatches, dismissDispatch, follow } = useGameUi();
-  const waiting = DISPATCHES.filter(({ id }) => !dismissedDispatches.includes(id));
+  const { realm } = useWorld();
+  const waiting = realm.dispatches.filter(({ id }) => !dismissedDispatches.includes(id));
 
   return (
     <section className="dispatches" aria-labelledby="dispatches-title">

@@ -1,14 +1,17 @@
+"use client";
+
 import { RulerDetails } from "@/components/panels/RulerDetails";
 import { ViewSheet } from "@/components/ui/ViewSheet";
 import type { DynastyMember } from "@/core/types";
-import { DYNASTY_MEMBERS, RULER } from "@/data/mock/dynasty";
+import { RULER } from "@/data/mock/dynasty";
 import { t } from "@/i18n";
-
-const HEIRS = DYNASTY_MEMBERS.filter((member) => member.successionRank !== undefined).sort(
-  (a, b) => (a.successionRank ?? 0) - (b.successionRank ?? 0),
-);
+import { useWorld } from "@/state/WorldProvider";
 
 export function DynastyView() {
+  const { dynasty } = useWorld().realm;
+  const heirs = dynasty
+    .filter((member) => member.successionRank !== undefined)
+    .sort((a, b) => (a.successionRank ?? 0) - (b.successionRank ?? 0));
   return (
     <ViewSheet view="dynasty">
       <RulerDetails ruler={RULER} />
@@ -17,7 +20,7 @@ export function DynastyView() {
           <section key={label}>
             <h3>{label}</h3>
             <ul>
-              {DYNASTY_MEMBERS.filter((member) => member.generation === generation).map((member) => (
+              {dynasty.filter((member) => member.generation === generation).map((member) => (
                 <Member key={member.id} member={member} />
               ))}
             </ul>
@@ -27,7 +30,7 @@ export function DynastyView() {
       <section>
         <h3>{t.dynasty.succession}</h3>
         <ol className="succession">
-          {HEIRS.map(({ id, name, role }) => (
+          {heirs.map(({ id, name, role }) => (
             <li key={id}>
               <strong>{name}</strong>
               <span>{role}</span>

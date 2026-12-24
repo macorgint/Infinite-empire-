@@ -5,12 +5,14 @@ import { gameEvents } from "@/game/bridge/gameEvents";
 import { MAP_FONT } from "@/game/config/constants";
 import { createGame, type GameHandle } from "@/game/createGame";
 import { t } from "@/i18n";
+import { useWorld } from "@/state/WorldProvider";
 
 /** Relie le cycle de vie de Phaser à celui de React. */
 export function PhaserGame({ active }: { active: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<GameHandle | null>(null);
   const activeRef = useRef(active);
+  const { world } = useWorld();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -21,7 +23,7 @@ export function PhaserGame({ active }: { active: boolean }) {
     const start = () => {
       if (cancelled) return;
       try {
-        gameRef.current = createGame(container);
+        gameRef.current = createGame(container, world);
       } catch (error) {
         console.error(error);
         setFailed(true);
@@ -40,7 +42,7 @@ export function PhaserGame({ active }: { active: boolean }) {
       gameRef.current = null;
       gameEvents.emit("game:stopped");
     };
-  }, []);
+  }, [world]);
 
   useEffect(() => {
     activeRef.current = active;

@@ -4,6 +4,7 @@ import { GameLoader } from "@/components/game/GameLoader";
 import { DASHBOARD_VIEWS } from "@/components/views";
 import { t } from "@/i18n";
 import { GameUiProvider, useGameUi } from "@/state/GameUiProvider";
+import { WorldProvider, useWorld } from "@/state/WorldProvider";
 import { DispatchBar } from "./DispatchBar";
 import { InfoPanel } from "./InfoPanel";
 import { MapOverlay } from "./MapOverlay";
@@ -13,7 +14,17 @@ import { SideNav } from "./SideNav";
 /** Interface HTML disposée autour de la zone de jeu Phaser. */
 export function GameShell() {
   return (
-    <GameUiProvider>
+    <WorldProvider>
+      <Shell />
+    </WorldProvider>
+  );
+}
+
+function Shell() {
+  const { world } = useWorld();
+  return (
+    // Un nouveau monde repart d'une interface neuve : aucune sélection de l'ancien n'y survit.
+    <GameUiProvider key={world.seed}>
       <div className="shell">
         <ResourceBar />
         <SideNav />

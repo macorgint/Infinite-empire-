@@ -1,5 +1,34 @@
 import { t } from "@/i18n";
 
+const LIGHT = "#f6dfae";
+const SHADE = "#a9704a";
+const ENERGY = "#8ff5e6";
+
+/** Tour en gradins : largeur et hauteur, avec une fente d'énergie au centre. */
+function Citadel({ x, half, height }: { x: number; half: number; height: number }) {
+  const base = 214;
+  const tiers = [0, 1, 2, 3, 4];
+  return (
+    <g>
+      {tiers.map((tier) => {
+        const low = base - (height * tier) / tiers.length;
+        const high = base - (height * (tier + 1)) / tiers.length;
+        const wide = half * (1 - tier * 0.18);
+        const narrow = wide - half * 0.07;
+        return (
+          <g key={tier}>
+            <path d={`M${x - wide} ${low}H${x + wide * 0.25}L${x + narrow * 0.25} ${high}H${x - narrow}Z`} fill={LIGHT} />
+            <path d={`M${x + wide * 0.25} ${low}H${x + wide}L${x + narrow} ${high}H${x + narrow * 0.25}Z`} fill={SHADE} />
+            <path d={`M${x - narrow - 3} ${high}H${x + narrow + 3}v5H${x - narrow - 3}Z`} fill="#23817f" />
+          </g>
+        );
+      })}
+      <path d={`M${x - half * 0.14} ${base - 6}V${base - height + 8}`} stroke={ENERGY} strokeWidth="4" />
+      <path d={`M${x - half * 0.14} ${base - 6}V${base - height + 8}`} stroke={ENERGY} strokeWidth="11" opacity=".3" />
+    </g>
+  );
+}
+
 /** Vue provisoire de la capitale, à remplacer par une image de `public/assets/backgrounds`. */
 export function CapitalVista() {
   return (
@@ -12,56 +41,60 @@ export function CapitalVista() {
     >
       <defs>
         <linearGradient id="vista-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1d4a68" />
-          <stop offset=".5" stopColor="#7fb0a4" />
-          <stop offset=".85" stopColor="#f0d59a" />
+          <stop offset="0" stopColor="#1a2450" />
+          <stop offset=".45" stopColor="#8a5a72" />
+          <stop offset=".85" stopColor="#f3b873" />
         </linearGradient>
-        <linearGradient id="vista-river" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#5fb3ab" />
-          <stop offset="1" stopColor="#17426a" />
+        <linearGradient id="vista-sand" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#dca45c" />
+          <stop offset="1" stopColor="#a8683c" />
         </linearGradient>
       </defs>
       <path d="M0 0h960v260H0Z" fill="url(#vista-sky)" />
-      <circle cx="480" cy="104" r="50" fill="#f8dc93" />
-      <circle cx="480" cy="104" r="66" fill="none" stroke="#f8dc93" strokeWidth="1.5" opacity=".7" />
-      <path d="M0 172 120 128l90 30 130-52 110 58 150-44 110 40 120-34 130 46v80H0Z" fill="#c69a63" opacity=".6" />
-      <g stroke="#6d4a28" strokeWidth="1" strokeLinejoin="round">
-        <path d="m250 196 92-118 34 118Z" fill="#f2deb0" />
-        <path d="m342 78 34 118h58Z" fill="#b98d57" />
-        <path d="m548 196 72-92 27 92Z" fill="#f2deb0" />
-        <path d="m620 104 27 92h45Z" fill="#b98d57" />
-        <path d="m324 101 18-23 18 23-12 0Z" fill="#dba63c" />
+      <circle cx="196" cy="66" r="34" fill="#fbdc9c" />
+      <circle cx="262" cy="42" r="11" fill="#b9d8e6" opacity=".85" />
+      {/* Mesas géantes à l'horizon */}
+      <path d="M0 190V122l22-12h96l18 20 12 60ZM650 190l14-70 30-14h120l26 22 10 62ZM868 190l8-88 20-12h64v100Z" fill="#a35f50" opacity=".75" />
+      <path d="M0 140h140M656 150h190M872 122h88" stroke="#6f3c3e" strokeWidth="5" opacity=".4" />
+      <path d="M0 196q120-26 250-6t240-4 230 2 240-6v78H0Z" fill="#c98850" />
+      {/* Conduite monumentale qui alimente la ville */}
+      <g fill="#c99a68">
+        {[20, 84, 148, 212, 276].map((x) => (
+          <path key={x} d={`M${x} 214v-34h12v34Z`} />
+        ))}
+        <path d="M0 172h330v10H0Z" />
       </g>
-      <path d="M0 194h960v24H0Z" fill="#a98450" />
-      <g stroke="#5c3d20" strokeWidth="1.2" strokeLinejoin="round">
-        <path d="M52 200v-44h70v44ZM132 200v-62h56v62ZM770 200v-56h64v56ZM842 200v-38h76v38ZM704 200v-34h58v34Z" fill="#ecd3a0" />
-        <path d="M46 156h82v-7H46ZM127 138h66v-7h-66ZM765 144h74v-7h-74ZM837 162h86v-7h-86ZM699 166h68v-7h-68Z" fill="#23817f" />
-        <path d="M412 206 422 116h46l6 90ZM486 206l6-90h46l10 90Z" fill="#f7e6be" />
-        <path d="M416 116h56v-9h-60ZM488 116h56l4-9h-60Z" fill="#23817f" />
-        <path d="M472 206v-62h16v62Z" fill="#dfc28a" />
-        <path d="M474 206v-40h12v40Z" fill="#33241a" />
-        <path d="M426 200l5-74M442 200l2-74M518 200l-2-74M534 200l-5-74" stroke="#a4472f" strokeWidth="3" />
-        <path d="M388 208v-88l5-11 5 11v88ZM562 208v-88l5-11 5 11v88Z" fill="#e3c88f" />
-        <path d="m388 120 5-11 5 11ZM562 120l5-11 5 11Z" fill="#dba63c" />
+      <path d="M0 173h330" stroke={ENERGY} strokeWidth="3" />
+      <g stroke="#5c3324" strokeWidth="1.1" strokeLinejoin="round">
+        <Citadel x={372} half={52} height={92} />
+        <Citadel x={600} half={52} height={92} />
+        <Citadel x={716} half={34} height={58} />
+        <Citadel x={486} half={84} height={150} />
       </g>
-      <g fill="#33241a" opacity=".75">
-        <path d="M66 200v-18h9v18ZM94 200v-18h9v18ZM144 170h7v10h-7ZM168 170h7v10h-7ZM784 172h8v11h-8ZM810 172h8v11h-8ZM862 184h8v16h-8ZM890 184h8v16h-8Z" />
+      {/* Anneau solaire en suspension */}
+      <g fill="none">
+        <circle cx="480" cy="42" r="31" stroke="#5c3324" strokeWidth="9" />
+        <circle cx="480" cy="42" r="31" stroke="#e6b04a" strokeWidth="6" />
+        <circle cx="480" cy="42" r="42" stroke={ENERGY} strokeWidth="1.5" opacity=".7" />
       </g>
-      <path d="M0 212h960v48H0Z" fill="url(#vista-river)" />
-      <path d="M0 211h960" stroke="#f4dfae" strokeWidth="2" />
-      <path d="M60 230h70M190 243h90M330 228h46M452 236h56M600 246h80M730 229h64M850 241h70M430 246h30M500 226h30" stroke="#f3dfa9" strokeWidth="1.5" opacity=".55" />
+      <circle cx="480" cy="42" r="8" fill={ENERGY} />
+      <g fill="#e8c78d" stroke="#5c3324" strokeWidth="1.1" strokeLinejoin="round">
+        <path d="M424 222 436 158h26l6 64ZM504 222l6-64h26l12 64Z" />
+        <path d="M468 222v-34h36v34Z" />
+        <path d="M478 222v-24h16v24Z" fill="#2a1a22" />
+        <path d="M432 158h34v-7h-38ZM506 158h34l4-7h-38Z" fill="#23817f" />
+        <path d="M300 220v-22h40v22ZM344 220v-16h34v16ZM598 220v-18h36v18ZM640 220v-24h44v24ZM760 220v-18h42v18Z" />
+      </g>
+      <path d="M0 220q240-10 480-2t480-4v46H0Z" fill="url(#vista-sand)" />
+      <path d="M40 240q90-16 190-2M300 250q120-18 250-4M610 238q110-14 240 2" stroke="#7e4a30" strokeWidth="2" fill="none" opacity=".4" />
+      {/* Glisseurs des sables */}
       <g stroke="#3f2a18" strokeWidth="1.3" strokeLinejoin="round">
-        <path d="M250 232h64l-10 12h-44Z" fill="#7a4b2a" />
-        <path d="M286 180v50h30Z" fill="#f7e8c3" />
-        <path d="M281 192v38h-22Z" fill="#dcbf86" />
-        <path d="M676 228h50l-8 10h-34Z" fill="#7a4b2a" />
-        <path d="M704 188v38h22Z" fill="#f7e8c3" />
-      </g>
-      <g stroke="#53702f" strokeWidth="4" fill="none" strokeLinecap="round">
-        {[18, 214, 360, 596, 748, 938].map((x) => (
-          <g key={x} transform={`translate(${x} 212)`}>
-            <path d="M0 0q2-22 3-42" stroke="#6b4826" />
-            <path d="M3-42q-12-9-20 5M3-42q-8-14-17-9M3-42q9-14 18-8M3-42q13-7 19 6M3-42q0 8-9 14M3-42q4 7 11 13" />
+        {[[182, 232], [806, 236]].map(([x, y]) => (
+          <g key={x} transform={`translate(${x} ${y})`}>
+            <path d="M-26 10H26" stroke={ENERGY} strokeWidth="3" opacity=".8" />
+            <path d="M-34-4H36L26 6h-50Z" fill="#8a5636" />
+            <path d="M2-46 6-6l24-4Z" fill="#23817f" />
+            <path d="M-2-46v40l-24-3Z" fill="#f7e8c3" />
           </g>
         ))}
       </g>

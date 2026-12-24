@@ -4,12 +4,13 @@ import { Meter } from "@/components/ui/Meter";
 import { ResourceTag } from "@/components/ui/Tags";
 import { ViewSheet } from "@/components/ui/ViewSheet";
 import { RESOURCES } from "@/data/mock/realm";
-import { PROVINCES } from "@/data/mock/world";
 import { formatNumber, formatSigned, t } from "@/i18n";
 import { useGameUi } from "@/state/GameUiProvider";
+import { useWorld } from "@/state/WorldProvider";
 
 export function EconomyView() {
   const { select } = useGameUi();
+  const { world } = useWorld();
   return (
     <ViewSheet view="economy">
       <div className="table-scroll">
@@ -49,7 +50,7 @@ export function EconomyView() {
       <section>
         <h3>{t.economy.sources}</h3>
         <ul className="ledger">
-          {PROVINCES.filter(({ ownership }) => ownership.status === "imperial").map((province) => (
+          {world.provinces.filter(({ ownership }) => ownership.status === "imperial").map((province) => (
             <li key={province.id}>
               <button
                 type="button"
