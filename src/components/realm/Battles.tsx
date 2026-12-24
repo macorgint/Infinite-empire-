@@ -79,7 +79,7 @@ function BattleReport({ battle }: { battle: Battle }) {
                   [text.morale, `${Math.round(force.moraleBefore)} → ${Math.round(force.moraleAfter)}`],
                 ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
               </dl>
-              <p className="note">{describeTroops(force.troops)}{force.garrison > 0 && ` ${text.garrison}: ${formatNumber(force.garrison)}`}</p>
+              <p className="note">{describeTroops(force.troops)}{force.garrison > 0 && `. ${text.garrison}: ${formatNumber(force.garrison)}`}</p>
             </section>
           ))}
         </div>
