@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { startCampaign } from "@/core/campaign";
 import { STRATEGIES, playWeek } from "@/core/campaign/bots";
+import { claimProgress } from "@/core/campaign/progress";
 import {
   AMBITIONS, checkChoice, crown, decisionRule, listMatters, openSuccession, reignOf, rulerOf, withDynasty,
 } from "@/core/dynasty";
@@ -72,7 +73,8 @@ describe("début d'un règne", () => {
   it("aucun rêve ni objectif n'est déjà payé le jour du couronnement", () => {
     let seen = 0;
     for (const campaign of weeks.filter((_, index) => index % 9 === 0)) {
-      if (campaign.dynasty.succession) continue;
+      // Un objectif découvert cette semaine sera payé à la suivante : il brouillerait le compte.
+      if (campaign.dynasty.succession || claimProgress(campaign).reached.length > 0) continue;
       const empty = withDynasty(campaign, openSuccession(campaign.dynasty, "abdication", campaign.worldSeed, weekOf(campaign.day)));
       for (const { characterId } of empty.dynasty.succession!.options) {
         const next = crown(empty, characterId);

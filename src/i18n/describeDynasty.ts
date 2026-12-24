@@ -5,8 +5,9 @@ import {
 } from "@/core/dynasty";
 import type {
   AmbitionId, BuildingType, Campaign, CapitalLevel, Cast, Character, ChronicleEntry, CourtRole, DecisionChoice, DecisionId, DecisionOutcome, DispatchCategory,
-  Dynasty, DynastyObjectiveId, ObjectiveId, RealmBonus, Reign, ResourceId, TraitId,
+  CouncilActId, Dynasty, DynastyObjectiveId, FactionId, ObjectiveId, RealmBonus, RealmEventId, Reign, ResourceId, TraitId, TreatyKind, WarObjective,
 } from "@/core/types";
+import { CAPITAL_NAME } from "@/core/world";
 import { describeAmounts, list } from "./capitalTexts";
 import { decisionTexts } from "./decisionTexts";
 import { describeModifier } from "./describeEconomy";
@@ -124,6 +125,7 @@ export function describeChoiceRefusal(dynasty: Dynasty, refusal: ChoiceRefusal):
 
 const CATEGORY: Partial<Record<ChronicleEntry["kind"], DispatchCategory>> = {
   built: "works", cityGrew: "works", economicGoal: "trade", shortage: "omen", death: "omen", ailing: "omen", crisis: "war",
+  warDeclared: "war", warSuffered: "war", victory: "war", defeat: "war", conquest: "war", landLost: "war", revolt: "war", sacked: "war", commander: "war", treaty: "trade",
 };
 
 /** Raconte un moment de la chronique. Tout vient des faits enregistrés. */
@@ -170,8 +172,44 @@ export function describeEntry(dynasty: Dynasty, entry: ChronicleEntry): { title:
       const more = { ...names, ruler: nameOf(dynasty, characterOf(dynasty, reign.rulerId)) };
       return say({ title, text: typeof past === "string" ? past : past[luck ?? "win"] }, more);
     }
+    case "warDeclared": case "warSuffered": case "peace": case "victory": case "defeat": case "conquest": case "landJoined": case "landLost": case "alliance": case "treaty": case "treatyBroken":
+    case "vassal": case "submission": case "governor": case "commander": case "factionCrisis": case "factionCalm": case "revolt": case "reform": case "sacked": case "realmEvent":
+      return say(t.realm.entries[kind], realmValues(entry, name));
     default:
       return say(entries[kind]);
+  }
+}
+
+/** Faits d'un moment politique : la chronique garde des noms, pour rester vraie quand un royaume a disparu. */
+function realmValues({ kind, detail }: ChronicleEntry, name: string): Readonly<Record<string, string>> {
+  const { objectives, peaceEndings, breakers, treaties, factions, acts, events } = t.realm;
+  const [a = "", b = "", c = "", d = ""] = (detail ?? "").split("|");
+  const values = { a, b, c, capital: CAPITAL_NAME };
+  switch (kind) {
+    case "warDeclared":
+      return { ...values, objective: objectives[b as WarObjective].name.toLowerCase() + (c ? `, ${c}` : "") };
+    case "peace":
+      return { ...values, ending: peaceEndings[b]! };
+    case "conquest":
+      return { ...values, b: b || t.realm.freeLand.toLowerCase() };
+    case "treaty":
+      return { ...values, treaty: treaties[b as TreatyKind].name };
+    case "treatyBroken":
+      return { ...values, breaker: breakers[c as "us" | "them"](a) };
+    case "commander":
+      return { ...values, army: t.realm.army(t.realm.ordinals[Number(a) - 1] ?? a) };
+    case "factionCrisis":
+    case "factionCalm":
+      return { ...values, faction: factions[a as FactionId].name.toLowerCase() };
+    case "reform":
+      return { ...values, act: acts[a as CouncilActId].name };
+    case "realmEvent": {
+      const { title, choices } = events[a as RealmEventId];
+      const names = { k: c, l: d, p: name || t.realm.someone };
+      return { ...values, event: fill(title, names), choice: fill(choices[b]!, names).toLowerCase() };
+    }
+    default:
+      return values;
   }
 }
 

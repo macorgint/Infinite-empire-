@@ -1,7 +1,7 @@
 "use client";
 
 import { Facts } from "@/components/ui/Facts";
-import { OwnershipFact } from "@/components/ui/Tags";
+import { LandHolder } from "@/components/ui/Tags";
 import type { Landmark, Province } from "@/core/types";
 import { t } from "@/i18n";
 import { landmarkName, regionName } from "@/i18n/worldNames";
@@ -24,11 +24,10 @@ export function LandmarkPanel({ landmark, province }: { landmark: Landmark; prov
         items={[
           { label: t.info.inProvince, value: province.name },
           { label: t.info.region, value: region && regionName(region) },
-          { label: t.info.ownership, value: <OwnershipFact ownership={province.ownership} /> },
+          { label: t.info.ownership, value: <LandHolder landId={province.id} /> },
         ]}
       />
       <Actions
-        status={province.ownership.status}
         actions={[
           {
             label: t.info.showOnMap,

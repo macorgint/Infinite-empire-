@@ -4,7 +4,8 @@ import { advanceDynasty } from "@/core/dynasty";
 import {
   HISTORY_WEEKS, createReport, drawEvent, emptyBook, listAlerts, nextStreak, planWeek, reopenMarket, summarizeWeek,
 } from "@/core/economy";
-import type { Campaign, ChronicleEntry, CompletionEvent, ObjectiveId, ResourceId, Stocks, WeekReport } from "@/core/types";
+import { advanceRealm } from "@/core/realm";
+import type { Campaign, ChronicleEntry, CompletionEvent, NewsItem, ObjectiveId, ResourceId, Stocks, WeekReport } from "@/core/types";
 import { claimProgress } from "./progress";
 
 /** Ce qui s'est passé pendant une ou plusieurs semaines. */
@@ -15,12 +16,15 @@ export interface WeekOutcome {
   objectives: readonly ObjectiveId[];
   /** Moments que la chronique a retenus. */
   chronicle: readonly ChronicleEntry[];
+  /** Nouvelles des provinces et des royaumes, de la plus ancienne à la plus récente. */
+  news: readonly NewsItem[];
 }
 
-const unchanged = (campaign: Campaign): WeekOutcome => ({ campaign, reports: [], completed: [], objectives: [], chronicle: [] });
+const unchanged = (campaign: Campaign): WeekOutcome => ({ campaign, reports: [], completed: [], objectives: [], chronicle: [], news: [] });
 
 /** Le temps attend tant que le trône doit une réponse. */
-export const isWaiting = ({ economy, dynasty }: Campaign): boolean => economy.event !== null || dynasty.decision !== null || dynasty.succession !== null;
+export const isWaiting = ({ economy, dynasty, realm }: Campaign): boolean =>
+  economy.event !== null || dynasty.decision !== null || dynasty.succession !== null || realm.event !== null;
 
 /**
  * Clôt une semaine : seul endroit où le temps passe. La production, les chantiers, le
@@ -67,16 +71,21 @@ export function advanceWeek(campaign: Campaign, week = weekOf(campaign.day)): We
     next = { ...next, economy: { ...next.economy, event, eventLog: [...next.economy.eventLog, { id: event, week: week + 1 }] } };
   }
   next = advanceDynasty(next, { report, completed });
+  // Le reste du monde vient après Memses : ses armées et ses provinces ont déjà été payées par le bilan.
+  next = advanceRealm(next);
   const claimed = claimProgress(next);
   const known = campaign.dynasty.chronicle.length;
-  return { campaign: claimed.campaign, reports: [report], completed, objectives: claimed.reached, chronicle: claimed.campaign.dynasty.chronicle.slice(known) };
+  return {
+    campaign: claimed.campaign, reports: [report], completed, objectives: claimed.reached, chronicle: claimed.campaign.dynasty.chronicle.slice(known),
+    news: claimed.campaign.realm.news.filter((item) => item.week === week + 1),
+  };
 }
 
 export const MAX_SKIP = 6;
 
 /**
  * Enchaîne les semaines calmes et s'arrête dès que le joueur a quelque chose à décider :
- * événement, chantier fini, objectif atteint, réserve pleine ou nouveau danger.
+ * événement, chantier fini, objectif atteint, réserve pleine, nouveau danger ou grande nouvelle du monde.
  */
 export function advanceUntilDecision(start: Campaign, week = weekOf(start.day), limit = MAX_SKIP): WeekOutcome {
   if (week !== weekOf(start.day)) return unchanged(start);
@@ -86,15 +95,18 @@ export function advanceUntilDecision(start: Campaign, week = weekOf(start.day), 
   let campaign = start;
   const reports: WeekReport[] = [];
   const chronicle: ChronicleEntry[] = [];
+  const news: NewsItem[] = [];
   for (let passed = 0; passed < limit; passed++) {
     const outcome = advanceWeek(campaign);
     reports.push(...outcome.reports);
     chronicle.push(...outcome.chronicle);
+    news.push(...outcome.news);
     campaign = outcome.campaign;
     const isCalm =
       outcome.reports.length > 0 && outcome.completed.length === 0 && outcome.objectives.length === 0 && !isWaiting(campaign) && outcome.chronicle.every(({ weight }) => weight < 3) &&
+      outcome.news.every(({ weight }) => weight < 3) &&
       [...dangers(campaign)].every((danger) => known.has(danger));
-    if (!isCalm) return { campaign, reports, completed: outcome.completed, objectives: outcome.objectives, chronicle };
+    if (!isCalm) return { campaign, reports, completed: outcome.completed, objectives: outcome.objectives, chronicle, news };
   }
-  return { campaign, reports, completed: [], objectives: [], chronicle };
+  return { campaign, reports, completed: [], objectives: [], chronicle, news };
 }

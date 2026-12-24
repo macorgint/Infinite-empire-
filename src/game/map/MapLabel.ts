@@ -78,6 +78,10 @@ export class MapLabel {
       .setPosition(position.x + this.offset.x / zoom, position.y + below + this.offset.y / zoom);
   }
 
+  destroy(): void {
+    this.text.destroy();
+  }
+
   hide(): void {
     this.text.setVisible(false);
   }

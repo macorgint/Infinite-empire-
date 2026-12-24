@@ -4,7 +4,8 @@ import { powerColor } from "../config/allegiance";
 import { groundSource } from "./ground/fields";
 import { GroundPainter } from "./ground/GroundPainter";
 import { GROUND_COLORS } from "./ground/palette";
-import { createTerritories, type Territories } from "./territories";
+import type { MapPlan } from "./mapPlan";
+import { createRealmTracer, createTerritories, type LivePlan, type Territories } from "./territories";
 import { paintTerritories } from "./territoryArt";
 
 /** Dessine tout un monde sur un petit canvas, sans Phaser. */
@@ -41,14 +42,14 @@ export function paintThumbnail(canvas: HTMLCanvasElement, { columns, rows, layer
 }
 
 /** Le même monde sert à toutes les fiches : son relief n'est préparé qu'une fois. */
-const painters = new WeakMap<World, { ground: GroundPainter; territories: Territories }>();
+const painters = new WeakMap<World, { ground: GroundPainter; territories: Territories; trace: (plan: MapPlan) => LivePlan }>();
 
 /** Carte rapprochée d'une province : vrai terrain, voisines, et la province mise en lumière. */
-export function paintProvinceMap(canvas: HTMLCanvasElement, world: World, { id }: Province): void {
+export function paintProvinceMap(canvas: HTMLCanvasElement, world: World, { id }: Province, plan: MapPlan): void {
   const context = canvas.getContext("2d");
   if (!context) return;
   let tools = painters.get(world);
-  if (!tools) painters.set(world, (tools = { ground: new GroundPainter(groundSource(world)), territories: createTerritories(world) }));
+  if (!tools) painters.set(world, (tools = { ground: new GroundPainter(groundSource(world)), territories: createTerritories(world), trace: createRealmTracer(world) }));
   const outlines = tools.territories.provinces.get(id) ?? [];
   if (outlines.length === 0) return;
   const left = Math.min(...outlines.map((outline) => outline.left));
@@ -67,7 +68,7 @@ export function paintProvinceMap(canvas: HTMLCanvasElement, world: World, { id }
   context.putImageData(new ImageData(tools.ground.paint({ x: area.x, y: area.y, step, width, height }), width, height), 0, 0);
   context.setTransform(1 / step, 0, 0, 1 / step, -area.x / step, -area.y / step);
   context.lineJoin = "round";
-  paintTerritories(context, world, tools.territories, area, step * 1.4);
+  paintTerritories(context, world, tools.territories, tools.trace(plan), area, step * 1.4);
 
   // Assombrit les alentours, puis souligne la province.
   const outside = new Path2D();

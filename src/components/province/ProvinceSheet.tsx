@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import { Development } from "@/components/ui/Development";
 import { Facts } from "@/components/ui/Facts";
 import { Icon } from "@/components/ui/Icon";
-import { OwnershipFact, OwnershipTag, ResourceTag } from "@/components/ui/Tags";
+import { LandHolder, LandTag, ResourceTag } from "@/components/ui/Tags";
+import { LandOrders, LandState } from "@/components/realm/LandAffairs";
 import { developmentOf, populationOf } from "@/core/selectors";
 import { hopsFrom, managementOf } from "@/core/territory";
 import type { Province } from "@/core/types";
@@ -25,7 +26,7 @@ export function ProvinceSheet({ province }: { province: Province }) {
   const homeId = campaign.capital.provinceId;
   const distance = useMemo(() => hopsFrom(world, homeId).get(province.id) ?? 0, [world, homeId, province.id]);
   const region = index.region(province.regionId);
-  const isCapital = managementOf(province, campaign) === "capital";
+  const isCapital = managementOf(province.id, campaign) === "capital";
 
   return (
     <article className="province-sheet">
@@ -49,21 +50,21 @@ export function ProvinceSheet({ province }: { province: Province }) {
         <h3>{province.name}</h3>
         <p>{region && regionName(region)}</p>
       </header>
-      <ManagementNotice province={province} />
+      <ManagementNotice landId={province.id} />
       <div className="split">
         <div>
-          <ProvinceMap world={world} province={province} />
+          <ProvinceMap province={province} />
           {region && <p className="lead">{describeProvince(province, region)}</p>}
           <Facts
             items={[
-              { label: t.info.ownership, value: <OwnershipFact ownership={province.ownership} /> },
+              { label: t.info.ownership, value: <LandHolder landId={province.id} /> },
               { label: t.provinces.distance, value: distance === 0 ? t.provinces.home : t.provinces.borders(distance) },
               { label: t.info.terrain, value: t.terrains[province.terrain] },
               { label: t.info.climate, value: t.info.degrees(province.temperature) },
-              { label: t.info.population, value: formatNumber(populationOf(province, world.settlements, campaign)) },
+              { label: t.info.population, value: formatNumber(populationOf(province.id, campaign)) },
               { label: t.info.populationCapacity, value: formatNumber(province.populationCapacity) },
               { label: t.info.mainResource, value: <ResourceTag id={province.mainResource} /> },
-              { label: t.info.development, value: <Development level={developmentOf(province, campaign)} /> },
+              { label: t.info.development, value: <Development level={developmentOf(province.id, campaign)} /> },
             ]}
           />
           <section className="panel-section">
@@ -72,7 +73,6 @@ export function ProvinceSheet({ province }: { province: Province }) {
               {province.neighbors.map(({ id, barrier }) => {
                 const neighbor = index.province(id);
                 if (!neighbor) return null;
-                const { status, powerId } = neighbor.ownership;
                 return (
                   <li key={id}>
                     <button type="button" onClick={() => openProvince(id)}>
@@ -80,7 +80,7 @@ export function ProvinceSheet({ province }: { province: Province }) {
                         {neighbor.name}
                         {barrier && <small>{t.barriers[barrier]}</small>}
                       </strong>
-                      <OwnershipTag status={status} power={index.power(powerId)} />
+                      <LandTag landId={id} />
                     </button>
                   </li>
                 );
@@ -89,11 +89,9 @@ export function ProvinceSheet({ province }: { province: Province }) {
           </section>
         </div>
         <div className="province-ratings">
+          <LandOrders landId={province.id} />
+          <LandState landId={province.id} />
           <ProvinceRatings province={province} />
-          <section className="panel-section tablet-inset">
-            <h3>{t.provinces.future}</h3>
-            <p className="note">{t.provinces.futureText}</p>
-          </section>
         </div>
       </div>
     </article>

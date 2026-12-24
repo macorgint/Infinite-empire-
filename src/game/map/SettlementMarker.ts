@@ -18,6 +18,7 @@ export class SettlementMarker {
   private readonly ring: Phaser.GameObjects.Graphics;
   private readonly plate: Phaser.GameObjects.Container;
   private readonly plateBackground: Phaser.GameObjects.Graphics;
+  private readonly flag: Phaser.GameObjects.Graphics;
   private readonly size: number;
   private readonly plateWidth: number;
   private readonly plateHeight: number;
@@ -29,8 +30,8 @@ export class SettlementMarker {
   constructor(
     scene: Phaser.Scene,
     readonly settlement: Settlement,
-    /** Couleur de la puissance qui tient la ville. */
-    color: string,
+    /** Couleur de la puissance qui tient la ville ; elle suit les conquêtes. */
+    private color: string,
     /** Le siège d'une puissance reste visible à tous les zooms. */
     readonly isSeat: boolean,
     pixelRatio: number,
@@ -53,13 +54,18 @@ export class SettlementMarker {
     this.plateHeight = isCapital ? 32 : 24;
     text.setPosition(-this.plateWidth / 2 + 23, -text.height / 2);
     this.plateBackground = scene.add.graphics();
-    const flag = scene.add.graphics();
-    flag.fillStyle(Phaser.Display.Color.HexStringToColor(color).color);
-    flag.lineStyle(1, COLORS.cream, 0.9);
-    flag.fillCircle(-this.plateWidth / 2 + 13, 0, 4.5).strokeCircle(-this.plateWidth / 2 + 13, 0, 4.5);
-    this.plate = scene.add.container(x, y, [this.plateBackground, flag, text]).setDepth(20);
+    this.flag = scene.add.graphics();
+    this.plate = scene.add.container(x, y, [this.plateBackground, this.flag, text]).setDepth(20);
+
+    this.drawFlag();
 
     this.drawPlate();
+  }
+
+  setColor(color: string): void {
+    if (color === this.color) return;
+    this.color = color;
+    this.drawFlag();
   }
 
   /** Garde les noms à taille constante ; les villes grandissent moins vite que le terrain. */
@@ -128,6 +134,11 @@ export class SettlementMarker {
 
   private artScale(zoom: number): number {
     return Phaser.Math.Clamp(Math.pow(zoom, -0.45), 0.75, 2);
+  }
+
+  private drawFlag(): void {
+    const left = -this.plateWidth / 2 + 13;
+    this.flag.clear().fillStyle(Phaser.Display.Color.HexStringToColor(this.color).color).lineStyle(1, COLORS.cream, 0.9).fillCircle(left, 0, 4.5).strokeCircle(left, 0, 4.5);
   }
 
   private drawPlate(): void {

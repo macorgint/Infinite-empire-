@@ -2,17 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { OwnershipTag } from "@/components/ui/Tags";
+import { MarchBanner } from "@/components/realm/March";
 import { WorldDialog } from "@/components/world/WorldDialog";
 import { gameEvents } from "@/game/bridge/gameEvents";
-import { powerColor } from "@/game/config/allegiance";
 import { t } from "@/i18n";
-import { powerName } from "@/i18n/worldNames";
-import { useWorld } from "@/state/WorldProvider";
+import { MapModes } from "./MapModes";
 
-/** Commandes HTML posées sur la carte : zoom, retour à la capitale et légende. */
+/** Commandes HTML posées sur la carte : zoom, retour à la capitale, plans et légende. */
 export function MapOverlay() {
-  const rivals = useWorld().world.powers.filter(({ rivalIndex }) => rivalIndex !== null);
   const [ready, setReady] = useState(false);
   const [zoom, setZoom] = useState(1);
 
@@ -30,17 +27,8 @@ export function MapOverlay() {
       <p className={ready ? "visually-hidden" : "map-message"} role="status">
         {ready ? t.map.ready : t.map.loading}
       </p>
-      <div className="map-legend" role="group" aria-label={t.map.legend}>
-        <OwnershipTag status="imperial" />
-        <OwnershipTag status="neutral" />
-        <OwnershipTag status="independent" />
-        <span className="legend-rivals">
-          {rivals.map((power) => (
-            <i key={power.id} style={{ background: powerColor(power, "foreign") }} title={powerName(power)} />
-          ))}
-          {t.map.rivals}
-        </span>
-      </div>
+      <MapModes />
+      <MarchBanner />
       <WorldDialog />
       <div className="map-controls" role="group" aria-label={t.map.label}>
         <button

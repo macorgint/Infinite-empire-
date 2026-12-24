@@ -2,13 +2,13 @@
 
 import { Development } from "@/components/ui/Development";
 import { Facts } from "@/components/ui/Facts";
-import { OwnershipFact, ResourceTag } from "@/components/ui/Tags";
+import { LandHolder, ResourceTag } from "@/components/ui/Tags";
+import { landOf } from "@/core/realm";
 import type { Province, Settlement } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
 import { describeSettlement } from "@/i18n/worldNames";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
-import { useWorld } from "@/state/WorldProvider";
 import { Actions, type PanelAction } from "./Actions";
 import { PanelHeading } from "./PanelHeading";
 
@@ -20,7 +20,7 @@ interface SettlementPanelProps {
 export function SettlementPanel({ settlement, province }: SettlementPanelProps) {
   const { select, showOnMap, navigate } = useGameUi();
   const { campaign } = useCampaign();
-  const power = useWorld().index.power(province.ownership.powerId);
+  const { culture } = landOf(campaign.realm, province.id);
   const isCapital = settlement.type === "capital";
   const actions: PanelAction[] = [
     {
@@ -55,11 +55,11 @@ export function SettlementPanel({ settlement, province }: SettlementPanelProps) 
           { label: t.info.population, value: formatNumber(isCapital ? campaign.capital.population : settlement.population) },
           { label: t.info.mainResource, value: <ResourceTag id={settlement.mainResource} /> },
           { label: t.info.development, value: <Development level={isCapital ? campaign.capital.level : settlement.development} /> },
-          { label: t.info.ownership, value: <OwnershipFact ownership={province.ownership} /> },
-          ...(power ? [{ label: t.info.culture, value: <>{t.cultures[power.culture].name}<small>{t.cultures[power.culture].description}</small></> }] : []),
+          { label: t.info.ownership, value: <LandHolder landId={province.id} /> },
+          ...(culture ? [{ label: t.info.culture, value: <>{t.cultures[culture].name}<small>{t.cultures[culture].description}</small></> }] : []),
         ]}
       />
-      <Actions actions={actions} status={province.ownership.status} />
+      <Actions actions={actions} />
     </>
   );
 }

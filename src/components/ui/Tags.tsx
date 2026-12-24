@@ -1,36 +1,29 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import type { Ownership, OwnershipStatus, Power, ResourceId } from "@/core/types";
-import { powerColor } from "@/game/config/allegiance";
+import { KingdomLink } from "@/components/realm/parts";
+import { useRealm } from "@/components/realm/useRealm";
+import { holderOf, landOf, statusOf } from "@/core/realm";
+import type { ProvinceId, ResourceId } from "@/core/types";
 import { t } from "@/i18n";
-import { powerName, powerRuler } from "@/i18n/worldNames";
-import { useWorld } from "@/state/WorldProvider";
+import { kingdomName } from "@/i18n/describeRealm";
 import { Icon } from "./Icon";
 
-/** `power` donne à chaque empire étranger sa propre couleur. */
-export function OwnershipTag({ status, power }: { status: OwnershipStatus; power?: Power }) {
-  return (
-    <span className="ownership" style={{ "--status": powerColor(power, status) } as CSSProperties}>
-      {t.ownership[status]}
-    </span>
-  );
+/** Statut actuel d'une province, à la couleur de celui qui la tient. */
+export function LandTag({ landId }: { landId: ProvinceId }) {
+  const { realm, colorOf } = useRealm();
+  return <span className="ownership" style={{ "--status": colorOf(holderOf(landOf(realm, landId))) } as CSSProperties}>{t.realm.statuses[statusOf(realm, landId)]}</span>;
 }
 
-/** Allégeance, avec le royaume et son souverain. */
-export function OwnershipFact({ ownership: { status, powerId } }: { ownership: Ownership }) {
-  const { index } = useWorld();
-  const power = index.power(powerId);
+/** Statut, avec le royaume propriétaire et celui qui occupe la province. */
+export function LandHolder({ landId }: { landId: ProvinceId }) {
+  const { realm } = useRealm();
+  const { ownerId, occupierId } = landOf(realm, landId);
   return (
     <>
-      <OwnershipTag status={status} power={power} />
-      <small>
-        {power
-          ? power.kind === "empire"
-            ? powerName(power)
-            : `${powerName(power)}, ${powerRuler(power)}`
-          : t.info.unclaimedHolder}
-      </small>
+      <LandTag landId={landId} />
+      <small>{ownerId ? <KingdomLink id={ownerId} /> : t.info.unclaimedHolder}</small>
+      {occupierId && occupierId !== ownerId && <small>{t.realm.heldBy(kingdomName(realm, occupierId))}</small>}
     </>
   );
 }

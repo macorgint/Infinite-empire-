@@ -25,15 +25,15 @@ export const STATUS_TONE: Readonly<Record<EconomicStatus, "good" | "warning" | "
 /** Le cycle du jeu, toujours sous la main : état de l'empire, prévision et fin de semaine. */
 export function WeekBar() {
   const { campaign, alerts, status, date, endWeek, skipWeeks } = useCampaign();
-  const { forecastOpen, showForecast, postponeEvent, openEconomy } = useGameUi();
+  const { forecastOpen, showForecast, postponeEvent, openEconomy, showBriefing } = useGameUi();
   const [goal] = useObjectives();
   const barRef = useRef<HTMLElement>(null);
   const { week: text } = t.economy;
   const tone = STATUS_TONE[status];
   const [reason] = tone === "good" ? [] : alerts;
   const { economy, dynasty } = campaign;
-  // Une seule question à la fois : l'événement, puis la succession, puis la décision.
-  const question = economy.event ? text.answer : dynasty.succession ? text.succeed : text.decide;
+  // Une seule question à la fois : l'événement, puis la succession, puis la décision, puis l'affaire d'État.
+  const question = economy.event ? text.answer : dynasty.succession ? text.succeed : dynasty.decision ? text.decide : text.counsel;
 
   useEffect(() => {
     if (!forecastOpen) return;
@@ -68,6 +68,10 @@ export function WeekBar() {
         <button type="button" className="bar-button forecast-button" aria-expanded={forecastOpen} aria-label={text.forecast} onClick={() => showForecast(!forecastOpen)}>
           <Icon name="omen" size={20} />
           <span>{text.forecast}</span>
+        </button>
+        <button type="button" className="bar-button briefing-button" aria-label={t.realm.briefing.title} title={t.realm.briefing.title} onClick={() => showBriefing(true)}>
+          <Icon name="chronicle" size={20} />
+          <span>{t.realm.briefing.open}</span>
         </button>
         {isWaiting(campaign) ? (
           <button type="button" className="end-week" data-waiting="true" onClick={() => postponeEvent(null)}>

@@ -3,7 +3,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { World } from "@/core/types";
 import { createSeed, createWorldIndex, type WorldIndex } from "@/core/world";
-import { createRealm, type Realm } from "@/data/mock/realm";
 import { t } from "@/i18n";
 import { clearCampaign } from "@/services/campaignStorage";
 import { requestWorld } from "@/services/worldGenerator";
@@ -20,8 +19,6 @@ interface WorldState {
 
 interface GameWorld extends WorldState {
   index: WorldIndex;
-  /** Données d'exemple (armées, dépêches, dynastie) placées dans ce monde. */
-  realm: Realm;
   /** Efface la partie en cours et en commence une autre dans ce monde. */
   begin(world: World): void;
 }
@@ -76,8 +73,7 @@ export function WorldProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<GameWorld | null>(() => {
     if (!state) return null;
-    const index = createWorldIndex(state.world);
-    return { ...state, index, realm: createRealm(state.world, index), begin };
+    return { ...state, index: createWorldIndex(state.world), begin };
   }, [state, begin]);
 
   if (!value) {

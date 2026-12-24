@@ -29,7 +29,7 @@ export function TreasurySection() {
     : { tone: "good", say: net === 0 ? text.health.even : text.health.healthy };
   const decisions = [
     { id: "sales", amount: book.sales }, { id: "purchases", amount: -book.purchases }, { id: "works", amount: -book.works },
-    { id: "decrees", amount: -book.decrees }, { id: "fortune", amount: book.fortune },
+    { id: "decrees", amount: -book.decrees }, { id: "fortune", amount: book.fortune }, { id: "realm", amount: book.realm },
   ] as const;
 
   return (

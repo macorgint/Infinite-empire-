@@ -73,6 +73,14 @@ const sources: Record<BaseSource, string> = {
   ruler: "Your ruler",
   court: "Royal court",
   salaries: "Salaries of the court",
+  provinces: "Income of the provinces",
+  provinceCosts: "Government of the provinces",
+  armyPay: "Pay of the army",
+  rations: "Army rations",
+  tribute: "Tribute",
+  reparations: "War reparations",
+  merchants: "Caravans that avoid you",
+  nobles: "Support withheld by the nobles",
 };
 
 const groups: Record<LineGroup, string> = {
@@ -177,6 +185,8 @@ const satisfaction: Record<SatisfactionFactorId, string> = {
   court: "Royal court",
   legitimacy: "Legitimacy of the throne",
   reputation: "Reputation of the ruler",
+  war: "War weariness",
+  realm: "Factions of the realm",
 };
 
 const priceFactors: Record<PriceFactorId, string> = {
@@ -339,6 +349,7 @@ export const economyTexts = {
     skipHelp: "Ends up to six weeks and stops as soon as something needs you.",
     answer: "Answer the dispatch",
     decide: "Answer the court",
+    counsel: "Answer the council",
     succeed: "Choose a successor",
     forecast: "Forecast",
     forecastTitle: "What next week brings",
@@ -429,6 +440,7 @@ export const economyTexts = {
     works: "Construction",
     decrees: "Decrees",
     fortune: "Events and rewards",
+    realm: "Armies, provinces and diplomacy",
     history: "Income and expenses",
     reservesHistory: "Reserves at the end of each week",
     noHistory: "End a week to start the history.",
@@ -459,10 +471,8 @@ export const economyTexts = {
     history: (name: string) => `Price of ${name}, week by week`,
     noHistory: "The price history starts when you end a week.",
     routes: "Trade routes",
-    routesNote: "These cities could trade with you one day. Routes open in a later phase, with diplomacy.",
-    offers: "Offers",
-    distance: "Distance",
-    away: (count: number) => `${weeks(count)} by caravan`,
+    routesNote: "Sign a trade agreement with a kingdom, and caravans will bring revenue every week.",
+    couldBring: (amount: string) => `could bring ${amount} per week`,
   },
   priceFactors,
   tradeRefusals,

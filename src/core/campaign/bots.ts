@@ -7,6 +7,7 @@ import { weekOf } from "@/core/calendar";
 import { answerEvent, checkDecree, eventDefinition, listAlerts, missingFor, orderDecree, planWeek, quote, setTax, trade } from "@/core/economy";
 import type { BuildingType, Campaign, WeekReport } from "@/core/types";
 import { advanceWeek } from "./advance";
+import { rule, type RealmStyle } from "./realmBots";
 
 /**
  * Joueurs automatiques des tests d'équilibrage. Chacun suit une stratégie simple avec
@@ -42,8 +43,8 @@ function answer(campaign: Campaign): Campaign {
 
 /** Joueur absent : il ne répond à rien. Seule une succession se règle, dans l'ordre prévu. */
 export function ignoring(campaign: Campaign): Campaign {
-  const { economy, dynasty } = campaign;
-  const quiet = { ...campaign, economy: { ...economy, event: null }, dynasty: { ...dynasty, decision: null } };
+  const { economy, dynasty, realm } = campaign;
+  const quiet = { ...campaign, economy: { ...economy, event: null }, dynasty: { ...dynasty, decision: null }, realm: { ...realm, event: null } };
   return dynasty.succession ? crown(quiet, dynasty.succession.options[0]!.characterId) : quiet;
 }
 
@@ -125,7 +126,7 @@ function remedy(start: Campaign): Campaign {
   return campaign;
 }
 
-export function playWeek(start: Campaign, { wants, upgrades }: Strategy): { campaign: Campaign; reports: readonly WeekReport[] } {
+export function playWeek(start: Campaign, { wants, upgrades }: Strategy, style: RealmStyle = "peaceful"): { campaign: Campaign; reports: readonly WeekReport[] } {
   let campaign = remedy(tradeAtMarket(holdCourt(answer(start))));
   if (campaign.economy.tax === "high" && campaign.stocks.gold > 500) campaign = setTax(campaign, "fair");
   campaign = accepted(orderExpansion(campaign), campaign);
@@ -134,5 +135,5 @@ export function playWeek(start: Campaign, { wants, upgrades }: Strategy): { camp
   const next = wants.find((type, rank) => countOf(campaign, type) - (type === "estate" || type === "granary" ? 1 : 0) < wants.slice(0, rank + 1).filter((other) => other === type).length);
   if (next) campaign = construct(campaign, next);
   for (const type of upgrades) if (campaign.capital.buildings.some((building) => building.type === type && building.level < campaign.capital.level + 1)) campaign = upgrade(campaign, type);
-  return advanceWeek(holdCourt(answer(campaign)));
+  return advanceWeek(rule(holdCourt(answer(campaign)), style));
 }

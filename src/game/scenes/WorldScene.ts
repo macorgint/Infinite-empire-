@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import type { Landmark, Point, ProvinceId, Selection, SettlementType, World } from "@/core/types";
 import { createWorldIndex, type WorldIndex } from "@/core/world";
-import { landmarkName, powerName, regionName } from "@/i18n/worldNames";
+import { landmarkName, regionName } from "@/i18n/worldNames";
 import { gameEvents } from "../bridge/gameEvents";
 import { powerColor } from "../config/allegiance";
 import { CAMERA, COLORS, DETAIL, DRAG_THRESHOLD } from "../config/constants";
@@ -9,6 +9,8 @@ import { CameraController } from "../map/CameraController";
 import { layoutLabels } from "../map/labelLayout";
 import { MapLabel, type LabelStyle } from "../map/MapLabel";
 import { MapPainter } from "../map/MapPainter";
+import type { MapPlan } from "../map/mapPlan";
+import { PlanOverlay } from "../map/PlanOverlay";
 import { paintCapital, paintSettlement, paintSkiff, type CapitalLook } from "../map/settlementArt";
 import { SettlementMarker, settlementTexture } from "../map/SettlementMarker";
 import { createTerritories, type Territories } from "../map/territories";
@@ -43,7 +45,12 @@ export class WorldScene extends Phaser.Scene {
   private world!: World;
   private index!: WorldIndex;
   private view!: CameraController;
+  private painter!: MapPainter;
   private tiles!: TileLayer;
+  private overlay!: PlanOverlay;
+  /** Noms des royaumes : ils suivent leur capitale et disparaissent avec eux. */
+  private realmLabels = new Map<string, MapLabel>();
+  private pixelRatio = 1;
   private labels: MapLabel[] = [];
   private landmarkLabels: LandmarkLabel[] = [];
   /** Zoom pour lequel les noms ont été disposés. */
@@ -69,10 +76,12 @@ export class WorldScene extends Phaser.Scene {
     const size = { width: columns * cellSize, height: rows * cellSize };
 
     this.territories = createTerritories(this.world);
-    const painter = new MapPainter(this.world, this.territories, pixelRatio);
-    this.tiles = new TileLayer(this, painter, this.world, pixelRatio, reducedMotion, () => gameEvents.emit("game:ready"));
+    this.pixelRatio = pixelRatio;
+    this.painter = new MapPainter(this.world, this.territories, pixelRatio);
+    this.tiles = new TileLayer(this, this.painter, this.world, pixelRatio, reducedMotion, () => gameEvents.emit("game:ready"));
     this.provinceHighlight = this.add.graphics().setDepth(3);
     this.markers = this.createMarkers(pixelRatio);
+    this.overlay = new PlanOverlay(this, { province: (id) => this.index.province(id)?.label, settlement: (id) => this.index.settlement(id)?.position }, pixelRatio);
     this.createLabels(pixelRatio);
     if (!reducedMotion) this.launchSkiffs();
 
@@ -84,6 +93,25 @@ export class WorldScene extends Phaser.Scene {
     this.connectInterface();
 
     this.view.moveTo({ ...this.index.capital.position, zoom: CAMERA.initialZoom });
+    // L'interface peut envoyer le plan avant la première tuile : la carte ne naît pas sans frontières.
+    gameEvents.emit("game:started");
+  }
+
+  /** Reçoit l'état politique du moment : frontières, villes prises, armées et sièges. */
+  private showPlan(plan: MapPlan): void {
+    this.painter.setPlan(plan);
+    this.tiles.refreshPlan();
+    for (const marker of this.markers) marker.setColor(plan.flags[marker.settlement.provinceId] ?? "#cbbd9d");
+    this.labels = this.labels.filter((label) => ![...this.realmLabels.values()].includes(label));
+    this.realmLabels.forEach((label) => label.destroy());
+    this.realmLabels = new Map(plan.realms.flatMap(({ id, name, seat }) => {
+      const position = this.index.province(seat)?.label;
+      return position ? [[id, new MapLabel(this, { text: name, style: "power", position, priority: 70, minZoom: 0.2, maxZoom: DETAIL.regionMax }, this.pixelRatio)] as const] : [];
+    }));
+    this.labels.push(...this.realmLabels.values());
+    this.overlay.show(plan, this.view.zoom);
+    this.labelZoom = 0;
+    this.applyZoom(this.view.zoom);
   }
 
   override update(): void {
@@ -137,12 +165,6 @@ export class WorldScene extends Phaser.Scene {
     for (const region of this.world.regions) {
       add({ text: splitName(regionName(region)), style: "region", position: region.label, priority: 60, minZoom: 0, maxZoom: DETAIL.regionMax });
     }
-    for (const power of this.world.powers) {
-      const seat = this.index.settlement(power.capitalId);
-      const province = seat && this.index.province(seat.provinceId);
-      if (!province) continue;
-      add({ text: powerName(power), style: "power", position: province.label, priority: 70, minZoom: 0.2, maxZoom: DETAIL.regionMax });
-    }
     for (const { id, name, label, area } of this.world.provinces) {
       // La capitale porte le même nom que sa province : une seule plaque suffit.
       if (id === this.index.capital.provinceId && name === this.index.capital.name) continue;
@@ -168,6 +190,7 @@ export class WorldScene extends Phaser.Scene {
   private applyZoom(zoom: number): void {
     this.markers.forEach((marker) => marker.setZoom(zoom));
     this.labels.forEach((label) => label.setZoom(zoom));
+    this.overlay.setZoom(zoom);
     // Redisposer les noms à chaque image ferait clignoter la carte pendant un zoom.
     if (Math.abs(zoom / (this.labelZoom || 1e-6) - 1) < 0.03) return;
     this.labelZoom = zoom;
@@ -194,7 +217,7 @@ export class WorldScene extends Phaser.Scene {
           place: (choice: number) => label.place(choice, zoom),
         })),
       ],
-      shownMarkers.filter((marker) => marker.isArtShown).map((marker) => marker.artBox(zoom)),
+      [...shownMarkers.filter((marker) => marker.isArtShown).map((marker) => marker.artBox(zoom)), ...this.overlay.obstacles(zoom)],
     );
   }
 
@@ -301,6 +324,8 @@ export class WorldScene extends Phaser.Scene {
   /** La ville la plus proche du pointeur, sinon un lieu remarquable, sinon la province, sinon rien (voile). */
   private pick(pointer: Point): Selection | null {
     const world = this.view.toWorld(pointer);
+    const camp = this.overlay.provinceOfArmy(world, this.view.zoom);
+    if (camp) return { kind: "province", id: camp };
     let nearest: { id: string; distance: number } | null = null;
     for (const marker of this.markers) {
       const distance = marker.hitDistance(world, this.view.zoom);
@@ -403,6 +428,7 @@ export class WorldScene extends Phaser.Scene {
       ),
       gameEvents.on("selection:changed", ({ selection }) => this.showSelection(selection)),
       gameEvents.on("map:inset", ({ right }) => this.view.setInset(right)),
+      gameEvents.on("plan:changed", ({ plan }) => this.showPlan(plan)),
       gameEvents.on("capital:changed", (look) => this.updateCapital(look)),
       gameEvents.on("map:focus", ({ selection }) => this.focusOn(selection)),
     ];

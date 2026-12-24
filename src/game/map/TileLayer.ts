@@ -30,6 +30,9 @@ interface TileId {
 
 interface Tile extends TileId {
   image: Phaser.GameObjects.Image;
+  /** Plan politique, posé sur le terrain et repeint seul quand il change. */
+  plan: Phaser.GameObjects.Image;
+  planVersion: number;
   lastSeen: number;
   shownAt: number;
 }
@@ -57,6 +60,7 @@ export class TileLayer {
   private painting: { tile: TileId; steps: Generator<void, HTMLCanvasElement> } | null = null;
   private clock = 0;
   private isReady = false;
+  private planVersion = 1;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -69,6 +73,11 @@ export class TileLayer {
   ) {
     this.pool = new GroundPool(world);
     this.baseCount = this.count(0).columns * this.count(0).rows;
+  }
+
+  /** Le plan politique a changé : chaque tuile visible reprend le sien, sans toucher au terrain. */
+  refreshPlan(): void {
+    this.planVersion++;
   }
 
   /** À appeler à chaque image. */
@@ -87,15 +96,41 @@ export class TileLayer {
     });
     let visible = 0;
     for (const tile of this.tiles.values()) {
-      const { image, level } = tile;
+      const { image, plan, level } = tile;
       // Tant que le niveau voulu n'est pas complet, les autres comblent les vides.
       const isShown = level === target || !isCovered;
       image.setVisible(isShown);
+      plan.setVisible(isShown);
       if (!isShown) continue;
-      if (level > 0) image.setAlpha(this.reducedMotion ? 1 : Phaser.Math.Clamp((now - tile.shownAt) / TILES.fade, 0, 1));
+      if (level > 0) {
+        const alpha = this.reducedMotion ? 1 : Phaser.Math.Clamp((now - tile.shownAt) / TILES.fade, 0, 1);
+        image.setAlpha(alpha);
+        plan.setAlpha(alpha);
+      }
       if (tile.lastSeen === this.clock) visible++;
     }
+    this.repaintPlans(target);
     this.evict(this.baseCount + visible + TILES.spare);
+  }
+
+  /** Quelques tuiles par image : un plan entier change en un instant sans figer la carte. */
+  private repaintPlans(target: number): void {
+    const deadline = performance.now() + TILES.budget;
+    const stale = [...this.tiles.values()].filter(({ planVersion, image }) => image.visible && planVersion !== this.planVersion);
+    stale.sort((a, b) => Number(b.level === target) - Number(a.level === target) || b.lastSeen - a.lastSeen);
+    for (const tile of stale) {
+      this.paintPlan(tile);
+      if (performance.now() > deadline) return;
+    }
+  }
+
+  private paintPlan(tile: Tile): void {
+    const key = `${tile.key}-plan`;
+    const canvas = this.painter.plan(this.frame(tile));
+    const next = this.placeImage(tile, `${key}-${this.planVersion}`, canvas, 0.1).setAlpha(tile.plan.alpha).setVisible(tile.plan.visible);
+    this.dropImage(tile.plan);
+    tile.plan = next;
+    tile.planVersion = this.planVersion;
   }
 
   destroy(): void {
@@ -197,23 +232,35 @@ export class TileLayer {
 
   private show(tile: TileId, canvas: HTMLCanvasElement): void {
     const { key, level } = tile;
-    const { x, y, step } = this.frame(tile);
-    const { gutter, texture } = TILES;
-    // `addCanvas` relirait toute la texture : trop lent. Phaser accepte un canvas comme image.
-    this.scene.textures.addImage(key, canvas as unknown as HTMLImageElement);
-    const image = this.scene.add
-      .image(x, y, key)
-      .setOrigin(0)
-      .setDisplaySize(texture * step, texture * step)
-      .setCrop(gutter, gutter, texture - gutter * 2, texture - gutter * 2)
-      .setDepth(level / TILES.levels);
-    this.tiles.set(key, { ...tile, image, lastSeen: this.clock, shownAt: this.scene.time.now });
+    const image = this.placeImage(tile, key, canvas, 0);
+    // Une tuile plus fine couvre le terrain et le plan de celle qu'elle remplace.
+    const plan = this.placeImage(tile, `${key}-plan-${this.planVersion}`, this.painter.plan(this.frame(tile)), 0.1);
+    this.tiles.set(key, { ...tile, image, plan, planVersion: this.planVersion, lastSeen: this.clock, shownAt: this.scene.time.now });
     this.pending.delete(key);
     if (this.isReady || level > 0) return;
     const bases = [...this.tiles.values()].filter((other) => other.level === 0);
     if (bases.length < this.baseCount) return;
     this.isReady = true;
     this.onReady();
+  }
+
+  private placeImage(tile: TileId, key: string, canvas: HTMLCanvasElement, rise: number): Phaser.GameObjects.Image {
+    const { x, y, step } = this.frame(tile);
+    const { gutter, texture } = TILES;
+    // `addCanvas` relirait toute la texture : trop lent. Phaser accepte un canvas comme image.
+    this.scene.textures.addImage(key, canvas as unknown as HTMLImageElement);
+    return this.scene.add
+      .image(x, y, key)
+      .setOrigin(0)
+      .setDisplaySize(texture * step, texture * step)
+      .setCrop(gutter, gutter, texture - gutter * 2, texture - gutter * 2)
+      .setDepth((tile.level + rise) / TILES.levels);
+  }
+
+  private dropImage(image: Phaser.GameObjects.Image): void {
+    const { key } = image.texture;
+    image.destroy();
+    this.scene.textures.remove(key);
   }
 
   /** Libère les tuiles vues il y a le plus longtemps, jamais le fond. */
@@ -225,9 +272,9 @@ export class TileLayer {
     for (const tile of oldest.slice(0, this.tiles.size - limit)) this.release(tile);
   }
 
-  private release({ key, image }: Tile): void {
-    image.destroy();
-    this.scene.textures.remove(key);
+  private release({ key, image, plan }: Tile): void {
+    this.dropImage(image);
+    this.dropImage(plan);
     this.tiles.delete(key);
   }
 }

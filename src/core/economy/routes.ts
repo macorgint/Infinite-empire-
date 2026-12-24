@@ -1,35 +1,27 @@
-import type { PowerId, ResourceId, SettlementId, World } from "@/core/types";
+import { hopsIn, kingdomOf, foreignKingdoms, treatyBetween } from "@/core/realm/query";
+import { tradeRevenue } from "@/core/realm/treaties";
+import type { Campaign, KingdomId } from "@/core/types";
 
-/**
- * Fondation du commerce extérieur. Les routes (`TradeRoute`) existent déjà dans la
- * sauvegarde et leur revenu dans le trésor, mais rien ne permet encore d'en ouvrir :
- * caravanes, accords et risques viendront avec la diplomatie.
- */
+/** Commerce extérieur : chaque accord signé avec un royaume ouvre une route (`TradeRoute`), dont le revenu entre au trésor. */
 export interface TradeProspect {
-  settlementId: SettlementId;
-  powerId: PowerId | null;
-  name: string;
-  kind: "independent" | "foreign";
-  /** Ce que la ville produit surtout. */
-  offers: ResourceId;
-  /** Longueur du trajet, en semaines de caravane. */
-  weeks: number;
+  kingdomId: KingdomId;
+  /** Longueur du trajet, en frontières. */
+  distance: number;
+  /** Monnaie par semaine : ce que la route rapporte, ou rapporterait. */
+  weekly: number;
+  isOpen: boolean;
 }
 
-const UNITS_PER_WEEK = 900;
-
-/** Villes étrangères avec qui commercer un jour, de la plus proche à la plus lointaine. */
-export function listTradeProspects(world: World, count: number): readonly TradeProspect[] {
-  const home = world.settlements.find(({ type }) => type === "capital")!;
-  const provinces = new Map(world.provinces.map((province) => [province.id, province]));
-  return world.settlements
-    .flatMap((settlement) => {
-      const { status, powerId } = provinces.get(settlement.provinceId)!.ownership;
-      if (status !== "independent" && status !== "foreign") return [];
-      const distance = Math.hypot(settlement.position.x - home.position.x, settlement.position.y - home.position.y);
-      return [{ settlementId: settlement.id, powerId, name: settlement.name, kind: status, offers: settlement.mainResource, distance }];
+/** Royaumes avec qui commercer : routes ouvertes d'abord, puis les plus proches. */
+export function listTradeProspects(campaign: Campaign, count: number): readonly TradeProspect[] {
+  const { realm, capital } = campaign;
+  const { playerId } = realm;
+  const hops = hopsIn(realm, capital.provinceId);
+  return foreignKingdoms(realm)
+    .map(({ id }) => {
+      const treaty = treatyBetween(realm, playerId, id, "trade");
+      return { kingdomId: id, distance: hops.get(kingdomOf(realm, id).capitalId) ?? 9, weekly: treaty?.weekly ?? tradeRevenue(campaign, playerId, id), isOpen: treaty !== undefined };
     })
-    .sort((a, b) => a.distance - b.distance)
-    .slice(0, count)
-    .map(({ distance, ...prospect }) => ({ ...prospect, weeks: Math.max(1, Math.round(distance / UNITS_PER_WEEK)) }));
+    .sort((a, b) => Number(b.isOpen) - Number(a.isOpen) || a.distance - b.distance)
+    .slice(0, count);
 }

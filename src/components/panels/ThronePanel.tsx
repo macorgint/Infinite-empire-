@@ -15,7 +15,7 @@ export function ThronePanel() {
   const showRuler = useGameUi().view !== "dynasty";
   const { world } = useWorld();
   const { campaign } = useCampaign();
-  const summary = summarizeRealm(world.provinces, world.settlements, campaign);
+  const summary = summarizeRealm(world.settlements, campaign);
   return (
     <>
       <PanelHeading title={t.info.throne} subtitle={showRuler ? t.dynasty.ruler.current : t.dynasty.house(campaign.dynasty.house)} />

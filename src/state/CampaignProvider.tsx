@@ -6,12 +6,13 @@ import { listStocks, reportOf, startCampaign } from "@/core/campaign";
 import type { CapitalReport } from "@/core/capital";
 import { listAlerts, planWeek, statusOfEconomy, type Alert, type EconomicStatus, type Trade } from "@/core/economy";
 import type {
-  BuildingType, Campaign, DecreeId, DynastyGuideStep, EconomicEventId, GuideStep, ResourceStock, TaxPolicy, WeekPlan, World,
+  BuildingType, Campaign, DecreeId, DynastyGuideStep, EconomicEventId, GuideStep, RealmGuideStep, ResourceStock, TaxPolicy, WeekPlan, World,
 } from "@/core/types";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { loadCampaign, saveCampaign } from "@/services/campaignStorage";
 import { reduceCampaign, type CampaignState, type Notice, type NoticeContent } from "./campaignReducer";
 import type { RoyalAct } from "./royalActs";
+import type { StateAct } from "./stateActs";
 import { useWorld } from "./WorldProvider";
 
 interface GameCampaign {
@@ -40,6 +41,10 @@ interface GameCampaign {
   command(act: RoyalAct): void;
   markDynastyGuide(step: DynastyGuideStep): void;
   stopDynastyGuide(): void;
+  /** Donne un ordre d'État : provinces, diplomatie, armées, guerre et conseil. */
+  order(act: StateAct): void;
+  markRealmGuide(step: RealmGuideStep): void;
+  stopRealmGuide(): void;
   dismissNotice(id: number): void;
 }
 
@@ -113,6 +118,9 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
       command: (act) => dispatch({ type: "royal", act }),
       markDynastyGuide: (seen) => dispatch({ type: "dynastyGuide", seen }),
       stopDynastyGuide: () => dispatch({ type: "stopDynastyGuide" }),
+      order: (act) => dispatch({ type: "state", act }),
+      markRealmGuide: (seen) => dispatch({ type: "realmGuide", seen }),
+      stopRealmGuide: () => dispatch({ type: "stopRealmGuide" }),
     };
   }, [campaign]);
 

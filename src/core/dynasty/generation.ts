@@ -1,4 +1,4 @@
-import type { AttributeId, Attributes, Character, CharacterId, Dynasty, Look, OriginId, TraitId } from "@/core/types";
+import type { AttributeId, Attributes, Character, CharacterId, Dynasty, Look, OriginId, PowerId, TraitId } from "@/core/types";
 import { NameSmith } from "@/core/world/names";
 import type { Random } from "@/core/world/random";
 import { randomFor } from "@/core/world/seed";
@@ -39,7 +39,7 @@ export function drawAttributes(random: Random, traits: readonly TraitId[], focus
 
 const drawLook = (random: Random): Look => ({ skin: random.int(0, 4), hair: random.int(0, 5), eyes: random.int(0, 3), face: random.int(0, 3), robe: random.int(0, 5) });
 
-interface Outline {
+export interface Outline {
   gender?: Character["gender"];
   age: number;
   origin: OriginId;
@@ -50,33 +50,36 @@ interface Outline {
   royal?: boolean;
   parents?: readonly CharacterId[];
   opinion?: number;
+  homeland?: PowerId;
+}
+
+/** Dessine un adulte complet. `nameFor` choisit le prénom : chaque pays a sa langue. */
+export function drawAdult(id: CharacterId, random: Random, week: number, outline: Outline, nameFor: (gender: Character["gender"]) => string): Character {
+  const gender = outline.gender ?? (random.chance(0.5) ? "woman" : "man");
+  const traits = drawTraits(random, outline.traitCount ?? 3, outline.traits);
+  const attributes = drawAttributes(random, traits, outline.focus ?? null, outline.strength);
+  return {
+    id, gender, traits, attributes, aptitudes: attributes,
+    name: nameFor(gender),
+    birthWeek: week - outline.age * WEEKS_PER_LIFE_YEAR - random.int(0, WEEKS_PER_LIFE_YEAR - 1),
+    deathWeek: null,
+    health: clamp(96 - Math.max(0, outline.age - 40) * 2 - random.int(0, 6), 40, 100),
+    opinion: outline.opinion ?? random.int(-8, 14),
+    parents: outline.parents ?? [],
+    spouse: null,
+    royal: outline.royal ?? false,
+    adopted: false,
+    study: null,
+    origin: outline.origin,
+    homeland: outline.homeland ?? null,
+    look: drawLook(random),
+  };
 }
 
 /** Crée un adulte complet. L'appelant l'ajoute à la dynastie. */
 export function createAdult(dynasty: Dynasty, random: Random, week: number, outline: Outline): [Character, Dynasty] {
   const [id, next] = takeId(dynasty, "person");
-  const gender = outline.gender ?? (random.chance(0.5) ? "woman" : "man");
-  const traits = drawTraits(random, outline.traitCount ?? 3, outline.traits);
-  const attributes = drawAttributes(random, traits, outline.focus ?? null, outline.strength);
-  return [
-    {
-      id, gender, traits, attributes, aptitudes: attributes,
-      name: createName(random, dynasty, gender),
-      birthWeek: week - outline.age * WEEKS_PER_LIFE_YEAR - random.int(0, WEEKS_PER_LIFE_YEAR - 1),
-      deathWeek: null,
-      health: clamp(96 - Math.max(0, outline.age - 40) * 2 - random.int(0, 6), 40, 100),
-      opinion: outline.opinion ?? random.int(-8, 14),
-      parents: outline.parents ?? [],
-      spouse: null,
-      royal: outline.royal ?? false,
-      adopted: false,
-      study: null,
-      origin: outline.origin,
-      homeland: null,
-      look: drawLook(random),
-    },
-    next,
-  ];
+  return [drawAdult(id, random, week, outline, (gender) => createName(random, dynasty, gender)), next];
 }
 
 const pickOne = <T>(random: Random, a: T, b: T): T => (random.chance(0.5) ? a : b);

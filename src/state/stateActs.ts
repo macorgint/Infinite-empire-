@@ -1,0 +1,150 @@
+import {
+  annex, answerOffer, answerRealmEvent, appointGovernor, assignCommander, cancelRecruit, decree, declareWar, disbandArmy, halfOf, halt, judgePeace, makePeace, mergeArmies, negotiate,
+  offerTerms, orderAssault, orderMarch, orderWork, recallGovernor, recruit, sendRelief, setApproach, setPolicy, setSiegeDefence, setSiegeTactic, splitArmy,
+  RELIEF, TERMS_COST, reliefWait, editArmy, withRealm,
+  type AnnexRefusal, type CouncilRefusal, type DiplomaticOutcome, type DiplomaticRefusal, type MarchRefusal, type PostRefusal, type RecruitRefusal, type WarRefusal, type WorkRefusal,
+} from "@/core/realm";
+import type {
+  Army, Campaign, CharacterId, CouncilActId, DiplomaticActionId, IntegrationApproach, KingdomId, LandWorkId, PeaceTerm, ProvinceId, ProvincePolicy, RealmEventId, ResourceAmounts, SiegeDefence, SiegeTactic,
+  UnitId, WarObjective,
+} from "@/core/types";
+import { missingFor } from "@/core/economy";
+
+/** Tout ce que le joueur peut ordonner hors de Memses. */
+export type StateAct =
+  | { kind: "annex"; landId: ProvinceId }
+  | { kind: "governor"; landId: ProvinceId; id: CharacterId }
+  | { kind: "recallGovernor"; landId: ProvinceId }
+  | { kind: "policy"; landId: ProvinceId; policy: ProvincePolicy }
+  | { kind: "approach"; landId: ProvinceId; approach: IntegrationApproach }
+  | { kind: "relief"; landId: ProvinceId }
+  | { kind: "work"; landId: ProvinceId; work: LandWorkId }
+  | { kind: "negotiate"; to: KingdomId; action: DiplomaticActionId; landId: ProvinceId | null; treatyId: string | null }
+  | { kind: "offer"; id: string; accept: boolean }
+  | { kind: "recruit"; landId: ProvinceId; unit: UnitId; men: number }
+  | { kind: "cancelRecruit"; id: string }
+  | { kind: "commander"; armyId: string; id: CharacterId | null }
+  | { kind: "march"; armyId: string; landId: ProvinceId; order: Army["order"] }
+  | { kind: "halt"; armyId: string }
+  | { kind: "merge"; intoId: string; fromId: string }
+  | { kind: "split"; armyId: string }
+  | { kind: "disband"; armyId: string }
+  | { kind: "siegeTactic"; siegeId: string; tactic: SiegeTactic }
+  | { kind: "siegeDefence"; siegeId: string; defence: SiegeDefence }
+  | { kind: "assault"; siegeId: string; armyId: string; start: boolean }
+  | { kind: "surrender"; siegeId: string; landId: ProvinceId }
+  | { kind: "war"; on: KingdomId; objective: WarObjective; landId: ProvinceId | null }
+  | { kind: "peace"; warId: string; terms: readonly PeaceTerm[] }
+  | { kind: "council"; id: CouncilActId }
+  | { kind: "event"; id: RealmEventId; choice: string };
+
+export type StateRefusal =
+  | { about: "annex"; refusal: AnnexRefusal }
+  | { about: "post"; refusal: PostRefusal }
+  | { about: "work"; refusal: WorkRefusal }
+  | { about: "diplomacy"; refusal: DiplomaticRefusal }
+  | { about: "recruit"; refusal: RecruitRefusal }
+  | { about: "march"; refusal: MarchRefusal }
+  | { about: "council"; refusal: CouncilRefusal }
+  | { about: "war"; refusal: WarRefusal }
+  | { about: "relief"; weeks: number }
+  | { about: "surrender" }
+  | { about: "peace"; kingdomId: KingdomId }
+  | { about: "resources"; missing: ResourceAmounts };
+
+export type StateResult = { ok: true; campaign: Campaign; outcome?: DiplomaticOutcome } | { ok: false; refusal: StateRefusal };
+
+/** Exécute un ordre d'État. Un ordre devenu sans objet rend la partie telle quelle : un double appui n'agit qu'une fois. */
+export function executeState(campaign: Campaign, act: StateAct): StateResult {
+  const { realm } = campaign;
+  const { playerId } = realm;
+  const done = (next: Campaign): StateResult => ({ ok: true, campaign: next });
+  const isOwn = (armyId: string) => realm.armies[armyId]?.kingdomId === playerId;
+  switch (act.kind) {
+    case "annex": {
+      const result = annex(campaign, playerId, act.landId);
+      return result.ok ? result : { ok: false, refusal: { about: "annex", refusal: result.refusal } };
+    }
+    case "governor": {
+      if (realm.lands[act.landId]?.governorId === act.id) return done(campaign);
+      const result = appointGovernor(campaign, act.landId, act.id);
+      return result.ok ? result : { ok: false, refusal: { about: "post", refusal: result.refusal } };
+    }
+    case "recallGovernor":
+      return done(recallGovernor(campaign, act.landId));
+    case "policy":
+      return done(setPolicy(campaign, act.landId, act.policy));
+    case "approach":
+      return done(setApproach(campaign, act.landId, act.approach));
+    case "relief": {
+      const weeks = reliefWait(campaign, act.landId);
+      if (weeks > 0) return { ok: false, refusal: { about: "relief", weeks } };
+      const missing = missingFor(campaign.stocks, RELIEF);
+      return missing ? { ok: false, refusal: { about: "resources", missing } } : done(sendRelief(campaign, act.landId));
+    }
+    case "work": {
+      const result = orderWork(campaign, playerId, act.landId, act.work);
+      return result.ok ? result : { ok: false, refusal: { about: "work", refusal: result.refusal } };
+    }
+    case "negotiate": {
+      const result = negotiate(campaign, playerId, act.to, act.action, act.landId, act.treatyId);
+      return result.ok ? result : { ok: false, refusal: { about: "diplomacy", refusal: result.refusal } };
+    }
+    case "offer":
+      return done(answerOffer(campaign, act.id, act.accept));
+    case "recruit": {
+      const result = recruit(campaign, playerId, act.landId, act.unit, act.men);
+      return result.ok ? result : { ok: false, refusal: { about: "recruit", refusal: result.refusal } };
+    }
+    case "cancelRecruit":
+      return done(cancelRecruit(campaign, act.id));
+    case "commander": {
+      if (!isOwn(act.armyId) || realm.armies[act.armyId]!.commanderId === act.id) return done(campaign);
+      const result = assignCommander(campaign, act.armyId, act.id);
+      return result.ok ? result : { ok: false, refusal: { about: "post", refusal: result.refusal } };
+    }
+    case "march": {
+      if (!isOwn(act.armyId)) return done(campaign);
+      const result = orderMarch(campaign, act.armyId, act.landId, act.order);
+      return result.ok ? result : { ok: false, refusal: { about: "march", refusal: result.refusal } };
+    }
+    case "halt":
+      return done(isOwn(act.armyId) && realm.armies[act.armyId]!.route.length > 0 ? halt(campaign, act.armyId) : campaign);
+    case "merge":
+      return done(isOwn(act.intoId) && isOwn(act.fromId) ? mergeArmies(campaign, act.intoId, act.fromId) : campaign);
+    case "split":
+      return done(isOwn(act.armyId) ? splitArmy(campaign, act.armyId, halfOf(realm.armies[act.armyId]!.troops)) : campaign);
+    case "disband":
+      return done(isOwn(act.armyId) ? disbandArmy(campaign, act.armyId) : campaign);
+    case "siegeTactic":
+      return done(setSiegeTactic(campaign, act.siegeId, act.tactic));
+    case "siegeDefence":
+      return done(setSiegeDefence(campaign, act.siegeId, act.defence));
+    case "assault":
+      if (act.start) return done(orderAssault(campaign, act.siegeId));
+      return done(isOwn(act.armyId) ? withRealm(campaign, editArmy(realm, act.armyId, { order: null })) : campaign);
+    case "surrender": {
+      const result = offerTerms(campaign, act.siegeId);
+      if (result.ok) return result;
+      return { ok: false, refusal: result.reason === "refused" ? { about: "surrender" } : { about: "resources", missing: missingFor(campaign.stocks, TERMS_COST) ?? {} } };
+    }
+    case "war": {
+      const result = declareWar(campaign, playerId, act.on, act.objective, act.landId);
+      return result.ok ? result : { ok: false, refusal: { about: "war", refusal: result.refusal } };
+    }
+    case "peace": {
+      const war = realm.wars.find(({ id, end }) => id === act.warId && end === null);
+      if (!war || (war.attackerId !== playerId && war.defenderId !== playerId)) return done(campaign);
+      const other = war.attackerId === playerId ? war.defenderId : war.attackerId;
+      return judgePeace(campaign, war, other, act.terms).accepts ? done(makePeace(campaign, war.id, act.terms)) : { ok: false, refusal: { about: "peace", kingdomId: other } };
+    }
+    case "council": {
+      const result = decree(campaign, act.id);
+      return result.ok ? result : { ok: false, refusal: { about: "council", refusal: result.refusal } };
+    }
+    case "event": {
+      const result = answerRealmEvent(campaign, act.id, act.choice);
+      return result.ok ? result : { ok: false, refusal: { about: "resources", missing: result.missing } };
+    }
+  }
+}

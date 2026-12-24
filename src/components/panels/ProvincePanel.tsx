@@ -4,7 +4,10 @@ import { Development } from "@/components/ui/Development";
 import { ManagementNotice } from "@/components/province/ManagementNotice";
 import { ProvinceRatings } from "@/components/province/ProvinceRatings";
 import { Facts } from "@/components/ui/Facts";
-import { OwnershipFact, ResourceTag } from "@/components/ui/Tags";
+import { LandHolder, ResourceTag } from "@/components/ui/Tags";
+import { LandState } from "@/components/realm/LandAffairs";
+import { MarchCard } from "@/components/realm/March";
+import { landOf } from "@/core/realm";
 import { developmentOf, populationOf } from "@/core/selectors";
 import type { Province } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
@@ -16,10 +19,9 @@ import { Actions, type PanelAction } from "./Actions";
 import { PanelHeading } from "./PanelHeading";
 
 export function ProvincePanel({ province }: { province: Province }) {
-  const { select, showOnMap, navigate, openProvince } = useGameUi();
-  const { index, world } = useWorld();
+  const { select, showOnMap, navigate, openProvince, openKingdom } = useGameUi();
+  const { index } = useWorld();
   const { campaign } = useCampaign();
-  const { status } = province.ownership;
   const region = index.region(province.regionId);
   const settlements = index.settlementsOf(province.id);
   const landmarks = index.landmarksOf(province.id);
@@ -34,33 +36,32 @@ export function ProvincePanel({ province }: { province: Province }) {
   if (province.id === campaign.capital.provinceId) {
     actions.unshift({ label: t.info.openCapital, icon: "capital", onSelect: () => navigate("capital") });
   }
-  if (status === "independent" || status === "foreign") {
-    actions.push({
-      label: t.info.openDiplomacy,
-      icon: "diplomacy",
-      onSelect: () => navigate("diplomacy"),
-    });
+  const { ownerId } = landOf(campaign.realm, province.id);
+  if (ownerId !== null && ownerId !== campaign.realm.playerId) {
+    actions.push({ label: t.realm.land.kingdom, icon: "diplomacy", onSelect: () => openKingdom(ownerId) });
   }
 
   return (
     <>
       <PanelHeading title={province.name} subtitle={region && regionName(region)} />
       {region && <p className="lead">{describeProvince(province, region)}</p>}
-      <ManagementNotice province={province} />
+      <ManagementNotice landId={province.id} />
+      <MarchCard landId={province.id} />
       <Facts
         items={[
-          { label: t.info.ownership, value: <OwnershipFact ownership={province.ownership} /> },
+          { label: t.info.ownership, value: <LandHolder landId={province.id} /> },
           { label: t.info.terrain, value: t.terrains[province.terrain] },
           { label: t.info.climate, value: t.info.degrees(province.temperature) },
           {
             label: t.info.population,
-            value: <>{formatNumber(populationOf(province, world.settlements, campaign))}<small>{t.info.capacity(formatNumber(province.populationCapacity))}</small></>,
+            value: <>{formatNumber(populationOf(province.id, campaign))}<small>{t.info.capacity(formatNumber(province.populationCapacity))}</small></>,
           },
           { label: t.info.mainResource, value: <ResourceTag id={province.mainResource} /> },
-          { label: t.info.development, value: <Development level={developmentOf(province, campaign)} /> },
+          { label: t.info.development, value: <Development level={developmentOf(province.id, campaign)} /> },
         ]}
       />
 
+      <LandState landId={province.id} />
       <ProvinceRatings province={province} />
 
       <section className="panel-section">
@@ -93,7 +94,7 @@ export function ProvincePanel({ province }: { province: Province }) {
           </ul>
         </section>
       )}
-      <Actions actions={actions} status={status} />
+      <Actions actions={actions} />
     </>
   );
 }

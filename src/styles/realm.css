@@ -1,0 +1,194 @@
+/* Le royaume vivant : diplomatie, armées, guerre, gouvernement et provinces. */
+
+.stack { display: grid; align-content: start; gap: 1.1rem; min-width: 0; }
+.stacked { display: block; }
+.warning { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.7rem; border-left: 5px solid var(--carnelian); background: rgb(168 68 44 / 0.13); font-weight: 500; }
+.warning .icon { flex: none; color: var(--carnelian-dark); }
+.effect { color: var(--turquoise-dark); font-weight: 500; }
+.risk { color: var(--carnelian-dark); }
+.sheet h4 { font-size: 1.15rem; }
+.sheet h5 { font: 400 1.12rem/1.25 var(--display); }
+.plain-list { display: grid; gap: 0.25rem; margin-top: 0.7rem; color: var(--ink-soft); }
+.reasons > div { min-height: 0; }
+.lines [data-trend="down"], .effects [data-trend="down"] { color: var(--carnelian-dark); }
+.lines [data-trend="up"], .effects [data-trend="up"] { color: #3f6127; }
+.action[data-tone="danger"]:not([aria-disabled="true"]) { border-color: var(--gold); background: linear-gradient(#8a321f, #6b2416); box-shadow: inset 0 0 0 2px #6b2416, inset 0 0 0 3px rgb(232 199 124 / 0.35); color: #fbe9c4; }
+.action[data-tone="danger"]:not([aria-disabled="true"]):hover { background: #9c3c26; }
+.cost-free { color: var(--ink-soft); font-weight: 500; }
+.route-income { color: var(--ink-soft); text-align: right; }
+.route-income[data-open="true"] { color: #3f6127; font-weight: 700; }
+
+.kingdom-links { display: flex; flex-wrap: wrap; gap: 0.1rem 0.8rem; }
+.kingdom-link { display: inline-flex; align-items: center; min-height: 1.75rem; font: inherit; color: inherit; text-align: left; }
+button.kingdom-link { text-decoration: underline; text-decoration-color: rgb(125 92 34 / 0.5); text-underline-offset: 3px; }
+button.kingdom-link:hover { color: var(--turquoise-dark); }
+.kingdom-link .banner { flex: none; }
+
+/* Couleur d'une relation, avec toujours son nom à côté. */
+[data-relation="friendly"] { --stance: #2f8f4e; }
+[data-relation="cooperative"] { --stance: #6f9a35; }
+[data-relation="neutral"] { --stance: var(--gold); }
+[data-relation="suspicious"] { --stance: #c97722; }
+[data-relation="hostile"] { --stance: var(--carnelian); }
+[data-relation="atWar"] { --stance: #6d1420; }
+.relation { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; white-space: nowrap; }
+.relation::before { content: ""; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--stance); }
+.relation b { color: var(--ink-soft); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Choix exclusifs */
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 0.55rem; }
+.choices button { display: grid; align-content: start; gap: 0.15rem; min-height: 3rem; padding: 0.6rem 0.8rem; border: 1px solid var(--gold-dark); background: rgb(255 248 224 / 0.75); text-align: left; }
+.choices button:hover:not(:disabled) { background: #fffaf0; }
+.choices button[aria-pressed="true"] { border-color: var(--turquoise-dark); background: #e4ecd9; box-shadow: inset 0 0 0 2px var(--turquoise-dark); }
+.choices button:disabled { opacity: 0.6; }
+.choices strong { font: 400 1.08rem/1.25 var(--display); }
+.choices span { color: var(--ink-soft); }
+.choices small { display: block; color: var(--turquoise-dark); font-size: 0.95rem; }
+.pick { display: grid; gap: 0.2rem; }
+.pick span { color: var(--ink-soft); }
+.pick select { min-height: 2.75rem; max-width: 100%; padding: 0 0.7rem; border: 1px solid var(--gold-dark); border-radius: 3px; background: #fbf4df; color: var(--ink); font: inherit; }
+
+/* Provinces */
+.land-meters { display: grid; gap: 0.7rem; margin-bottom: 0.8rem; }
+.province-ratings { display: grid; align-content: start; gap: 1.1rem; }
+.province-ratings .panel-section { margin-top: 0; }
+.work-list, .officers { display: grid; gap: 0.9rem; }
+.work-list li, .officers li { display: grid; gap: 0.45rem; padding-bottom: 0.9rem; border-bottom: 1px solid rgb(125 92 34 / 0.32); }
+.work-list li:last-child, .officers li:last-child { padding-bottom: 0; border: 0; }
+.work-list p { color: var(--ink-soft); }
+.tablet-inset .action { justify-self: start; }
+.tablet-inset .order > .action { justify-self: start; }
+.march-orders { display: grid; gap: 0.6rem; }
+
+/* Diplomatie */
+.courts > li { padding: 0; border: 0; }
+.courts { gap: 1rem; margin-top: 0.8rem; }
+.court { display: grid; align-content: start; gap: 0.3rem; width: 100%; height: 100%; padding: 0.8rem 1rem 1rem; border: 1px solid rgb(125 92 34 / 0.45); border-top: 5px solid var(--stance); background: rgb(255 248 224 / 0.6); text-align: left; }
+.court:hover { background: #fffaf0; }
+.court-title { flex-wrap: wrap; gap: 0.2rem 1rem; }
+.court-title strong { font: 400 1.25rem/1.2 var(--display); }
+.offers, .treaty-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem; }
+.offer { display: grid; gap: 0.5rem; padding: 1rem 1.1rem; border: 1px solid var(--gold-dark); border-left: 6px solid var(--turquoise); background: rgb(255 248 224 / 0.75); }
+.offer h4 { display: flex; align-items: center; gap: 0.5rem; }
+.offer-answers { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.2rem; }
+.treaty-list li { display: grid; align-content: start; gap: 0.25rem; padding: 0.8rem 1rem; border-top: 4px solid var(--turquoise-dark); background: rgb(255 248 224 / 0.6); }
+.treaty-list .kingdom-link { justify-self: start; }
+
+.kingdom-sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.kingdom-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1.5rem; }
+.kingdom-head h3 { font-size: 1.9rem; }
+.sovereign { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: center; gap: 1.2rem; }
+.sovereign h4 { font-size: 1.45rem; }
+.dealings, .units { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17.5rem, 100%), 1fr)); gap: 1rem; margin-top: 0.6rem; }
+.dealings > li, .units > li { display: grid; }
+.dealing, .unit { display: grid; align-content: start; gap: 0.5rem; padding: 0.9rem 1rem 1rem; border: 1px solid rgb(125 92 34 / 0.45); border-top: 5px solid var(--gold); background: rgb(255 248 224 / 0.6); }
+.dealing > .cost, .unit > .cost { margin-top: 0.1rem; }
+.effects { display: grid; gap: 0.1rem; }
+.tab-panel > section > h4 { margin-top: 0.4rem; }
+
+/* Armées */
+.forces { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem 2.5rem; }
+.forces > div { display: flex; flex: 1 1 15rem; align-items: end; gap: 0.6rem; }
+.forces .meter { flex: 1; }
+.army { display: grid; gap: 0.75rem; min-width: 0; }
+.army h4 { font-size: 1.4rem; }
+.army-men { font: 400 1.3rem/1 var(--display); white-space: nowrap; }
+.army .host-meters { grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); }
+.army-orders { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; }
+.army-commander { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+.tags [data-over="true"] { border-color: var(--carnelian); }
+.officers { grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); }
+.ledger .meter { flex: 1; }
+.unit header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.unit header span { color: var(--turquoise-dark); font-weight: 700; }
+.unit[data-locked="true"] { border-top-color: var(--sand-deep); border-style: dashed; border-top-style: solid; background: none; }
+.unit-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3rem; text-align: center; }
+.unit-stats > div { display: flex; flex-direction: column-reverse; }
+.unit-stats dt { color: var(--ink-soft); font-size: 0.95rem; }
+.unit-stats dd { font-weight: 700; font-size: 1.15rem; }
+.unit .quantity { grid-template-columns: auto minmax(0, 1fr) auto; }
+.unit .quantity output { text-align: center; }
+
+/* Batailles */
+.battles { display: grid; gap: 0.6rem; }
+.battle-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.9rem; width: 100%; min-height: 3.3rem; padding: 0.5rem 0.9rem; border: 1px solid rgb(125 92 34 / 0.45); border-left: 6px solid var(--gold); background: rgb(255 248 224 / 0.6); text-align: left; }
+.battle-row:hover { background: #fffaf0; }
+.battle-row strong { display: block; font: 400 1.12rem/1.2 var(--display); }
+.battle-row small { display: block; color: var(--ink-soft); }
+.battle-row > span:last-child { font-weight: 700; text-align: right; }
+.battle-row small { font-weight: 400; }
+[data-result="victory"], [data-result="won"] { border-left-color: var(--turquoise-dark); }
+[data-result="defeat"], [data-result="lost"] { border-left-color: var(--carnelian); }
+.battle-report, .declaration, .briefing { width: min(48rem, calc(100vw - 1.5rem)); }
+.battle-result { font: 400 1.9rem/1 var(--display); text-align: center; }
+.battle-result[data-result="victory"], .war-result[data-result="won"] { color: var(--turquoise-dark); }
+.battle-result[data-result="defeat"], .war-result[data-result="lost"] { color: var(--carnelian-dark); }
+.battle-side { align-content: start; padding: 0.8rem 1rem; border-top: 5px solid var(--sand-deep); background: rgb(255 248 224 / 0.6); }
+.battle-side[data-won="true"] { border-top-color: var(--turquoise-dark); }
+.battle-factors { display: grid; gap: 0.2rem; }
+.battle-factors li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 1rem; padding-block: 0.3rem; border-bottom: 1px solid rgb(125 92 34 / 0.32); }
+.battle-factors span { color: var(--ink-soft); }
+
+/* Guerre */
+.weariness { display: grid; gap: 0.3rem; max-width: 34rem; }
+.war-card { display: grid; gap: 0.9rem; padding: 1.1rem 1.25rem; border: 1px solid var(--gold-dark); border-top: 7px solid var(--carnelian); background: rgb(255 248 224 / 0.45); }
+.war-card h3 { font-size: 1.6rem; }
+.terms { display: grid; gap: 0.1rem; margin: 0; padding: 0; border: 0; }
+.terms legend { padding: 0; font-weight: 700; }
+.terms label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; }
+.terms input { flex: none; width: 1.15rem; height: 1.15rem; accent-color: var(--turquoise-dark); }
+.verdict { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; }
+.verdict[data-tone="good"], .justification[data-tone="good"] { color: var(--turquoise-dark); }
+.verdict[data-tone="bad"], .justification[data-tone="bad"] { color: var(--carnelian-dark); }
+.justification { margin-bottom: 0.4rem; font-weight: 700; }
+.siege { display: grid; gap: 0.7rem; padding-top: 0.8rem; border-top: 1px solid var(--gold-dark); }
+.siege-orders, .declaration-answers { display: flex; flex-wrap: wrap; align-items: start; gap: 0.7rem 2rem; }
+.declaration-answers { justify-content: space-between; }
+
+/* Gouvernement */
+.factions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); gap: 1.1rem; }
+.faction { display: grid; align-content: start; gap: 0.65rem; height: 100%; padding: 0.9rem 1.05rem 1rem; border: 1px solid rgb(125 92 34 / 0.45); border-top: 6px solid var(--turquoise-dark); background: rgb(255 248 224 / 0.6); }
+.faction[data-state="warned"] { border-top-color: #c97722; }
+.faction[data-state="crisis"] { border-top-color: var(--carnelian); }
+.faction header { display: flex; align-items: baseline; justify-content: space-between; }
+.faction .stance { color: var(--carnelian-dark); }
+.demand { display: grid; gap: 0.5rem; padding: 0.7rem 0.85rem; background: rgb(43 150 144 / 0.15); }
+.governed { display: grid; }
+.governed > li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 0.8rem 1.5rem; padding-block: 0.9rem; border-top: 1px solid var(--gold-dark); }
+.governed > li > .action { justify-self: start; }
+.governed .land-meters { margin: 0; }
+
+/* Rapport impérial */
+.matters .topic { color: var(--ink); font-weight: 700; }
+.briefing .disclosure > .matters { margin-top: 0.5rem; }
+
+/* Carte : plans, légende et ordre de marche */
+.map-modes { position: absolute; z-index: 1; top: 1.1rem; left: 1.1rem; display: grid; justify-items: start; gap: 0.5rem; max-width: calc(100% - 2.2rem); pointer-events: none; }
+.map-modes > * { pointer-events: auto; }
+.mode-buttons { display: flex; max-width: 100%; border: 1px solid var(--gold); border-radius: 1.4rem; background: rgb(17 31 60 / 0.94); box-shadow: 0 6px 18px rgb(8 14 28 / 0.35); overflow-x: auto; scrollbar-width: none; }
+.mode-buttons button { flex: none; min-height: 2.75rem; padding: 0 0.95rem; color: var(--cream-soft); font: 400 0.98rem/1 var(--display); }
+.mode-buttons button:hover { color: var(--parchment-light); }
+.mode-buttons button[aria-pressed="true"] { background: var(--navy-600); color: var(--gold-bright); box-shadow: inset 0 -3px 0 var(--gold); }
+.map-legend { position: static; display: block; max-width: 17rem; padding: 0.35rem 0.9rem; pointer-events: auto; }
+.map-legend summary { display: flex; align-items: center; gap: 0.5rem; min-height: 1.8rem; color: var(--gold-bright); cursor: pointer; list-style: none; }
+.map-legend summary::-webkit-details-marker { display: none; }
+.map-legend ul { display: grid; gap: 0.2rem; padding-block: 0.3rem 0.4rem; }
+.map-legend li { display: flex; align-items: center; gap: 0.5rem; line-height: 1.2; }
+.map-legend i { flex: none; width: 0.8rem; height: 0.8rem; border: 1px solid rgb(255 244 214 / 0.85); border-radius: 50%; }
+.march-banner { position: absolute; z-index: 2; bottom: 1.1rem; left: 50%; display: flex; align-items: center; gap: 0.8rem; max-width: calc(100% - 7rem); padding: 0.4rem 1.1rem; border: 1px solid var(--gold); border-top: 4px solid var(--turquoise); background: var(--navy-800); color: var(--cream); transform: translateX(-50%); }
+.march-banner .text-button { color: var(--turquoise-bright); }
+
+@media (max-width: 960px) {
+  .governed > li { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .map-modes { top: 0.7rem; left: 0.7rem; max-width: calc(100% - 1.4rem); }
+  .map-legend { display: block; }
+  .sovereign { grid-template-columns: 6rem minmax(0, 1fr); }
+  .battle-row { grid-template-columns: auto minmax(0, 1fr); }
+  .battle-row > span:last-child { grid-column: 2; text-align: left; }
+  .battle-factors li { grid-template-columns: minmax(0, 1fr) auto; }
+  .battle-factors span { grid-row: 2; grid-column: 1; }
+  .war-card { padding-inline: 0.9rem; }
+}

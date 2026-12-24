@@ -5,7 +5,8 @@ import { FORMATIONS } from "./formations";
 import { paintDeposit, paintLandmark } from "./landmarkArt";
 import { createRandom } from "./noise";
 import { SceneryPlanner, type Rect } from "./scenery";
-import type { Territories } from "./territories";
+import type { MapPlan } from "./mapPlan";
+import { createRealmTracer, type LivePlan, type Territories } from "./territories";
 import { paintTerritories } from "./territoryArt";
 import type { TileFrame } from "./TileLayer";
 
@@ -17,11 +18,14 @@ const DEPOSIT_MAX_STEP = 1.2;
 const ROAD_MAX_STEP = 2.2;
 
 /**
- * Pose sur un sol déjà calculé tout ce qui est tracé : eaux, routes, territoires, végétation
- * et lieux remarquables. Ne modifie jamais les données du monde.
+ * Pose sur un sol déjà calculé tout ce qui est tracé : eaux, routes, végétation et lieux
+ * remarquables. Le plan politique est peint à part : il change d'une semaine à l'autre, le
+ * terrain jamais. Ne modifie jamais les données du monde.
  */
 export class MapPainter {
   private readonly scenery: SceneryPlanner;
+  private live: LivePlan | null = null;
+  private readonly trace: (plan: MapPlan) => LivePlan;
 
   constructor(
     private readonly world: World,
@@ -29,6 +33,21 @@ export class MapPainter {
     private readonly pixelRatio: number,
   ) {
     this.scenery = new SceneryPlanner(world);
+    this.trace = createRealmTracer(world);
+  }
+
+  setPlan(plan: MapPlan): void {
+    this.live = this.trace(plan);
+  }
+
+  /** Limites et teintes d'une tuile, sur fond transparent. */
+  plan({ x, y, step }: TileFrame): HTMLCanvasElement {
+    const size = TILES.texture;
+    const { canvas, context } = createCanvas(size);
+    if (!this.live) return canvas;
+    context.setTransform(1 / step, 0, 0, 1 / step, -x / step, -y / step);
+    paintTerritories(context, this.world, this.territories, this.live, { x, y, width: size * step, height: size * step }, step * this.pixelRatio);
+    return canvas;
   }
 
   /** Avance par étapes : l'appelant peut étaler le travail sur plusieurs images. */
@@ -41,7 +60,6 @@ export class MapPainter {
     yield;
     this.paintWaterways(context, area, step);
     if (step < ROAD_MAX_STEP) this.paintRoads(context, area, step);
-    paintTerritories(context, this.world, this.territories, area, step * this.pixelRatio);
     yield;
     const items = this.scenery.collectIn(area, step);
     for (let start = 0; start < items.length; start += BATCH) {

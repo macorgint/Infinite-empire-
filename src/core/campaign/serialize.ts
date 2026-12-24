@@ -2,6 +2,7 @@ import { DAYS_PER_WEEK, weekOf } from "@/core/calendar";
 import { buildingDefinition, BUILDING_TYPES, CAPITAL_STAGES } from "@/core/capital";
 import { createDynasty, isSoundDynasty } from "@/core/dynasty";
 import { MODIFIERS, OBJECTIVES, RESOURCE_IDS, capacitiesOf, createEconomy, eventDefinition, heritageFor } from "@/core/economy";
+import { createRealm, isSoundRealm } from "@/core/realm";
 import type { Campaign, World } from "@/core/types";
 import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
 
@@ -9,11 +10,12 @@ import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
 export function decodeCampaign(text: string, world: World): { campaign: Campaign; isUpgraded: boolean } {
   const saved = JSON.parse(text) as Campaign;
   const format = saved?.format;
-  if (format !== 1 && format !== 2 && format !== CAMPAIGN_FORMAT) throw new Error(`Format de partie inconnu : ${format}`);
+  if (![1, 2, 3, CAMPAIGN_FORMAT].includes(format)) throw new Error(`Format de partie inconnu : ${format}`);
   if (saved.worldSeed !== world.seed) throw new Error("Cette partie appartient à un autre monde");
-  if (!isSound(saved, format === 1) || (format === CAMPAIGN_FORMAT && !isSoundDynasty(saved.dynasty))) throw new Error("La partie sauvegardée est abîmée");
+  if (!isSound(saved, format === 1) || (format >= 3 && !isSoundDynasty(saved.dynasty)) || (format === CAMPAIGN_FORMAT && !isSoundRealm(saved.realm, saved))) throw new Error("La partie sauvegardée est abîmée");
   if (format === CAMPAIGN_FORMAT) return { campaign: saved, isUpgraded: false };
-  return { campaign: format === 1 ? addEconomy(addDynasty(saved), world) : addDynasty(saved), isUpgraded: true };
+  const ruled = format === 3 ? saved : addDynasty(saved);
+  return { campaign: addRealm(format === 1 ? addEconomy(ruled, world) : ruled, world), isUpgraded: true };
 }
 
 const isAmount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
@@ -40,6 +42,21 @@ function isSound({ capital, stocks, day, nextId, economy }: Campaign, isOld: boo
     economy.completed.every((id) => known.includes(id)) &&
     (economy.event === null || eventDefinition(economy.event) !== undefined)
   );
+}
+
+/**
+ * Partie d'avant les royaumes : la ville, l'économie et la dynastie ne changent pas. Le monde
+ * qui l'entoure s'éveille à la semaine en cours, comme au premier jour d'une partie neuve.
+ */
+function addRealm(old: Omit<Campaign, "realm">, world: World): Campaign {
+  const { economy } = old;
+  const { report } = economy;
+  const campaign = {
+    ...old,
+    format: CAMPAIGN_FORMAT,
+    economy: { ...economy, book: { ...economy.book, realm: 0 }, report: report && { ...report, book: { ...report.book, realm: 0 } } },
+  };
+  return { ...campaign, realm: createRealm(world, campaign, weekOf(campaign.day)) };
 }
 
 /** Partie d'avant la dynastie : tout est gardé, et Kherune en prend la tête comme si elle l'avait fondée. */

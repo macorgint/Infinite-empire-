@@ -2,9 +2,11 @@ import { advanceUntilDecision, advanceWeek, claimProgress, type WeekOutcome } fr
 import { orderConstruction, orderExpansion, orderUpgrade, type OrderResult, type Refusal } from "@/core/capital";
 import { answerEvent, orderDecree, setTax, trade, type DecreeRefusal, type Trade, type TradeRefusal } from "@/core/economy";
 import type {
-  BuildingType, Campaign, ChronicleEntry, CompletionEvent, DecreeId, DynastyGuideStep, EconomicEventId, GuideStep, ObjectiveId, ProvinceId, ResourceAmounts, TaxPolicy, WeekReport,
+  BuildingType, Campaign, ChronicleEntry, CompletionEvent, DecreeId, DynastyGuideStep, EconomicEventId, GuideStep, NewsItem, ObjectiveId, ProvinceId, RealmGuideStep, ResourceAmounts, TaxPolicy, WeekReport,
 } from "@/core/types";
+import type { DiplomaticOutcome } from "@/core/realm";
 import { execute as executeRoyal, type RoyalAct, type RoyalRefusal } from "./royalActs";
+import { executeState, type StateAct, type StateRefusal } from "./stateActs";
 
 export type Order =
   | { kind: "construct"; provinceId: ProvinceId; type: BuildingType }
@@ -29,6 +31,10 @@ export type NoticeContent =
   | { kind: "news"; campaign: Campaign; entry: ChronicleEntry }
   | { kind: "royal"; act: RoyalAct; before: Campaign; luck: "win" | "lose" | null }
   | { kind: "royalRefused"; before: Campaign; refusal: RoyalRefusal }
+  /** Nouvelle du reste du monde. */
+  | { kind: "realmNews"; campaign: Campaign; item: NewsItem }
+  | { kind: "state"; act: StateAct; before: Campaign; outcome: DiplomaticOutcome | null }
+  | { kind: "stateRefused"; campaign: Campaign; refusal: StateRefusal }
   | { kind: "renewed" }
   | { kind: "notSaved" };
 
@@ -57,6 +63,9 @@ export type CampaignAction =
   | { type: "royal"; act: RoyalAct }
   | { type: "dynastyGuide"; seen: DynastyGuideStep }
   | { type: "stopDynastyGuide" }
+  | { type: "state"; act: StateAct }
+  | { type: "realmGuide"; seen: RealmGuideStep }
+  | { type: "stopRealmGuide" }
   | { type: "notify"; content: NoticeContent }
   | { type: "dismiss"; id: number };
 
@@ -64,7 +73,7 @@ export type CampaignAction =
 export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "renewed", "notSaved"]);
 
 /** Au-delà, les messages les plus anciens laissent la place. */
-const MAX_NOTICES = 4;
+const MAX_NOTICES = 5;
 
 function announce(state: CampaignState, contents: readonly NoticeContent[]): CampaignState {
   if (contents.length === 0) return state;
@@ -83,6 +92,11 @@ const MAX_NEWS = 2;
 const newsOf = (campaign: Campaign, chronicle: readonly ChronicleEntry[]): readonly NoticeContent[] =>
   chronicle.filter(({ kind }) => NEWS.has(kind)).sort((a, b) => b.weight - a.weight).slice(0, MAX_NEWS).map((entry) => ({ kind: "news", campaign, entry }));
 
+const MAX_REALM_NEWS = 3;
+/** Ce qui touche le joueur de près ; les guerres des autres attendent dans le rapport impérial. */
+const realmNewsOf = (campaign: Campaign, news: readonly NewsItem[]): readonly NoticeContent[] =>
+  news.filter(({ weight }) => weight >= 2).toSorted((a, b) => b.weight - a.weight).slice(0, MAX_REALM_NEWS).map((item) => ({ kind: "realmNews", campaign, item }));
+
 /** Enregistre une décision du joueur et remet les récompenses qu'elle vient de gagner. */
 function settle(state: CampaignState, campaign: Campaign, content: readonly NoticeContent[]): CampaignState {
   const { campaign: next, reached } = claimProgress(campaign);
@@ -90,13 +104,14 @@ function settle(state: CampaignState, campaign: Campaign, content: readonly Noti
   return announce({ ...state, campaign: next }, [...content, ...reached.map((id) => ({ kind: "objective", id }) as const), ...newsOf(next, gained)]);
 }
 
-function closeWeeks(state: CampaignState, { campaign, reports, completed, objectives, chronicle }: WeekOutcome): CampaignState {
+function closeWeeks(state: CampaignState, { campaign, reports, completed, objectives, chronicle, news }: WeekOutcome): CampaignState {
   if (reports.length === 0) return state;
   return announce({ ...state, campaign }, [
     { kind: "week", reports },
     ...completed.map((event) => ({ kind: "completed", event }) as const),
     ...objectives.map((id) => ({ kind: "objective", id }) as const),
     ...newsOf(campaign, chronicle),
+    ...realmNewsOf(campaign, news),
   ]);
 }
 
@@ -121,6 +136,12 @@ const withDynastyGuide = (state: CampaignState, guide: Partial<Campaign["dynasty
   const { campaign } = state;
   const { dynasty } = campaign;
   return { ...state, campaign: { ...campaign, dynasty: { ...dynasty, guide: { ...dynasty.guide, ...guide } } } };
+};
+
+const withRealmGuide = (state: CampaignState, guide: Partial<Campaign["realm"]["guide"]>): CampaignState => {
+  const { campaign } = state;
+  const { realm } = campaign;
+  return { ...state, campaign: { ...campaign, realm: { ...realm, guide: { ...realm.guide, ...guide } } } };
 };
 
 export function reduceCampaign(state: CampaignState, action: CampaignAction): CampaignState {
@@ -175,6 +196,19 @@ export function reduceCampaign(state: CampaignState, action: CampaignAction): Ca
     }
     case "stopDynastyGuide":
       return withDynastyGuide(state, { hidden: true });
+    case "state": {
+      const { act } = action;
+      const result = executeState(campaign, act);
+      if (!result.ok) return announce(state, [{ kind: "stateRefused", campaign, refusal: result.refusal }]);
+      if (result.campaign === campaign) return state;
+      return settle(state, result.campaign, [{ kind: "state", act, before: campaign, outcome: result.outcome ?? null }]);
+    }
+    case "realmGuide": {
+      const { seen } = campaign.realm.guide;
+      return seen.includes(action.seen) ? state : withRealmGuide(state, { seen: [...seen, action.seen] });
+    }
+    case "stopRealmGuide":
+      return withRealmGuide(state, { hidden: true });
     case "notify":
       return announce(state, [action.content]);
     case "dismiss":
