@@ -60,6 +60,8 @@ export function executeState(campaign: Campaign, act: StateAct): StateResult {
   const { playerId } = realm;
   const done = (next: Campaign): StateResult => ({ ok: true, campaign: next });
   const isOwn = (armyId: string) => realm.armies[armyId]?.kingdomId === playerId;
+  const leads = (siegeId: string) => realm.sieges.some(({ id, attackerId }) => id === siegeId && attackerId === playerId);
+  const holds = (siegeId: string) => realm.sieges.some(({ id, defenderId }) => id === siegeId && defenderId === playerId);
   switch (act.kind) {
     case "annex": {
       const result = annex(campaign, playerId, act.landId);
@@ -117,13 +119,14 @@ export function executeState(campaign: Campaign, act: StateAct): StateResult {
     case "disband":
       return done(isOwn(act.armyId) ? disbandArmy(campaign, act.armyId) : campaign);
     case "siegeTactic":
-      return done(setSiegeTactic(campaign, act.siegeId, act.tactic));
+      return done(leads(act.siegeId) ? setSiegeTactic(campaign, act.siegeId, act.tactic) : campaign);
     case "siegeDefence":
-      return done(setSiegeDefence(campaign, act.siegeId, act.defence));
+      return done(holds(act.siegeId) ? setSiegeDefence(campaign, act.siegeId, act.defence) : campaign);
     case "assault":
-      if (act.start) return done(orderAssault(campaign, act.siegeId));
+      if (act.start) return done(leads(act.siegeId) ? orderAssault(campaign, act.siegeId) : campaign);
       return done(isOwn(act.armyId) ? withRealm(campaign, editArmy(realm, act.armyId, { order: null })) : campaign);
     case "surrender": {
+      if (!leads(act.siegeId)) return done(campaign);
       const result = offerTerms(campaign, act.siegeId);
       if (result.ok) return result;
       return { ok: false, refusal: result.reason === "refused" ? { about: "surrender" } : { about: "resources", missing: missingFor(campaign.stocks, TERMS_COST) ?? {} } };
