@@ -10,7 +10,7 @@ import {
   HUNGER, POST_COST, armiesOf, commanderOf, halfOf, hopsIn, landOf, landsOf, menIn, payOf, siegeAt, speedOf, statusOf, supplyChange, supplyFactors, unitDefinition, unitsOf, weeksToArrive,
 } from "@/core/realm";
 import type { Army, ProvinceId, Realm } from "@/core/types";
-import { formatNumber, formatPace, formatSigned, t } from "@/i18n";
+import { formatNumber, formatTenth, formatSigned, t } from "@/i18n";
 import { describeAmounts } from "@/i18n/capitalTexts";
 import { armyName, landName, weeksText } from "@/i18n/describeRealm";
 import { useGameUi } from "@/state/GameUiProvider";
@@ -62,7 +62,7 @@ export function ArmyCard({ army }: { army: Army }) {
         <Meter label={text.experience} value={Math.round(experience)} max={100} tone="gold" />
       </div>
       {supply < HUNGER ? <p className="warning"><Icon name="alert" size={18} />{text.hungry}</p> : supply < HUNGER + 15 && change < 0 && <p className="warning"><Icon name="alert" size={18} />{text.low}</p>}
-      <p className="note">{text.mobility}: {formatPace(speedOf(troops))}. {text.upkeep}: {describeAmounts({ gold: Math.ceil(payOf(troops)) })}</p>
+      <p className="note">{text.mobility}: {formatTenth(speedOf(troops))}. {text.upkeep}: {describeAmounts({ gold: Math.ceil(payOf(troops)) })}</p>
       <Why label={text.supplyWhy} items={supplyFactors(campaign, army).map((factor) => ({ id: factor.id, label: t.realm.supply[factor.id], points: factor.points }))} />
       {commander ? (
         <div className="army-commander">

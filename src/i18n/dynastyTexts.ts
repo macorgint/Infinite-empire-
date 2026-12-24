@@ -124,7 +124,7 @@ const roles: Record<CourtRole, { name: string; duty: string }> = {
   priest: { name: "High Priest", duty: "Raises satisfaction and supports your legitimacy." },
   treasurer: { name: "Treasurer", duty: "Lowers the upkeep of the city." },
   architect: { name: "Royal Architect", duty: "Lowers the cost of every construction." },
-  commander: { name: "Commander", duty: "Speaks up when raiders come. Armies will need this office in a later phase." },
+  commander: { name: "Commander", duty: "Can lead an army without leaving the court. Soldiers respect a realm that has one." },
   scholar: { name: "Royal Scholar", duty: "Raises stone and crystals, teaches children and reveals hidden consequences." },
 };
 

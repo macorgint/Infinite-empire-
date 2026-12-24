@@ -12,4 +12,6 @@ restent testables seules et réutilisables côté serveur.
 - `economy/` : ce que donne une semaine (`plan.ts`), le marché, les décrets, les événements et les objectifs.
   Aucun hasard ne dépend de l'horloge : tout vient de la graine du monde et de la semaine.
 - `dynasty/` : personnages, famille, succession, cour, décisions et histoire de la maison. `index.ts` liste ce que le reste du jeu peut utiliser.
+- `realm/` : royaumes, diplomatie, armées, guerres, occupation, gouverneurs, factions et conduite des voisins.
+  `advance.ts` fixe l'ordre de la semaine ; `query.ts` répond aux questions sans rien modifier ; `index.ts` liste ce que le reste du jeu peut utiliser.
 - `campaign/` : partie en cours, fin de semaine (`advance.ts`) et sauvegarde.

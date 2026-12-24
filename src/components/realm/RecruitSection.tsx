@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import { COMPANY, UNITS, canMuster, checkRecruit, kingdomOf, landsOf, manpowerCap, menOf, armiesOf, payOf, recruitCost, recruitSlots, sum, type UnitDefinition } from "@/core/realm";
 import type { ProvinceId, UnitId } from "@/core/types";
-import { formatNumber, formatPace, t } from "@/i18n";
+import { formatNumber, formatTenth, t } from "@/i18n";
 import { describeRecruitRefusal, landName, unitRequirements, weeksText } from "@/i18n/describeRealm";
 import { useGameUi } from "@/state/GameUiProvider";
 import { Explain } from "@/components/dynasty/Explain";
@@ -82,7 +82,7 @@ function UnitCard({ unit, landId }: { unit: UnitDefinition; landId: ProvinceId }
       <header><h4>{name}</h4><span>{t.realm.roles[role]}</span></header>
       <p>{about}</p>
       <dl className="unit-stats">
-        {[[text.attack, attack], [text.defence, defence], [text.speed, formatPace(speed)], [text.siege, formatPace(siege)]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        {[[text.attack, attack], [text.defence, defence], [text.speed, formatTenth(speed)], [text.siege, formatTenth(siege)]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       {describeEdge(unit).length > 0 && <p className="effect">{describeEdge(unit).join(". ")}</p>}
       <p className="note">{text.capacity}: {formatNumber(capacity)}{requires.length > 0 && `. ${text.requirement}: ${unitRequirements(id)}`}</p>
@@ -92,7 +92,7 @@ function UnitCard({ unit, landId }: { unit: UnitDefinition; landId: ProvinceId }
         <button type="button" className="round-button" aria-label={`+ ${name}`} disabled={companies >= MOST} onClick={() => setCompanies(companies + 1)}><Icon name="plus" size={18} /></button>
       </div>
       <Price cost={recruitCost(campaign, playerId, id, men)} weeks={weeks} />
-      <p className="note">{text.upkeep}: {formatPace(upkeep * companies)}</p>
+      <p className="note">{text.upkeep}: {formatTenth(upkeep * companies)}</p>
       <Order label={text.order} fullLabel={`${text.order}: ${name}`} refusal={refusal && describeRecruitRefusal(refusal)} onOrder={() => order({ kind: "recruit", landId, unit: id, men })} />
     </article>
   );

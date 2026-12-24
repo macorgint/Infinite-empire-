@@ -45,7 +45,7 @@ const ROLE_EFFECT: Readonly<Record<CourtRole, (skill: number) => Partial<RealmBo
   priest: (skill) => ({ satisfaction: skill * 0.4 }),
   treasurer: (skill) => ({ upkeep: skill * -1.1 }),
   architect: (skill) => ({ building: skill * -1 }),
-  // La guerre viendra plus tard : le commandant n'agit aujourd'hui que dans les décisions.
+  // Le commandant agit dans les armées : il peut en mener une, et les soldats comptent sur sa présence à la cour.
   commander: () => ({}),
   scholar: (skill) => ({ craft: skill * 0.8 }),
 };

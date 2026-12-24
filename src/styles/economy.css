@@ -678,12 +678,16 @@ button.choice:hover { background: var(--parchment-light); }
 }
 
 /* Fenêtre d'ordinateur moyenne et tablette */
+@media (max-width: 1560px) {
+  .skip-button span { display: none; }
+}
+
 @media (max-width: 1240px) {
-  .skip-button span, .weekbar-goal { display: none; }
+  .weekbar-goal { display: none; }
 }
 
 @media (max-width: 960px) {
-  .forecast-button span { display: none; }
+  .forecast-button span, .briefing-button span { display: none; }
 }
 
 @media (max-width: 640px) {
@@ -691,8 +695,10 @@ button.choice:hover { background: var(--parchment-light); }
   .status { flex-basis: 0; gap: 0.4rem; padding: 0 0.3rem 0 0.45rem; }
   .status-reason { display: none; }
   .status-text strong { font-size: 1rem; }
-  .bar-button { padding: 0 0.75rem; }
+  .weekbar-actions { gap: 0.35rem; }
+  .bar-button { padding: 0 0.6rem; }
   .end-week { padding: 0 0.75rem; }
+  .end-week .icon { display: none; }
   .forecast { right: 0.75rem; left: 0.75rem; width: auto; }
   /* Le téléphone garde sa place pour la vue : une dépêche y tient sur une ligne. */
   .dispatches ul { padding-block: 0.4rem; }

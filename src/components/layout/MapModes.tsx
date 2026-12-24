@@ -27,6 +27,11 @@ function samplesOf(mode: Exclude<MapMode, "political">): readonly Sample[] {
   }
 }
 
+/** Sur téléphone, la légende attend qu'on l'ouvre : elle cacherait la moitié de la carte. */
+const foldOnPhone = (legend: HTMLDetailsElement | null) => {
+  if (legend && window.matchMedia("(max-width: 640px)").matches) legend.open = false;
+};
+
 /** Plans de la carte, et la légende de celui qui est ouvert. */
 export function MapModes() {
   const { realm, colorOf } = useRealm();
@@ -44,7 +49,7 @@ export function MapModes() {
           <button key={mode} type="button" aria-pressed={mode === mapMode} title={text.help[mode]} onClick={() => setMapMode(mode)}>{text.names[mode]}</button>
         ))}
       </div>
-      <details className="map-legend" open>
+      <details className="map-legend" open ref={foldOnPhone}>
         <summary><Icon name="map" size={16} />{text.help[mapMode]}</summary>
         <ul>{samples.map(({ color, label }) => <li key={label}><i style={{ background: color }} />{label}</li>)}</ul>
       </details>

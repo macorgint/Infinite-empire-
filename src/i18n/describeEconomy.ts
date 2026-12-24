@@ -16,6 +16,9 @@ export function describeWeek(week: number): string {
   return t.economy.report.title(t.seasons[season], ofSeason);
 }
 
+/** La même semaine, avec son année. */
+export const describeDatedWeek = (week: number): string => `${describeWeek(week)}, ${t.date(dateOf(week * DAYS_PER_WEEK).year).toLowerCase()}`;
+
 export const describeAlert = ({ id, resource, weeks }: Alert): string => t.economy.alerts[id](resource ? nameOf(resource) : "", weeks ?? 0);
 
 export function describeRemedy(remedy: Remedy): string {

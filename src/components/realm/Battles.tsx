@@ -2,10 +2,9 @@
 
 import { Dialog } from "@/components/dynasty/Dialog";
 import { Icon } from "@/components/ui/Icon";
-import { WEEKS_PER_SEASON } from "@/core/calendar";
 import type { Battle, BattleSide } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
-import { describeWeek } from "@/i18n/describeEconomy";
+import { describeDatedWeek } from "@/i18n/describeEconomy";
 import { describeTroops, kingdomName, kingdomNames, landName } from "@/i18n/describeRealm";
 import { useGameUi } from "@/state/GameUiProvider";
 import { Banner } from "./parts";
@@ -41,7 +40,7 @@ function BattleRow({ battle }: { battle: Battle }) {
     <button type="button" className="battle-row" data-result={result} onClick={() => openBattle(battle.id)}>
       <Icon name="war" size={22} />
       <span><strong>{text.title(landName(realm, battle.landId))}</strong><span>{nameOf(battle.attacker)}, {nameOf(battle.defender)}</span></span>
-      <span>{text[result]}<small>{describeWeek(battle.week)}, {t.date(Math.floor(battle.week / (WEEKS_PER_SEASON * 4)) + 1).toLowerCase()}</small></span>
+      <span>{text[result]}<small>{describeDatedWeek(battle.week)}</small></span>
     </button>
   );
 }
@@ -66,7 +65,7 @@ function BattleReport({ battle }: { battle: Battle }) {
       <div className="event-body">
         <header data-category="war">
           <span className="seal"><Icon name="war" size={22} /></span>
-          <div><h2 id="battle-title">{text.title(landName(realm, landId))}</h2><p>{text.kinds[kind]}, {describeWeek(week)}</p></div>
+          <div><h2 id="battle-title">{text.title(landName(realm, landId))}</h2><p>{text.kinds[kind]}, {describeDatedWeek(week)}</p></div>
         </header>
         <p className="battle-result" data-result={result}>{text[result]}</p>
         <div className="even-split">

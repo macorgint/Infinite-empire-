@@ -13,7 +13,7 @@ import {
 } from "@/core/realm";
 import { missingFor } from "@/core/economy";
 import type { PeaceTerm, Siege, SiegeDefence, SiegeTactic, War, WearinessCause } from "@/core/types";
-import { formatNumber, formatPace, formatSigned, t } from "@/i18n";
+import { formatNumber, formatTenth, formatSigned, t } from "@/i18n";
 import { describeAmounts } from "@/i18n/capitalTexts";
 import { describeTerm, describeTermFor, kingdomName, landName, weeksText } from "@/i18n/describeRealm";
 import { useGameUi } from "@/state/GameUiProvider";
@@ -171,7 +171,7 @@ function SiegeCard({ siege, war }: { siege: Siege; war: War }) {
       {isOurs && (
         <>
           <Choices label={text.tactic} options={TACTICS.map((option) => ({ id: option, ...t.realm.siegeTactics[option] }))} current={tactic} onChoose={(next) => order({ kind: "siegeTactic", siegeId: id, tactic: next })} />
-          <p>{text.assaultOdds(formatPace(assaultRatio(campaign, siege)))} {text.assaultRisk}</p>
+          <p>{text.assaultOdds(formatTenth(assaultRatio(campaign, siege)))} {text.assaultRisk}</p>
           <div className="siege-orders">
             <Order label={isStorming ? text.assaultCancel : text.assault} refusal={null} onOrder={() => camp.forEach(({ id: armyId }, position) => (isStorming || position === 0) && order({ kind: "assault", siegeId: id, armyId, start: !isStorming }))} />
             <div>

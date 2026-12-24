@@ -3,7 +3,7 @@ import type { Point, ProvinceId, SettlementId } from "@/core/types";
 import { COLORS } from "../config/constants";
 import { ArmyToken } from "./ArmyToken";
 import type { LabelBox } from "./labelLayout";
-import type { MapPlan, MapSign } from "./mapPlan";
+import { MILITARY_COLORS, type MapPlan, type MapSign } from "./mapPlan";
 
 const SIGN_MIN_ZOOM = 0.2;
 /** Hauteur des signes au-dessus du nom de la province, en pixels CSS. */
@@ -67,10 +67,10 @@ export class PlanOverlay {
       const [start, end] = [this.places.settlement(from), this.places.settlement(to)];
       if (start && end) this.caravan(start, end, isOpen, unit);
     }
-    for (const { path, color, isOwn, isEnemy } of plan.armies) {
+    for (const { path, isOwn, isEnemy } of plan.armies) {
       if (path.length < 2 || !(isOwn || isEnemy)) continue;
       const points = path.flatMap((id) => this.places.province(id) ?? []);
-      this.march(points, isOwn ? COLORS.goldBright : Phaser.Display.Color.HexStringToColor(color).color, unit);
+      this.march(points, isOwn ? COLORS.goldBright : Phaser.Display.Color.HexStringToColor(MILITARY_COLORS.enemy).color, unit);
     }
     if (zoom < SIGN_MIN_ZOOM) return;
     for (const sign of plan.signs) {
@@ -109,9 +109,9 @@ export class PlanOverlay {
     const middle = { x: (from.x + to.x) / 2 + (to.y - from.y) * 0.12, y: (from.y + to.y) / 2 - (to.x - from.x) * 0.12 };
     const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(from.x, from.y), new Phaser.Math.Vector2(middle.x, middle.y), new Phaser.Math.Vector2(to.x, to.y));
     const points = curve.getPoints(24);
-    this.lines.lineStyle(6 * unit, COLORS.navy, 0.55).strokePoints(points);
-    this.lines.lineStyle(3 * unit, isOpen ? 0x5fe6da : 0xe06a55, 1).strokePoints(points);
-    for (const point of points.filter((_, index) => index % 6 === 0)) this.lines.fillStyle(COLORS.cream).fillCircle(point.x, point.y, 3.2 * unit);
+    this.lines.lineStyle(4 * unit, COLORS.navy, 0.45).strokePoints(points);
+    this.lines.lineStyle(1.8 * unit, isOpen ? 0x5fe6da : 0xe06a55, 0.95).strokePoints(points);
+    for (const point of points.filter((_, index) => index % 6 === 0)) this.lines.fillStyle(COLORS.cream).fillCircle(point.x, point.y, 2.4 * unit);
   }
 
   private sign({ kind, level }: MapSign, { x, y }: Point, unit: number): void {
