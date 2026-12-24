@@ -4,10 +4,12 @@ import { GameLoader } from "@/components/game/GameLoader";
 import { DASHBOARD_VIEWS } from "@/components/views";
 import { t } from "@/i18n";
 import { GameUiProvider, useGameUi } from "@/state/GameUiProvider";
+import { CampaignProvider } from "@/state/CampaignProvider";
 import { WorldProvider, useWorld } from "@/state/WorldProvider";
 import { DispatchBar } from "./DispatchBar";
 import { InfoPanel } from "./InfoPanel";
 import { MapOverlay } from "./MapOverlay";
+import { Notices } from "./Notices";
 import { ResourceBar } from "./ResourceBar";
 import { SideNav } from "./SideNav";
 
@@ -21,10 +23,11 @@ export function GameShell() {
 }
 
 function Shell() {
-  const { world } = useWorld();
+  const { session } = useWorld();
   return (
-    // Un nouveau monde repart d'une interface neuve : aucune sélection de l'ancien n'y survit.
-    <GameUiProvider key={world.seed}>
+    // Une nouvelle partie repart d'une interface neuve : rien de l'ancienne n'y survit.
+    <GameUiProvider key={session}>
+      <CampaignProvider>
       <div className="shell">
         <ResourceBar />
         <SideNav />
@@ -32,6 +35,7 @@ function Shell() {
         <InfoPanel />
         <DispatchBar />
       </div>
+      </CampaignProvider>
     </GameUiProvider>
   );
 }
@@ -48,6 +52,7 @@ function Stage() {
         <MapOverlay />
       </div>
       {View && <View key={view} />}
+      <Notices />
     </main>
   );
 }

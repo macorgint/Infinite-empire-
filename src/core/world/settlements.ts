@@ -29,7 +29,7 @@ export interface PlacementSources {
 }
 
 const SECOND_CITY_DISTANCE = 12;
-const FREE_SITES = 16;
+const FREE_SITES = 22;
 
 export function placeSettlements(
   sources: PlacementSources,
@@ -88,11 +88,12 @@ export function placeSettlements(
     realm.provinces.forEach((province, rank) => {
       const main = bestCell(province);
       if (!main) return;
-      const seatType = realm.kind === "empire" ? "capital" : "city";
-      const type = rank === 0 ? seatType : typeAt(province, main.cell, realmIndex);
+      // Une cité libre n'a pas de siège royal : sa ville suit seulement son terrain.
+      const seatType = realm.kind === "empire" ? "capital" : realm.kind === "local" ? null : "city";
+      const type = (rank === 0 ? seatType : null) ?? typeAt(province, main.cell, realmIndex);
       settlements.push({ province, cell: main.cell, type });
       const large = provinces.shapes[province]!.cells.length > 1000;
-      if (rank === 0 ? realm.kind !== "empire" : !(large && random.chance(0.45))) return;
+      if (rank === 0 || !(large && random.chance(0.45))) return;
       const second = bestCell(province, main.cell);
       if (second) settlements.push({ province, cell: second.cell, type: typeAt(province, second.cell, realmIndex) });
     });

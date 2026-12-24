@@ -5,59 +5,7 @@ type Painter = (context: Context, x: number, y: number, size: number, random: Ra
 
 const SHADOW = "rgba(34, 18, 22, 0.3)";
 
-interface Rock {
-  light: string;
-  middle: string;
-  dark: string;
-  line: string;
-}
-
-const SANDSTONE: Rock = { light: "#edb67c", middle: "#c57c49", dark: "#7f452e", line: "rgba(92, 44, 28, 0.5)" };
-const UMBER: Rock = { light: "#d19a72", middle: "#96604a", dark: "#51322f", line: "rgba(50, 26, 24, 0.55)" };
-const BASALT: Rock = { light: "#8d7f8c", middle: "#4e434f", dark: "#231d29", line: "rgba(16, 12, 20, 0.6)" };
-
-function peak(rock: Rock): Painter {
-  return (context, x, y, size, random) => {
-    const height = 1.05 + random() * 0.5;
-    const lean = (random() - 0.5) * 0.35;
-    const shoulder = -0.45 - random() * 0.2;
-    pool(context, x + size * 0.3, y + size * 0.05, size, SHADOW, 0.26);
-    facet(context, x, y, size, rock.light, [
-      [-0.85, 0.08], [shoulder, -height * 0.52], [shoulder + 0.14, -height * 0.46], [lean, -height],
-      [lean * 0.5 + 0.1, -height * 0.45], [0.06, 0.16],
-    ]);
-    facet(context, x, y, size, rock.dark, [
-      [0.06, 0.16], [lean * 0.5 + 0.1, -height * 0.45], [lean, -height], [lean + 0.24, -height * 0.62], [0.9, 0.06],
-    ]);
-    facet(context, x, y, size, rock.middle, [
-      [-0.3, 0.12], [lean * 0.6 - 0.12, -height * 0.55], [lean, -height], [lean * 0.5 + 0.1, -height * 0.45], [0.06, 0.16],
-    ]);
-  };
-}
-
-/** Table de grès : sommet plat et strates superposées. */
-const mesa: Painter = (context, x, y, size, random) => {
-  const height = 0.42 + random() * 0.4;
-  const left = -0.75 - random() * 0.3;
-  const right = 0.75 + random() * 0.3;
-  const fold = -0.1 + random() * 0.45;
-  pool(context, x + size * 0.35, y + size * 0.02, size * 1.15, SHADOW, 0.24);
-  facet(context, x, y, size, SANDSTONE.middle, [[left - 0.12, 0], [left, -height], [fold, -height + 0.14], [fold, 0.17]]);
-  facet(context, x, y, size, SANDSTONE.dark, [[fold, 0.17], [fold, -height + 0.14], [right, -height], [right + 0.12, 0]]);
-  facet(context, x, y, size, SANDSTONE.light, [
-    [left, -height], [left + 0.35, -height - 0.17], [right - 0.3, -height - 0.19], [right, -height], [fold, -height + 0.14],
-  ]);
-  context.strokeStyle = SANDSTONE.line;
-  context.lineWidth = size * 0.045;
-  for (const level of [0.34, 0.66]) {
-    context.beginPath();
-    context.moveTo(x + (left - 0.12 * level) * size, y - height * (1 - level) * size);
-    context.lineTo(x + fold * size, y + (0.15 - height * (1 - level)) * size);
-    context.lineTo(x + (right + 0.12 * level) * size, y - height * (1 - level) * size);
-    context.stroke();
-  }
-};
-
+const SANDSTONE = { light: "#edb67c", middle: "#c57c49", dark: "#7f452e" };
 /** Aiguille de grès sculptée par le vent. */
 const spire: Painter = (context, x, y, size, random) => {
   const lean = (random() - 0.5) * 0.3;
@@ -85,7 +33,7 @@ const arch: Painter = (context, x, y, size) => {
 const boulder: Painter = (context, x, y, size) => {
   pool(context, x + size * 0.3, y + size * 0.1, size, SHADOW, 0.4);
   facet(context, x, y, size, SANDSTONE.light, [[-0.9, 0.2], [-0.72, -0.24], [-0.2, -0.56], [0.36, -0.5], [0.12, 0.3]]);
-  facet(context, x, y, size, UMBER.middle, [[0.12, 0.3], [0.36, -0.5], [0.78, -0.16], [0.9, 0.2]]);
+  facet(context, x, y, size, "#96604a", [[0.12, 0.3], [0.36, -0.5], [0.78, -0.16], [0.9, 0.2]]);
 };
 
 /** Éclats d'obsidienne, parfois traversés d'une veine de braise. */
@@ -139,11 +87,11 @@ const shrub: Painter = (context, x, y, size) => {
 
 /** Culture en anneaux, irriguée depuis son centre. */
 const ringField: Painter = (context, x, y, size, random) => {
-  const crops = ["#a9b35a", "#7f9a4e", "#c9b45e", "#5f8a5c"];
+  const crops = ["#a3a75c", "#87954f", "#bda963", "#738a56"];
   const first = Math.floor(random() * crops.length);
   for (const [index, ratio] of [1, 0.7, 0.4].entries()) {
     pool(context, x, y, size * ratio, crops[(first + index) % crops.length]!, 0.62);
-    context.strokeStyle = "rgba(52, 66, 38, 0.55)";
+    context.strokeStyle = "rgba(66, 74, 42, 0.32)";
     context.lineWidth = size * 0.05;
     context.stroke();
   }
@@ -163,9 +111,6 @@ const buriedRing: Painter = (context, x, y, size) => {
 };
 
 export const FORMATIONS = {
-  peak: peak(UMBER),
-  darkPeak: peak(BASALT),
-  mesa,
   spire,
   arch,
   boulder,

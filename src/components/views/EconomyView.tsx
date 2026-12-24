@@ -3,14 +3,15 @@
 import { Meter } from "@/components/ui/Meter";
 import { ResourceTag } from "@/components/ui/Tags";
 import { ViewSheet } from "@/components/ui/ViewSheet";
-import { RESOURCES } from "@/data/mock/realm";
 import { formatNumber, formatSigned, t } from "@/i18n";
+import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { useWorld } from "@/state/WorldProvider";
 
 export function EconomyView() {
   const { select } = useGameUi();
   const { world } = useWorld();
+  const { stocks } = useCampaign();
   return (
     <ViewSheet view="economy">
       <div className="table-scroll">
@@ -25,7 +26,7 @@ export function EconomyView() {
             </tr>
           </thead>
           <tbody>
-            {RESOURCES.map(({ id, quantity, capacity, income, expenses }) => (
+            {stocks.map(({ id, quantity, capacity, income, expenses }) => (
               <tr key={id}>
                 <th scope="row"><ResourceTag id={id} /></th>
                 <td className="wide">

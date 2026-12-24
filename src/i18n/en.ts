@@ -1,5 +1,13 @@
+import type { SeasonId } from "@/core/calendar";
+import type { Management } from "@/core/territory";
 import type {
+  BuildingCategory,
+  BuildingType,
+  CapitalLevel,
+  ConstructionStatus,
+  CultureId,
   DispatchCategory,
+  EffectId,
   ForeignPower,
   LandmarkKind,
   MineralId,
@@ -15,6 +23,7 @@ import type {
   ViewId,
   WaterSource,
 } from "@/core/types";
+import { CAPITAL_NAME } from "@/core/world";
 
 const resources: Record<ResourceId, { name: string; description: string }> = {
   gold: { name: "Gold", description: "Pays armies, officials and royal works." },
@@ -26,7 +35,7 @@ const resources: Record<ResourceId, { name: string; description: string }> = {
 
 const views: Record<ViewId, { label: string; title: string; subtitle: string }> = {
   map: { label: "World Map", title: "World Map", subtitle: "The lands of Nephar" },
-  capital: { label: "Capital", title: "Nepharis", subtitle: "Seat of the Sun Throne" },
+  capital: { label: "Capital", title: CAPITAL_NAME, subtitle: "Imperial capital of Nephar" },
   provinces: { label: "Provinces", title: "Provinces", subtitle: "Lands known to the crown" },
   economy: { label: "Economy", title: "Royal Treasury", subtitle: "Stores and accounts for this season" },
   dynasty: { label: "Dynasty", title: "House Akhemar", subtitle: "The bloodline of the Sun Throne" },
@@ -131,7 +140,11 @@ const landmarks: Record<LandmarkKind, { type: string; name: (proper: string) => 
 /** Plusieurs formes par genre : deux royaumes voisins ne portent pas forcément le même titre. */
 const powers: Record<PowerKind, readonly { realm: (proper: string) => string; ruler: string }[]> = {
   empire: [{ realm: (proper) => `Empire of ${proper}`, ruler: "Empress" }],
-  vassal: [{ realm: (proper) => `Principality of ${proper}`, ruler: "Prince" }],
+  local: [
+    { realm: (proper) => `Free City of ${proper}`, ruler: "Elder" },
+    { realm: (proper) => `Clans of ${proper}`, ruler: "Speaker" },
+    { realm: (proper) => `Hold of ${proper}`, ruler: "Warden" },
+  ],
   kingdom: [
     { realm: (proper) => `Kingdom of ${proper}`, ruler: "Queen" },
     { realm: (proper) => `Crown of ${proper}`, ruler: "King" },
@@ -155,10 +168,94 @@ const settlementTypes: Record<SettlementType, { name: string; description: strin
 
 const ownership: Record<OwnershipStatus, string> = {
   imperial: "Imperial",
-  vassal: "Vassal",
-  foreign: "Foreign",
-  hostile: "Hostile",
-  unclaimed: "Unclaimed",
+  neutral: "Neutral",
+  independent: "Independent",
+  foreign: "Foreign empire",
+};
+
+const cultures: Record<CultureId, { name: string; description: string }> = {
+  sunthrone: { name: "Sun Throne", description: "Heirs of the first dynasty, who build in tiers towards the light." },
+  duneborn: { name: "Duneborn", description: "Skiff riders who read the wind and tax every crossing." },
+  terracers: { name: "Terrace builders", description: "Masons who carve whole cities into the cliffs." },
+  lakekeepers: { name: "Lakekeepers", description: "Guardians of the mineral lakes, rich in salt and patience." },
+  ashforged: { name: "Ashforged", description: "Smiths of black glass who live beside the fire." },
+  riftclans: { name: "Rift clans", description: "Bridge builders bound by blood oaths between the mesas." },
+  grovetenders: { name: "Grove tenders", description: "Farmers and healers who count wealth in shade." },
+  stormwalkers: { name: "Stormwalkers", description: "Nomads who follow the edge of the veil and fear nothing in it." },
+};
+
+const seasons: Record<SeasonId, string> = {
+  sowing: "Season of Sowing",
+  harvest: "Season of Harvest",
+  storms: "Season of Storms",
+};
+
+const buildingCategories: Record<BuildingCategory, string> = {
+  economic: "Economic",
+  infrastructure: "Infrastructure",
+  royal: "Royal and administrative",
+  military: "Military",
+};
+
+/** `epithet` est le nom que les habitants de Memses donnent au bâtiment. */
+const buildings: Record<BuildingType, { name: string; epithet: string; description: string }> = {
+  estate: { name: "Agricultural Estate", epithet: "Fields of the Ring", description: "Ring fields worked by crown tenants. Each level feeds more of the city." },
+  granary: { name: "Granary", epithet: "House of Full Jars", description: "Sealed towers that keep grain dry between two storms." },
+  market: { name: "Royal Market", epithet: "Lantern Court", description: "Caravans pay the crown for a place under its lamps." },
+  workshop: { name: "Resource Workshop", epithet: "Hall of Chisels", description: "Masons and crystal cutters turn raw stone into something worth hauling." },
+  irrigation: { name: "Irrigation Network", epithet: "Veins of Nephar", description: "Buried channels carry water to the roots and lose little to the sun." },
+  roads: { name: "Road Network", epithet: "The Paved Rays", description: "Raised roads that sand skiffs can follow in any season." },
+  reservoir: { name: "Water Reservoir", epithet: "The Quiet Basin", description: "A covered basin that stores water for the dry months." },
+  palace: { name: "Royal Palace", epithet: "House of Two Horizons", description: "Seat of the throne and its council. The capital cannot outgrow it." },
+  administration: { name: "Administrative Complex", epithet: "Hall of Measures", description: "Scribes count, judge and record in the name of the crown." },
+  temple: { name: "Temple of Nephar", epithet: "Stair of First Light", description: "Rites at dawn draw pilgrims and lend the throne their respect." },
+  training: { name: "Training Grounds", epithet: "Court of Lions", description: "Drill yards for the hosts that later campaigns will need." },
+  walls: { name: "Defensive Walls", epithet: "The Pale Ring", description: "Sloped walls that turn away raiders and drifting sand." },
+};
+
+const capitalStages: Record<CapitalLevel, { name: string; description: string }> = {
+  1: { name: "Young capital", description: "A palace, a few streets and a great deal of ambition." },
+  2: { name: "Walled city", description: "New quarters rise around the palace terraces." },
+  3: { name: "Royal city", description: "Caravans plan their year around its markets." },
+  4: { name: "Great city", description: "Its sun ring is visible for three days across the sand." },
+  5: { name: "Eternal city", description: "The heart of Nephar, as the first dynasty imagined it." },
+};
+
+/** Chaque texte reçoit une quantité déjà mise en forme, avec son signe. */
+const effects: Record<EffectId, (amount: string) => string> = {
+  gold: (amount) => `${amount} gold per season`,
+  food: (amount) => `${amount} food per season`,
+  stone: (amount) => `${amount} stone per season`,
+  influence: (amount) => `${amount} influence per season`,
+  crystals: (amount) => `${amount} crystals per season`,
+  farming: (amount) => `${amount}% food production`,
+  refining: (amount) => `${amount}% stone and crystal production`,
+  trade: (amount) => `${amount}% gold income`,
+  foodStorage: (amount) => `${amount} food storage`,
+  waterStorage: (amount) => `${amount} water storage`,
+  waterEfficiency: (amount) => `${amount} water efficiency`,
+  connectivity: (amount) => `${amount} connectivity`,
+  administration: (amount) => `${amount} administration`,
+  culture: (amount) => `${amount} culture`,
+  readiness: (amount) => `${amount} military readiness`,
+  security: (amount) => `${amount} security`,
+  prosperity: (amount) => `${amount} prosperity`,
+  stability: (amount) => `${amount} stability`,
+};
+
+const constructionStatus: Record<ConstructionStatus, string> = {
+  building: "Under construction",
+  upgrading: "Upgrading",
+  active: "Active",
+};
+
+/** Ce que le joueur peut faire d'une province, dit en clair. */
+const management: Record<Management, { title: string; text: string }> = {
+  capital: { title: "Your capital", text: "This is the only province you control. You can build and develop here." },
+  controlled: { title: "Under your control", text: "Building outside the capital opens in a later phase." },
+  neutral: { title: "Not under your control", text: "Nobody rules this territory. You cannot build here until the empire can expand into it." },
+  independent: { title: "Not under your control", text: "A local power governs this territory. You cannot build here." },
+  foreign: { title: "Not under your control", text: "A foreign empire holds this territory. You cannot build here." },
 };
 
 const stats: Record<RulerStatId, string> = {
@@ -178,7 +275,6 @@ const categories: Record<DispatchCategory, string> = {
 };
 
 const stances: Record<ForeignPower["stance"], string> = {
-  vassal: "Vassal",
   friendly: "Friendly",
   neutral: "Neutral",
   hostile: "Hostile",
@@ -200,6 +296,14 @@ export const en = {
   powers,
   settlementTypes,
   ownership,
+  cultures,
+  seasons,
+  buildingCategories,
+  buildings,
+  capitalStages,
+  effects,
+  constructionStatus,
+  management,
   stats,
   categories,
   stances,
@@ -213,6 +317,7 @@ export const en = {
   },
   nav: { label: "Game sections" },
   date: (year: number) => `Year ${year}`,
+  day: (day: number) => `Day ${day}`,
   years: (count: number) => `${count} ${count === 1 ? "year" : "years"}`,
   ruler: {
     open: "Show the ruler",
@@ -236,14 +341,15 @@ export const en = {
     recenter: "Return to the capital",
     legend: "Allegiance",
     openWorld: "World details and new world",
+    rivals: "Foreign empires",
   },
   world: {
     title: "World of Nephar",
     current: "Your world",
     seed: "Seed",
     fingerprint: "Fingerprint",
-    contents: (provinces: number, regions: number, powers: number) =>
-      `${provinces} provinces, ${regions} regions, ${powers} neighbouring powers`,
+    contents: (provinces: number, regions: number, rivals: number, cities: number) =>
+      `${provinces} provinces, ${regions} regions, ${rivals} foreign empires, ${cities} independent powers`,
     saved: "Saved in this browser. It stays the same when you come back.",
     notSaved: "This browser refused to save the world. Note the seed to find it again.",
     newWorld: "New world",
@@ -254,7 +360,10 @@ export const en = {
     same: "Identical to your world",
     different: "Different from your world",
     found: "Begin in this world",
-    foundWarning: (seed: string) => `This replaces your saved world. To return to it later, note its seed: ${seed}`,
+    foundWarning: (seed: string) =>
+      `This replaces your saved world and everything built in it. To see the same land again later, note its seed: ${seed}`,
+    restart: "Start this world again",
+    restartWarning: "This is your current world. Starting again erases everything you built in it.",
     failed: "This world could not be generated. Try another seed.",
     thumbnail: (seed: string) => `Map of the world ${seed}`,
     close: "Close",
@@ -268,6 +377,7 @@ export const en = {
     region: "Region",
     terrain: "Terrain",
     population: "Population",
+    populationCapacity: "Population capacity",
     capacity: (count: string) => `Room for ${count}`,
     climate: "Climate",
     degrees: (value: number) => `${value} °C on average`,
@@ -286,6 +396,7 @@ export const en = {
     landmarks: "Notable places",
     noSettlement: "Nobody has built a city here yet.",
     unclaimedHolder: "Free land, known only to nomads",
+    culture: "Civilization",
     mainResource: "Main resource",
     development: "Development",
     ownership: "Ownership",
@@ -295,22 +406,21 @@ export const en = {
     orders: "Orders",
     ordersNote: "Orders open in a later phase of development.",
     showOnMap: "Show on map",
-    openCapital: "Enter the capital",
+    openCapital: "Manage the capital",
+    openProvince: "Open province record",
     openDiplomacy: "Open diplomacy",
     viewProvince: "View province",
-    imperialProvinces: "Imperial provinces",
-    vassalProvinces: "Vassal lands",
+    imperialProvinces: "Provinces held",
     totalSettlements: "Settlements",
     totalPopulation: "Subjects",
     hint: "Select a province, a settlement or a named place on the map to inspect it.",
     level: (level: number) => `Level ${level} of 5`,
   },
   orders: {
-    imperial: ["Fund public works", "Raise a garrison", "Adjust taxes"],
-    vassal: ["Demand tribute", "Send an envoy", "Offer protection"],
+    imperial: ["Raise a garrison", "Adjust taxes"],
+    independent: ["Send an envoy", "Propose trade", "Offer protection"],
     foreign: ["Send an envoy", "Propose trade", "Place a spy"],
-    hostile: ["Offer a truce", "Place a spy", "Prepare a campaign"],
-    unclaimed: ["Send explorers", "Found a settlement", "Claim the land"],
+    neutral: ["Send explorers", "Found a settlement", "Claim the land"],
   } satisfies Record<OwnershipStatus, string[]>,
   dispatches: {
     label: "Royal dispatches",
@@ -319,11 +429,90 @@ export const en = {
     urgent: "Urgent",
   },
   capital: {
-    districts: "Districts",
+    tabs: { city: "The city", build: "Construction", growth: "Development" },
+    sections: "Capital sections",
+    population: "Population",
+    housing: (count: string) => `Room for ${count}`,
+    level: "Development level",
+    levelOf: (level: number, name: string) => `Level ${level}, ${name}`,
+    slots: "Construction slots",
+    freeSlots: (free: number, open: number) => `${free} free of ${open}`,
+    lockedSlots: (count: number) => `${count} more to unlock`,
+    crews: "Building crews",
+    freeCrews: (free: number, total: number) => `${free} free of ${total}`,
+    prosperity: "Prosperity",
+    stability: "Stability",
+    security: "Security",
+    administration: "Administration",
+    culture: "Culture",
+    connectivity: "Connectivity",
+    readiness: "Military readiness",
+    waterEfficiency: "Water efficiency",
+    waterStorage: "Water storage",
+    condition: "State of the city",
+    production: "Production per season",
+    buildings: "Buildings",
+    emptySlot: "Free slot",
+    chooseBuilding: "Choose a building",
+    lockedSlot: "Locked slot",
+    unlocksAt: (level: number) => `Opens at capital level ${level}`,
+    works: "Works in progress",
+    noWorks: "No works in progress. Your crews are waiting for orders.",
+    daysLeft: (days: number) => (days === 1 ? "1 day left" : `${days} days left`),
+    duration: (days: number) => `${days} days`,
+    cost: "Cost",
+    free: "None",
+    buildingLevel: (level: number, max: number) => `Level ${level} of ${max}`,
+    build: "Build",
+    buildNamed: (name: string) => `Build: ${name}`,
+    upgrade: (level: number) => `Upgrade to level ${level}`,
+    upgradeNamed: (name: string, level: number) => `Upgrade ${name} to level ${level}`,
+    perLevel: (max: number) => `Each level, up to ${max}`,
+    upkeep: (gold: string) => `Upkeep ${gold} gold per level`,
+    owned: (count: number) => `${count} in the city`,
+    unique: "One per city",
+    category: "Category",
+    allCategories: "All",
+    growth: "Growth of the capital",
+    reached: "Reached",
+    current: "Current level",
+    expand: (level: number) => `Develop to level ${level}`,
+    requires: "Requires",
+    opensSlots: (count: number) => `${count} construction slots`,
+    houses: (count: string) => `Homes for ${count}`,
+    topLevel: `${CAPITAL_NAME} has reached its highest level.`,
     monument: "Royal monument",
     progress: "Progress",
     seasonsLeft: (count: number) => `${count} seasons to completion`,
-    illustration: "Placeholder illustration of Nepharis, a tiered city under a sun ring",
+    illustration: `Illustration of ${CAPITAL_NAME} with the buildings it has today`,
+  },
+  refusals: {
+    notControlled: `You can only build in ${CAPITAL_NAME}.`,
+    duplicate: "The city already has one.",
+    maxLevel: "Highest level reached",
+    busy: "Works are already in progress here.",
+    slots: "No free slot. Develop the capital to open more.",
+    crews: "Every crew is busy. Wait for one to finish.",
+    missing: (list: string) => `You still need ${list}.`,
+  },
+  requirements: {
+    capitalLevel: (level: number) => `Capital level ${level}`,
+    building: (name: string, level: number) => `${name}, level ${level}`,
+    buildingCount: (count: number) => `${count} completed buildings`,
+  },
+  notices: {
+    label: "Messages",
+    dismiss: "Dismiss message",
+    started: (name: string, days: number) => `Construction of the ${name} has begun. ${days} days of work.`,
+    upgrading: (name: string, level: number, days: number) => `Upgrade of the ${name} to level ${level} has begun. ${days} days of work.`,
+    expanding: (days: number) => `${CAPITAL_NAME} starts to grow. ${days} days of work.`,
+    built: (name: string) => `The ${name} is complete. Its effects now apply.`,
+    upgraded: (name: string, level: number) => `The ${name} is now level ${level}.`,
+    expanded: (level: number, slots: number) => `${CAPITAL_NAME} reached level ${level}. ${slots} slots are now open.`,
+    refused: (name: string, reason: string) => `${name}: ${reason}`,
+    migrated: (seed: string) =>
+      `Your world ${seed} kept its land. Its realms were redrawn for the new beginning: ${CAPITAL_NAME} is now your only province.`,
+    notSaved: "This browser refused to save your progress.",
   },
   provinces: {
     name: "Province",
@@ -334,6 +523,14 @@ export const en = {
     resource: "Resource",
     development: "Development",
     allegiance: "Allegiance",
+    back: "All provinces",
+    distance: "Distance from the capital",
+    borders: (count: number) => (count === 1 ? "Shares a border" : `${count} borders away`),
+    home: "The capital itself",
+    neighbors: "Neighbouring provinces",
+    future: "Province development",
+    futureText: "Farms, garrisons and roads outside the capital will open once the empire can expand.",
+    map: (name: string) => `Map of ${name} and its surroundings`,
   },
   economy: {
     resource: "Resource",

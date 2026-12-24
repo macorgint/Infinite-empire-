@@ -1,15 +1,18 @@
+"use client";
+
 import { Facts } from "@/components/ui/Facts";
 import { Meter } from "@/components/ui/Meter";
 import { RulerPortrait } from "@/components/ui/RulerPortrait";
 import type { Ruler, RulerStatId } from "@/core/types";
-import { TODAY } from "@/data/mock/realm";
 import { t } from "@/i18n";
+import { useCampaign } from "@/state/CampaignProvider";
 
 const STATS: readonly RulerStatId[] = ["statecraft", "stewardship", "warfare", "devotion", "intrigue"];
 const MAX_STAT = 20;
 
 /** Fiche du souverain, partagée par le panneau du trône et la vue Dynastie. */
 export function RulerDetails({ ruler }: { ruler: Ruler }) {
+  const { year } = useCampaign().date;
   return (
     <div className="ruler">
       <div className="ruler-identity">
@@ -25,8 +28,8 @@ export function RulerDetails({ ruler }: { ruler: Ruler }) {
         <Facts
           items={[
             { label: t.ruler.dynasty, value: ruler.dynasty },
-            { label: t.ruler.age, value: t.years(ruler.age) },
-            { label: t.ruler.reign, value: t.years(TODAY.year - ruler.accessionYear) },
+            { label: t.ruler.age, value: t.years(year - ruler.birthYear) },
+            { label: t.ruler.reign, value: t.years(year - ruler.accessionYear) },
           ]}
         />
         <Meter label={t.ruler.legitimacy} value={ruler.legitimacy} max={100} display={`${ruler.legitimacy}%`} tone="gold" />

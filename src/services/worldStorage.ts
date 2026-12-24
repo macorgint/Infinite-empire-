@@ -1,5 +1,5 @@
 import type { World } from "@/core/types";
-import { GENERATOR_VERSION, decodeWorld, encodeWorld, generateWorld, type WorldDocument } from "@/core/world";
+import { GENERATOR_VERSION, WORLD_FORMAT, decodeWorld, encodeWorld, type WorldDocument } from "@/core/world";
 
 /**
  * Sauvegarde locale, dans le navigateur. Le monde entier est enregistré, et pas
@@ -8,6 +8,11 @@ import { GENERATOR_VERSION, decodeWorld, encodeWorld, generateWorld, type WorldD
  */
 const KEY = "infinite-empire.world";
 const DAMAGED_KEY = "infinite-empire.world.damaged";
+
+export type SavedWorld =
+  | { kind: "world"; world: World }
+  /** La graine suffit à refaire le monde : `migrated` si la sauvegarde date d'avant Memses. */
+  | { kind: "regenerate"; seed: string; migrated: boolean };
 
 /** Renvoie faux si le navigateur refuse l'écriture (navigation privée, stockage plein). */
 export function saveWorld(world: World): boolean {
@@ -20,7 +25,7 @@ export function saveWorld(world: World): boolean {
   }
 }
 
-export function loadWorld(): World | null {
+export function loadWorld(): SavedWorld | null {
   let text: string | null = null;
   try {
     text = localStorage.getItem(KEY);
@@ -28,14 +33,19 @@ export function loadWorld(): World | null {
     console.warn("La sauvegarde est inaccessible", error);
   }
   if (text === null) return null;
+  const seed = /"seed":"([^"\\]+)"/.exec(text)?.[1];
+  const format = Number(/"format":(\d+)/.exec(text)?.[1]);
+  // Le premier format date d'avant toute mécanique de jeu : rien n'est perdu, et la même
+  // graine redonne le même relief. Seules les puissances sont redistribuées.
+  if (seed && format === 1 && WORLD_FORMAT === 2) return { kind: "regenerate", seed, migrated: true };
   try {
-    return decodeWorld(JSON.parse(text) as WorldDocument);
+    return { kind: "world", world: decodeWorld(JSON.parse(text) as WorldDocument) };
   } catch (error) {
     console.warn("La sauvegarde est abîmée", error);
     keepDamaged(text);
-    const recovered = recover(text);
-    if (recovered) saveWorld(recovered);
-    return recovered;
+    // Avec le même générateur, la graine suffit à retrouver exactement le même monde.
+    const version = Number(/"generatorVersion":(\d+)/.exec(text)?.[1]);
+    return seed && version === GENERATOR_VERSION ? { kind: "regenerate", seed, migrated: false } : null;
   }
 }
 
@@ -46,11 +56,4 @@ function keepDamaged(text: string): void {
   } catch (error) {
     console.warn("La sauvegarde abîmée n'a pas pu être copiée", error);
   }
-}
-
-/** Avec le même générateur, la graine suffit à retrouver exactement le même monde. */
-function recover(text: string): World | null {
-  const seed = /"seed":"([^"\\]+)"/.exec(text)?.[1];
-  const version = Number(/"generatorVersion":(\d+)/.exec(text)?.[1]);
-  return seed && version === GENERATOR_VERSION ? generateWorld(seed) : null;
 }

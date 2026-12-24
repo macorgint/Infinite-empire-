@@ -1,4 +1,4 @@
-import type { SettlementType } from "@/core/types";
+import type { Building, BuildingType, CapitalLevel, SettlementType } from "@/core/types";
 
 /** Illustrations provisoires, dessinées dans un carré de 100 × 100 posé sur y = 80. */
 export const ART_SIZE = 256;
@@ -54,7 +54,7 @@ function citadel(context: Context, x: number, base: number, half: number, height
     shape(context, LIGHT, [[x - wide, low], [x + wide * 0.2, low], [x + narrow * 0.2, high], [x - narrow, high]]);
     shape(context, SHADE, [[x + wide * 0.2, low], [x + wide, low - 2], [x + narrow, high], [x + narrow * 0.2, high]]);
   }
-  energy(context, [[x - half * 0.16, base - 2], [x - half * 0.1, base - height + 3]], 2.6);
+  energy(context, [[x - half * 0.16, base - 2], [x - half * 0.1, base - height + 3]], 1.7);
 }
 
 /** Ligne turquoise : l'énergie qui circule dans l'architecture népharienne. */
@@ -107,18 +107,7 @@ function pylon(context: Context, x: number, base: number, height: number): void 
   shape(context, TEAL, [[x + 5, base - height], [x + 18, base - height], [x + 19, base - height - 4], [x + 5, base - height - 4]]);
 }
 
-const PAINTERS: Record<SettlementType, (context: Context) => void> = {
-  capital(context) {
-    sunRing(context, 50, 15, 9);
-    citadel(context, 24, 76, 17, 34);
-    citadel(context, 77, 76, 17, 34);
-    citadel(context, 50, 78, 27, 52);
-    block(context, 5, 84, 16, 12);
-    block(context, 76, 84, 15, 12);
-    pylon(context, 50, 88, 24);
-    obelisk(context, 25, 89, 32);
-    obelisk(context, 75, 89, 32);
-  },
+const PAINTERS: Record<Exclude<SettlementType, "capital">, (context: Context) => void> = {
   city(context) {
     block(context, 25, 66, 20, 26);
     block(context, 54, 66, 20, 20);
@@ -180,12 +169,185 @@ const PAINTERS: Record<SettlementType, (context: Context) => void> = {
   },
 };
 
-export function paintSettlement(type: SettlementType): HTMLCanvasElement {
+/** Petits bâtiments de la capitale, posés à l'avant ou autour de la citadelle. */
+const QUARTERS: Record<Exclude<BuildingType, "palace" | "walls" | "roads">, { at: readonly Pair[]; paint: (context: Context, x: number, y: number) => void }> = {
+  temple: {
+    at: [[23, 62]],
+    paint(context, x, y) {
+      block(context, x - 8, y, 15, 15);
+      shape(context, LIGHT, [[x - 5, y - 13], [x + 5, y - 13], [x + 3, y - 25], [x - 3, y - 25]]);
+      disc(context, GOLD, x, y - 28, 3.4);
+    },
+  },
+  administration: {
+    at: [[78, 62]],
+    paint(context, x, y) {
+      block(context, x - 9, y, 17, 14);
+      for (const column of [-6, -1, 4]) shape(context, SHADE, [[x + column, y], [x + column + 2, y], [x + column + 2, y - 10], [x + column, y - 10]]);
+      shape(context, TEAL, [[x - 10, y - 12], [x + 9, y - 12], [x + 14, y - 16], [x - 5, y - 16]]);
+    },
+  },
+  granary: {
+    at: [[11, 72], [90, 71]],
+    paint(context, x, y) {
+      for (const offset of [-3.5, 3.5]) {
+        context.beginPath();
+        context.ellipse(x + offset, y - 6, 3.6, 8, 0, Math.PI, 0);
+        context.lineTo(x + offset + 3.6, y);
+        context.lineTo(x + offset - 3.6, y);
+        context.closePath();
+        context.fillStyle = offset < 0 ? LIGHT : MID;
+        context.fill();
+        context.stroke();
+      }
+    },
+  },
+  market: {
+    at: [[66, 86]],
+    paint(context, x, y) {
+      block(context, x - 8, y, 15, 5, 3);
+      shape(context, "#a8442c", [[x - 9, y - 4], [x - 1, y - 4], [x - 5, y - 10]]);
+      shape(context, GOLD, [[x, y - 4], [x + 9, y - 4], [x + 4.5, y - 10]]);
+    },
+  },
+  workshop: {
+    at: [[85, 80], [94, 80]],
+    paint(context, x, y) {
+      block(context, x - 5, y, 9, 8, 3);
+      shape(context, MID, [[x - 4, y - 8], [x - 1, y - 8], [x - 1.4, y - 18], [x - 3.6, y - 18]]);
+      disc(context, "#ff9a4a", x + 1, y - 3, 1.4);
+    },
+  },
+  estate: {
+    at: [[15, 89], [29, 95], [6, 83]],
+    paint(context, x, y) {
+      for (const [radius, color] of [[8, "#7f9a4e"], [5, "#c9b45e"], [2, "#8ff5e6"]] as const) {
+        context.beginPath();
+        context.ellipse(x, y, radius, radius * 0.5, 0, 0, Math.PI * 2);
+        context.fillStyle = color;
+        context.fill();
+        if (radius === 8) context.stroke();
+      }
+    },
+  },
+  irrigation: {
+    at: [[22, 80]],
+    paint(context, x, y) {
+      for (const pillar of [-9, 0, 9]) shape(context, SHADE, [[x + pillar - 1, y], [x + pillar + 1, y], [x + pillar + 1, y - 7], [x + pillar - 1, y - 7]]);
+      shape(context, LIGHT, [[x - 12, y - 6], [x + 12, y - 6], [x + 12, y - 9], [x - 12, y - 9]]);
+      energy(context, [[x - 11, y - 8], [x + 11, y - 8]], 1.2);
+    },
+  },
+  reservoir: {
+    at: [[79, 92], [92, 89]],
+    paint(context, x, y) {
+      shape(context, LIGHT, [[x - 9, y], [x - 5, y - 4], [x + 5, y - 4], [x + 9, y], [x + 5, y + 4], [x - 5, y + 4]]);
+      shape(context, "#2fb0ab", [[x - 6, y], [x - 3, y - 2.4], [x + 3, y - 2.4], [x + 6, y], [x + 3, y + 2.4], [x - 3, y + 2.4]]);
+    },
+  },
+  training: {
+    at: [[36, 90]],
+    paint(context, x, y) {
+      shape(context, "#ecd29c", [[x - 8, y], [x - 4, y - 4], [x + 6, y - 4], [x + 9, y], [x + 4, y + 3], [x - 5, y + 3]]);
+      shape(context, INK, [[x - 4, y - 3], [x - 3, y - 3], [x - 3, y - 15], [x - 4, y - 15]]);
+      shape(context, "#a8442c", [[x - 3, y - 15], [x + 5, y - 12], [x - 3, y - 9]]);
+    },
+  },
+};
+
+/** Maisons du peuple, de plus en plus nombreuses. */
+const HOUSES: readonly Pair[] = [
+  [33, 82], [66, 81], [25, 72], [74, 71], [19, 77], [81, 76], [38, 86], [72, 85], [32, 67], [68, 67],
+  [14, 71], [87, 72], [28, 86], [60, 90], [42, 91], [10, 77], [91, 78], [20, 84], [80, 85],
+];
+
+export interface CapitalLook {
+  level: CapitalLevel;
+  buildings: readonly Building[];
+}
+
+/** Memses telle que le joueur l'a construite. */
+export function paintCapital({ level, buildings }: CapitalLook): HTMLCanvasElement {
+  const { canvas, context } = createArt(ART_SIZE * 2);
+  const built = (type: BuildingType) => buildings.filter((building) => building.type === type && building.level > 0);
+  const palace = built("palace")[0]?.level ?? 1;
+
+  // Place royale pavée et cerclée d'or : reconnaissable entre toutes les villes.
+  context.lineWidth = 0.7;
+  for (const [color, radius] of [["rgba(63, 42, 24, 0.75)", 47], [GOLD, 46.2], ["#d9b67c", 44.4], ["#e8cc97", 38], ["#dcbb83", 30]] as const) {
+    context.beginPath();
+    context.ellipse(50, 75, radius, radius * 0.45, 0, 0, Math.PI * 2);
+    context.fillStyle = color;
+    context.fill();
+  }
+  context.strokeStyle = "rgba(125, 82, 44, 0.45)";
+  for (let ray = 0; ray < 24; ray++) {
+    const angle = (ray / 24) * Math.PI * 2;
+    context.beginPath();
+    context.moveTo(50 + Math.cos(angle) * 30, 75 + Math.sin(angle) * 13.5);
+    context.lineTo(50 + Math.cos(angle) * 44, 75 + Math.sin(angle) * 19.8);
+    context.stroke();
+  }
+  context.strokeStyle = INK;
+  if (built("roads").length > 0) {
+    shape(context, "#f9edcd", [[47, 80], [53, 80], [57, 97], [43, 97]]);
+    shape(context, "#f9edcd", [[5, 74], [5, 77], [95, 77], [95, 74]]);
+  }
+  const walls = built("walls")[0]?.level ?? 0;
+  if (walls > 0) wallArc(context, false, walls);
+  sunRing(context, 50, 19 - palace * 1.6, 5 + palace * 0.7);
+  if (level >= 3) {
+    citadel(context, 32, 70, 10, 20 + level * 3);
+    citadel(context, 68, 70, 10, 20 + level * 3);
+  }
+  for (const x of [28, 72]) obelisk(context, x, 77, 20 + palace * 2);
+  citadel(context, 50, 76, 17 + palace * 1.8, 40 + palace * 3);
+  for (const [x, y] of HOUSES.slice(0, 4 + level * 3)) block(context, x - 3.5, y, 7, 5, 2.4);
+  const quarters = (Object.keys(QUARTERS) as (keyof typeof QUARTERS)[]).flatMap((type) =>
+    built(type)
+      .slice(0, QUARTERS[type].at.length)
+      .map((_, index) => ({ type, at: QUARTERS[type].at[index]! })),
+  );
+  for (const { type, at } of quarters.sort((a, b) => a.at[1] - b.at[1])) QUARTERS[type].paint(context, at[0], at[1]);
+  pylon(context, 50, 87, 15);
+  if (walls > 0) wallArc(context, true, walls);
+  return canvas;
+}
+
+/** Enceinte : l'arrière est dessiné avant la ville, l'avant par-dessus. */
+function wallArc(context: Context, front: boolean, level: number): void {
+  const height = 4 + level * 1.2;
+  const from = front ? 0.06 : 1.04;
+  const point = (ratio: number): Pair => {
+    const angle = Math.PI * (from + ratio * (front ? 0.88 : 0.92));
+    return [50 + Math.cos(angle) * 44, 75 + Math.sin(angle) * 19.5];
+  };
+  const steps = 14;
+  for (let index = 0; index < steps; index++) {
+    // La porte royale reste ouverte.
+    if (front && index >= 6 && index <= 7) continue;
+    const a = point(index / steps);
+    const b = point((index + 1) / steps);
+    shape(context, index < steps / 2 === front ? SHADE : MID, [a, b, [b[0], b[1] - height], [a[0], a[1] - height]]);
+  }
+  for (const ratio of front ? [0, 6 / 14, 8 / 14, 1] : [0.25, 0.5, 0.75]) {
+    const [x, y] = point(ratio);
+    block(context, x - 2, y + 1, 4, height + 4, 1.5);
+  }
+}
+
+export function paintSettlement(type: Exclude<SettlementType, "capital">): HTMLCanvasElement {
+  const { canvas, context } = createArt(ART_SIZE);
+  PAINTERS[type](context);
+  return canvas;
+}
+
+function createArt(size: number): { canvas: HTMLCanvasElement; context: Context } {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = ART_SIZE;
+  canvas.width = canvas.height = size;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Canvas 2D indisponible");
-  context.scale(ART_SIZE / 100, ART_SIZE / 100);
+  context.scale(size / 100, size / 100);
   context.lineJoin = "round";
   context.lineCap = "round";
   context.strokeStyle = INK;
@@ -200,9 +362,7 @@ export function paintSettlement(type: SettlementType): HTMLCanvasElement {
   context.fillStyle = shadow;
   context.fillRect(0, -50, 100, 100);
   context.restore();
-
-  PAINTERS[type](context);
-  return canvas;
+  return { canvas, context };
 }
 
 /** Glisseur des caravanes : une coque en lévitation sous une voile solaire. */

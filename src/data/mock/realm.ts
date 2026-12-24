@@ -1,47 +1,26 @@
 import type {
   Army,
-  CalendarDate,
   ChronicleEntry,
   Dispatch,
-  District,
   ForeignPower,
   Monument,
   DynastyMember,
   Power,
   Province,
-  ResourceStock,
   Settlement,
   World,
 } from "@/core/types";
+import { hopsFrom } from "@/core/territory";
 import type { WorldIndex } from "@/core/world";
 import { t } from "@/i18n";
 import { powerName, powerRuler } from "@/i18n/worldNames";
 import { createDynasty } from "./dynasty";
 
-export const TODAY: CalendarDate = { year: 312, season: "Season of Storms" };
-
-export const RESOURCES: readonly ResourceStock[] = [
-  { id: "gold", quantity: 12_480, capacity: 20_000, income: 1_840, expenses: 1_420 },
-  { id: "food", quantity: 38_200, capacity: 45_000, income: 6_300, expenses: 5_150 },
-  { id: "stone", quantity: 7_650, capacity: 18_000, income: 920, expenses: 1_180 },
-  { id: "influence", quantity: 1_240, capacity: 2_000, income: 96, expenses: 60 },
-  { id: "crystals", quantity: 318, capacity: 1_000, income: 24, expenses: 9 },
-];
-
-export const DISTRICTS: readonly District[] = [
-  { id: "palace", name: "Sun Palace", purpose: "Court, audiences and the royal archive", level: 5 },
-  { id: "temple", name: "Temple Terrace", purpose: "Rites of the deep wells and the reigning star", level: 4 },
-  { id: "cisterns", name: "Great Cisterns", purpose: "Water and grain for three dry seasons", level: 4 },
-  { id: "market", name: "Lantern Market", purpose: "Caravan trade, coin changers and guilds", level: 3 },
-  { id: "docks", name: "Skiff Docks", purpose: "Sand skiffs, hull wrights and customs", level: 3 },
-  { id: "barracks", name: "Lion Barracks", purpose: "Home of the Sun Guard", level: 2 },
-];
-
 export const MONUMENT: Monument = {
   name: "Colossus of the Two Horizons",
   description: "A gate of pale stone aligned with the first sunrise after the storms.",
-  progress: 64,
-  seasonsLeft: 5,
+  progress: 12,
+  seasonsLeft: 31,
 };
 
 /** Données d'exemple qui citent des lieux : elles sont écrites pour chaque monde généré. */
@@ -55,13 +34,12 @@ export interface Realm {
 
 interface Cast {
   capital: Settlement;
-  /** Villes impériales qui jouent un rôle dans les textes. */
-  fort: Settlement;
-  market: Settlement;
-  quarry: Settlement;
+  /** Ville libre la plus proche, qui prévient des dangers. */
+  outpost: Settlement;
+  /** Terres neutres proches de la capitale, promises à l'expansion. */
   farmland: Province;
   mineland: Province;
-  vassal: Power | undefined;
+  ally: Power | undefined;
   enemy: Power | undefined;
   friend: Power | undefined;
 }
@@ -74,9 +52,8 @@ export function createRealm(world: World, index: WorldIndex): Realm {
     foreignPowers: world.powers.filter(({ kind }) => kind !== "empire").map(createForeignPower),
     chronicle: createChronicle(cast),
     dynasty: createDynasty({
-      vassal: cast.vassal?.name ?? cast.capital.name,
-      vassalRuler: cast.vassal ? powerRuler(cast.vassal) : "the old court",
-      governed: cast.mineland.name,
+      ally: cast.ally?.name ?? cast.capital.name,
+      allyRuler: cast.ally ? powerRuler(cast.ally) : "the old court",
     }),
   };
 }
@@ -84,27 +61,25 @@ export function createRealm(world: World, index: WorldIndex): Realm {
 /** Trouve dans le monde les lieux qui conviennent à chaque texte. */
 function chooseCast(world: World, index: WorldIndex): Cast {
   const { capital } = index;
-  const provinces = world.provinces.filter(({ ownership }) => ownership.status === "imperial");
-  const towns = provinces.flatMap(({ id }) => index.settlementsOf(id)).filter(({ id }) => id !== capital.id);
-  const town = (type: Settlement["type"], fallback: number) =>
-    towns.find((settlement) => settlement.type === type) ?? towns[fallback % Math.max(1, towns.length)] ?? capital;
+  const home = index.province(capital.provinceId)!;
+  const hops = hopsFrom(world, home.id);
+  const near = world.provinces.filter(({ id, ownership }) => ownership.status === "neutral" && hops.get(id)! <= 2);
   const highest = (score: (province: Province) => number) =>
-    provinces.reduce((best, province) => (score(province) > score(best) ? province : best));
+    near.reduce((best, province) => (best === home || score(province) > score(best) ? province : best), home);
   const remoteness = (power: Power) => {
     const seat = index.settlement(power.capitalId)?.position ?? capital.position;
     return Math.hypot(seat.x - capital.position.x, seat.y - capital.position.y);
   };
   const nearest = (kind: Power["kind"]) =>
     world.powers.filter((power) => power.kind === kind).sort((a, b) => remoteness(a) - remoteness(b))[0];
+  const ally = nearest("local");
 
   return {
     capital,
-    fort: town("fortress", 0),
-    market: town("town", 1),
-    quarry: town("mine", 2),
+    outpost: (ally && index.settlement(ally.capitalId)) ?? capital,
     farmland: highest(({ fertility }) => fertility),
     mineland: highest(({ minerals }) => minerals[0]?.richness ?? 0),
-    vassal: nearest("vassal"),
+    ally,
     enemy: nearest("hostile"),
     friend: nearest("kingdom"),
   };
@@ -112,91 +87,71 @@ function chooseCast(world: World, index: WorldIndex): Cast {
 
 const nameOf = (power: Power | undefined) => power?.name ?? "outland";
 
-function createDispatches({ fort, market, farmland, mineland, vassal, enemy }: Cast): readonly Dispatch[] {
+function createDispatches({ capital, outpost, farmland, mineland, ally, enemy }: Cast): readonly Dispatch[] {
   const mineral = mineland.minerals[0];
   return [
     {
+      id: "works",
+      category: "works",
+      title: "The crews await orders",
+      body: `Masons and surveyors wait in ${capital.name} for the crown to choose their next work.`,
+      urgent: true,
+      target: { kind: "view", view: "capital" },
+    },
+    {
       id: "riders",
       category: "war",
-      title: "Riders at the border wells",
-      body: `${fort.name} reports ${nameOf(enemy)} scouts two days from its walls.`,
-      urgent: true,
-      target: { kind: "selection", selection: { kind: "settlement", id: fort.id } },
+      title: "Riders beyond the wells",
+      body: `Traders from ${outpost.name} saw ${nameOf(enemy)} scouts far from their own lands.`,
+      target: { kind: "selection", selection: { kind: "settlement", id: outpost.id } },
     },
     {
       id: "wells",
       category: "omen",
-      title: "The deep wells run high",
-      body: `Water readers in ${farmland.name} expect a rich harvest.`,
+      title: "Green land without a master",
+      body: `Water readers call ${farmland.name} the best free soil near the capital.`,
       target: { kind: "selection", selection: { kind: "province", id: farmland.id } },
     },
     {
-      id: "tribute",
+      id: "envoy",
       category: "court",
-      title: `${vassal?.name ?? "A vassal"} delays its tribute`,
-      body: `${vassal ? powerRuler(vassal) : "The envoy"} asks for one more season and sends salt instead.`,
+      title: `An envoy from ${ally?.name ?? "the free cities"}`,
+      body: `${ally ? powerRuler(ally) : "The envoy"} asks whether the throne wants neighbours or subjects.`,
       target: { kind: "view", view: "diplomacy" },
     },
     {
       id: "vein",
-      category: "works",
-      title: `New vein in ${mineland.name}`,
+      category: "trade",
+      title: `Rumours of wealth in ${mineland.name}`,
       body: mineral
-        ? `Surveyors found more ${t.minerals[mineral.id].toLowerCase()} than the old charts promised.`
+        ? `Caravans speak of ${t.minerals[mineral.id].toLowerCase()} that nobody has claimed.`
         : "Surveyors ask for another season to search the rock.",
       target: { kind: "selection", selection: { kind: "province", id: mineland.id } },
-    },
-    {
-      id: "merchants",
-      category: "trade",
-      title: `Foreign skiffs at ${market.name}`,
-      body: "Eleven merchant crews wait for permission to trade.",
-      target: { kind: "selection", selection: { kind: "settlement", id: market.id } },
     },
   ];
 }
 
-function createArmies({ capital, fort, market, quarry, enemy }: Cast): readonly Army[] {
+function createArmies({ capital, enemy }: Cast): readonly Army[] {
   return [
     {
       id: "sunguard",
       name: "Sun Guard",
       commander: "General Ansaret",
-      strength: 4_800,
-      maxStrength: 5_000,
+      strength: 640,
+      maxStrength: 800,
       morale: 88,
       stationedAt: capital.id,
       orders: "Protecting the capital",
     },
     {
-      id: "frontierhost",
-      name: "Frontier Host",
-      commander: "Marshal Dehuti Kor",
-      strength: 6_150,
-      maxStrength: 8_000,
-      morale: 67,
-      stationedAt: fort.id,
-      orders: `Watching for ${nameOf(enemy)} raiders`,
-    },
-    {
-      id: "skifffleet",
-      name: "Skiff Fleet",
-      commander: "Admiral Nessa Oru",
-      strength: 2_300,
-      maxStrength: 2_500,
-      morale: 79,
-      stationedAt: market.id,
-      orders: "Escorting the caravans",
-    },
-    {
-      id: "stonewardens",
-      name: "Stone Wardens",
-      commander: "Captain Rhudaan",
-      strength: 1_450,
-      maxStrength: 3_000,
-      morale: 54,
-      stationedAt: quarry.id,
-      orders: "Recruiting among the miners",
+      id: "skiffpatrol",
+      name: "Skiff Patrol",
+      commander: "Captain Nessa Oru",
+      strength: 210,
+      maxStrength: 400,
+      morale: 74,
+      stationedAt: capital.id,
+      orders: `Watching the trails for ${nameOf(enemy)} riders`,
     },
   ];
 }
@@ -205,8 +160,10 @@ type Attitude = Pick<ForeignPower, "stance" | "opinion" | "treaties" | "note">;
 
 const ATTITUDES: Record<Power["kind"], readonly Attitude[]> = {
   empire: [],
-  vassal: [
-    { stance: "vassal", opinion: 22, treaties: ["Vassal oath", "Water rights"], note: "Tribute is one season late. Its engineers remain useful." },
+  local: [
+    { stance: "friendly", opinion: 28, treaties: ["Water rights"], note: "Trades with the capital and values its own council." },
+    { stance: "neutral", opinion: 8, treaties: [], note: "Welcomes caravans and turns away tax collectors." },
+    { stance: "neutral", opinion: -6, treaties: ["Safe passage"], note: "Remembers being promised protection once before." },
   ],
   kingdom: [
     { stance: "friendly", opinion: 46, treaties: ["Trade pact", "Safe passage"], note: "Buys grain and crystals from imperial caravans." },
@@ -214,7 +171,7 @@ const ATTITUDES: Record<Power["kind"], readonly Attitude[]> = {
     { stance: "neutral", opinion: -12, treaties: ["Safe passage"], note: "Worries about the reach of the Sun Throne." },
   ],
   hostile: [
-    { stance: "hostile", opinion: -58, treaties: ["Truce until year 314"], note: "Claims wells that the empire has guarded for a century." },
+    { stance: "hostile", opinion: -58, treaties: ["Truce until year 314"], note: "Calls every well in the desert its own, whoever dug it." },
     { stance: "hostile", opinion: -41, treaties: [], note: "Few envoys have come back with an answer." },
   ],
 };
@@ -223,6 +180,7 @@ function createForeignPower(power: Power): ForeignPower {
   const attitudes = ATTITUDES[power.kind];
   return {
     id: power.id,
+    culture: power.culture,
     name: powerName(power),
     ruler: powerRuler(power),
     ...attitudes[power.titleIndex % attitudes.length]!,

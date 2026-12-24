@@ -3,18 +3,19 @@ import type { Landmark, Point, ProvinceId, Selection, SettlementType, World } fr
 import { createWorldIndex, type WorldIndex } from "@/core/world";
 import { landmarkName, powerName, regionName } from "@/i18n/worldNames";
 import { gameEvents } from "../bridge/gameEvents";
+import { powerColor } from "../config/allegiance";
 import { CAMERA, COLORS, DETAIL, DRAG_THRESHOLD } from "../config/constants";
 import { CameraController } from "../map/CameraController";
-import { ChunkLayer } from "../map/ChunkLayer";
 import { layoutLabels } from "../map/labelLayout";
 import { MapLabel, type LabelStyle } from "../map/MapLabel";
 import { MapPainter } from "../map/MapPainter";
-import { paintSettlement, paintSkiff } from "../map/settlementArt";
+import { paintCapital, paintSettlement, paintSkiff, type CapitalLook } from "../map/settlementArt";
 import { SettlementMarker, settlementTexture } from "../map/SettlementMarker";
 import { createTerritories, type Territories } from "../map/territories";
+import { TileLayer } from "../map/TileLayer";
 import { SCENE_KEYS } from "./sceneKeys";
 
-const TEXTURES = { map: "world-map", skiff: "skiff" } as const;
+const SKIFF_TEXTURE = "skiff";
 const MAX_SKIFFS = 6;
 /** Rayon de clic autour d'un lieu remarquable, en pixels CSS. */
 const LANDMARK_TOUCH_RADIUS = 20;
@@ -22,7 +23,7 @@ const LANDMARK_TOUCH_RADIUS = 20;
 const MAJOR_LANDMARKS = new Set<Landmark["kind"]>(["range", "canyon", "duneSea", "lake", "volcano"]);
 /** Place laissée au dessin au-dessus du nom, en unités du monde. */
 const LABEL_BELOW: Partial<Record<Landmark["kind"], number>> = {
-  volcano: 60, oasis: 20, spring: 10, reservoir: 24, ruins: 18, crystalField: 20, monolith: 16, site: 14,
+  volcano: 90, oasis: 20, spring: 10, reservoir: 24, ruins: 18, crystalField: 20, monolith: 16, site: 14,
 };
 
 interface LandmarkLabel {
@@ -42,7 +43,7 @@ export class WorldScene extends Phaser.Scene {
   private world!: World;
   private index!: WorldIndex;
   private view!: CameraController;
-  private chunks!: ChunkLayer;
+  private tiles!: TileLayer;
   private labels: MapLabel[] = [];
   private landmarkLabels: LandmarkLabel[] = [];
   /** Zoom pour lequel les noms ont été disposés. */
@@ -50,6 +51,8 @@ export class WorldScene extends Phaser.Scene {
   private territories!: Territories;
   private provinceHighlight!: Phaser.GameObjects.Graphics;
   private markers: SettlementMarker[] = [];
+  /** Dernier aspect dessiné de la capitale. */
+  private capitalLook = "";
   private selection: Selection | null = null;
   private hoveredProvince: ProvinceId | null = null;
 
@@ -65,7 +68,9 @@ export class WorldScene extends Phaser.Scene {
     const { columns, rows, cellSize } = this.world;
     const size = { width: columns * cellSize, height: rows * cellSize };
 
-    this.drawMap(size);
+    this.territories = createTerritories(this.world);
+    const painter = new MapPainter(this.world, this.territories, pixelRatio);
+    this.tiles = new TileLayer(this, painter, this.world, pixelRatio, reducedMotion, () => gameEvents.emit("game:ready"));
     this.provinceHighlight = this.add.graphics().setDepth(3);
     this.markers = this.createMarkers(pixelRatio);
     this.createLabels(pixelRatio);
@@ -79,24 +84,10 @@ export class WorldScene extends Phaser.Scene {
     this.connectInterface();
 
     this.view.moveTo({ ...this.index.capital.position, zoom: CAMERA.initialZoom });
-    gameEvents.emit("game:ready");
   }
 
   override update(): void {
-    this.chunks.update(this.view.visibleArea, this.view.zoom);
-  }
-
-  private drawMap({ width, height }: { width: number; height: number }): void {
-    this.territories = createTerritories(this.world);
-    const painter = new MapPainter(this.world, this.territories);
-    this.addTexture(TEXTURES.map, () => {
-      const steps = painter.overview();
-      let step = steps.next();
-      while (!step.done) step = steps.next();
-      return step.value;
-    });
-    this.add.image(0, 0, TEXTURES.map).setOrigin(0).setDisplaySize(width, height);
-    this.chunks = new ChunkLayer(this, painter, width, height);
+    this.tiles.update(this.view.visibleArea, this.view.zoom);
   }
 
   private addTexture(key: string, paint: () => HTMLCanvasElement): void {
@@ -106,14 +97,35 @@ export class WorldScene extends Phaser.Scene {
   private createMarkers(pixelRatio: number): SettlementMarker[] {
     const { settlements, powers } = this.world;
     const types = new Set<SettlementType>(settlements.map((settlement) => settlement.type));
-    types.forEach((type) => this.addTexture(settlementTexture(type), () => paintSettlement(type)));
-    const seats = new Set(powers.map(({ capitalId }) => capitalId));
+    types.forEach((type) =>
+      this.addTexture(settlementTexture(type), () =>
+        type === "capital" ? paintCapital({ level: 1, buildings: [] }) : paintSettlement(type),
+      ),
+    );
+    // De loin, seuls les sièges des empires restent affichés : les cités libres viendront en approchant.
+    const seats = new Set(powers.filter(({ kind }) => kind !== "local").map(({ capitalId }) => capitalId));
     return [...settlements]
       .sort((a, b) => a.position.y - b.position.y)
       .map((settlement) => {
-        const status = this.index.province(settlement.provinceId)?.ownership.status ?? "unclaimed";
-        return new SettlementMarker(this, settlement, status, seats.has(settlement.id), pixelRatio);
+        const ownership = this.index.province(settlement.provinceId)?.ownership;
+        const color = powerColor(this.index.power(ownership?.powerId ?? null), ownership?.status ?? "neutral");
+        return new SettlementMarker(this, settlement, color, seats.has(settlement.id), pixelRatio);
       });
+  }
+
+  /** Redessine Memses quand un bâtiment est achevé ou que la ville s'étend. */
+  private updateCapital(look: CapitalLook): void {
+    const signature = [look.level, ...look.buildings.map(({ type, level }) => `${type}${level}`)].join();
+    if (signature === this.capitalLook) return;
+    this.capitalLook = signature;
+    const key = settlementTexture("capital");
+    const canvas = paintCapital(look);
+    const texture = this.textures.get(key);
+    if (texture instanceof Phaser.Textures.CanvasTexture) {
+      texture.context.resetTransform();
+      texture.context.clearRect(0, 0, canvas.width, canvas.height);
+      texture.draw(0, 0, canvas);
+    }
   }
 
   private createLabels(pixelRatio: number): void {
@@ -131,7 +143,9 @@ export class WorldScene extends Phaser.Scene {
       if (!province) continue;
       add({ text: powerName(power), style: "power", position: province.label, priority: 70, minZoom: 0.2, maxZoom: DETAIL.regionMax });
     }
-    for (const { name, label, area } of this.world.provinces) {
+    for (const { id, name, label, area } of this.world.provinces) {
+      // La capitale porte le même nom que sa province : une seule plaque suffit.
+      if (id === this.index.capital.provinceId && name === this.index.capital.name) continue;
       add({ text: name, style: "province", position: label, priority: 40 + area / 1000, minZoom: DETAIL.regionMax, maxZoom: Infinity });
     }
     this.landmarkLabels = this.world.landmarks.map((landmark) => {
@@ -186,7 +200,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Glisseurs qui suivent les routes de caravanes les plus proches de la capitale. */
   private launchSkiffs(): void {
-    this.addTexture(TEXTURES.skiff, paintSkiff);
+    this.addTexture(SKIFF_TEXTURE, paintSkiff);
     const home = this.index.capital.position;
     const remoteness = (route: readonly Point[]) =>
       Math.min(...route.map(({ x, y }) => Phaser.Math.Distance.Between(x, y, home.x, home.y)));
@@ -196,7 +210,7 @@ export class WorldScene extends Phaser.Scene {
       .slice(0, MAX_SKIFFS);
     routes.forEach((route) => {
       const spline = new Phaser.Curves.Spline(route.flatMap(({ x, y }) => [x, y]));
-      const skiff = this.add.image(0, 0, TEXTURES.skiff).setScale(0.42).setDepth(4);
+      const skiff = this.add.image(0, 0, SKIFF_TEXTURE).setScale(0.42).setDepth(4);
       let previousX = route[0]?.x ?? 0;
       this.tweens.addCounter({
         from: 0,
@@ -389,11 +403,12 @@ export class WorldScene extends Phaser.Scene {
       ),
       gameEvents.on("selection:changed", ({ selection }) => this.showSelection(selection)),
       gameEvents.on("map:inset", ({ right }) => this.view.setInset(right)),
+      gameEvents.on("capital:changed", (look) => this.updateCapital(look)),
       gameEvents.on("map:focus", ({ selection }) => this.focusOn(selection)),
     ];
 
     const cleanup = () => {
-      this.chunks.destroy();
+      this.tiles.destroy();
       this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
       unsubscribers.forEach((unsubscribe) => unsubscribe());
     };

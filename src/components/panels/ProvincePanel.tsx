@@ -1,33 +1,40 @@
 "use client";
 
 import { Development } from "@/components/ui/Development";
-import { Facts, type Fact } from "@/components/ui/Facts";
-import { Meter } from "@/components/ui/Meter";
+import { ManagementNotice } from "@/components/province/ManagementNotice";
+import { ProvinceRatings } from "@/components/province/ProvinceRatings";
+import { Facts } from "@/components/ui/Facts";
 import { OwnershipFact, ResourceTag } from "@/components/ui/Tags";
-import type { NaturalBarrier, Province } from "@/core/types";
-import type { WorldIndex } from "@/core/world";
+import { developmentOf, populationOf } from "@/core/selectors";
+import type { Province } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
 import { describeProvince, landmarkName, regionName } from "@/i18n/worldNames";
+import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { useWorld } from "@/state/WorldProvider";
 import { Actions, type PanelAction } from "./Actions";
 import { PanelHeading } from "./PanelHeading";
 
 export function ProvincePanel({ province }: { province: Province }) {
-  const { select, showOnMap, navigate } = useGameUi();
-  const { index } = useWorld();
+  const { select, showOnMap, navigate, openProvince } = useGameUi();
+  const { index, world } = useWorld();
+  const { campaign } = useCampaign();
   const { status } = province.ownership;
   const region = index.region(province.regionId);
   const settlements = index.settlementsOf(province.id);
   const landmarks = index.landmarksOf(province.id);
   const actions: PanelAction[] = [
+    { label: t.info.openProvince, icon: "provinces", onSelect: () => openProvince(province.id) },
     {
       label: t.info.showOnMap,
       icon: "locate",
       onSelect: () => showOnMap({ kind: "province", id: province.id }),
     },
   ];
-  if (status !== "imperial" && status !== "unclaimed") {
+  if (province.id === campaign.capital.provinceId) {
+    actions.unshift({ label: t.info.openCapital, icon: "capital", onSelect: () => navigate("capital") });
+  }
+  if (status === "independent" || status === "foreign") {
     actions.push({
       label: t.info.openDiplomacy,
       icon: "diplomacy",
@@ -39,6 +46,7 @@ export function ProvincePanel({ province }: { province: Province }) {
     <>
       <PanelHeading title={province.name} subtitle={region && regionName(region)} />
       {region && <p className="lead">{describeProvince(province, region)}</p>}
+      <ManagementNotice province={province} />
       <Facts
         items={[
           { label: t.info.ownership, value: <OwnershipFact ownership={province.ownership} /> },
@@ -46,41 +54,14 @@ export function ProvincePanel({ province }: { province: Province }) {
           { label: t.info.climate, value: t.info.degrees(province.temperature) },
           {
             label: t.info.population,
-            value: <>{formatNumber(province.population)}<small>{t.info.capacity(formatNumber(province.populationCapacity))}</small></>,
+            value: <>{formatNumber(populationOf(province, world.settlements, campaign))}<small>{t.info.capacity(formatNumber(province.populationCapacity))}</small></>,
           },
           { label: t.info.mainResource, value: <ResourceTag id={province.mainResource} /> },
-          { label: t.info.development, value: <Development level={province.development} /> },
+          { label: t.info.development, value: <Development level={developmentOf(province, campaign)} /> },
         ]}
       />
 
-      <section className="panel-section ratings">
-        <h3>{t.info.land}</h3>
-        <Meter label={t.info.fertility} value={province.fertility} max={100} tone="gold" />
-        <Meter label={t.info.water} value={province.water.availability} max={100} />
-        <Facts items={[{ label: t.info.waterSource, value: t.waterSources[province.water.source].name }]} />
-      </section>
-
-      <section className="panel-section ratings">
-        <h3>{t.info.minerals}</h3>
-        {province.minerals.length === 0 && <p className="note">{t.info.noMinerals}</p>}
-        {province.minerals.map(({ id, richness }) => (
-          <Meter key={id} label={t.minerals[id]} value={richness} max={100} tone="gold" />
-        ))}
-      </section>
-
-      <section className="panel-section ratings">
-        <h3>{t.info.strategy}</h3>
-        {province.strategicTraits.length > 0 && (
-          <ul className="tags">
-            {province.strategicTraits.map((trait) => (
-              <li key={trait}>{t.strategicTraits[trait]}</li>
-            ))}
-          </ul>
-        )}
-        <Meter label={t.info.strategicValue} value={province.strategicValue} max={100} tone="carnelian" />
-        <Meter label={t.info.potential} value={province.developmentPotential} max={100} />
-        <Facts items={barrierFacts(province, index)} />
-      </section>
+      <ProvinceRatings province={province} />
 
       <section className="panel-section">
         <h3>{t.info.settlements}</h3>
@@ -115,15 +96,4 @@ export function ProvincePanel({ province }: { province: Province }) {
       <Actions actions={actions} status={status} />
     </>
   );
-}
-
-function barrierFacts(province: Province, index: WorldIndex): Fact[] {
-  const kinds: readonly NaturalBarrier[] = ["mountains", "canyon"];
-  const lines = kinds.flatMap((kind) => {
-    const names = province.neighbors
-      .filter(({ barrier }) => barrier === kind)
-      .flatMap(({ id }) => index.province(id)?.name ?? []);
-    return names.length > 0 ? [t.info.towards(t.barriers[kind], names.join(", "))] : [];
-  });
-  return [{ label: t.info.barriers, value: lines.length > 0 ? lines.join(". ") : t.info.noBarriers }];
 }

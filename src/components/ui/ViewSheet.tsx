@@ -4,7 +4,7 @@ import { t } from "@/i18n";
 import { Icon } from "./Icon";
 
 /** Feuille de parchemin commune à toutes les vues du tableau de bord impérial. */
-export function ViewSheet({ view, children }: { view: ViewId; children: ReactNode }) {
+export function ViewSheet({ view, action, children }: { view: ViewId; action?: ReactNode; children: ReactNode }) {
   const { title, subtitle } = t.views[view];
   return (
     <article className="sheet" aria-labelledby={`${view}-title`}>
@@ -16,6 +16,7 @@ export function ViewSheet({ view, children }: { view: ViewId; children: ReactNod
           <h2 id={`${view}-title`}>{title}</h2>
           <p>{subtitle}</p>
         </div>
+        {action}
       </header>
       {children}
     </article>

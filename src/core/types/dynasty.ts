@@ -9,7 +9,7 @@ export interface Ruler {
   name: string;
   epithet: string;
   dynasty: string;
-  age: number;
+  birthYear: number;
   /** Année d'accession au trône. */
   accessionYear: number;
   /** De 0 à 100. */

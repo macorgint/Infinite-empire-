@@ -1,0 +1,115 @@
+import type { ResourceId } from "./resources";
+import type { DevelopmentLevel, MineralStock, ProvinceId } from "./world";
+
+export type BuildingCategory = "economic" | "infrastructure" | "royal" | "military";
+
+export type BuildingType =
+  | "estate"
+  | "granary"
+  | "market"
+  | "workshop"
+  | "irrigation"
+  | "roads"
+  | "reservoir"
+  | "palace"
+  | "administration"
+  | "temple"
+  | "training"
+  | "walls";
+
+export type ResourceAmounts = Readonly<Partial<Record<ResourceId, number>>>;
+
+/**
+ * Ce qu'un bâtiment améliore. Les cinq ressources sont une production par saison ;
+ * `farming`, `refining` et `trade` sont des pourcentages ; le reste, des points.
+ */
+export type EffectId =
+  | ResourceId
+  | "farming"
+  | "refining"
+  | "trade"
+  | "foodStorage"
+  | "waterStorage"
+  | "waterEfficiency"
+  | "connectivity"
+  | "administration"
+  | "culture"
+  | "readiness"
+  | "security"
+  | "prosperity"
+  | "stability";
+
+export type Effects = Readonly<Partial<Record<EffectId, number>>>;
+
+/** Niveau de la capitale : elle n'est jamais une terre vierge. */
+export type CapitalLevel = Exclude<DevelopmentLevel, 0>;
+
+export type Requirement =
+  | { kind: "capitalLevel"; level: CapitalLevel }
+  | { kind: "building"; type: BuildingType; level: number }
+  | { kind: "buildingCount"; count: number };
+
+/** Règle d'un type de bâtiment. Son nom et sa description sont dans les textes de l'interface. */
+export interface BuildingDefinition {
+  type: BuildingType;
+  category: BuildingCategory;
+  /** Un seul exemplaire par ville. */
+  unique: boolean;
+  maxLevel: number;
+  /** Coût et durée (en jours) du premier niveau. */
+  cost: ResourceAmounts;
+  days: number;
+  /** Entretien en or, par niveau et par saison. */
+  upkeep: number;
+  /** Effets gagnés à chaque niveau achevé. */
+  effects: Effects;
+  requires: readonly Requirement[];
+}
+
+/** Chantier en cours, daté en jours de jeu : la vitesse du temps n'y est pas inscrite. */
+export interface Project {
+  targetLevel: number;
+  startDay: number;
+  endDay: number;
+}
+
+export type ConstructionStatus = "building" | "upgrading" | "active";
+
+export interface Building {
+  id: string;
+  type: BuildingType;
+  /** 0 tant que la première construction n'est pas achevée. */
+  level: number;
+  /** Emplacement occupé dans la ville. */
+  slot: number;
+  project: Project | null;
+}
+
+/** Terres de la capitale, copiées du monde au début de la partie. */
+export interface CapitalLand {
+  fertility: number;
+  minerals: readonly MineralStock[];
+}
+
+export interface Capital {
+  provinceId: ProvinceId;
+  level: CapitalLevel;
+  population: number;
+  land: CapitalLand;
+  buildings: readonly Building[];
+  /** Agrandissement de la ville elle-même. */
+  expansion: Project | null;
+}
+
+/** Partie en cours : tout ce qui change après la création du monde. JSON simple, prêt à sauvegarder. */
+export interface Campaign {
+  format: number;
+  /** Monde auquel cette partie appartient. */
+  worldSeed: string;
+  /** Jours écoulés depuis le début de la partie. */
+  day: number;
+  /** Sert à numéroter les bâtiments. */
+  nextId: number;
+  stocks: Readonly<Record<ResourceId, number>>;
+  capital: Capital;
+}

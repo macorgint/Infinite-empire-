@@ -4,6 +4,7 @@ import { Facts } from "@/components/ui/Facts";
 import { summarizeRealm } from "@/core/selectors";
 import { RULER } from "@/data/mock/dynasty";
 import { formatNumber, t } from "@/i18n";
+import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { useWorld } from "@/state/WorldProvider";
 import { PanelHeading } from "./PanelHeading";
@@ -14,7 +15,8 @@ export function ThronePanel() {
   // La vue Dynastie montre déjà la fiche du souverain.
   const showRuler = useGameUi().view !== "dynasty";
   const { world } = useWorld();
-  const summary = summarizeRealm(world.provinces, world.settlements);
+  const { campaign } = useCampaign();
+  const summary = summarizeRealm(world.provinces, world.settlements, campaign);
   return (
     <>
       <PanelHeading title={t.info.throne} subtitle={showRuler ? t.ruler.current : RULER.dynasty} />
@@ -24,8 +26,7 @@ export function ThronePanel() {
         <Facts
           items={[
             { label: t.info.totalPopulation, value: formatNumber(summary.population) },
-            { label: t.info.imperialProvinces, value: summary.imperialProvinces },
-            { label: t.info.vassalProvinces, value: summary.vassalProvinces },
+            { label: t.info.imperialProvinces, value: summary.provinces },
             { label: t.info.totalSettlements, value: summary.settlements },
           ]}
         />

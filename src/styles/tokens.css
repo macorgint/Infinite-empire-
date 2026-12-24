@@ -25,12 +25,6 @@
   --carnelian: #a8442c;
   --carnelian-dark: #8a321f;
 
-  /* Allégeances : garder identiques à OWNERSHIP_COLORS (game/config/constants.ts) */
-  --imperial: #e0a93a;
-  --vassal: #1fa39b;
-  --foreign: #4468b8;
-  --hostile: #b3392a;
-  --unclaimed: #cbbd9d;
 
   --display: "Marcellus", Georgia, serif;
   --body: "Alegreya Sans", "Gill Sans", system-ui, sans-serif;

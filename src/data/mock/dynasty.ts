@@ -2,16 +2,15 @@ import type { DynastyMember, Ruler } from "@/core/types";
 
 /** Lieux et personnages du monde généré que citent les données d'exemple. */
 export interface DynastyPlaces {
-  vassal: string;
-  vassalRuler: string;
-  governed: string;
+  ally: string;
+  allyRuler: string;
 }
 
 export const RULER: Ruler = {
   name: "Tahenra III",
   epithet: "Empress of the Two Horizons",
   dynasty: "House Akhemar",
-  age: 34,
+  birthYear: 278,
   accessionYear: 301,
   legitimacy: 78,
   traits: [
@@ -23,7 +22,7 @@ export const RULER: Ruler = {
   stats: { statecraft: 16, stewardship: 14, warfare: 8, devotion: 13, intrigue: 11 },
 };
 
-export const createDynasty = ({ vassal, vassalRuler, governed }: DynastyPlaces): readonly DynastyMember[] => [
+export const createDynasty = ({ ally, allyRuler }: DynastyPlaces): readonly DynastyMember[] => [
   {
     id: "rahotep",
     name: "Rahotep Sen",
@@ -52,11 +51,11 @@ export const createDynasty = ({ vassal, vassalRuler, governed }: DynastyPlaces):
   },
   {
     id: "kaelun",
-    name: `Kaelun of ${vassal}`,
+    name: `Kaelun of ${ally}`,
     role: "Consort",
     birthYear: 276,
     generation: 1,
-    note: `Cousin of ${vassalRuler}.`,
+    note: `Cousin of ${allyRuler}.`,
   },
   {
     id: "menkhet",
@@ -65,7 +64,7 @@ export const createDynasty = ({ vassal, vassalRuler, governed }: DynastyPlaces):
     birthYear: 281,
     generation: 1,
     successionRank: 3,
-    note: `Governor of ${governed}.`,
+    note: "Keeper of the royal stores.",
   },
   {
     id: "iseret",

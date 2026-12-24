@@ -1,4 +1,4 @@
-import type { Selection, SettlementId } from "./world";
+import type { CultureId, Selection, SettlementId } from "./world";
 
 export type ViewId =
   | "map"
@@ -10,6 +10,7 @@ export type ViewId =
   | "diplomacy"
   | "chronicle";
 
+/** Date écrite dans la chronique ; la date courante vient de `core/calendar`. */
 export interface CalendarDate {
   year: number;
   season: string;
@@ -29,13 +30,6 @@ export interface Dispatch {
   body: string;
   urgent?: boolean;
   target: DispatchTarget;
-}
-
-export interface District {
-  id: string;
-  name: string;
-  purpose: string;
-  level: 1 | 2 | 3 | 4 | 5;
 }
 
 export interface Monument {
@@ -60,9 +54,10 @@ export interface Army {
 
 export interface ForeignPower {
   id: string;
+  culture: CultureId;
   name: string;
   ruler: string;
-  stance: "vassal" | "friendly" | "neutral" | "hostile";
+  stance: "friendly" | "neutral" | "hostile";
   /** De -100 à 100. */
   opinion: number;
   treaties: readonly string[];

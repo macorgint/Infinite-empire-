@@ -5,10 +5,14 @@ import { Icon } from "@/components/ui/Icon";
 import { OwnershipTag } from "@/components/ui/Tags";
 import { WorldDialog } from "@/components/world/WorldDialog";
 import { gameEvents } from "@/game/bridge/gameEvents";
+import { powerColor } from "@/game/config/allegiance";
 import { t } from "@/i18n";
+import { powerName } from "@/i18n/worldNames";
+import { useWorld } from "@/state/WorldProvider";
 
 /** Commandes HTML posées sur la carte : zoom, retour à la capitale et légende. */
 export function MapOverlay() {
+  const rivals = useWorld().world.powers.filter(({ rivalIndex }) => rivalIndex !== null);
   const [ready, setReady] = useState(false);
   const [zoom, setZoom] = useState(1);
 
@@ -28,10 +32,14 @@ export function MapOverlay() {
       </p>
       <div className="map-legend" role="group" aria-label={t.map.legend}>
         <OwnershipTag status="imperial" />
-        <OwnershipTag status="vassal" />
-        <OwnershipTag status="foreign" />
-        <OwnershipTag status="hostile" />
-        <OwnershipTag status="unclaimed" />
+        <OwnershipTag status="neutral" />
+        <OwnershipTag status="independent" />
+        <span className="legend-rivals">
+          {rivals.map((power) => (
+            <i key={power.id} style={{ background: powerColor(power, "foreign") }} title={powerName(power)} />
+          ))}
+          {t.map.rivals}
+        </span>
       </div>
       <WorldDialog />
       <div className="map-controls" role="group" aria-label={t.map.label}>
