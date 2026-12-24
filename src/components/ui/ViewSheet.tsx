@@ -1,0 +1,23 @@
+import type { ReactNode } from "react";
+import type { ViewId } from "@/core/types";
+import { t } from "@/i18n";
+import { Icon } from "./Icon";
+
+/** Feuille de parchemin commune à toutes les vues du tableau de bord impérial. */
+export function ViewSheet({ view, children }: { view: ViewId; children: ReactNode }) {
+  const { title, subtitle } = t.views[view];
+  return (
+    <article className="sheet" aria-labelledby={`${view}-title`}>
+      <header className="sheet-header">
+        <span className="sheet-emblem">
+          <Icon name={view} size={30} />
+        </span>
+        <div>
+          <h2 id={`${view}-title`}>{title}</h2>
+          <p>{subtitle}</p>
+        </div>
+      </header>
+      {children}
+    </article>
+  );
+}

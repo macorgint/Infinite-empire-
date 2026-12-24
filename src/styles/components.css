@@ -1,0 +1,154 @@
+.meter {
+  --tone: var(--turquoise);
+  display: grid;
+  gap: 0.25rem;
+}
+
+.meter[data-tone="gold"] { --tone: var(--gold); }
+.meter[data-tone="carnelian"] { --tone: var(--carnelian); }
+
+.meter-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.meter-legend strong {
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.meter-track {
+  display: block;
+  height: 9px;
+  border: 1px solid var(--gold-dark);
+  border-radius: 5px;
+  background: linear-gradient(var(--tone), var(--tone)) 0 0 / var(--fill) 100% no-repeat rgb(101 77 49 / 0.2);
+  overflow: hidden;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 0.75fr) 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding-block: 0.42rem;
+  border-bottom: 1px solid rgb(125 92 34 / 0.32);
+}
+
+.facts dt {
+  color: var(--ink-soft);
+}
+
+.facts dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.facts small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.development {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: -2px;
+}
+
+.development svg {
+  width: 17px;
+  height: 15px;
+  fill: rgb(101 77 49 / 0.14);
+  stroke: var(--gold-dark);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.development svg[data-filled="true"] {
+  fill: var(--gold);
+}
+
+.ownership {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ownership::before {
+  content: "";
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1px solid rgb(255 244 214 / 0.85);
+  border-radius: 50%;
+  background: var(--status);
+  box-shadow: 0 0 0 1px rgb(43 30 18 / 0.5);
+}
+
+[data-status="imperial"] { --status: var(--imperial); }
+[data-status="vassal"] { --status: var(--vassal); }
+[data-status="rival"] { --status: var(--rival); }
+
+.resource-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+
+.resource-tag .icon {
+  color: var(--gold-dark);
+}
+
+.resource-tag[data-resource="food"] .icon { color: #56702b; }
+.resource-tag[data-resource="stone"] .icon { color: #6f5f4b; }
+.resource-tag[data-resource="influence"] .icon { color: var(--carnelian-dark); }
+.resource-tag[data-resource="crystals"] .icon { color: var(--turquoise-dark); }
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 1rem;
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  background: linear-gradient(var(--navy-700), var(--navy-800));
+  box-shadow: inset 0 0 0 2px var(--navy-800), inset 0 0 0 3px rgb(185 149 80 / 0.35);
+  color: var(--gold-bright);
+  font: 400 1.02rem/1.15 var(--display);
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.action:hover {
+  background: var(--navy-600);
+  color: var(--parchment-light);
+}
+
+.note {
+  color: var(--ink-soft);
+}
+
+/* Nom royal inscrit dans un cartouche */
+.cartouche {
+  position: relative;
+  display: inline-block;
+  padding: 0.3rem 1rem;
+  border: 2px solid var(--gold-dark);
+  border-radius: 2rem;
+  background: rgb(255 248 224 / 0.6);
+  font-size: 1.3rem;
+}
+
+.cartouche::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  right: -7px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--gold-dark);
+}

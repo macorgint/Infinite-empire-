@@ -1,23 +1,59 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gameEvents } from "@/game/bridge/gameEvents";
-import { createGame } from "@/game/createGame";
+import { MAP_FONT } from "@/game/config/constants";
+import { createGame, type GameHandle } from "@/game/createGame";
+import { t } from "@/i18n";
 
 /** Relie le cycle de vie de Phaser à celui de React. */
-export function PhaserGame() {
+export function PhaserGame({ active }: { active: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const gameRef = useRef<GameHandle | null>(null);
+  const activeRef = useRef(active);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    let cancelled = false;
 
-    const game = createGame(container);
+    const start = () => {
+      if (cancelled) return;
+      try {
+        gameRef.current = createGame(container);
+      } catch (error) {
+        console.error(error);
+        setFailed(true);
+      }
+    };
+    const unsubscribe = gameEvents.on("game:ready", () =>
+      gameRef.current?.setActive(activeRef.current),
+    );
+    // La carte dessine ses noms une seule fois : la police doit être prête avant.
+    document.fonts.load(`16px ${MAP_FONT}`).then(start, start);
+
     return () => {
-      game.destroy(true);
+      cancelled = true;
+      unsubscribe();
+      gameRef.current?.destroy();
+      gameRef.current = null;
       gameEvents.emit("game:stopped");
     };
   }, []);
 
-  return <div ref={containerRef} className="game-container" />;
+  useEffect(() => {
+    activeRef.current = active;
+    gameRef.current?.setActive(active);
+  }, [active]);
+
+  return (
+    <div ref={containerRef} className="game-container">
+      {failed && (
+        <p className="map-message" role="alert">
+          {t.map.failed}
+        </p>
+      )}
+    </div>
+  );
 }

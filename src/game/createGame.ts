@@ -3,14 +3,51 @@ import { COLORS } from "./config/constants";
 import { PreloadScene } from "./scenes/PreloadScene";
 import { WorldScene } from "./scenes/WorldScene";
 
-export function createGame(parent: HTMLElement): Phaser.Game {
-  return new Phaser.Game({
+/** Au-delà de 2, le gain de netteté ne justifie plus le coût de rendu. */
+const MAX_PIXEL_RATIO = 2;
+
+export interface GameHandle {
+  /** Suspend le rendu quand la carte est cachée par une autre vue. */
+  setActive(active: boolean): void;
+  destroy(): void;
+}
+
+export function createGame(parent: HTMLElement): GameHandle {
+  const pixelRatio = Math.min(MAX_PIXEL_RATIO, Math.max(1, window.devicePixelRatio));
+  const measure = () => ({
+    width: Math.max(1, Math.round(parent.clientWidth * pixelRatio)),
+    height: Math.max(1, Math.round(parent.clientHeight * pixelRatio)),
+  });
+
+  const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
     backgroundColor: COLORS.background,
-    scale: { mode: Phaser.Scale.RESIZE, width: "100%", height: "100%" },
+    // Rendu à la densité réelle de l'écran : la carte reste nette sur tablette.
+    scale: { mode: Phaser.Scale.NONE, zoom: 1 / pixelRatio, ...measure() },
+    render: { mipmapFilter: "LINEAR_MIPMAP_LINEAR" },
     // Aucun son pour le moment : évite les avertissements d'autoplay.
     audio: { noAudio: true },
+    callbacks: { preBoot: (instance) => instance.registry.set("pixelRatio", pixelRatio) },
     scene: [PreloadScene, WorldScene],
   });
+
+  const observer = new ResizeObserver(() => {
+    if (!game.isBooted) return;
+    const { width, height } = measure();
+    if (width !== game.scale.width || height !== game.scale.height) game.scale.resize(width, height);
+  });
+  observer.observe(parent);
+
+  return {
+    setActive(active) {
+      if (!game.isRunning) return;
+      if (active) game.loop.wake();
+      else game.loop.sleep();
+    },
+    destroy() {
+      observer.disconnect();
+      game.destroy(true);
+    },
+  };
 }

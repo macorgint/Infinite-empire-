@@ -1,0 +1,98 @@
+.stage {
+  grid-area: stage;
+  position: relative;
+  min-width: 0;
+  background: var(--navy-700);
+  overflow: hidden;
+}
+
+.map-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.map-layer[data-hidden="true"] {
+  visibility: hidden;
+}
+
+.map-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 5px var(--navy-900), inset 0 0 0 6px var(--gold), inset 0 0 40px rgb(11 21 41 / 0.55);
+  pointer-events: none;
+}
+
+.game-container {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.game-container canvas {
+  display: block;
+}
+
+.map-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  color: var(--gold-bright);
+  font: 400 1.4rem/1.3 var(--display);
+  text-align: center;
+}
+
+.map-controls,
+.map-legend {
+  position: absolute;
+  z-index: 1;
+  border: 1px solid var(--gold);
+  background: rgb(17 31 60 / 0.94);
+  box-shadow: 0 6px 18px rgb(8 14 28 / 0.35);
+}
+
+.map-controls {
+  right: 1.1rem;
+  bottom: 1.1rem;
+  display: grid;
+  justify-items: center;
+  border-radius: 1.5rem;
+}
+
+.map-controls button {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 50%;
+  color: var(--gold-bright);
+}
+
+.map-controls button:hover:not(:disabled) {
+  color: var(--turquoise-bright);
+}
+
+.map-controls button:disabled {
+  opacity: 0.45;
+}
+
+.map-controls output {
+  font-size: 0.9rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-legend {
+  left: 1.1rem;
+  bottom: 1.1rem;
+  display: flex;
+  gap: 1rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 1.2rem;
+  pointer-events: none;
+}

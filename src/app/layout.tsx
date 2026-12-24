@@ -4,18 +4,18 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Infinite Empire",
-  description: "Jeu web 2D de stratégie et de gestion dynastique.",
+  description: "A grand strategy and dynasty game set in the ancient lands of Nephar.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#14110d",
+  themeColor: "#111f3c",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

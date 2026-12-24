@@ -1,0 +1,56 @@
+:root {
+  /* Bleu royal : architecture de l'interface */
+  --navy-900: #0b1529;
+  --navy-800: #111f3c;
+  --navy-700: #1a2d52;
+  --navy-600: #274273;
+
+  /* Parchemin et sable : surfaces de lecture */
+  --parchment: #efe1be;
+  --parchment-light: #f8efd6;
+  --sand: #dcc493;
+  --sand-deep: #c2a468;
+
+  --ink: #2b1e12;
+  --ink-soft: #654d31;
+  --cream: #f6ead0;
+  --cream-soft: #c9bb9c;
+
+  --gold: #b99550;
+  --gold-bright: #e8c77c;
+  --gold-dark: #7d5c22;
+  --turquoise: #2b9690;
+  --turquoise-bright: #6ccac0;
+  --turquoise-dark: #155f5e;
+  --carnelian: #a8442c;
+  --carnelian-dark: #8a321f;
+
+  /* Allégeances : garder identiques à OWNERSHIP_COLORS (game/config/constants.ts) */
+  --imperial: #c8952f;
+  --vassal: #1f8f8a;
+  --rival: #a8442c;
+
+  --display: "Marcellus", Georgia, serif;
+  --body: "Alegreya Sans", "Gill Sans", system-ui, sans-serif;
+
+  /* Grain du parchemin, généré par le navigateur */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .09' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .28 0 0 0 0 .12 0 0 0 .55 -.16'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+  --parchment-surface:
+    radial-gradient(ellipse at center, transparent 55%, rgb(150 108 52 / 0.24)), var(--grain),
+    var(--parchment);
+
+  /* Frise peinte des temples */
+  --frieze: repeating-linear-gradient(
+    90deg,
+    var(--turquoise) 0 14px,
+    var(--gold-bright) 14px 17px,
+    var(--navy-700) 17px 31px,
+    var(--gold-bright) 31px 34px,
+    var(--carnelian) 34px 42px,
+    var(--gold-bright) 42px 45px,
+    var(--navy-700) 45px 59px,
+    var(--gold-bright) 59px 62px
+  );
+
+  color-scheme: light;
+}
