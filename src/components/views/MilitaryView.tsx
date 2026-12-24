@@ -4,22 +4,21 @@ import { Facts } from "@/components/ui/Facts";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import { ViewSheet } from "@/components/ui/ViewSheet";
-import { ARMIES } from "@/data/mock/realm";
-import { findSettlement } from "@/data/mock/world";
 import { formatNumber, t } from "@/i18n";
 import { useGameUi } from "@/state/GameUiProvider";
-
-const TOTAL_STRENGTH = ARMIES.reduce((total, army) => total + army.strength, 0);
+import { useWorld } from "@/state/WorldProvider";
 
 export function MilitaryView() {
   const { showOnMap } = useGameUi();
+  const { index, realm } = useWorld();
+  const totalStrength = realm.armies.reduce((total, army) => total + army.strength, 0);
   return (
     <ViewSheet view="military">
       <p className="headline">
-        <strong>{formatNumber(TOTAL_STRENGTH)}</strong> {t.military.total}
+        <strong>{formatNumber(totalStrength)}</strong> {t.military.total}
       </p>
       <ul className="hosts">
-        {ARMIES.map((army) => (
+        {realm.armies.map((army) => (
           <li key={army.id}>
             <div className="host-title">
               <h3>{army.name}</h3>
@@ -35,7 +34,7 @@ export function MilitaryView() {
             <Facts
               items={[
                 { label: t.military.commander, value: army.commander },
-                { label: t.military.stationed, value: findSettlement(army.stationedAt)?.name },
+                { label: t.military.stationed, value: index.settlement(army.stationedAt)?.name },
                 { label: t.military.orders, value: army.orders },
               ]}
             />

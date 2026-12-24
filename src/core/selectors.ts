@@ -7,12 +7,12 @@ export interface RealmSummary {
   population: number;
 }
 
-/** Résumé du royaume : les territoires rivaux ne sont pas comptés. */
+/** Résumé du royaume : seules les terres de l'empire et de ses vassaux sont comptées. */
 export function summarizeRealm(
   provinces: readonly Province[],
   settlements: readonly Settlement[],
 ): RealmSummary {
-  const held = provinces.filter((province) => province.ownership.status !== "rival");
+  const held = provinces.filter((province) => province.ownership.status === "imperial" || province.ownership.status === "vassal");
   const heldIds = new Set(held.map((province) => province.id));
   const imperial = held.filter((province) => province.ownership.status === "imperial");
   return {

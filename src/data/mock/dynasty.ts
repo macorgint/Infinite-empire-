@@ -1,5 +1,12 @@
 import type { DynastyMember, Ruler } from "@/core/types";
 
+/** Lieux et personnages du monde généré que citent les données d'exemple. */
+export interface DynastyPlaces {
+  vassal: string;
+  vassalRuler: string;
+  governed: string;
+}
+
 export const RULER: Ruler = {
   name: "Tahenra III",
   epithet: "Empress of the Two Horizons",
@@ -9,14 +16,14 @@ export const RULER: Ruler = {
   legitimacy: 78,
   traits: [
     { name: "Shrewd", effect: "Reads a negotiation before it starts." },
-    { name: "Devout", effect: "Respected by the river temples." },
+    { name: "Devout", effect: "Respected by the temples of the deep wells." },
     { name: "Patient", effect: "Prefers long works to quick wars." },
     { name: "Proud", effect: "Rarely forgives a broken oath." },
   ],
   stats: { statecraft: 16, stewardship: 14, warfare: 8, devotion: 13, intrigue: 11 },
 };
 
-export const DYNASTY_MEMBERS: readonly DynastyMember[] = [
+export const createDynasty = ({ vassal, vassalRuler, governed }: DynastyPlaces): readonly DynastyMember[] => [
   {
     id: "rahotep",
     name: "Rahotep Sen",
@@ -24,7 +31,7 @@ export const DYNASTY_MEMBERS: readonly DynastyMember[] = [
     birthYear: 246,
     deathYear: 301,
     generation: 0,
-    note: "Built the Great Granaries.",
+    note: "Built the Great Cisterns.",
   },
   {
     id: "merytes",
@@ -45,11 +52,11 @@ export const DYNASTY_MEMBERS: readonly DynastyMember[] = [
   },
   {
     id: "kaelun",
-    name: "Kaelun of Iskhar",
+    name: `Kaelun of ${vassal}`,
     role: "Consort",
     birthYear: 276,
     generation: 1,
-    note: "Cousin of Prince Oduren.",
+    note: `Cousin of ${vassalRuler}.`,
   },
   {
     id: "menkhet",
@@ -58,7 +65,7 @@ export const DYNASTY_MEMBERS: readonly DynastyMember[] = [
     birthYear: 281,
     generation: 1,
     successionRank: 3,
-    note: "Governor of Khar-Duun.",
+    note: `Governor of ${governed}.`,
   },
   {
     id: "iseret",
@@ -76,6 +83,6 @@ export const DYNASTY_MEMBERS: readonly DynastyMember[] = [
     birthYear: 308,
     generation: 2,
     successionRank: 2,
-    note: "Prefers boats to lessons.",
+    note: "Prefers sand skiffs to lessons.",
   },
 ];

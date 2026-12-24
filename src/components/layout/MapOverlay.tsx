@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { OwnershipTag } from "@/components/ui/Tags";
+import { WorldDialog } from "@/components/world/WorldDialog";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { t } from "@/i18n";
 
@@ -28,8 +29,11 @@ export function MapOverlay() {
       <div className="map-legend" role="group" aria-label={t.map.legend}>
         <OwnershipTag status="imperial" />
         <OwnershipTag status="vassal" />
-        <OwnershipTag status="rival" />
+        <OwnershipTag status="foreign" />
+        <OwnershipTag status="hostile" />
+        <OwnershipTag status="unclaimed" />
       </div>
+      <WorldDialog />
       <div className="map-controls" role="group" aria-label={t.map.label}>
         <button
           type="button"

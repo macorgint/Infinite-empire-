@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import type { Point } from "@/core/types";
-import { CAMERA, WORLD } from "../config/constants";
+import { CAMERA } from "../config/constants";
+import type { VisibleArea } from "./ChunkLayer";
 
 interface View extends Point {
   zoom: number;
@@ -12,8 +13,8 @@ interface View extends Point {
  */
 export class CameraController {
   private readonly view: View = {
-    x: WORLD.width / 2,
-    y: WORLD.height / 2,
+    x: 0,
+    y: 0,
     zoom: CAMERA.initialZoom,
   };
   /** Largeur cachée à droite par l'interface, en pixels CSS. */
@@ -22,6 +23,8 @@ export class CameraController {
 
   constructor(
     private readonly scene: Phaser.Scene,
+    /** Dimensions du monde, en unités. */
+    private readonly world: { width: number; height: number },
     private readonly pixelRatio: number,
     private readonly reducedMotion: boolean,
     private readonly onChange: (zoom: number) => void,
@@ -29,6 +32,14 @@ export class CameraController {
 
   get zoom(): number {
     return this.view.zoom;
+  }
+
+  /** Partie du monde visible à l'écran. */
+  get visibleArea(): VisibleArea {
+    const { width, height } = this.scene.scale;
+    const start = this.toWorld({ x: 0, y: 0 });
+    const end = this.toWorld({ x: width, y: height });
+    return { left: start.x, top: start.y, right: end.x, bottom: end.y };
   }
 
   /** Convertit une position de pointeur (pixels du canvas) en unités du monde. */
@@ -122,8 +133,8 @@ export class CameraController {
   /** Le zoom minimal couvre toujours la zone visible : le bord du monde reste caché. */
   private clampZoom(zoom: number): number {
     const cover = Math.max(
-      this.scene.scale.width / this.pixelRatio / WORLD.width,
-      this.scene.scale.height / this.pixelRatio / WORLD.height,
+      this.scene.scale.width / this.pixelRatio / this.world.width,
+      this.scene.scale.height / this.pixelRatio / this.world.height,
     );
     return Phaser.Math.Clamp(zoom, Math.max(CAMERA.minZoom, cover), Math.max(CAMERA.maxZoom, cover));
   }
@@ -138,9 +149,9 @@ export class CameraController {
       target.x ?? view.x,
       halfWidth,
       // Le bord droit du monde peut rester caché sous le panneau.
-      WORLD.width - halfWidth + this.inset / view.zoom,
+      this.world.width - halfWidth + this.inset / view.zoom,
     );
-    view.y = Phaser.Math.Clamp(target.y ?? view.y, halfHeight, WORLD.height - halfHeight);
+    view.y = Phaser.Math.Clamp(target.y ?? view.y, halfHeight, this.world.height - halfHeight);
 
     this.scene.cameras.main.setZoom(factor).centerOn(view.x, view.y);
     this.onChange(view.zoom);

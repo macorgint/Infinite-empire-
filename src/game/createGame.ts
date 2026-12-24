@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import type { World } from "@/core/types";
 import { COLORS } from "./config/constants";
 import { PreloadScene } from "./scenes/PreloadScene";
 import { WorldScene } from "./scenes/WorldScene";
@@ -12,7 +13,7 @@ export interface GameHandle {
   destroy(): void;
 }
 
-export function createGame(parent: HTMLElement): GameHandle {
+export function createGame(parent: HTMLElement, world: World): GameHandle {
   const pixelRatio = Math.min(MAX_PIXEL_RATIO, Math.max(1, window.devicePixelRatio));
   const measure = () => ({
     width: Math.max(1, Math.round(parent.clientWidth * pixelRatio)),
@@ -28,7 +29,7 @@ export function createGame(parent: HTMLElement): GameHandle {
     render: { mipmapFilter: "LINEAR_MIPMAP_LINEAR" },
     // Aucun son pour le moment : évite les avertissements d'autoplay.
     audio: { noAudio: true },
-    callbacks: { preBoot: (instance) => instance.registry.set("pixelRatio", pixelRatio) },
+    callbacks: { preBoot: (instance) => instance.registry.set({ pixelRatio, world }) },
     scene: [PreloadScene, WorldScene],
   });
 

@@ -6,27 +6,24 @@ import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import { ViewSheet } from "@/components/ui/ViewSheet";
 import { DISTRICTS, MONUMENT } from "@/data/mock/realm";
-import { SETTLEMENTS } from "@/data/mock/world";
 import { t } from "@/i18n";
 import { useGameUi } from "@/state/GameUiProvider";
-
-const CAPITAL = SETTLEMENTS.find((settlement) => settlement.type === "capital");
+import { useWorld } from "@/state/WorldProvider";
 
 export function CapitalView() {
   const { showOnMap } = useGameUi();
+  const { capital } = useWorld().index;
   return (
     <ViewSheet view="capital">
       <CapitalVista />
-      {CAPITAL && (
-        <button
-          type="button"
-          className="action action-inline"
-          onClick={() => showOnMap({ kind: "settlement", id: CAPITAL.id })}
-        >
-          <Icon name="locate" size={20} />
-          {t.info.showOnMap}
-        </button>
-      )}
+      <button
+        type="button"
+        className="action action-inline"
+        onClick={() => showOnMap({ kind: "settlement", id: capital.id })}
+      >
+        <Icon name="locate" size={20} />
+        {t.info.showOnMap}
+      </button>
       <div className="split">
         <section>
           <h3>{t.capital.districts}</h3>

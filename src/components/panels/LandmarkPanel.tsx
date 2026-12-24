@@ -1,0 +1,47 @@
+"use client";
+
+import { Facts } from "@/components/ui/Facts";
+import { OwnershipFact } from "@/components/ui/Tags";
+import type { Landmark, Province } from "@/core/types";
+import { t } from "@/i18n";
+import { landmarkName, regionName } from "@/i18n/worldNames";
+import { useGameUi } from "@/state/GameUiProvider";
+import { useWorld } from "@/state/WorldProvider";
+import { Actions } from "./Actions";
+import { PanelHeading } from "./PanelHeading";
+
+/** Lieu géographique remarquable : montagne, lac, ruines, emplacement libre… */
+export function LandmarkPanel({ landmark, province }: { landmark: Landmark; province: Province }) {
+  const { select, showOnMap } = useGameUi();
+  const { index } = useWorld();
+  const { type, description } = t.landmarks[landmark.kind];
+  const region = index.region(province.regionId);
+  return (
+    <>
+      <PanelHeading title={landmarkName(landmark)} subtitle={type} />
+      <p className="lead">{description}</p>
+      <Facts
+        items={[
+          { label: t.info.inProvince, value: province.name },
+          { label: t.info.region, value: region && regionName(region) },
+          { label: t.info.ownership, value: <OwnershipFact ownership={province.ownership} /> },
+        ]}
+      />
+      <Actions
+        status={province.ownership.status}
+        actions={[
+          {
+            label: t.info.showOnMap,
+            icon: "locate",
+            onSelect: () => showOnMap({ kind: "landmark", id: landmark.id }),
+          },
+          {
+            label: t.info.viewProvince,
+            icon: "provinces",
+            onSelect: () => select({ kind: "province", id: province.id }),
+          },
+        ]}
+      />
+    </>
+  );
+}

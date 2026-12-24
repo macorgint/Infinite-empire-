@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { LandmarkPanel } from "@/components/panels/LandmarkPanel";
 import { ProvincePanel } from "@/components/panels/ProvincePanel";
 import { SettlementPanel } from "@/components/panels/SettlementPanel";
 import { ThronePanel } from "@/components/panels/ThronePanel";
 import { Icon } from "@/components/ui/Icon";
 import type { Selection } from "@/core/types";
-import { findProvince, findSettlement } from "@/data/mock/world";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { t } from "@/i18n";
 import { useGameUi } from "@/state/GameUiProvider";
+import { useWorld } from "@/state/WorldProvider";
 
 /** Même seuil que dans `responsive.css` : en dessous, le panneau recouvre la carte. */
 const OVERLAY_QUERY = "(max-width: 960px)";
@@ -49,14 +50,14 @@ export function InfoPanel() {
 }
 
 function PanelContent({ selection }: { selection: Selection | null }) {
-  if (selection?.kind === "settlement") {
-    const settlement = findSettlement(selection.id);
-    const province = settlement && findProvince(settlement.provinceId);
-    if (settlement && province) return <SettlementPanel settlement={settlement} province={province} />;
+  const { index } = useWorld();
+  const province = selection && index.provinceOf(selection);
+  if (!selection || !province) return <ThronePanel />;
+  if (selection.kind === "province") return <ProvincePanel province={province} />;
+  if (selection.kind === "settlement") {
+    const settlement = index.settlement(selection.id);
+    return settlement ? <SettlementPanel settlement={settlement} province={province} /> : <ThronePanel />;
   }
-  if (selection?.kind === "province") {
-    const province = findProvince(selection.id);
-    if (province) return <ProvincePanel province={province} />;
-  }
-  return <ThronePanel />;
+  const landmark = index.landmark(selection.id);
+  return landmark ? <LandmarkPanel landmark={landmark} province={province} /> : <ThronePanel />;
 }

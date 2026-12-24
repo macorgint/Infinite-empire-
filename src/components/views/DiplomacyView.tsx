@@ -1,13 +1,16 @@
+"use client";
+
 import type { CSSProperties } from "react";
 import { ViewSheet } from "@/components/ui/ViewSheet";
-import { FOREIGN_POWERS } from "@/data/mock/realm";
 import { formatSigned, t } from "@/i18n";
+import { useWorld } from "@/state/WorldProvider";
 
 export function DiplomacyView() {
+  const { foreignPowers } = useWorld().realm;
   return (
     <ViewSheet view="diplomacy">
       <ul className="courts">
-        {FOREIGN_POWERS.map((power) => (
+        {foreignPowers.map((power) => (
           <li key={power.id} data-stance={power.stance}>
             <div className="court-title">
               <h3>{power.name}</h3>

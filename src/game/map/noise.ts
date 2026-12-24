@@ -1,4 +1,4 @@
-/** Bruit de valeur déterministe : la carte provisoire est identique à chaque chargement. */
+/** Bruit de valeur déterministe : le même monde est dessiné à l'identique à chaque chargement. */
 function hash(x: number, y: number, seed: number): number {
   let value = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 1442695041);
   value = Math.imul(value ^ (value >>> 13), 1274126177);

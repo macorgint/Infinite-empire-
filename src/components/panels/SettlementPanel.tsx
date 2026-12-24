@@ -2,9 +2,10 @@
 
 import { Development } from "@/components/ui/Development";
 import { Facts } from "@/components/ui/Facts";
-import { OwnershipTag, ResourceTag } from "@/components/ui/Tags";
+import { OwnershipFact, ResourceTag } from "@/components/ui/Tags";
 import type { Province, Settlement } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
+import { describeSettlement } from "@/i18n/worldNames";
 import { useGameUi } from "@/state/GameUiProvider";
 import { Actions, type PanelAction } from "./Actions";
 import { PanelHeading } from "./PanelHeading";
@@ -16,7 +17,6 @@ interface SettlementPanelProps {
 
 export function SettlementPanel({ settlement, province }: SettlementPanelProps) {
   const { select, showOnMap, navigate } = useGameUi();
-  const { status, holder } = province.ownership;
   const actions: PanelAction[] = [
     {
       label: t.info.showOnMap,
@@ -39,21 +39,21 @@ export function SettlementPanel({ settlement, province }: SettlementPanelProps) 
 
   return (
     <>
-      <PanelHeading title={settlement.name} subtitle={t.settlementTypes[settlement.type]} />
-      <p className="lead">{settlement.description}</p>
+      <PanelHeading title={settlement.name} subtitle={t.settlementTypes[settlement.type].name} />
+      <p className="lead">{describeSettlement(settlement)}</p>
       <Facts
         items={[
           {
             label: t.info.inProvince,
-            value: <>{province.name}<small>{t.provinceTypes[province.type]}</small></>,
+            value: <>{province.name}<small>{t.terrains[province.terrain]}</small></>,
           },
           { label: t.info.population, value: formatNumber(settlement.population) },
           { label: t.info.mainResource, value: <ResourceTag id={settlement.mainResource} /> },
           { label: t.info.development, value: <Development level={settlement.development} /> },
-          { label: t.info.ownership, value: <><OwnershipTag status={status} /><small>{holder}</small></> },
+          { label: t.info.ownership, value: <OwnershipFact ownership={province.ownership} /> },
         ]}
       />
-      <Actions actions={actions} status={status} />
+      <Actions actions={actions} status={province.ownership.status} />
     </>
   );
 }

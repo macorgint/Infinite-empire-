@@ -1,5 +1,5 @@
 # data
 
-`mock/` contient les données d'exemple affichées par l'interface.
-Elles suivent les types de `src/core/types` et seront remplacées par les vraies
-données du jeu, puis par la sauvegarde (voir `src/services`).
+`mock/` contient les données d'exemple affichées par l'interface : dynastie, armées,
+dépêches, trésor. Elles suivent les types de `src/core/types` et citent les lieux
+du monde généré (`createRealm(world, index)`).

@@ -1,6 +1,7 @@
 # services
 
-Futurs accès aux données externes, dont la sauvegarde avec Supabase.
-Le reste du code passera par ce dossier plutôt que d'appeler Supabase directement.
+Accès aux données externes. Aucun service en ligne ni aucune clé n'est nécessaire.
 
-Vide pour l'instant : aucun service ni aucune clé n'est nécessaire.
+- `worldGenerator.ts` : génère un monde dans un Web Worker (`world.worker.ts`), sans bloquer l'écran.
+- `worldStorage.ts` : sauvegarde le monde dans le navigateur. Le même document pourra
+  aller dans Supabase sans toucher au reste du code.

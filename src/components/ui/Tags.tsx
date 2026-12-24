@@ -1,5 +1,9 @@
-import type { OwnershipStatus, ResourceId } from "@/core/types";
+"use client";
+
+import type { Ownership, OwnershipStatus, ResourceId } from "@/core/types";
 import { t } from "@/i18n";
+import { powerName, powerRuler } from "@/i18n/worldNames";
+import { useWorld } from "@/state/WorldProvider";
 import { Icon } from "./Icon";
 
 export function OwnershipTag({ status }: { status: OwnershipStatus }) {
@@ -7,6 +11,24 @@ export function OwnershipTag({ status }: { status: OwnershipStatus }) {
     <span className="ownership" data-status={status}>
       {t.ownership[status]}
     </span>
+  );
+}
+
+/** Allégeance, avec le royaume et son souverain. */
+export function OwnershipFact({ ownership: { status, powerId } }: { ownership: Ownership }) {
+  const { index } = useWorld();
+  const power = index.power(powerId);
+  return (
+    <>
+      <OwnershipTag status={status} />
+      <small>
+        {power
+          ? power.kind === "empire"
+            ? powerName(power)
+            : `${powerName(power)}, ${powerRuler(power)}`
+          : t.info.unclaimedHolder}
+      </small>
+    </>
   );
 }
 

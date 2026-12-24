@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import type { OwnershipStatus, Point, Settlement } from "@/core/types";
-import { COLORS, MAP_FONT, OWNERSHIP_COLORS } from "../config/constants";
+import { COLORS, DETAIL, MAP_FONT, OWNERSHIP_COLORS } from "../config/constants";
+import type { LabelBox } from "./labelLayout";
 import { ART_SIZE } from "./settlementArt";
 
 const SIZE: Partial<Record<Settlement["type"], number>> = { capital: 128, city: 88 };
@@ -8,6 +9,9 @@ const DEFAULT_SIZE = 72;
 const MIN_TOUCH_RADIUS = 26;
 
 export const settlementTexture = (type: Settlement["type"]) => `settlement-${type}`;
+
+/** Au-delà de la vue d'ensemble, l'illustration d'une petite ville serait illisible. */
+const ART_MIN_ZOOM = 0.2;
 
 /** Une ville sur la carte : illustration, plaque de nom et anneau de sélection. */
 export class SettlementMarker {
@@ -18,6 +22,8 @@ export class SettlementMarker {
   private readonly size: number;
   private readonly plateWidth: number;
   private readonly plateHeight: number;
+  /** Faux quand la ville est trop petite pour le zoom courant. */
+  shown = true;
   private selected = false;
   private hovered = false;
 
@@ -25,14 +31,16 @@ export class SettlementMarker {
     scene: Phaser.Scene,
     readonly settlement: Settlement,
     ownership: OwnershipStatus,
+    /** Le siège d'une puissance reste visible à tous les zooms. */
+    readonly isSeat: boolean,
     pixelRatio: number,
   ) {
     const { x, y } = settlement.position;
     const isCapital = settlement.type === "capital";
     this.size = SIZE[settlement.type] ?? DEFAULT_SIZE;
 
-    this.ring = scene.add.graphics({ x, y: y + this.size * 0.3 });
-    this.art = scene.add.image(x, y, settlementTexture(settlement.type));
+    this.ring = scene.add.graphics({ x, y: y + this.size * 0.3 }).setDepth(4);
+    this.art = scene.add.image(x, y, settlementTexture(settlement.type)).setDepth(5);
 
     const text = scene.add
       .text(0, 0, settlement.name, {
@@ -49,19 +57,49 @@ export class SettlementMarker {
     flag.fillStyle(Phaser.Display.Color.HexStringToColor(OWNERSHIP_COLORS[ownership]).color);
     flag.lineStyle(1, COLORS.cream, 0.9);
     flag.fillCircle(-this.plateWidth / 2 + 13, 0, 4.5).strokeCircle(-this.plateWidth / 2 + 13, 0, 4.5);
-    this.plate = scene.add.container(x, y, [this.plateBackground, flag, text]).setDepth(10);
+    this.plate = scene.add.container(x, y, [this.plateBackground, flag, text]).setDepth(20);
 
     this.drawPlate();
   }
 
   /** Garde les noms à taille constante ; les villes grandissent moins vite que le terrain. */
   setZoom(zoom: number): void {
+    this.shown = this.isSeat || zoom >= DETAIL.settlement;
+    this.art.setVisible(this.shown && (zoom >= ART_MIN_ZOOM || this.settlement.type === "capital"));
+    this.ring.setVisible(this.shown);
     const artScale = this.artScale(zoom);
     const { y } = this.settlement.position;
     this.art.setScale((this.size * artScale) / ART_SIZE);
     this.ring.setScale(artScale).setY(y + this.size * 0.3 * artScale);
     this.plate.setScale(1 / zoom);
     this.plate.setY(y + this.size * 0.4 * artScale + (this.plateHeight / 2 + 2) / zoom);
+  }
+
+  /** Emprise du nom à l'écran, en pixels CSS à partir de la position de la ville. */
+  labelBox(zoom: number): LabelBox {
+    const { x, y } = this.settlement.position;
+    return {
+      x: x * zoom,
+      y: y * zoom + (this.plate.y - y) * zoom,
+      width: this.plateWidth + 6,
+      height: this.plateHeight + 4,
+    };
+  }
+
+  /** Emprise de l'illustration à l'écran. */
+  artBox(zoom: number): LabelBox {
+    const { x, y } = this.settlement.position;
+    const size = this.size * this.artScale(zoom) * zoom;
+    return { x: x * zoom, y: y * zoom, width: size * 0.8, height: size * 0.7 };
+  }
+
+  get isArtShown(): boolean {
+    return this.art.visible;
+  }
+
+  /** Le nom s'efface quand un voisin plus important occupe déjà la place. */
+  setLabelVisible(visible: boolean): void {
+    this.plate.setVisible(visible);
   }
 
   setState(state: { selected?: boolean; hovered?: boolean }): void {
@@ -76,9 +114,11 @@ export class SettlementMarker {
 
   /** Distance au pointeur en pixels CSS, ou `null` si le pointeur est trop loin. */
   hitDistance(world: Point, zoom: number): number | null {
+    if (!this.shown) return null;
     const { x, y } = this.settlement.position;
     const dx = Math.abs(world.x - x) * zoom;
     const onPlate =
+      this.plate.visible &&
       dx <= this.plateWidth / 2 &&
       Math.abs(world.y - this.plate.y) * zoom <= this.plateHeight / 2 + 4;
     const distance = Math.hypot(dx, (world.y - y) * zoom);
@@ -87,7 +127,7 @@ export class SettlementMarker {
   }
 
   private artScale(zoom: number): number {
-    return Phaser.Math.Clamp(Math.pow(zoom, -0.45), 0.75, 1.35);
+    return Phaser.Math.Clamp(Math.pow(zoom, -0.45), 0.75, 2);
   }
 
   private drawPlate(): void {
