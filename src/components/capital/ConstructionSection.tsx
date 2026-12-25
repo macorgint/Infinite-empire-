@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  BUILDING_CATEGORIES, BUILDING_TYPES, buildingDefinition, checkConstruction, priceOfLevel, daysOfLevel, freeSlots, stageOf,
+  BUILDING_CATEGORIES, BUILDING_TYPES, buildingDefinition, maxLevelOf, checkConstruction, priceOfLevel, daysOfLevel, freeSlots, stageOf,
 } from "@/core/capital";
 import type { BuildingCategory, BuildingType } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
@@ -51,7 +51,7 @@ export function ConstructionSection() {
 function CatalogueEntry({ type }: { type: BuildingType }) {
   const { campaign, construct } = useCampaign();
   const { name, epithet, description } = t.buildings[type];
-  const { effects, unique, upkeep, waterUse, requires, maxLevel } = buildingDefinition(type);
+  const { effects, unique, upkeep, waterUse, requires } = buildingDefinition(type);
   const { provinceId, buildings } = campaign.capital;
   const isWanted = useGameUi().wantedBuilding === type;
   const entryRef = useRef<HTMLElement>(null);
@@ -76,7 +76,7 @@ function CatalogueEntry({ type }: { type: BuildingType }) {
       <p>{description}</p>
       <div>
         <p className="effects-title">
-          {t.capital.perLevel(maxLevel)}
+          {t.capital.perLevel(maxLevelOf(campaign, type))}
         </p>
         <ul className="effects">
           {describeEffects(effects).map((effect) => (

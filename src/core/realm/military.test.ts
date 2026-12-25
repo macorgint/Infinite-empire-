@@ -67,7 +67,7 @@ describe("levées", () => {
 
 describe("armes", () => {
   it("chacune a un prix, une solde et un rôle ; aucune ne domine toutes les autres", () => {
-    expect(UNITS).toHaveLength(8);
+    expect(UNITS).toHaveLength(10);
     const worth = ({ attack, defence, cost }: (typeof UNITS)[number]) => (attack + defence) / cost.gold!;
     const best = Math.max(...UNITS.map(worth));
     const strongest = UNITS.reduce((a, b) => (b.attack + b.defence > a.attack + a.defence ? b : a));

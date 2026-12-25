@@ -92,7 +92,7 @@ export function richesOf(land: Land): ResourceAmounts {
 }
 
 /** Part de la richesse qui arrive vraiment au trésor, de 0 à 1,4 environ, avec chaque raison. */
-export function efficiencyOf(campaign: Campaign, land: Land): { total: number; parts: readonly { id: "integration" | "stability" | "roads" | "damage" | "policy" | "governor" | "government"; percent: number }[] } {
+export function efficiencyOf(campaign: Campaign, land: Land): { total: number; parts: readonly { id: "integration" | "stability" | "roads" | "damage" | "policy" | "governor" | "government" | "science"; percent: number }[] } {
   if (land.occupierId || land.revoltSince !== null || !land.ownerId) return { total: 0, parts: [] };
   const { government } = kingdomOf(campaign.realm, land.ownerId);
   const parts = [
@@ -103,8 +103,9 @@ export function efficiencyOf(campaign: Campaign, land: Land): { total: number; p
     { id: "policy" as const, percent: POLICIES[land.policy].income + approachOf(land).income },
     { id: "governor" as const, percent: governorEffect(campaign, land)?.income ?? 0 },
     { id: "government" as const, percent: land.ownerId === campaign.realm.playerId ? 0 : GOVERNMENTS[government].revenue },
+    { id: "science" as const, percent: land.ownerId === campaign.realm.playerId ? (campaign.capital.boons.provinceYield ?? 0) : 0 },
   ].filter(({ percent }) => percent !== 0);
-  return { total: clamp(1 + sum(parts.map(({ percent }) => percent)) / 100, 0.1, 1.8), parts };
+  return { total: clamp(1 + sum(parts.map(({ percent }) => percent)) / 100, 0.1, 2), parts };
 }
 
 /** Ce qu'une province donne chaque semaine. Memses n'y figure pas : sa ville a ses propres comptes. */

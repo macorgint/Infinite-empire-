@@ -5,6 +5,7 @@ import { Meter } from "@/components/ui/Meter";
 import {
   APPOINTMENT_COST, COURT_ROLES, ROLE_ATTRIBUTE, SALARY, ageAt, characterOf, checkAppointment, eligibleCourtiers, kinshipOf, loyaltyOf, relationshipFor, roleBonus,
 } from "@/core/dynasty";
+import { houseServants } from "@/core/empire/duties";
 import type { Character, CourtRole } from "@/core/types";
 import { t } from "@/i18n";
 import { describeAmounts } from "@/i18n/capitalTexts";
@@ -76,7 +77,7 @@ function Holder({ role, person }: { role: CourtRole; person: Character }) {
 function Candidates({ role }: { role: CourtRole }) {
   const { campaign, dynasty, week, command } = useDynasty();
   const attribute = ROLE_ATTRIBUTE[role];
-  const people = [...eligibleCourtiers(dynasty, week)].sort((a, b) => b.attributes[attribute] - a.attributes[attribute]);
+  const people = [...eligibleCourtiers(dynasty, week, houseServants(campaign))].sort((a, b) => b.attributes[attribute] - a.attributes[attribute]);
   if (people.length === 0) return <p className="note">{text.noCandidates}</p>;
   return (
     <div className="candidates">

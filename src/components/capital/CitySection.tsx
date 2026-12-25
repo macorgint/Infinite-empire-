@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import { ResourceTag } from "@/components/ui/Tags";
 import {
-  CREWS, busyCrews, buildingDefinition, checkUpgrade, priceOfLevel, daysOfLevel, effectsAt, freeSlots, listSlots, stageOf, statusOf,
+  CREWS, busyCrews, buildingDefinition, maxLevelOf, checkUpgrade, priceOfLevel, daysOfLevel, effectsAt, freeSlots, listSlots, stageOf, statusOf,
 } from "@/core/capital";
 import type { Building } from "@/core/types";
 import { formatChange, formatNumber, t } from "@/i18n";
@@ -132,7 +132,8 @@ function BuildingCard({ building }: { building: Building }) {
   const { campaign, upgrade } = useCampaign();
   const { id, type, level, project } = building;
   const { name, epithet, description } = t.buildings[type];
-  const { effects, maxLevel } = buildingDefinition(type);
+  const { effects } = buildingDefinition(type);
+  const maxLevel = maxLevelOf(campaign, type);
   const status = statusOf(building);
   const next = level + 1;
   return (
@@ -159,7 +160,7 @@ function BuildingCard({ building }: { building: Building }) {
       <footer>
         {project ? (
           <ProjectProgress label={t.capital.buildingLevel(project.targetLevel, maxLevel)} project={project} />
-        ) : level === maxLevel ? (
+        ) : level >= maxLevel ? (
           <p className="note">{t.refusals.maxLevel}</p>
         ) : (
           <>

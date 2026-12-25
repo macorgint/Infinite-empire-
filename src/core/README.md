@@ -15,3 +15,9 @@ restent testables seules et réutilisables côté serveur.
 - `realm/` : royaumes, diplomatie, armées, guerres, occupation, gouverneurs, factions et conduite des voisins.
   `advance.ts` fixe l'ordre de la semaine ; `query.ts` répond aux questions sans rien modifier ; `index.ts` liste ce que le reste du jeu peut utiliser.
 - `campaign/` : partie en cours, fin de semaine (`advance.ts`) et sauvegarde.
+- `simulation/` : conversion du temps réel en jours. Aucune règle ne lit l'horloge.
+- `exploration/`, `atlas/` : brouillard, expéditions, découvertes, mystères ; coût de chaque terrain.
+- `families/` : grandes maisons, éducation, liens, intrigues et prétentions, à partir des personnes de `dynasty/`.
+- `research/` : techniques, équipe de savants et savoir rapporté du terrain.
+- `trade/`, `covert/` : marchandises, ateliers, routes et contrats ; lois étrangères, contrebande et incidents.
+- `aims/`, `journal/`, `empire/` : desseins du règne, nouvelles, effets durables réunis.

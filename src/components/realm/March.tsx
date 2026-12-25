@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/ui/Icon";
-import { areAtWar, findRoute, holderOf, landOf, orderMarch, siegeAt } from "@/core/realm";
+import { areAtWar, findRoute, marchBoost, holderOf, landOf, orderMarch, siegeAt } from "@/core/realm";
 import type { Army, ProvinceId } from "@/core/types";
 import { t } from "@/i18n";
 import { list } from "@/i18n/capitalTexts";
@@ -18,7 +18,7 @@ export function MarchOrders({ army, landId, onDone }: { army: Army; landId: Prov
   const { campaign, realm, playerId, order } = useRealm();
   const land = landOf(realm, landId);
   const holder = holderOf(land);
-  const route = army.landId === landId ? null : findRoute(realm, army, landId);
+  const route = army.landId === landId ? null : findRoute(realm, army, landId, marchBoost(campaign, playerId));
   const isFree = holder === null;
   const canAssault = siegeAt(realm, landId) !== undefined && areAtWar(realm, playerId, holder);
   const orders: readonly { act: Army["order"]; label: string }[] = [

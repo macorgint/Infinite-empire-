@@ -45,8 +45,7 @@ export function paintTerritories(context: Context, world: World, territories: Te
   for (const { id } of world.provinces) {
     const wash = plan.washes[id];
     const hatch = plan.hatches[id];
-    const isUnknown = plan.unknown.includes(id);
-    if (!wash && !hatch && !isUnknown) continue;
+    if (!wash && !hatch) continue;
     for (const outline of visible(territories.provinces.get(id))) {
       if (wash) {
         context.globalAlpha = wash.alpha;
@@ -55,10 +54,6 @@ export function paintTerritories(context: Context, world: World, territories: Te
         context.globalAlpha = 1;
       }
       if (hatch) paintHatch(context, outline, hatch, unit);
-      if (isUnknown) {
-        context.fillStyle = "rgba(38, 36, 66, 0.96)";
-        context.fill(outline.path);
-      }
     }
   }
   paintGrid(context, world, area, unit, plan.mode !== "political");

@@ -40,7 +40,7 @@ export function GrowthSection() {
                     <ul className="requirements" aria-label={t.capital.requires}>
                       {requires.map((requirement) => {
                         const text = describeRequirement(requirement);
-                        const met = isMet(requirement, capital);
+                        const met = isMet(requirement, campaign);
                         return (
                           <li key={text} data-met={met}>
                             <Icon name={met ? "check" : "lock"} size={16} />

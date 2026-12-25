@@ -5,11 +5,15 @@ import { LandmarkPanel } from "@/components/panels/LandmarkPanel";
 import { ProvincePanel } from "@/components/panels/ProvincePanel";
 import { SettlementPanel } from "@/components/panels/SettlementPanel";
 import { TilePanel } from "@/components/panels/TilePanel";
+import { UnknownPanel } from "@/components/panels/UnknownPanel";
 import { ThronePanel } from "@/components/panels/ThronePanel";
 import { Icon } from "@/components/ui/Icon";
+import { isKnownTile, landsInSight, shareKnown, tilesInSight, tilesOfProvinces } from "@/core/exploration";
 import type { Selection } from "@/core/types";
+import { tileIndex } from "@/core/world/hex";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { t } from "@/i18n";
+import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { useWorld } from "@/state/WorldProvider";
 
@@ -51,8 +55,23 @@ export function InfoPanel() {
   );
 }
 
+/** Case que désigne une sélection, si elle est encore sous le brouillard. */
+function useHiddenTile(selection: Selection | null): number | null {
+  const { campaign } = useCampaign();
+  const { atlas, exploration } = campaign;
+  if (!selection) return null;
+  if (selection.kind === "province") {
+    if (landsInSight(campaign).has(selection.id) || shareKnown(campaign, selection.id) > 0) return null;
+    return tilesOfProvinces(atlas).get(selection.id)?.[0] ?? null;
+  }
+  const tile = selection.kind === "tile" ? tileIndex(selection.id) : (atlas.sites[selection.id]?.tile ?? -1);
+  return tile < 0 || isKnownTile(exploration, tile) || tilesInSight(campaign).has(tile) ? null : tile;
+}
+
 function PanelContent({ selection }: { selection: Selection | null }) {
   const { index } = useWorld();
+  const hidden = useHiddenTile(selection);
+  if (hidden !== null) return <UnknownPanel tile={hidden} />;
   // Une case de mer ou d'îlot n'a pas de province, mais elle se lit quand même.
   if (selection?.kind === "tile") {
     const tile = index.tile(selection.id);

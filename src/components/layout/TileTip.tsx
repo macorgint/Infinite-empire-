@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { DepositIcon } from "@/components/ui/DepositIcon";
-import { depositState, rarityOf, surveyedLands } from "@/core/exploration";
+import { depositState, rarityOf, surveyedLands, tileVisibility } from "@/core/exploration";
 import { holderOf, landOf } from "@/core/realm";
 import type { TileId } from "@/core/types";
+import { tileIndex } from "@/core/world/hex";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { t } from "@/i18n";
 import { kingdomName } from "@/i18n/describeRealm";
@@ -36,6 +37,7 @@ export function TileTip() {
   const tile = spot && index.tile(spot.tile);
   if (!spot || !tile) return null;
   const { realm } = campaign;
+  if (tileVisibility(campaign, tileIndex(tile.id)) === "unknown") return <div className="tile-tip" role="tooltip" style={{ left: spot.x, top: spot.y }}><strong>{t.living.exploration.uncharted.tip}</strong></div>;
   const province = tile.provinceId === null ? undefined : index.province(tile.provinceId);
   const holder = province ? holderOf(landOf(realm, province.id)) : null;
   const deposit = index.depositAt(tile.id);

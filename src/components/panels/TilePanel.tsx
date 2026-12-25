@@ -6,10 +6,11 @@ import { DepositIcon } from "@/components/ui/DepositIcon";
 import { Facts, type Fact } from "@/components/ui/Facts";
 import { Meter } from "@/components/ui/Meter";
 import { LandHolder } from "@/components/ui/Tags";
-import { depositState, extractionPotential, isKnownLandmark, rarityOf, surveyedLands } from "@/core/exploration";
+import { depositState, extractionPotential, isKnownLandmark, rarityOf, recordOf, surveyedLands, tileVisibility } from "@/core/exploration";
 import { landOf } from "@/core/realm";
 import type { Selection, Tile } from "@/core/types";
 import { traitsOf } from "@/core/world";
+import { tileIndex } from "@/core/world/hex";
 import { formatNumber, t } from "@/i18n";
 import { landmarkName } from "@/i18n/worldNames";
 import { useCampaign } from "@/state/CampaignProvider";
@@ -43,7 +44,10 @@ export function TilePanel({ tile }: { tile: Tile }) {
     ...(landmark && isKnownLandmark(surveyed, landmark) ? [{ selection: { kind: "landmark", id: landmark.id } as const, name: landmarkName(landmark), type: t.landmarks[landmark.kind].type }] : []),
   ];
   const paths = (["riverbed", "road", "conduit"] as const).filter((feature) => tile.features[feature]).map((feature) => text[feature]);
+  const explored = t.living.exploration;
+  const record = recordOf(campaign.exploration, tileIndex(tile.id));
   const facts: Fact[] = [
+    { label: explored.knowledge, value: <>{explored.visibility[tileVisibility(campaign, tileIndex(tile.id))]}{record && <small>{explored.charted[record.how]}{record.by && campaign.dynasty.characters[record.by] ? `, ${campaign.dynasty.characters[record.by]!.name}` : ""}, {explored.since(record.day + 1)}</small>}</> },
     { label: text.coordinates, value: tile.id.replace(",", ", ") },
     { label: text.terrain, value: biome.name },
     ...(isWater ? [] : [

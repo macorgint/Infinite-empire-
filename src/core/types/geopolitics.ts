@@ -120,10 +120,10 @@ export type RelationStatus = "friendly" | "cooperative" | "neutral" | "suspiciou
 /** Souvenirs, qui s'effacent. */
 export type MemoryCause =
   | "envoy" | "gift" | "refusal" | "warning" | "threat" | "demand" | "yielded" | "ultimatum" | "brokenTreaty" | "war" | "conquest"
-  | "aid" | "desertion" | "settlement" | "event" | "expansion" | "intrigue";
+  | "aid" | "desertion" | "settlement" | "event" | "expansion" | "intrigue" | "wedding" | "commerce" | "smuggling" | "embargo";
 /** Situations, recalculées chaque fois. */
 export type SituationCause =
-  | "temper" | "culture" | "rivalry" | "trade" | "friendship" | "alliance" | "kinship" | "vassalage" | "sharedEnemy" | "claims" | "border" | "fear" | "reputation";
+  | "temper" | "culture" | "rivalry" | "trade" | "friendship" | "alliance" | "kinship" | "vassalage" | "sharedEnemy" | "claims" | "border" | "fear" | "reputation" | "science";
 export type RelationCause = MemoryCause | SituationCause;
 
 export interface Relation {
@@ -154,7 +154,7 @@ export type DiplomaticActionId =
 
 /* ---------- Armées ---------- */
 
-export type UnitId = "infantry" | "desertGuard" | "archers" | "heavy" | "cavalry" | "scouts" | "engineers" | "royalGuard";
+export type UnitId = "infantry" | "desertGuard" | "archers" | "heavy" | "cavalry" | "scouts" | "engineers" | "royalGuard" | "sentinels" | "lancers";
 export type Troops = Readonly<Partial<Record<UnitId, number>>>;
 
 export interface Army {
@@ -191,7 +191,7 @@ export interface Recruitment {
 }
 
 export type BattleFactorId =
-  | "numbers" | "composition" | "commander" | "morale" | "experience" | "supply" | "terrain" | "crossing" | "walls" | "homeland" | "fortune" | "doctrine";
+  | "numbers" | "composition" | "commander" | "morale" | "experience" | "supply" | "terrain" | "crossing" | "walls" | "homeland" | "fortune" | "doctrine" | "science";
 
 export interface BattleSide {
   kingdomId: KingdomId | null;

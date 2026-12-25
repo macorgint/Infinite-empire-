@@ -69,6 +69,7 @@ export function relationFactors(campaign: Campaign, a: KingdomId, b: KingdomId):
   const isFar = (hopsIn(realm, first.capitalId).get(second.capitalId) ?? 9) > 4 && !near;
   add("fear", gap > 0 && !treatyBetween(realm, a, b, "alliance", "vassalage") ? Math.max(-26, gap * (isFar ? -1.2 : -2.2)) : 0);
   if (a === realm.playerId || b === realm.playerId) add("reputation", (reignOf(campaign.dynasty).reputation - 50) / 5);
+  if (a === realm.playerId || b === realm.playerId) add("science", (campaign.capital.boons.diplomacy ?? 0) * 0.5);
   for (const { cause, amount } of relationOf(realm, a, b).marks) add(cause, amount);
   return [...points].map(([id, amount]) => ({ id, points: Math.round(amount) })).filter((factor) => factor.points !== 0).sort((x, y) => Math.abs(y.points) - Math.abs(x.points));
 }

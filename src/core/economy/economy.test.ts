@@ -495,7 +495,7 @@ describe("anciennes parties", () => {
     expect(campaign.stocks).toMatchObject({ gold: 2_312, food: 3_998, stone: 900, influence: 80, crystals: 20 });
     expect(campaign.capital.population).toBe(14_000);
     expect(campaign.capital.buildings).toEqual(old.capital.buildings);
-    expect(decodeCampaign(encodeCampaign(campaign), world)).toEqual({ campaign, isUpgraded: false });
+    expect(decodeCampaign(encodeCampaign(campaign), world)).toEqual({ campaign, isUpgraded: false, isAwakened: false });
   });
 
   it("ne commencent pas en crise", () => {

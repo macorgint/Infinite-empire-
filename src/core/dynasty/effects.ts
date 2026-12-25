@@ -72,12 +72,12 @@ export const legitimacyInfluence = ({ legitimacy }: { legitimacy: number }): num
 /** Effet de la réputation : l'affection ou la crainte des habitants. */
 export const reputationMood = ({ reputation }: { reputation: number }): number => Math.round((reputation - 50) / 10);
 
-/** Prix d'un chantier une fois comptés l'architecte, le souverain et ses talents. */
-export function buildingCost({ dynasty }: Pick<Campaign, "dynasty">, cost: ResourceAmounts, scope: BuildingScope): ResourceAmounts {
+/** Prix d'un chantier une fois comptés l'architecte, le souverain, ses talents et les techniques de l'empire. */
+export function buildingCost({ dynasty, capital }: Pick<Campaign, "dynasty" | "capital">, cost: ResourceAmounts, scope: BuildingScope): ResourceAmounts {
   const ruler = rulerBonus(dynasty);
   const court = courtBonus(dynasty);
   const special = scope === "royal" || scope === "infrastructure" ? ruler.monuments + court.monuments : 0;
-  const percent = clamp(ruler.building + court.building + special, -25, 15);
+  const percent = clamp(ruler.building + court.building + special, -25, 15) - (capital.boons.buildingCost ?? 0);
   if (percent === 0) return cost;
   return Object.fromEntries((Object.entries(cost) as [ResourceId, number][]).map(([id, amount]) => [id, Math.max(1, Math.round(amount * (1 + percent / 100)))]));
 }

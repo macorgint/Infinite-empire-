@@ -1,24 +1,29 @@
 "use client";
 
 import { Icon } from "@/components/ui/Icon";
+import { Why } from "@/components/realm/parts";
 import { Meter } from "@/components/ui/Meter";
 import {
-  ATTRIBUTES, FAVOUR_COST, ageAt, canInherit, characterOf, checkDesignation, checkFavour, childrenOf, claimOf, courtiersOf, favourGain, healthStateOf, isAdult,
+  FAVOUR_COST, ageAt, canInherit, characterOf, checkDesignation, checkFavour, childrenOf, claimFactors, claimOf, courtiersOf, favourGain, healthStateOf, isAdult,
   isRelative, kinshipOf, loyaltyOf, opinionFactors, relationshipFor, roleOf, settledOpinion, successionOrder,
 } from "@/core/dynasty";
-import type { AttributeId, Character, CharacterId } from "@/core/types";
+import { backersOf, foreignClaims } from "@/core/families";
+import type { Character, CharacterId } from "@/core/types";
 import { formatSigned, t } from "@/i18n";
 import { describeAmounts } from "@/i18n/capitalTexts";
 import { describeEntry, describeOrigin, describeSeason, nameOf } from "@/i18n/describeDynasty";
+import { kingdomName } from "@/i18n/describeRealm";
 import { useGameUi } from "@/state/GameUiProvider";
 import { AttributeList } from "./AttributeList";
 import { CharacterPortrait } from "./CharacterPortrait";
 import { Dialog } from "./Dialog";
 import { Explain } from "./Explain";
 import { TraitList } from "./TraitList";
+import { Bonds, Matchmaking, PersonHouse, Relatives, Schooling } from "./PersonFamily";
 import { useDynasty } from "./useDynasty";
 
 const { person: text } = t.dynasty;
+const { family } = t.living;
 
 /** Fiche d'une personne : elle s'ouvre par-dessus n'importe quel écran. */
 export function PersonDialog() {
@@ -63,6 +68,7 @@ function Record({ person, onClose }: { person: Character; onClose: () => void })
         </div>
         <button type="button" className="round-button" aria-label={t.dynasty.close} onClick={onClose}><Icon name="close" size={20} /></button>
       </header>
+      <PersonHouse person={person} />
       <p className="lore">{describeOrigin(dynasty, person)}</p>
 
       <dl className="kin">
@@ -70,15 +76,18 @@ function Record({ person, onClose }: { person: Character; onClose: () => void })
         <Kin label={text.spouse} ids={spouse ? [spouse] : []} />
         <Kin label={text.childrenLabel} ids={children.map((child) => child.id)} />
       </dl>
+      <Relatives person={person} />
 
       {isLiving && id !== ruler.id && !isStranger && <Bond person={person} />}
       {isLiving && id !== ruler.id && isRelative(dynasty, person) && <Claim person={person} />}
+      {isLiving && adult && person.royal && <Matchmaking person={person} />}
+      {isLiving && <Bonds person={person} />}
 
       <section>
         <h3>{t.dynasty.ruler.attributes} {!adult && isLiving && <Explain name={text.aptitude}>{text.aptitudeHelp}</Explain>}</h3>
         <AttributeList attributes={attributes} promise={adult ? undefined : aptitudes} />
       </section>
-      {isLiving && !adult && person.royal && <Study person={person} />}
+      {isLiving && !adult && person.royal && <Schooling person={person} />}
       <section>
         <h3>{t.dynasty.ruler.traits}</h3>
         {traits.length > 0 ? <TraitList traits={traits} /> : <p className="note">{text.childTraits}</p>}
@@ -149,34 +158,22 @@ function Bond({ person }: { person: Character }) {
 }
 
 function Claim({ person }: { person: Character }) {
-  const { dynasty, week, command } = useDynasty();
+  const { campaign, dynasty, week, command } = useDynasty();
   if (!canInherit(dynasty, person)) return null;
   const rank = successionOrder(dynasty).findIndex(({ id }) => id === person.id) + 1;
   const refusal = checkDesignation(dynasty, person.id, week);
+  const backers = backersOf(campaign, person.id);
+  const abroad = foreignClaims(campaign, person);
   return (
     <section>
       <h3>{text.claim}</h3>
       <p>{text.claimValue(claimOf(dynasty, person, week), rank || null)}</p>
+      <Why label={family.person.claimWhy} items={claimFactors(dynasty, person, week).map(({ id, points }) => ({ id, label: family.claims[id], points }))} />
+      <p className="note">{backers.length > 0 ? `${family.person.supporters} ${backers.map(({ name }) => family.house(name)).join(", ")}.` : family.person.noSupporters}</p>
+      {abroad.length > 0 && <p>{family.person.foreignClaim(abroad.map((id) => kingdomName(campaign.realm, id)).join(", "))}.</p>}
       <div className="order">
         <button type="button" className="action" aria-disabled={refusal !== null} disabled={refusal !== null} onClick={() => command({ kind: "designate", id: person.id })}>{text.designate}</button>
         {refusal && <p className="note">{t.dynasty.succession.refusals[refusal]}</p>}
-      </div>
-    </section>
-  );
-}
-
-function Study({ person: { id, study } }: { person: Character }) {
-  const { command } = useDynasty();
-  const subjects: readonly (AttributeId | null)[] = [null, ...ATTRIBUTES];
-  return (
-    <section>
-      <h3>{text.study} <Explain name={text.study}>{text.studyHelp}</Explain></h3>
-      <div className="filters" role="group" aria-label={text.study}>
-        {subjects.map((subject) => (
-          <button key={subject ?? "none"} type="button" aria-pressed={study === subject} onClick={() => command({ kind: "study", id, subject })}>
-            {subject ? t.dynasty.attributes[subject].name : text.noStudy}
-          </button>
-        ))}
       </div>
     </section>
   );

@@ -22,7 +22,8 @@ export function treasuryLines(context: EconomyContext): LedgerLine[] {
     .scale([["morale", morale]], "tax");
 
   const market = new LineBook("gold")
-    .add("market", "market", (levels.get("market") ?? 0) * (buildingDefinition("market").effects.gold ?? 0));
+    .add("market", "market", (levels.get("market") ?? 0) * (buildingDefinition("market").effects.gold ?? 0))
+    .add("sunwell", "market", (levels.get("sunwell") ?? 0) * (buildingDefinition("sunwell").effects.gold ?? 0));
   const trade = new LineBook("gold")
     .add("tolls", "trade", 8 + report.connectivity * 0.4)
     .add("oreSales", "trade", richness(context, "gold") * 0.2 + richness(context, "salt") * 0.1);

@@ -9,7 +9,7 @@ const seasons = (count: number) => `${count} ${count === 1 ? "season" : "seasons
 const years = (count: number) => `${count} ${count === 1 ? "year" : "years"}`;
 
 const tabs: Record<DynastyTab, string> = {
-  ruler: "Ruler", family: "Family", succession: "Succession", court: "Royal court", chronicle: "Chronicle", goals: "Goals",
+  ruler: "Ruler", family: "Family", houses: "Great houses", succession: "Succession", court: "Royal court", chronicle: "Chronicle", goals: "Goals",
 };
 
 const attributes: Record<AttributeId, { name: string; does: string; help: string }> = {
@@ -25,7 +25,7 @@ const traits: Record<TraitId, { name: string; text: string; tradeOff: string }> 
   wise: { name: "Wise", text: "Learns fast and sees the hidden side of a decision.", tradeOff: "Wise reigns make less noise in history." },
   ruthless: { name: "Ruthless", text: "Runs the empire at a lower cost.", tradeOff: "Nobody feels safe, at court or in the street." },
   generous: { name: "Generous", text: "Loved by the city and the court.", tradeOff: "Generosity costs the treasury." },
-  paranoid: { name: "Paranoid", text: "Watches every expense.", tradeOff: "Family and ministers keep their distance." },
+  paranoid: { name: "Suspicious", text: "Watches every expense.", tradeOff: "Family and ministers keep their distance." },
   diplomatic: { name: "Diplomatic", text: "Finds words that open doors.", tradeOff: "Compromise rarely becomes legend." },
   authoritarian: { name: "Authoritarian", text: "Taxes come in on time.", tradeOff: "The city obeys without joy." },
   charismatic: { name: "Charismatic", text: "People want to agree.", tradeOff: "Promises to everyone cost a little coin." },
@@ -39,6 +39,14 @@ const traits: Record<TraitId, { name: string; text: string; tradeOff: string }> 
   religious: { name: "Religious", text: "The temples lend their influence.", tradeOff: "Offerings weigh on the accounts." },
   pragmatic: { name: "Pragmatic", text: "Taxes and trade do well.", tradeOff: "Few songs are written about good accounts." },
   extravagant: { name: "Extravagant", text: "Every act looks royal, and prestige grows faster.", tradeOff: "Upkeep is higher." },
+  loyal: { name: "Loyal", text: "Stands by the throne and by family.", tradeOff: "Learns little from people outside the circle." },
+  jealous: { name: "Jealous", text: "Works hard to be noticed, and history notices.", tradeOff: "Resents the success of relatives." },
+  compassionate: { name: "Compassionate", text: "The people feel heard, and quarrels heal faster.", tradeOff: "Taxes are often forgiven." },
+  intelligent: { name: "Intelligent", text: "Learns fast and studies well.", tradeOff: "Can seem distant at court." },
+  curious: { name: "Curious", text: "Workshops share their secrets, and expeditions learn more.", tradeOff: "Curiosity costs time and a little coin." },
+  manipulative: { name: "Manipulative", text: "Always holds a favour someone owes.", tradeOff: "Nobody trusts a smile for long." },
+  honourable: { name: "Honourable", text: "A given word is kept, and people know it.", tradeOff: "Refuses the small bargains that build influence." },
+  vengeful: { name: "Vengeful", text: "Few people dare to waste the treasury.", tradeOff: "Old wrongs last twice as long." },
 };
 
 const bonuses: Record<keyof RealmBonus, (amount: string) => string> = {

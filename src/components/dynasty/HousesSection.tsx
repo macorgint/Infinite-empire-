@@ -1,0 +1,94 @@
+"use client";
+
+import { Icon } from "@/components/ui/Icon";
+import { Balance, Order, Price, Why } from "@/components/realm/parts";
+import { Facts } from "@/components/ui/Facts";
+import { missingFor } from "@/core/economy";
+import {
+  FAVOUR_STANCE, HONOUR_COST, HONOUR_LIMIT, INVESTIGATION_COST, greatHouses, livingMembers, searchChance, settledStance, stanceFactors, supportWhenLoyal, whisperingHouses,
+} from "@/core/families";
+import type { House } from "@/core/types";
+import { formatNumber, formatSigned, t } from "@/i18n";
+import { describeAmounts, describeBoons } from "@/i18n/capitalTexts";
+import { describeSeason } from "@/i18n/describeDynasty";
+import { describeRecord } from "@/i18n/describeFamily";
+import { weeksText } from "@/i18n/describeRealm";
+import { useCampaign } from "@/state/CampaignProvider";
+import { useGameUi } from "@/state/GameUiProvider";
+import { FamilyAffairs } from "./FamilyAffairs";
+import { PersonButton } from "./PersonButton";
+import { useDynasty } from "./useDynasty";
+
+const text = t.living.family;
+const { houses: words } = text;
+
+/** Les grandes maisons de Memses, et ce qu'elles attendent du trône. */
+export function HousesSection() {
+  const { families } = useDynasty().campaign;
+  return (
+    <>
+      <p className="lead">{words.intro}</p>
+      <FamilyAffairs />
+      <div className="houses">{greatHouses(families).map((house) => <HouseCard key={house.id} house={house} />)}</div>
+    </>
+  );
+}
+
+function HouseCard({ house }: { house: House }) {
+  const { campaign, dynasty, week } = useDynasty();
+  const { act } = useCampaign();
+  const { showInTree } = useGameUi();
+  const { id, kind, name, headId, founderId, prestige, influence, wealth, stance, wish, relations, records } = house;
+  const head = dynasty.characters[headId];
+  const members = livingMembers(campaign, house);
+  const missing = missingFor(campaign.stocks, HONOUR_COST);
+  const unpaid = missingFor(campaign.stocks, INVESTIGATION_COST);
+  const isLoyal = stance >= FAVOUR_STANCE;
+  const settled = settledStance(campaign, house);
+  return (
+    <article className="house" data-kind={kind} data-loyal={isLoyal}>
+      <header>
+        <HouseCrest kind={kind} />
+        <div><h4>{text.house(name)}</h4><p>{text.houseKinds[kind].name}. {text.houseKinds[kind].text}</p></div>
+      </header>
+      {head && <PersonButton person={head}><span>{words.head}, {words.living(members.length)}</span></PersonButton>}
+      {whisperingHouses(campaign).includes(id) && <p className="whisper"><Icon name="covert" size={18} /> {words.whispers}</p>}
+      <Balance label={words.attitude} value={stance} />
+      {settled !== stance && <p className="note">{words.settles(formatSigned(settled))}.</p>}
+      <Why label={words.why} items={stanceFactors(campaign, house).map(({ id: reason, points }) => ({ id: reason, label: text.stanceReasons[reason], points }))} />
+      <Facts items={[{ label: words.prestige, value: formatNumber(prestige) }, { label: words.influence, value: formatNumber(influence) }, { label: words.wealth, value: formatNumber(wealth) }]} />
+      <p className={isLoyal ? "effect" : "note"}>{isLoyal ? words.active : words.support}: {describeBoons(supportWhenLoyal(house)).join(", ")}</p>
+      {wish ? <p className="house-wish"><strong>{words.wish} {text.wishes[wish.id].ask}</strong>, {words.until(weeksText(wish.until - week))}. {text.wishes[wish.id].how}</p> : <p className="note">{words.noWish}</p>}
+      <div className="house-orders">
+        <div><Price cost={HONOUR_COST} /><Order label={words.honour} fullLabel={`${words.honour}: ${name}`} refusal={stance >= HONOUR_LIMIT ? text.refusals.devotedHouse : missing && t.refusals.missing(describeAmounts(missing))} onOrder={() => act({ kind: "honour", id })} /></div>
+        <div><Price cost={INVESTIGATION_COST} /><Order label={words.investigate} fullLabel={`${words.investigate}: ${name}`} refusal={unpaid && t.refusals.missing(describeAmounts(unpaid))} onOrder={() => act({ kind: "investigate", id })} /></div>
+      </div>
+      <details className="disclosure">
+        <summary>{words.details}</summary>
+        <p className="note">{words.investigateHelp(searchChance(campaign))}</p>
+        <button type="button" className="text-button" onClick={() => showInTree(headId)}>{text.openTree}</button>
+        <h5>{words.members}</h5>
+        <div className="affair-people">{members.map((person) => <PersonButton key={person.id} person={person} />)}</div>
+        <h5>{words.allies}</h5>
+        <dl className="lines">
+          {Object.entries(relations).map(([other, value]) => <div key={other}><dt>{text.house(campaign.families.houses[other]!.name)}</dt><dd data-trend={value < 0 ? "down" : value > 0 ? "up" : undefined}>{formatSigned(value)}</dd></div>)}
+        </dl>
+        <h5>{words.records}</h5>
+        <ol className="moments">
+          {records.toReversed().map((entry, index) => <li key={`${entry.week}-${entry.kind}-${index}`}>{entry.week >= 0 && <small>{describeSeason(entry.week)}</small>}<span>{describeRecord(entry)}</span></li>)}
+          {dynasty.characters[founderId] === undefined && records.length === 0 && <li>{text.houseKinds[kind].name}</li>}
+        </ol>
+      </details>
+    </article>
+  );
+}
+
+const CRESTS = {
+  royal: "M20 6 30 14 26 32H14L10 14Z", noble: "M8 32V16l12-9 12 9v16Zm7 0V20h10v12", political: "M10 8h20v24H10Zm4 6h12M14 19h12M14 24h8", merchant: "M7 27c5-12 21-12 26 0ZM14 27v5m12-5v5M20 9v8",
+  military: "M20 6v22M13 28h14M20 6l5 7M20 6l-5 7M12 33h16", religious: "M20 7a7 7 0 1 1 0 14 7 7 0 0 1 0-14ZM20 21v12M12 33h16",
+} as const;
+
+/** Emblème dessiné : un signe par sorte de maison. */
+export function HouseCrest({ kind }: { kind: House["kind"] }) {
+  return <svg className="crest" viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><path d="M4 3h32v22c0 7-8 11-16 13C12 36 4 32 4 25Z" className="crest-shield" /><path d={CRESTS[kind]} transform="translate(5 4) scale(0.75)" className="crest-sign" /></svg>;
+}

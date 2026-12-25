@@ -1,11 +1,13 @@
-import { advanceUntilDecision, advanceWeek, claimProgress, type WeekOutcome } from "@/core/campaign";
+import { advanceDay, advanceUntilDecision, advanceWeek, claimProgress, isAlarming, type WeekOutcome } from "@/core/campaign";
 import { orderConstruction, orderExpansion, orderUpgrade, type OrderResult, type Refusal } from "@/core/capital";
 import { answerEvent, orderDecree, setTax, trade, type DecreeRefusal, type Trade, type TradeRefusal } from "@/core/economy";
 import type {
-  BuildingType, Campaign, ChronicleEntry, CompletionEvent, DecreeId, DynastyGuideStep, EconomicEventId, GuideStep, NewsItem, ObjectiveId, ProvinceId, RealmGuideStep, ResourceAmounts, TaxPolicy, WeekReport,
+  BuildingType, Campaign, ChronicleEntry, Clock, CompletionEvent, DecreeId, DynastyGuideStep, EconomicEventId, GuideStep, JournalEntry, NewsItem, ObjectiveId, ProvinceId, RealmGuideStep, ResourceAmounts, TaxPolicy, WeekReport,
 } from "@/core/types";
+import { markRead, notesSince } from "@/core/journal";
 import type { DiplomaticOutcome } from "@/core/realm";
 import { execute as executeRoyal, type RoyalAct, type RoyalRefusal } from "./royalActs";
+import { executeLiving, type LivingAct, type LivingRefusal } from "./livingActs";
 import { executeState, type StateAct, type StateRefusal } from "./stateActs";
 
 export type Order =
@@ -37,6 +39,15 @@ export type NoticeContent =
   | { kind: "realmNews"; campaign: Campaign; item: NewsItem }
   | { kind: "state"; act: StateAct; before: Campaign; outcome: DiplomaticOutcome | null }
   | { kind: "stateRefused"; campaign: Campaign; refusal: StateRefusal }
+  | { kind: "livingRefused"; refusal: LivingRefusal }
+  /** Nouvelle d'un des systèmes vivants : exploration, familles, recherche, commerce. */
+  | { kind: "note"; campaign: Campaign; entry: JournalEntry }
+  /** Le temps s'est arrêté seul devant une nouvelle grave. */
+  | { kind: "halted" }
+  /** Partie d'avant le temps continu. */
+  | { kind: "awakened" }
+  /** Le temps n'a pas passé pendant l'absence du joueur. */
+  | { kind: "stood" }
   | { kind: "renewed" }
   | { kind: "notSaved" };
 
@@ -55,6 +66,10 @@ export type CampaignAction =
   /** `week` est la semaine que le joueur voyait en appuyant : un double appui n'en clôt pas deux. */
   | { type: "endWeek"; week: number }
   | { type: "skip"; week: number }
+  /** `day` est le jour que l'horloge achève : le même battement reçu deux fois n'en passe qu'un. */
+  | { type: "day"; day: number }
+  | { type: "clock"; change: Partial<Clock> }
+  | { type: "readJournal" }
   | { type: "order"; order: Order }
   | { type: "trade"; trade: Trade }
   | { type: "decree"; id: DecreeId }
@@ -66,13 +81,14 @@ export type CampaignAction =
   | { type: "dynastyGuide"; seen: DynastyGuideStep }
   | { type: "stopDynastyGuide" }
   | { type: "state"; act: StateAct }
+  | { type: "living"; act: LivingAct }
   | { type: "realmGuide"; seen: RealmGuideStep }
   | { type: "stopRealmGuide" }
   | { type: "notify"; content: NoticeContent }
   | { type: "dismiss"; id: number };
 
 /** Messages qui restent affichés jusqu'à ce que le joueur les ait lus. */
-export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "converted", "renewed", "notSaved"]);
+export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "converted", "awakened", "renewed", "notSaved"]);
 
 /** Au-delà, les messages les plus anciens laissent la place. */
 const MAX_NOTICES = 5;
@@ -106,7 +122,7 @@ function settle(state: CampaignState, campaign: Campaign, content: readonly Noti
   return announce({ ...state, campaign: next }, [...content, ...reached.map((id) => ({ kind: "objective", id }) as const), ...newsOf(next, gained)]);
 }
 
-function closeWeeks(state: CampaignState, { campaign, reports, completed, objectives, chronicle, news }: WeekOutcome): CampaignState {
+function closeWeeks(state: CampaignState, { campaign, reports, completed, objectives, chronicle, news, notes }: WeekOutcome): CampaignState {
   if (reports.length === 0) return state;
   return announce({ ...state, campaign }, [
     { kind: "week", reports },
@@ -114,6 +130,30 @@ function closeWeeks(state: CampaignState, { campaign, reports, completed, object
     ...objectives.map((id) => ({ kind: "objective", id }) as const),
     ...newsOf(campaign, chronicle),
     ...realmNewsOf(campaign, news),
+    ...notesOf(campaign, notes),
+  ]);
+}
+
+const MAX_NOTES = 2;
+/** Ce que les systèmes vivants ont de marquant ; la chronique et le royaume ont déjà leurs propres messages. */
+const notesOf = (campaign: Campaign, notes: readonly JournalEntry[]): readonly NoticeContent[] =>
+  notes.filter(({ kind, weight }) => weight >= 2 && kind !== "chronicle" && kind !== "news").toSorted((a, b) => b.weight - a.weight).slice(0, MAX_NOTES).map((entry) => ({ kind: "note", campaign, entry }));
+
+/** Un jour passe tout seul : seules les nouvelles qui comptent s'affichent, sans bilan de semaine. */
+function passDay(state: CampaignState, day: number): CampaignState {
+  if (state.campaign.clock.paused) return state;
+  const outcome = advanceDay(state.campaign, day);
+  if (outcome.campaign === state.campaign) return state;
+  const { completed, objectives, chronicle, news, notes } = outcome;
+  const halts = outcome.campaign.clock.pauseOnAlarm && isAlarming(outcome);
+  const campaign = halts ? { ...outcome.campaign, clock: { ...outcome.campaign.clock, paused: true } } : outcome.campaign;
+  return announce({ ...state, campaign }, [
+    ...completed.map((event) => ({ kind: "completed", event }) as const),
+    ...objectives.map((id) => ({ kind: "objective", id }) as const),
+    ...newsOf(campaign, chronicle),
+    ...realmNewsOf(campaign, news),
+    ...notesOf(campaign, notes),
+    ...(halts ? [{ kind: "halted" } as const] : []),
   ]);
 }
 
@@ -153,6 +193,14 @@ export function reduceCampaign(state: CampaignState, action: CampaignAction): Ca
       return closeWeeks(state, advanceWeek(campaign, action.week));
     case "skip":
       return closeWeeks(state, advanceUntilDecision(campaign, action.week));
+    case "day":
+      return passDay(state, action.day);
+    case "clock":
+      return { ...state, campaign: { ...campaign, clock: { ...campaign.clock, ...action.change } } };
+    case "readJournal": {
+      const journal = markRead(campaign.journal);
+      return journal === campaign.journal ? state : { ...state, campaign: { ...campaign, journal } };
+    }
     case "order": {
       const { order } = action;
       const result = execute(campaign, order);
@@ -204,6 +252,14 @@ export function reduceCampaign(state: CampaignState, action: CampaignAction): Ca
       if (!result.ok) return announce(state, [{ kind: "stateRefused", campaign, refusal: result.refusal }]);
       if (result.campaign === campaign) return state;
       return settle(state, result.campaign, [{ kind: "state", act, before: campaign, outcome: result.outcome ?? null }]);
+    }
+    case "living": {
+      const result = executeLiving(campaign, action.act);
+      if (!result.ok) return announce(state, [{ kind: "livingRefused", refusal: result.refusal }]);
+      if (result.campaign === campaign) return state;
+      // Ce que l'ordre a inscrit au registre s'annonce tout de suite, quel que soit son poids.
+      const said = notesSince(campaign.journal, result.campaign.journal).filter(({ kind }) => kind !== "chronicle" && kind !== "news").slice(-MAX_NOTES);
+      return settle(state, result.campaign, said.map((entry) => ({ kind: "note", campaign: result.campaign, entry }) as const));
     }
     case "realmGuide": {
       const { seen } = campaign.realm.guide;

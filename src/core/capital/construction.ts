@@ -1,5 +1,6 @@
 import { buildingCost } from "@/core/dynasty/effects";
 import { missingFor, spend } from "@/core/economy/inventory";
+import { extraLevels, knows } from "@/core/research/effects";
 import type {
   Building, BuildingType, Campaign, Capital, CapitalLevel, CompletionEvent, ConstructionStatus, Project, ProvinceId, Requirement, ResourceAmounts,
 } from "@/core/types";
@@ -32,7 +33,10 @@ export const progressOf = ({ startDay, endDay }: Project, day: number): number =
 export const busyCrews = ({ buildings, expansion }: Capital): number =>
   buildings.filter(({ project }) => project !== null).length + (expansion ? 1 : 0);
 
-export function isMet(requirement: Requirement, { level, buildings }: Capital): boolean {
+/** Dernier niveau d'un bâtiment pour cet empire : certaines techniques le repoussent. */
+export const maxLevelOf = ({ research }: Pick<Campaign, "research">, type: BuildingType): number => buildingDefinition(type).maxLevel + extraLevels(research, type);
+
+export function isMet(requirement: Requirement, { capital: { level, buildings }, research }: Pick<Campaign, "capital" | "research">): boolean {
   switch (requirement.kind) {
     case "capitalLevel":
       return level >= requirement.level;
@@ -40,6 +44,8 @@ export function isMet(requirement: Requirement, { level, buildings }: Capital): 
       return buildings.some((building) => building.type === requirement.type && building.level >= requirement.level);
     case "buildingCount":
       return buildings.filter((building) => building.level > 0).length >= requirement.count;
+    case "technology":
+      return knows(research, requirement.id);
   }
 }
 
@@ -49,8 +55,9 @@ export const priceOfLevel = (campaign: Campaign, type: BuildingType, level: numb
 export const priceOfStage = (campaign: Campaign, { cost }: CapitalStage): ResourceAmounts => buildingCost(campaign, cost, "expansion");
 
 /** Contrôles communs à tous les chantiers ; les ressources viennent en dernier. */
-function checkProject({ stocks, capital }: Campaign, requires: readonly Requirement[], cost: ResourceAmounts): Refusal | null {
-  const requirement = requires.find((candidate) => !isMet(candidate, capital));
+function checkProject(campaign: Campaign, requires: readonly Requirement[], cost: ResourceAmounts): Refusal | null {
+  const { stocks, capital } = campaign;
+  const requirement = requires.find((candidate) => !isMet(candidate, campaign));
   if (requirement) return { reason: "requirement", requirement };
   if (busyCrews(capital) >= CREWS) return { reason: "crews" };
   const missing = missingFor(stocks, cost);
@@ -70,7 +77,7 @@ export function checkConstruction(campaign: Campaign, provinceId: ProvinceId, ty
 export function checkUpgrade(campaign: Campaign, building: Building): Refusal | null {
   if (building.project) return { reason: "busy" };
   const level = building.level + 1;
-  if (level > buildingDefinition(building.type).maxLevel) return { reason: "maxLevel" };
+  if (level > maxLevelOf(campaign, building.type)) return { reason: "maxLevel" };
   return checkProject(campaign, requirementsOfLevel(building.type, level), priceOfLevel(campaign, building.type, level));
 }
 

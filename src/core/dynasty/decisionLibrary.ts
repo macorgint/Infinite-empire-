@@ -68,7 +68,7 @@ export const DECISIONS: readonly DecisionRule[] = [
     choices: [
       { id: "grant", gain: { gold: 220 }, modifiers: [{ id: "nobleExemption", weeks: 24 }], reputation: -5, legitimacy: 3, memory: "noblesFavoured", opinions: { noble: 30 }, deeds: { tradition: 1 }, suits: ["traditionalist", "extravagant"], offends: ["just"] },
       { id: "bargain", requires: { kind: "attribute", id: "diplomacy", min: 6 }, cost: { influence: 10 }, gain: { gold: 140 }, legitimacy: 2, opinions: { noble: 12 }, suits: ["diplomatic", "pragmatic"] },
-      { id: "refuse", reputation: 5, opinions: { noble: -30 }, memory: "noblesRefused", followUp: { id: "nobleAnger", weeks: 8 }, veiled: true, deeds: { justice: 1 }, suits: ["just", "authoritarian"], offends: ["traditionalist"] },
+      { id: "refuse", reputation: 5, opinions: { noble: -30 }, memory: "noblesRefused", followUp: { id: "nobleAnger", weeks: 8 }, veiled: true, deeds: { justice: 1 }, suits: ["just", "authoritarian", "honourable"], offends: ["traditionalist"] },
     ],
   },
   {
@@ -76,8 +76,8 @@ export const DECISIONS: readonly DecisionRule[] = [
     cast: visitor("noble"),
     choices: [
       { id: "charm", gamble: { attribute: "charisma", chance: 0.5, win: { legitimacy: 7, prestige: 4, opinions: { noble: 25 } }, lose: { legitimacy: -5, modifiers: [{ id: "resentment", weeks: 8 }] } }, suits: ["charismatic", "diplomatic"] },
-      { id: "yield", gain: { gold: 100 }, modifiers: [{ id: "nobleExemption", weeks: 18 }], legitimacy: -3, memory: "noblesFavoured", offends: ["authoritarian", "ambitious"] },
-      { id: "seize", gain: { gold: 260 }, legitimacy: -4, reputation: 3, opinions: { court: -6 }, deeds: { tyranny: 2 }, suits: ["ruthless", "authoritarian", "cruel"], offends: ["just", "cautious"] },
+      { id: "yield", gain: { gold: 100 }, modifiers: [{ id: "nobleExemption", weeks: 18 }], legitimacy: -3, memory: "noblesFavoured", offends: ["authoritarian", "ambitious"], suits: ["manipulative"] },
+      { id: "seize", gain: { gold: 260 }, legitimacy: -4, reputation: 3, opinions: { court: -6 }, deeds: { tyranny: 2 }, suits: ["ruthless", "authoritarian", "cruel", "jealous"], offends: ["just", "cautious"] },
     ],
   },
   {
@@ -85,17 +85,17 @@ export const DECISIONS: readonly DecisionRule[] = [
     // Une fois les conduites posées, la demande est satisfaite pour de bon.
     cast: ({ campaign }) => (campaign.economy.modifiers.some(({ id }) => id === "newConduits") ? null : {}),
     choices: [
-      { id: "build", cost: { gold: 240, stone: 160 }, modifiers: [{ id: "newConduits", weeks: null }], reputation: 9, deeds: { building: 1, mercy: 1 }, suits: ["generous", "innovative", "patient"] },
+      { id: "build", cost: { gold: 240, stone: 160 }, modifiers: [{ id: "newConduits", weeks: null }], reputation: 9, deeds: { building: 1, mercy: 1 }, suits: ["generous", "innovative", "patient", "compassionate"] },
       { id: "tanks", cost: { influence: 10 }, reputation: 4, deeds: { mercy: 1 }, suits: ["pragmatic", "cautious"] },
-      { id: "dismiss", reputation: -9, legitimacy: -2, deeds: { tyranny: 1 }, suits: ["cruel", "ruthless"], offends: ["generous", "just"] },
+      { id: "dismiss", reputation: -9, legitimacy: -2, deeds: { tyranny: 1 }, suits: ["cruel", "ruthless"], offends: ["generous", "just", "compassionate"] },
     ],
   },
   {
     id: "riskyVenture", category: "trade", tone: "offer", weight: 2, cooldown: 55, drawnBy: { ambitious: 1.5, impulsive: 1.6, cautious: 0.5 },
     cast: visitor("merchant", ({ campaign }) => campaign.stocks.gold >= 200),
     choices: [
-      { id: "invest", cost: { gold: 300 }, gamble: { attribute: "administration", chance: 0.5, win: { gain: { gold: 720 }, prestige: 5, deeds: { wealth: 2 }, opinions: { merchant: 15 } }, lose: { reputation: -4, opinions: { merchant: -10 } } }, suits: ["ambitious", "impulsive", "extravagant"], offends: ["cautious"] },
-      { id: "share", cost: { gold: 120 }, modifiers: [{ id: "goodVenture", weeks: 18 }], deeds: { wealth: 1 }, suits: ["patient", "pragmatic", "wise"] },
+      { id: "invest", cost: { gold: 300 }, gamble: { attribute: "administration", chance: 0.5, win: { gain: { gold: 720 }, prestige: 5, deeds: { wealth: 2 }, opinions: { merchant: 15 } }, lose: { reputation: -4, opinions: { merchant: -10 } } }, suits: ["ambitious", "impulsive", "extravagant", "curious"], offends: ["cautious"] },
+      { id: "share", cost: { gold: 120 }, modifiers: [{ id: "goodVenture", weeks: 18 }], deeds: { wealth: 1 }, suits: ["patient", "pragmatic", "wise", "intelligent"] },
       { id: "decline", opinions: { merchant: -5 }, experience: 4, suits: ["cautious", "traditionalist"] },
     ],
   },
@@ -112,9 +112,9 @@ export const DECISIONS: readonly DecisionRule[] = [
     id: "hungryQuarter", category: "court", tone: "bad", weight: 5, cooldown: 45,
     cast: (context) => (satisfaction(context) < 52 ? {} : null),
     choices: [
-      { id: "feed", cost: { food: 320 }, modifiers: [{ id: "openGranaries", weeks: 6 }], reputation: 8, deeds: { mercy: 2 }, suits: ["generous", "just", "religious"] },
+      { id: "feed", cost: { food: 320 }, modifiers: [{ id: "openGranaries", weeks: 6 }], reputation: 8, deeds: { mercy: 2 }, suits: ["generous", "just", "religious", "compassionate"] },
       { id: "speak", gamble: { attribute: "charisma", chance: 0.5, win: { reputation: 7, legitimacy: 4, prestige: 3 }, lose: { reputation: -5, legitimacy: -3 } }, suits: ["charismatic"], offends: ["paranoid"] },
-      { id: "guards", legitimacy: 3, reputation: -9, deeds: { tyranny: 2 }, suits: ["authoritarian", "cruel", "ruthless"], offends: ["generous", "just"] },
+      { id: "guards", legitimacy: 3, reputation: -9, deeds: { tyranny: 2 }, suits: ["authoritarian", "cruel", "ruthless"], offends: ["generous", "just", "compassionate"] },
     ],
   },
   {
@@ -131,18 +131,18 @@ export const DECISIONS: readonly DecisionRule[] = [
     id: "officerTrial", category: "court", tone: "offer", weight: 2, cooldown: 65, drawnBy: { just: 1.5 },
     cast: NOBODY,
     choices: [
-      { id: "judge", reputation: 7, legitimacy: 2, opinions: { court: -4 }, deeds: { justice: 3 }, suits: ["just", "wise"] },
+      { id: "judge", reputation: 7, legitimacy: 2, opinions: { court: -4 }, deeds: { justice: 3 }, suits: ["just", "wise", "intelligent"] },
       { id: "fine", gain: { gold: 190 }, reputation: -6, suits: ["pragmatic"], offends: ["just"] },
-      { id: "example", legitimacy: 7, reputation: -7, opinions: { court: -6 }, deeds: { tyranny: 2 }, suits: ["cruel", "authoritarian", "ruthless"], offends: ["generous"] },
-      { id: "forgive", opinions: { court: 8 }, reputation: -3, deeds: { mercy: 2 }, suits: ["generous", "religious"], offends: ["authoritarian"] },
+      { id: "example", legitimacy: 7, reputation: -7, opinions: { court: -6 }, deeds: { tyranny: 2 }, suits: ["cruel", "authoritarian", "ruthless", "vengeful"], offends: ["generous", "compassionate"] },
+      { id: "forgive", opinions: { court: 8 }, reputation: -3, deeds: { mercy: 2 }, suits: ["generous", "religious", "loyal"], offends: ["authoritarian", "vengeful"] },
     ],
   },
   {
     id: "oldFriend", category: "court", tone: "offer", weight: 1.4, once: "reign",
     cast: visitor("friend"),
     choices: [
-      { id: "help", cost: { gold: 90 }, opinions: { friend: 40 }, reputation: 3, health: 3, deeds: { mercy: 1 }, suits: ["generous", "charismatic"] },
-      { id: "test", experience: 14, opinions: { friend: 10 }, deeds: { justice: 1 }, suits: ["just", "wise", "cautious"] },
+      { id: "help", cost: { gold: 90 }, opinions: { friend: 40 }, reputation: 3, health: 3, deeds: { mercy: 1 }, suits: ["generous", "charismatic", "compassionate"] },
+      { id: "test", experience: 14, opinions: { friend: 10 }, deeds: { justice: 1 }, suits: ["just", "wise", "cautious", "honourable"] },
       { id: "send", opinions: { friend: -35 }, experience: 6, legitimacy: 2, suits: ["ruthless", "paranoid", "pragmatic"], offends: ["generous"] },
     ],
   },
@@ -183,7 +183,7 @@ export const DECISIONS: readonly DecisionRule[] = [
     cast: office("treasurer", ({ campaign }) => campaign.stocks.gold < 700),
     choices: [
       { id: "austerity", modifiers: [{ id: "austerity", weeks: 10 }], opinions: { treasurer: 14 }, deeds: { wealth: 1 }, suits: ["cautious", "pragmatic", "ruthless"] },
-      { id: "sell", cost: { influence: 12 }, gain: { gold: 260 }, legitimacy: -3, opinions: { treasurer: 4 }, offends: ["traditionalist"] },
+      { id: "sell", cost: { influence: 12 }, gain: { gold: 260 }, legitimacy: -3, opinions: { treasurer: 4 }, offends: ["traditionalist"], suits: ["manipulative"] },
       { id: "ignore", opinions: { treasurer: -14 }, reputation: 3, suits: ["extravagant", "impulsive"], offends: ["cautious"] },
     ],
   },
@@ -197,7 +197,7 @@ export const DECISIONS: readonly DecisionRule[] = [
       { id: "honour", cost: { gold: 110 }, opinions: { courtier: 30 }, suits: ["generous", "extravagant"] },
       { id: "talk", gamble: { attribute: "charisma", chance: 0.6, win: { opinions: { courtier: 24 }, experience: 6 }, lose: { opinions: { courtier: -8 } } }, suits: ["charismatic", "diplomatic", "patient"] },
       { id: "warn", legitimacy: 3, opinions: { courtier: -14 }, deeds: { tyranny: 1 }, suits: ["authoritarian", "ruthless"], offends: ["diplomatic"] },
-      { id: "dismiss", act: "dismiss", reputation: 1, suits: ["paranoid", "impulsive"] },
+      { id: "dismiss", act: "dismiss", reputation: 1, suits: ["paranoid", "impulsive", "vengeful"] },
     ],
   },
   {
@@ -213,7 +213,7 @@ export const DECISIONS: readonly DecisionRule[] = [
     choices: [
       { id: "first", opinions: { first: 18, second: -20 }, experience: 4 },
       { id: "second", opinions: { first: -20, second: 18 }, experience: 4 },
-      { id: "both", requires: { kind: "attribute", id: "diplomacy", min: 5 }, cost: { influence: 8 }, opinions: { first: 8, second: 8 }, deeds: { justice: 1 }, suits: ["just", "diplomatic", "wise"] },
+      { id: "both", requires: { kind: "attribute", id: "diplomacy", min: 5 }, cost: { influence: 8 }, opinions: { first: 8, second: 8 }, deeds: { justice: 1 }, suits: ["just", "diplomatic", "wise", "loyal"] },
       { id: "scold", opinions: { first: -8, second: -8 }, legitimacy: 4, suits: ["authoritarian", "impulsive"] },
     ],
   },
@@ -226,16 +226,16 @@ export const DECISIONS: readonly DecisionRule[] = [
     },
     choices: [
       { id: "expose", gamble: { attribute: "administration", chance: 0.55, win: { legitimacy: 9, prestige: 5, act: "dismiss", deeds: { justice: 1 } }, lose: { legitimacy: -7, opinions: { court: -8, plotter: -10 } } }, suits: ["just", "wise"] },
-      { id: "purge", act: "dismiss", legitimacy: 2, reputation: -5, opinions: { court: -12 }, deeds: { tyranny: 2 }, suits: ["ruthless", "cruel", "paranoid"], offends: ["generous"] },
-      { id: "pardon", opinions: { plotter: 45, court: 5 }, legitimacy: -3, deeds: { mercy: 3 }, veiled: true, suits: ["generous", "diplomatic", "religious"], offends: ["paranoid", "ruthless"] },
+      { id: "purge", act: "dismiss", legitimacy: 2, reputation: -5, opinions: { court: -12 }, deeds: { tyranny: 2 }, suits: ["ruthless", "cruel", "paranoid", "jealous", "vengeful"], offends: ["generous", "loyal"] },
+      { id: "pardon", opinions: { plotter: 45, court: 5 }, legitimacy: -3, deeds: { mercy: 3 }, veiled: true, suits: ["generous", "diplomatic", "religious", "loyal", "compassionate"], offends: ["paranoid", "ruthless", "vengeful"] },
     ],
   },
   {
     id: "newSchool", category: "works", tone: "offer", weight: 1.8, once: "dynasty", drawnBy: { innovative: 2, wise: 1.6, traditionalist: 0.6 },
     cast: office("scholar"),
     choices: [
-      { id: "found", cost: { gold: 260, stone: 120 }, modifiers: [{ id: "schoolOfWells", weeks: null }], memory: "schoolFounded", prestige: 7, opinions: { scholar: 20 }, deeds: { learning: 3, reform: 2 }, suits: ["innovative", "wise"], offends: ["traditionalist"] },
-      { id: "temple", cost: { gold: 130 }, legitimacy: 5, opinions: { scholar: -4 }, deeds: { faith: 1, learning: 1 }, suits: ["religious", "traditionalist"] },
+      { id: "found", cost: { gold: 260, stone: 120 }, modifiers: [{ id: "schoolOfWells", weeks: null }], memory: "schoolFounded", prestige: 7, opinions: { scholar: 20 }, deeds: { learning: 3, reform: 2 }, suits: ["innovative", "wise", "intelligent", "curious"], offends: ["traditionalist"] },
+      { id: "temple", cost: { gold: 130 }, legitimacy: 5, opinions: { scholar: -4 }, deeds: { faith: 1, learning: 1 }, suits: ["religious", "traditionalist", "intelligent"] },
       { id: "refuse", opinions: { scholar: -16 }, experience: 3, suits: ["pragmatic"], offends: ["innovative"] },
     ],
   },
@@ -243,18 +243,18 @@ export const DECISIONS: readonly DecisionRule[] = [
     id: "oldArchive", category: "omen", tone: "offer", weight: 1.6, once: "dynasty", drawnBy: { wise: 1.6 },
     cast: (context) => (context.week < 20 ? null : office("scholar")(context) ?? visitor("scholar")(context)),
     choices: [
-      { id: "publish", legitimacy: -7, reputation: 9, prestige: 5, opinions: { scholar: 18 }, memory: "archiveOpened", deeds: { learning: 2, justice: 2 }, suits: ["just", "wise"], offends: ["traditionalist"] },
-      { id: "hide", legitimacy: 4, opinions: { scholar: -14 }, memory: "archiveHidden", followUp: { id: "archiveLeak", weeks: 20 }, veiled: true, deeds: { tradition: 1 }, suits: ["cautious", "paranoid"] },
-      { id: "rewrite", cost: { gold: 120 }, legitimacy: 9, opinions: { scholar: -24 }, memory: "archiveHidden", followUp: { id: "archiveLeak", weeks: 26 }, veiled: true, deeds: { tyranny: 1 }, suits: ["ruthless", "ambitious"], offends: ["just", "religious"] },
+      { id: "publish", legitimacy: -7, reputation: 9, prestige: 5, opinions: { scholar: 18 }, memory: "archiveOpened", deeds: { learning: 2, justice: 2 }, suits: ["just", "wise", "curious", "honourable"], offends: ["traditionalist"] },
+      { id: "hide", legitimacy: 4, opinions: { scholar: -14 }, memory: "archiveHidden", followUp: { id: "archiveLeak", weeks: 20 }, veiled: true, deeds: { tradition: 1 }, suits: ["cautious", "paranoid", "manipulative"], offends: ["curious"] },
+      { id: "rewrite", cost: { gold: 120 }, legitimacy: 9, opinions: { scholar: -24 }, memory: "archiveHidden", followUp: { id: "archiveLeak", weeks: 26 }, veiled: true, deeds: { tyranny: 1 }, suits: ["ruthless", "ambitious", "manipulative"], offends: ["just", "religious", "honourable"] },
     ],
   },
   {
     id: "archiveLeak", category: "omen", tone: "bad", weight: 0,
     cast: NOBODY,
     choices: [
-      { id: "admit", legitimacy: -6, reputation: 8, memory: "archiveOpened", deeds: { justice: 2 }, suits: ["just", "religious"] },
-      { id: "deny", gamble: { attribute: "charisma", chance: 0.45, win: { legitimacy: 3 }, lose: { legitimacy: -12, reputation: -8 } }, suits: ["charismatic", "paranoid"] },
-      { id: "silence", cost: { gold: 160 }, reputation: -4, deeds: { tyranny: 1 }, suits: ["ruthless", "authoritarian"], offends: ["just"] },
+      { id: "admit", legitimacy: -6, reputation: 8, memory: "archiveOpened", deeds: { justice: 2 }, suits: ["just", "religious", "honourable"] },
+      { id: "deny", gamble: { attribute: "charisma", chance: 0.45, win: { legitimacy: 3 }, lose: { legitimacy: -12, reputation: -8 } }, suits: ["charismatic", "paranoid", "manipulative"] },
+      { id: "silence", cost: { gold: 160 }, reputation: -4, deeds: { tyranny: 1 }, suits: ["ruthless", "authoritarian", "vengeful"], offends: ["just", "honourable"] },
     ],
   },
   {
@@ -262,7 +262,7 @@ export const DECISIONS: readonly DecisionRule[] = [
     cast: (context) => office("priest")(context) ?? {},
     choices: [
       { id: "fortune", legitimacy: 5, prestige: 3, deeds: { faith: 1 }, suits: ["religious", "charismatic", "traditionalist"] },
-      { id: "study", experience: 16, opinions: { priest: -8, scholar: 10 }, deeds: { learning: 2 }, suits: ["wise", "innovative"], offends: ["religious"] },
+      { id: "study", experience: 16, opinions: { priest: -8, scholar: 10 }, deeds: { learning: 2 }, suits: ["wise", "innovative", "curious"], offends: ["religious"] },
       { id: "warning", reputation: 4, modifiers: [{ id: "austerity", weeks: 5 }], deeds: { faith: 1 }, suits: ["cautious"] },
     ],
   },
@@ -270,7 +270,7 @@ export const DECISIONS: readonly DecisionRule[] = [
     id: "royalLikeness", category: "court", tone: "offer", weight: 1.4, once: "reign", drawnBy: { extravagant: 1.8 },
     cast: NOBODY,
     choices: [
-      { id: "ideal", cost: { gold: 90 }, prestige: 8, reputation: -2, suits: ["extravagant", "ambitious"] },
+      { id: "ideal", cost: { gold: 90 }, prestige: 8, reputation: -2, suits: ["extravagant", "ambitious", "jealous"] },
       { id: "true", cost: { gold: 60 }, reputation: 5, prestige: 3, deeds: { justice: 1 }, suits: ["just", "wise"] },
       { id: "workers", reputation: 7, opinions: { court: -3 }, deeds: { mercy: 1 }, suits: ["generous", "pragmatic"], offends: ["extravagant"] },
     ],
@@ -319,15 +319,15 @@ export const DECISIONS: readonly DecisionRule[] = [
     },
     choices: [
       { id: "estate", cost: { gold: 150 }, opinions: { sibling: 28 }, suits: ["generous", "extravagant"] },
-      { id: "duty", opinions: { sibling: 10 }, experience: 6, legitimacy: 2, suits: ["just", "pragmatic"] },
-      { id: "watch", opinions: { sibling: -20 }, legitimacy: 3, suits: ["paranoid", "authoritarian"], offends: ["generous"] },
+      { id: "duty", opinions: { sibling: 10 }, experience: 6, legitimacy: 2, suits: ["just", "pragmatic", "loyal"] },
+      { id: "watch", opinions: { sibling: -20 }, legitimacy: 3, suits: ["paranoid", "authoritarian", "jealous"], offends: ["generous"] },
     ],
   },
   {
     id: "consortCause", category: "court", tone: "offer", weight: 2, cooldown: 60,
     cast: (context) => (partnerOf(context) ? { consort: partnerOf(context)!.id } : null),
     choices: [
-      { id: "support", cost: { gold: 130, food: 80 }, reputation: 7, opinions: { consort: 20 }, deeds: { mercy: 1 }, suits: ["generous", "charismatic"] },
+      { id: "support", cost: { gold: 130, food: 80 }, reputation: 7, opinions: { consort: 20 }, deeds: { mercy: 1 }, suits: ["generous", "charismatic", "compassionate"], offends: ["jealous"] },
       { id: "together", opinions: { consort: 14 }, health: 3, experience: 4, suits: ["patient", "just"] },
       { id: "refuse", opinions: { consort: -20 }, gain: { influence: 6 }, suits: ["authoritarian", "pragmatic"], offends: ["generous"] },
     ],
@@ -339,8 +339,8 @@ export const DECISIONS: readonly DecisionRule[] = [
       return heir && isAdult(heir, week) ? { heir: heir.id } : null;
     },
     choices: [
-      { id: "repay", gain: { gold: 60 }, opinions: { heir: -12 }, reputation: 6, deeds: { justice: 2 }, suits: ["just", "authoritarian"] },
-      { id: "cover", cost: { gold: 120 }, opinions: { heir: 16 }, reputation: -3, suits: ["generous", "paranoid"], offends: ["just"] },
+      { id: "repay", gain: { gold: 60 }, opinions: { heir: -12 }, reputation: 6, deeds: { justice: 2 }, suits: ["just", "authoritarian", "honourable"] },
+      { id: "cover", cost: { gold: 120 }, opinions: { heir: 16 }, reputation: -3, suits: ["generous", "paranoid"], offends: ["just", "honourable"] },
       { id: "teach", requires: { kind: "attribute", id: "administration", min: 6 }, opinions: { heir: 10 }, experience: 10, act: "study", study: "administration", suits: ["wise", "patient"] },
     ],
   },
@@ -352,7 +352,7 @@ export const DECISIONS: readonly DecisionRule[] = [
     },
     choices: [
       { id: "bless", act: "blessMarriage", opinions: { heir: 22 }, reputation: 4, deeds: { mercy: 1 }, suits: ["generous", "charismatic"] },
-      { id: "alliance", act: "blessMarriage", opinions: { heir: -10 }, gain: { influence: 25, gold: 120 }, prestige: 4, deeds: { tradition: 1 }, suits: ["pragmatic", "ambitious", "traditionalist"] },
+      { id: "alliance", act: "blessMarriage", opinions: { heir: -10 }, gain: { influence: 25, gold: 120 }, prestige: 4, deeds: { tradition: 1 }, suits: ["pragmatic", "ambitious", "traditionalist", "manipulative"] },
       { id: "wait", opinions: { heir: -12 }, experience: 3, suits: ["cautious", "paranoid"] },
     ],
   },
@@ -360,7 +360,7 @@ export const DECISIONS: readonly DecisionRule[] = [
     id: "ward", category: "court", tone: "offer", weight: 3, once: "reign",
     cast: ({ dynasty, ruler, age, week }) => (age >= 40 && childrenOf(dynasty, ruler.id).filter(isAlive).length === 0 && week > 10 ? {} : null),
     choices: [
-      { id: "adopt", act: "adopt", cost: { gold: 60 }, reputation: 6, legitimacy: -2, deeds: { mercy: 2 }, suits: ["generous", "just", "innovative"], offends: ["traditionalist"] },
+      { id: "adopt", act: "adopt", cost: { gold: 60 }, reputation: 6, legitimacy: -2, deeds: { mercy: 2 }, suits: ["generous", "just", "innovative", "compassionate"], offends: ["traditionalist"] },
       { id: "sponsor", cost: { gold: 80 }, reputation: 5, deeds: { learning: 1 }, suits: ["cautious", "pragmatic"] },
       { id: "decline", experience: 3, suits: ["traditionalist"] },
     ],
@@ -399,7 +399,7 @@ export const DECISIONS: readonly DecisionRule[] = [
     choices: [
       { id: "reconcile", cost: { influence: 18 }, opinions: { rival: 40 }, legitimacy: 6, deeds: { mercy: 2 }, suits: ["diplomatic", "generous"] },
       { id: "council", gamble: { attribute: "charisma", chance: 0.55, win: { legitimacy: 14, prestige: 6, opinions: { rival: 5 } }, lose: { legitimacy: -9, opinions: { rival: -10 } } }, suits: ["charismatic", "just"] },
-      { id: "exile", legitimacy: 5, reputation: -5, opinions: { rival: -40, family: -10 }, deeds: { tyranny: 2 }, suits: ["ruthless", "paranoid", "authoritarian"], offends: ["generous", "just"] },
+      { id: "exile", legitimacy: 5, reputation: -5, opinions: { rival: -40, family: -10 }, deeds: { tyranny: 2 }, suits: ["ruthless", "paranoid", "authoritarian", "vengeful"], offends: ["generous", "just"] },
     ],
   },
   {
@@ -407,8 +407,8 @@ export const DECISIONS: readonly DecisionRule[] = [
     cast: NOBODY,
     choices: [
       { id: "splendour", cost: { gold: 200, food: 150 }, legitimacy: 9, prestige: 8, modifiers: [{ id: "coronationJoy", weeks: 6 }], suits: ["extravagant", "charismatic", "ambitious"], offends: ["pragmatic"] },
-      { id: "bread", cost: { food: 220 }, reputation: 12, legitimacy: 3, deeds: { mercy: 1 }, suits: ["generous", "just"] },
-      { id: "work", experience: 25, legitimacy: 2, deeds: { reform: 1 }, suits: ["pragmatic", "innovative", "patient"] },
+      { id: "bread", cost: { food: 220 }, reputation: 12, legitimacy: 3, deeds: { mercy: 1 }, suits: ["generous", "just", "compassionate"] },
+      { id: "work", experience: 25, legitimacy: 2, deeds: { reform: 1 }, suits: ["pragmatic", "innovative", "patient", "curious"] },
     ],
   },
   {
@@ -417,7 +417,7 @@ export const DECISIONS: readonly DecisionRule[] = [
     choices: [
       { id: "feast", cost: { gold: 220, food: 250 }, prestige: 12, reputation: 8, modifiers: [{ id: "coronationJoy", weeks: 6 }], suits: ["extravagant", "generous"] },
       { id: "amnesty", reputation: 6, opinions: { court: 6, family: 6 }, deeds: { mercy: 2 }, suits: ["just", "religious"] },
-      { id: "account", experience: 20, legitimacy: 6, deeds: { justice: 1, reform: 1 }, suits: ["wise", "pragmatic", "cautious"] },
+      { id: "account", experience: 20, legitimacy: 6, deeds: { justice: 1, reform: 1 }, suits: ["wise", "pragmatic", "cautious", "intelligent"] },
     ],
   },
 ];

@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect } from "react";
-import { Icon } from "@/components/ui/Icon";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import { weeksFor } from "@/core/calendar";
 import { daysOfLevel, stageOf } from "@/core/capital";
 import { OBJECTIVES, decreeDefinition, eventDefinition } from "@/core/economy";
-import type { CapitalLevel } from "@/core/types";
+import type { CapitalLevel, JournalTopic } from "@/core/types";
 import { formatAmount, formatChange, formatNumber, formatSigned, t } from "@/i18n";
 import { describeAmounts, describeRefusal } from "@/i18n/capitalTexts";
 import { describeChoice, describeDecreeRefusal } from "@/i18n/describeEconomy";
 import { describeEntry } from "@/i18n/describeDynasty";
+import { describeLivingRefusal, describeNote } from "@/i18n/describeLiving";
 import { describeNews } from "@/i18n/describeRealm";
 import { describeRoyalAct, describeRoyalRefusal } from "@/i18n/describeRoyalActs";
 import { describeStateAct, describeStateRefusal } from "@/i18n/describeStateActs";
@@ -32,7 +33,7 @@ export function Notices() {
 }
 
 function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; onDismiss: (id: number) => void }) {
-  const { openEconomy, openDynasty, showBriefing } = useGameUi();
+  const { openEconomy, openDynasty, showBriefing, openLink } = useGameUi();
   const isLasting = LASTING_NOTICES.has(content.kind);
   useEffect(() => {
     if (isLasting) return;
@@ -53,6 +54,11 @@ function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; on
             {t.economy.tabs.report}
           </button>
         )}
+        {content.kind === "note" && content.entry.link && (
+          <button type="button" className="notice-link" onClick={() => openLink(content.entry.link!)}>
+            {t.living.journal.open}
+          </button>
+        )}
         {content.kind === "realmNews" && (
           <button type="button" className="notice-link" onClick={() => showBriefing(true)}>
             {t.realm.briefing.open}
@@ -71,9 +77,13 @@ function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; on
   );
 }
 
+export const NOTE_ICONS: Readonly<Record<JournalTopic, IconName>> = {
+  exploration: "exploration", family: "dynasty", technology: "technology", trade: "trade", covert: "covert", dynasty: "court", realm: "government",
+};
+
 const durationOf = (days: number) => t.capital.duration(weeksFor(days));
 
-function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; icon: "check" | "alert" | "works" | "hourglass" | "trade" | "court" | "war" | "diplomacy" | "government"; text: string } | null {
+function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; icon: IconName; text: string } | null {
   switch (content.kind) {
     case "ordered": {
       const { order, campaign } = content;
@@ -158,6 +168,18 @@ function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; ico
     }
     case "stateRefused":
       return { tone: "bad", icon: "alert", text: describeStateRefusal(content.campaign, content.refusal) };
+    case "livingRefused":
+      return { tone: "bad", icon: "alert", text: describeLivingRefusal(content.refusal) };
+    case "note": {
+      const { entry, campaign } = content;
+      return { tone: entry.tone, icon: NOTE_ICONS[entry.topic], text: describeNote(campaign, entry) ?? "" };
+    }
+    case "awakened":
+      return { tone: "plain", icon: "hourglass", text: t.notices.awakened };
+    case "stood":
+      return { tone: "plain", icon: "hourglass", text: t.notices.stood };
+    case "halted":
+      return { tone: "plain", icon: "pause", text: t.notices.halted };
     case "renewed":
       return { tone: "plain", icon: "court", text: t.notices.renewed };
     case "notSaved":

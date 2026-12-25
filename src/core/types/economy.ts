@@ -15,6 +15,7 @@ export type BaseSource =
   | "ruler" | "court" | "salaries"
   | "people" | "farms" | "industry" | "scribes" | "spoilage" | "evaporation"
   | "provinces" | "provinceCosts" | "armyPay" | "rations" | "tribute" | "reparations" | "merchants" | "nobles"
+  | "boons" | "mines" | "research" | "caravans" | "workshops" | "customs"
   | ModifierId;
 
 export type LineSource = BuildingType | BaseSource;
@@ -198,6 +199,8 @@ export interface Economy {
   market: MarketState;
   routes: readonly TradeRoute[];
   book: WeekBook;
+  /** Chantiers achevés depuis le début de la semaine, pour son bilan. */
+  finished: readonly CompletionEvent[];
   /** Événement qui attend une réponse. */
   event: EconomicEventId | null;
   eventLog: readonly { id: EconomicEventId; week: number }[];

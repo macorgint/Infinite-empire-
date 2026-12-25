@@ -6,6 +6,8 @@ export interface TreeNode {
   person: Character;
   partners: readonly Character[];
   children: readonly TreeNode[];
+  /** Descendants cachés par une branche fermée. */
+  hidden: number;
 }
 
 /** Conjoint actuel, conjoints disparus et autre parent de chaque enfant. */
@@ -16,11 +18,27 @@ function partnersOf(dynasty: Dynasty, { id, spouse }: Character): readonly Chara
   return [...ids].map((other) => characterOf(dynasty, other));
 }
 
-function nodeOf(dynasty: Dynasty, person: Character, depth: number): TreeNode {
+const NONE: ReadonlySet<CharacterId> = new Set();
+
+const countBelow = (dynasty: Dynasty, id: CharacterId): number => childrenOf(dynasty, id).reduce((sum, child) => sum + 1 + countBelow(dynasty, child.id), 0);
+
+/** Une personne et sa descendance. Une branche fermée garde le compte de ce qu'elle cache. */
+export function descendantsTree(dynasty: Dynasty, person: Character, depth = Infinity, closed: ReadonlySet<CharacterId> = NONE): TreeNode {
+  const isClosed = depth === 0 || closed.has(person.id);
   return {
     person,
     partners: partnersOf(dynasty, person),
-    children: depth === 0 ? [] : childrenOf(dynasty, person.id).map((child) => nodeOf(dynasty, child, depth - 1)),
+    children: isClosed ? [] : childrenOf(dynasty, person.id).map((child) => descendantsTree(dynasty, child, depth - 1, closed)),
+    hidden: isClosed ? countBelow(dynasty, person.id) : 0,
+  };
+}
+
+/** Une personne et tous ses ascendants connus : ici, les « enfants » d'un nœud sont ses parents. */
+export function ancestorsTree(dynasty: Dynasty, person: Character, closed: ReadonlySet<CharacterId> = NONE): TreeNode {
+  const isClosed = closed.has(person.id);
+  return {
+    person, partners: [], hidden: isClosed ? person.parents.length : 0,
+    children: isClosed ? [] : person.parents.map((id) => ancestorsTree(dynasty, characterOf(dynasty, id), closed)),
   };
 }
 
@@ -33,26 +51,26 @@ const royalParent = (dynasty: Dynasty, { parents }: Character): Character | unde
  * Arbre de la famille. `near` part du parent du souverain et descend de trois générations ;
  * `whole` remonte jusqu'à l'origine de la maison.
  */
-export function familyTree(dynasty: Dynasty, scope: "near" | "whole"): TreeNode {
+export function familyTree(dynasty: Dynasty, scope: "near" | "whole", closed: ReadonlySet<CharacterId> = NONE): TreeNode {
   let root = rulerOf(dynasty);
   for (let parent = royalParent(dynasty, root); parent; parent = scope === "whole" ? royalParent(dynasty, parent) : undefined) root = parent;
-  return nodeOf(dynasty, root, scope === "whole" ? Infinity : 3);
+  return descendantsTree(dynasty, root, scope === "whole" ? Infinity : 3, closed);
 }
 
 /** Place de chaque personne et liens à tracer, en unités de fiche : le dessin choisit leur taille. */
 export interface TreeLayout {
   width: number;
   height: number;
-  people: readonly { person: Character; x: number; y: number }[];
+  people: readonly { person: Character; x: number; y: number; hidden: number; canClose: boolean }[];
   unions: readonly { x: number; y: number; until: number }[];
-  descents: readonly { x: number; y: number; childX: number; adopted: boolean }[];
+  descents: readonly { x: number; y: number; childX: number; adopted: boolean; parentId: CharacterId; childId: CharacterId }[];
 }
 
 /** Dispose l'arbre sans jamais superposer deux fiches : chaque branche réserve sa largeur. */
 export function layoutTree(root: TreeNode): TreeLayout {
-  const people: { person: Character; x: number; y: number }[] = [];
+  const people: { person: Character; x: number; y: number; hidden: number; canClose: boolean }[] = [];
   const unions: { x: number; y: number; until: number }[] = [];
-  const descents: { x: number; y: number; childX: number; adopted: boolean }[] = [];
+  const descents: { x: number; y: number; childX: number; adopted: boolean; parentId: CharacterId; childId: CharacterId }[] = [];
   const widths = new Map<TreeNode, number>();
   const widthOf = (node: TreeNode): number => {
     const known = widths.get(node);
@@ -65,12 +83,12 @@ export function layoutTree(root: TreeNode): TreeLayout {
   /** Place une branche à partir de `left` et renvoie le centre de la personne. */
   const place = (node: TreeNode, left: number, y: number): number => {
     height = Math.max(height, y + 1);
-    const { person, partners, children } = node;
+    const { person, partners, children, hidden } = node;
     const couple = 1 + partners.length;
     const start = left + (widthOf(node) - couple) / 2;
     const x = start + 0.5;
-    people.push({ person, x, y });
-    partners.forEach((partner, index) => people.push({ person: partner, x: x + index + 1, y }));
+    people.push({ person, x, y, hidden, canClose: children.length > 0 });
+    partners.forEach((partner, index) => people.push({ person: partner, x: x + index + 1, y, hidden: 0, canClose: false }));
     if (partners.length > 0) unions.push({ x, y, until: x + partners.length });
     const childrenWidth = children.reduce((sum, child) => sum + widthOf(child), 0);
     let cursor = left + (widthOf(node) - childrenWidth) / 2;
@@ -78,11 +96,34 @@ export function layoutTree(root: TreeNode): TreeLayout {
       const childX = place(child, cursor, y + 1);
       const other = partners.findIndex(({ id }) => child.person.parents.includes(id));
       // L'enfant descend du trait qui unit ses parents, ou directement de son seul parent.
-      descents.push({ x: other >= 0 ? x + other + 0.5 : x, y, childX, adopted: child.person.adopted });
+      descents.push({ x: other >= 0 ? x + other + 0.5 : x, y, childX, adopted: child.person.adopted, parentId: person.id, childId: child.person.id });
       cursor += widthOf(child);
     }
     return x;
   };
   place(root, 0, 0);
   return { width: widthOf(root), height, people, unions, descents };
+}
+
+/** Retourne un arbre d'ascendants : les plus anciens montent en haut, la personne reste en bas. */
+export function flipTree({ width, height, people, unions, descents }: TreeLayout): TreeLayout {
+  const last = height - 1;
+  return {
+    width, height, people: people.map((entry) => ({ ...entry, y: last - entry.y })), unions,
+    descents: descents.map((link) => ({ ...link, x: link.childX, y: last - link.y - 1, childX: link.x, parentId: link.childId, childId: link.parentId })),
+  };
+}
+
+/** Chemin de parenté du souverain à son héritier : la ligne principale de la succession. */
+export function lineToHeir(dynasty: Dynasty, rulerId: CharacterId, heir: Character | null): ReadonlySet<CharacterId> {
+  if (!heir) return NONE;
+  const climb = (person: Character): readonly CharacterId[] | null => {
+    if (person.id === rulerId) return [person.id];
+    for (const id of person.parents) {
+      const path = dynasty.characters[id] && climb(characterOf(dynasty, id));
+      if (path) return [...path, person.id];
+    }
+    return null;
+  };
+  return new Set(climb(heir) ?? [heir.id]);
 }

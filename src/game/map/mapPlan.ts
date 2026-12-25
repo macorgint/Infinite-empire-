@@ -1,10 +1,11 @@
 import {
-  alliesOf, allArmies, areAtWar, holderOf, kingdomOf, landOf, landsOf, menIn, relationStatus, reportsOn, standingKingdoms, vassalsOf, weeksToArrive,
+  alliesOf, allArmies, areAtWar, holderOf, kingdomOf, landOf, landsOf, marchBoost, menIn, relationStatus, reportsOn, standingKingdoms, vassalsOf, weeksToArrive,
 } from "@/core/realm";
-import { depositState, isKnownLandmark, landsInSight, rarityOf, surveyedLands, visibilityOf } from "@/core/exploration";
+import { isKnownTile, depositState, isKnownLandmark, landsInSight, rarityOf, surveyedLands } from "@/core/exploration";
 import type { Campaign, DepositId, DepositKind, DepositState, KingdomId, Land, LandmarkId, Point, ProvinceId, Rarity, Realm, RelationStatus, ResourceId, SettlementId } from "@/core/types";
 import type { TileLens, WorldIndex } from "@/core/world";
 import { describeMen, kingdomName } from "@/i18n/describeRealm";
+import { tileAt } from "@/core/world/hex";
 import { powerColor } from "../config/allegiance";
 
 export const MAP_MODES = ["political", "terrain", "resources", "economic", "military", "diplomatic", "stability"] as const;
@@ -102,8 +103,6 @@ export interface MapPlan {
   deposits: readonly DepositPlan[];
   /** Provinces jamais parcourues : des richesses rares peuvent s'y cacher. */
   unsurveyed: readonly ProvinceId[];
-  /** Provinces dont même la géographie est inconnue. */
-  unknown: readonly ProvinceId[];
   hiddenLandmarks: ReadonlySet<LandmarkId>;
 }
 
@@ -170,7 +169,7 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
       const isOwn = army.kingdomId === playerId;
       return {
         id: army.id, landId: army.landId, color: colorOf(army.kingdomId), isOwn, isEnemy: areAtWar(realm, playerId, army.kingdomId), men: describeMen(campaign, army.kingdomId, menIn(army.troops)),
-        path: army.route.length > 0 ? [army.landId, ...army.route] : [], weeks: army.route.length > 0 && isOwn ? weeksToArrive(realm, army) : null, slot,
+        path: army.route.length > 0 ? [army.landId, ...army.route] : [], weeks: army.route.length > 0 && isOwn ? weeksToArrive(realm, army, marchBoost(campaign, playerId)) : null, slot,
       };
     });
 
@@ -204,10 +203,9 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
     deposits: lands.flatMap(({ id: landId }) => index.depositsOf(landId).flatMap((deposit): DepositPlan[] => {
       const { id, kind, position, richness } = deposit;
       const state = depositState(campaign, surveyed, deposit);
-      return state === "undiscovered" ? [] : [{ id, kind, landId, position, richness, rarity: rarityOf(deposit), state }];
+      return state === "undiscovered" || !isKnownTile(campaign.exploration, tileAt(position.x, position.y)) ? [] : [{ id, kind, landId, position, richness, rarity: rarityOf(deposit), state }];
     })),
     unsurveyed: lands.filter(({ id }) => !surveyed.has(id)).map(({ id }) => id),
-    unknown: lands.filter(({ id }) => visibilityOf(campaign, inSight, id) === "unknown").map(({ id }) => id),
     hiddenLandmarks: new Set(lands.flatMap(({ id }) => index.landmarksOf(id).filter((landmark) => !isKnownLandmark(surveyed, landmark)).map((landmark) => landmark.id))),
   };
 }

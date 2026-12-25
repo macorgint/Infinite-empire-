@@ -1,8 +1,16 @@
+import type { Aims } from "./aims";
+import type { Atlas } from "./atlas";
 import type { Dynasty } from "./dynasty";
 import type { Economy } from "./economy";
+import type { Boons } from "./empire";
 import type { Exploration } from "./exploration";
+import type { Families } from "./families";
 import type { Realm } from "./geopolitics";
+import type { Journal } from "./journal";
+import type { Research, TechId } from "./research";
 import type { ResourceAmounts, ResourceId, Stocks } from "./resources";
+import type { Clock } from "./simulation";
+import type { Covert, Trade } from "./trade";
 import type { DevelopmentLevel, MineralStock, ProvinceId, TerrainType, WaterSource } from "./world";
 
 export type BuildingCategory = "economic" | "infrastructure" | "royal" | "military";
@@ -22,11 +30,15 @@ export type BuildingType =
   | "administration"
   | "temple"
   | "training"
-  | "walls";
+  | "walls"
+  | "observatory"
+  | "sunwell"
+  | "foundry"
+  | "infirmary";
 
 /**
  * Ce qu'un bâtiment améliore. Les ressources sont une production par semaine ;
- * `farming`, `refining`, `trade`, `preservation` et `waterEfficiency` sont des pourcentages ; le reste, des points.
+ * `farming`, `refining`, `trade`, `preservation`, `waterEfficiency`, `research` et `health` sont des pourcentages ; le reste, des points.
  */
 export type EffectId =
   | ResourceId
@@ -47,7 +59,9 @@ export type EffectId =
   | "readiness"
   | "security"
   | "prosperity"
-  | "stability";
+  | "stability"
+  | "research"
+  | "health";
 
 export type Effects = Readonly<Partial<Record<EffectId, number>>>;
 
@@ -57,7 +71,8 @@ export type CapitalLevel = Exclude<DevelopmentLevel, 0>;
 export type Requirement =
   | { kind: "capitalLevel"; level: CapitalLevel }
   | { kind: "building"; type: BuildingType; level: number }
-  | { kind: "buildingCount"; count: number };
+  | { kind: "buildingCount"; count: number }
+  | { kind: "technology"; id: TechId };
 
 /** Règle d'un type de bâtiment. Son nom et sa description sont dans les textes de l'interface. */
 export interface BuildingDefinition {
@@ -113,6 +128,8 @@ export interface Capital {
   buildings: readonly Building[];
   /** Agrandissement de la ville elle-même. */
   expansion: Project | null;
+  /** Effets durables des découvertes et des techniques, réunis en un seul endroit. */
+  boons: Boons;
 }
 
 /** Partie en cours : tout ce qui change après la création du monde. JSON simple, prêt à sauvegarder. */
@@ -128,6 +145,18 @@ export interface Campaign {
   capital: Capital;
   economy: Economy;
   dynasty: Dynasty;
+  /** Grandes maisons, liens, éducations, mariages et intrigues. */
+  families: Families;
   realm: Realm;
   exploration: Exploration;
+  research: Research;
+  trade: Trade;
+  covert: Covert;
+  /** Desseins à long terme, tirés de ce que la partie permet vraiment. */
+  aims: Aims;
+  /** Allure du temps. Le temps lui-même n'est écrit que dans `day`. */
+  clock: Clock;
+  /** Géographie du monde, gardée en mémoire seulement. */
+  atlas: Atlas;
+  journal: Journal;
 }

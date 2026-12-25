@@ -1,4 +1,5 @@
-import type { Building, CapitalLevel, Selection, TileId } from "@/core/types";
+import type { Building, CapitalLevel, JournalLink, Selection, TileId } from "@/core/types";
+import type { LivePlan } from "../map/livePlan";
 import type { MapPlan } from "../map/mapPlan";
 
 /**
@@ -15,6 +16,8 @@ export interface GameEventMap {
   /** Case survolée de près, et la place du pointeur en pixels CSS dans la carte. */
   "map:hovered": { tile: TileId; x: number; y: number } | null;
   "map:selected": { selection: Selection | null };
+  /** Appui sur une expédition ou une caravane. */
+  "map:opened": { link: JournalLink };
   /** Interface vers Phaser */
   "camera:zoom": { direction: 1 | -1 };
   "camera:reset": undefined;
@@ -24,6 +27,8 @@ export interface GameEventMap {
   "map:focus": { selection: Selection };
   /** Plan politique : territoires, armées, guerres et routes. */
   "plan:changed": { plan: MapPlan };
+  /** Brouillard, expéditions et caravanes : ce qui change d'un jour à l'autre. */
+  "live:changed": { plan: LivePlan };
   "capital:changed": { level: CapitalLevel; buildings: readonly Building[] };
 }
 

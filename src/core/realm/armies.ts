@@ -1,6 +1,10 @@
+import { houseServants, isHouseMember, isTravelling } from "@/core/empire/duties";
 import { eligibleCourtiers } from "@/core/dynasty/court";
 import { record, withDynasty } from "@/core/dynasty/edit";
-import type { Army, Campaign, Character, CharacterId, KingdomId, ProvinceId, Realm, ResourceAmounts, Troops, UnitId } from "@/core/types";
+import type { Army, Campaign, Character, CharacterId, KingdomId, ProvinceId, Realm, ResourceAmounts, TechId, Troops, UnitId } from "@/core/types";
+import { knows } from "@/core/research/effects";
+import { foreignLearning } from "@/core/research/foreign";
+import { techForUnit } from "@/core/research/technologies";
 import { missingOf, pay } from "./accounts";
 import { editArmy, editKingdom, editRealm, removeArmy, report, takeRealmId, withRealm } from "./edit";
 import { GOVERNMENTS } from "./governments";
@@ -12,16 +16,20 @@ import { COMPANY, UNIT_IDS, addTroops, takeTroops, unitDefinition } from "./unit
 
 export type RecruitRefusal =
   | { reason: "requirement"; type: "training" | "workshop" | "palace"; level: number }
+  | { reason: "technology"; id: TechId }
   | { reason: "manpower"; available: number }
   | { reason: "resources"; missing: ResourceAmounts }
   | { reason: "queue" }
   | { reason: "land" };
 
+/** Savoir à partir duquel un royaume étranger lève les armes les plus avancées. */
+const FOREIGN_MASTERY = 26;
+
 /** Levées menées de front : deux, et une de plus par niveau d'instruction. */
 export const recruitSlots = (campaign: Campaign, id: KingdomId): number => 2 + facilitiesOf(campaign, id).training;
 
 export function recruitCost(campaign: Campaign, id: KingdomId, unit: UnitId, men: number): ResourceAmounts {
-  const discount = id === campaign.realm.playerId ? 1 : 1 + GOVERNMENTS[kingdomOf(campaign.realm, id).government].recruitment / 100;
+  const discount = id === campaign.realm.playerId ? 1 - (campaign.capital.boons.recruitCost ?? 0) / 100 : 1 + GOVERNMENTS[kingdomOf(campaign.realm, id).government].recruitment / 100;
   return Object.fromEntries(Object.entries(unitDefinition(unit).cost).map(([resource, amount]) => [resource, Math.ceil((amount * men * discount) / COMPANY)]));
 }
 
@@ -36,6 +44,8 @@ export function checkRecruit(campaign: Campaign, id: KingdomId, landId: Province
   const { realm } = campaign;
   const facilities = facilitiesOf(campaign, id);
   const lacking = unitDefinition(unit).requires.find(({ type, level }) => facilities[type] < level);
+  const tech = techForUnit(unit);
+  if (tech && !(id === realm.playerId ? knows(campaign.research, tech) : foreignLearning(campaign, id) >= FOREIGN_MASTERY)) return { reason: "technology", id: tech };
   if (lacking) return { reason: "requirement", ...lacking };
   if (!canMuster(campaign, id, landId)) return { reason: "land" };
   if (realm.recruits.filter(({ kingdomId }) => kingdomId === id).length >= recruitSlots(campaign, id)) return { reason: "queue" };
@@ -113,7 +123,7 @@ export function postOf(realm: Realm, id: CharacterId): { kind: "governor"; landI
 export function eligibleOfficers(campaign: Campaign, post: "governor" | "commander"): readonly Character[] {
   const { dynasty, realm } = campaign;
   const marshal = post === "commander" && dynasty.court.commander ? dynasty.characters[dynasty.court.commander] : undefined;
-  const people = [...(marshal ? [marshal] : []), ...eligibleCourtiers(dynasty, thisWeek(campaign))].filter(({ id }) => !postOf(realm, id));
+  const people = [...(marshal ? [marshal] : []), ...eligibleCourtiers(dynasty, thisWeek(campaign), houseServants(campaign))].filter(({ id }) => !postOf(realm, id) && !isTravelling(campaign, id));
   const key = post === "governor" ? "administration" : "military";
   return people.sort((a, b) => b.attributes[key] - a.attributes[key]);
 }
@@ -124,7 +134,7 @@ export const POST_COST: ResourceAmounts = { influence: 6 };
 export function releaseOfficer(campaign: Campaign, id: CharacterId): Campaign {
   const { dynasty } = campaign;
   const person = dynasty.characters[id];
-  if (!person || person.deathWeek !== null || person.royal || person.spouse || Object.values(dynasty.court).includes(id) || dynasty.candidates.includes(id)) return campaign;
+  if (!person || person.deathWeek !== null || person.royal || person.spouse || Object.values(dynasty.court).includes(id) || dynasty.candidates.includes(id) || isHouseMember(campaign, id)) return campaign;
   return withDynasty(campaign, { ...dynasty, candidates: [...dynasty.candidates, id] });
 }
 

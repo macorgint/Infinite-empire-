@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrentAims } from "@/components/aims/AimsSection";
 import { Facts } from "@/components/ui/Facts";
 import { summarizeRealm } from "@/core/selectors";
 import { formatNumber, t } from "@/i18n";
@@ -20,6 +21,7 @@ export function ThronePanel() {
     <>
       <PanelHeading title={t.info.throne} subtitle={showRuler ? t.dynasty.ruler.current : t.dynasty.house(campaign.dynasty.house)} />
       {showRuler && <RulerDetails />}
+      <CurrentAims />
       <section className="panel-section">
         <h3>{t.info.realm}</h3>
         <Facts

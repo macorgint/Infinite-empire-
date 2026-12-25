@@ -11,7 +11,7 @@ import {
 import type { Remedy } from "@/core/economy";
 import type { DynastyTab } from "@/core/dynasty";
 import type { AdviceTarget } from "@/core/realm";
-import type { BuildingType, CharacterId, KingdomId, ProvinceId, Selection, UnitId, ViewId } from "@/core/types";
+import type { BuildingType, CharacterId, JournalLink, KingdomId, ProvinceId, Selection, UnitId, ViewId } from "@/core/types";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import type { EconomicLens, MapMode } from "@/game/map/mapPlan";
 
@@ -19,13 +19,16 @@ export const CAPITAL_TABS = ["city", "build", "growth"] as const;
 export type CapitalTab = (typeof CAPITAL_TABS)[number];
 export const ECONOMY_TABS = ["overview", "production", "population", "treasury", "market", "council", "report"] as const;
 export type EconomyTab = (typeof ECONOMY_TABS)[number];
-export const DYNASTY_TABS: readonly DynastyTab[] = ["ruler", "family", "succession", "court", "chronicle", "goals"];
+export const DYNASTY_TABS: readonly DynastyTab[] = ["ruler", "family", "houses", "succession", "court", "chronicle", "goals"];
 
 export const MILITARY_TABS = ["armies", "recruit", "reports"] as const;
 export type MilitaryTab = (typeof MILITARY_TABS)[number];
 
 export const GOVERNMENT_TABS = ["factions", "council", "provinces"] as const;
 export type GovernmentTab = (typeof GOVERNMENT_TABS)[number];
+
+export const TRADE_TABS = ["routes", "market", "contracts", "partners", "covert"] as const;
+export type TradeTab = (typeof TRADE_TABS)[number];
 
 interface UiState {
   view: ViewId;
@@ -34,6 +37,7 @@ interface UiState {
   dynastyTab: DynastyTab;
   militaryTab: MilitaryTab;
   governmentTab: GovernmentTab;
+  tradeTab: TradeTab;
   mapMode: MapMode;
   /** Lecture choisie dans le plan économique. */
   economicLens: EconomicLens;
@@ -49,6 +53,8 @@ interface UiState {
   recruiting: { landId: ProvinceId | null; unit: UnitId };
   /** Personne dont la fiche est ouverte, par-dessus la vue. */
   personId: CharacterId | null;
+  /** Personne dont l'arbre de famille part ; nulle pour le souverain. */
+  treeFocus: CharacterId | null;
   briefingOpen: boolean;
   /** Bâtiment à montrer dans le catalogue, quand un conseil y renvoie. */
   wantedBuilding: BuildingType | null;
@@ -63,6 +69,8 @@ interface UiState {
   focus: { selection: Selection } | null;
   /** Province dont la fiche complète est ouverte dans la vue Provinces. */
   openProvinceId: ProvinceId | null;
+  /** Case choisie sur la carte pour la prochaine expédition. */
+  expeditionTile: number | null;
 }
 
 type UiAction =
@@ -71,8 +79,10 @@ type UiAction =
   | { type: "openEconomy"; tab: EconomyTab }
   | { type: "openDynasty"; tab: DynastyTab }
   | { type: "openPerson"; id: CharacterId | null }
+  | { type: "showInTree"; id: CharacterId | null }
   | { type: "openMilitary"; tab: MilitaryTab; landId?: ProvinceId | null; unit?: UnitId }
   | { type: "openGovernment"; tab: GovernmentTab }
+  | { type: "openTrade"; tab: TradeTab }
   | { type: "openKingdom"; id: KingdomId | null }
   | { type: "prepareWar"; id: KingdomId | null }
   | { type: "openBattle"; id: string | null }
@@ -87,6 +97,7 @@ type UiAction =
   | { type: "openProvince"; id: ProvinceId | null }
   | { type: "showThrone" }
   | { type: "closeInfo" }
+  | { type: "planExpedition"; tile: number | null }
   | { type: "dismissDispatch"; id: string };
 
 const INITIAL_STATE: UiState = {
@@ -96,6 +107,7 @@ const INITIAL_STATE: UiState = {
   dynastyTab: "ruler",
   militaryTab: "armies",
   governmentTab: "factions",
+  tradeTab: "routes",
   mapMode: "political",
   economicLens: "production",
   openKingdomId: null,
@@ -104,6 +116,7 @@ const INITIAL_STATE: UiState = {
   marchingId: null,
   recruiting: { landId: null, unit: "infantry" },
   personId: null,
+  treeFocus: null,
   briefingOpen: false,
   wantedBuilding: null,
   forecastOpen: false,
@@ -113,6 +126,7 @@ const INITIAL_STATE: UiState = {
   dismissedDispatches: [],
   focus: null,
   openProvinceId: null,
+  expeditionTile: null,
 };
 
 /** Ce qui se referme quand on change d'écran. */
@@ -137,6 +151,10 @@ function reduce(state: UiState, action: UiAction): UiState {
       };
     case "openGovernment":
       return { ...state, ...CLOSED, view: "government", governmentTab: action.tab };
+    case "openTrade":
+      return { ...state, ...CLOSED, view: "trade", tradeTab: action.tab };
+    case "planExpedition":
+      return { ...state, ...CLOSED, view: "exploration", expeditionTile: action.tile };
     case "openKingdom":
       return { ...state, ...CLOSED, view: "diplomacy", openKingdomId: action.id };
     case "prepareWar":
@@ -149,6 +167,8 @@ function reduce(state: UiState, action: UiAction): UiState {
       return { ...state, mapMode: action.mode };
     case "setLens":
       return { ...state, economicLens: action.lens };
+    case "showInTree":
+      return { ...state, ...CLOSED, view: "dynasty", dynastyTab: "family", personId: null, treeFocus: action.id };
     case "openPerson":
       return { ...state, personId: action.id };
     case "showBriefing":
@@ -196,6 +216,22 @@ const adviceAction = (target: AdviceTarget): UiAction => {
   }
 };
 
+/** Écran où une nouvelle se lit en détail. */
+const linkAction = (link: JournalLink): UiAction => {
+  switch (link.to) {
+    case "land":
+      return { type: "openProvince", id: link.id };
+    case "kingdom":
+      return { type: "openKingdom", id: link.id };
+    case "person":
+      return { type: "openPerson", id: link.id };
+    case "tile":
+      return { type: "showOnMap", selection: { kind: "tile", id: link.id } };
+    case "view":
+      return link.view === "families" ? { type: "openDynasty", tab: "houses" } : link.view === "covert" ? { type: "openTrade", tab: "covert" } : { type: "navigate", view: link.view };
+  }
+};
+
 function destinationOf(remedy: Remedy): UiAction {
   switch (remedy.kind) {
     case "build":
@@ -217,6 +253,7 @@ interface GameUi extends UiState {
   openDynasty(tab: DynastyTab): void;
   /** Ouvre la fiche d'une personne, ou la ferme. */
   openPerson(id: CharacterId | null): void;
+  showInTree(id: CharacterId | null): void;
   openMilitary(tab: MilitaryTab, options?: { landId?: ProvinceId | null; unit?: UnitId }): void;
   openGovernment(tab: GovernmentTab): void;
   /** Ouvre la fiche d'un royaume, ou revient à la liste. */
@@ -240,6 +277,10 @@ interface GameUi extends UiState {
   closeInfo(): void;
   dismissDispatch(id: string): void;
   follow(target: AdviceTarget): void;
+  openLink(link: JournalLink): void;
+  openTrade(tab: TradeTab): void;
+  /** Prépare une expédition vers une case, ou oublie la destination. */
+  planExpedition(tile: number | null): void;
 }
 
 const GameUiContext = createContext<GameUi | null>(null);
@@ -263,6 +304,8 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  useEffect(() => gameEvents.on("map:opened", ({ link }) => dispatch(linkAction(link))), []);
+
   useEffect(() => {
     const send = () => gameEvents.emit("selection:changed", { selection });
     send();
@@ -282,6 +325,7 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       openCapital: (tab, building) => dispatch({ type: "openCapital", tab, building: building ?? null }),
       openEconomy: (tab) => dispatch({ type: "openEconomy", tab }),
       openDynasty: (tab) => dispatch({ type: "openDynasty", tab }),
+      showInTree: (id) => dispatch({ type: "showInTree", id }),
       openPerson: (id) => dispatch({ type: "openPerson", id }),
       openMilitary: (tab, options) => dispatch({ type: "openMilitary", tab, ...options }),
       openGovernment: (tab) => dispatch({ type: "openGovernment", tab }),
@@ -301,6 +345,9 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       showThrone: () => dispatch({ type: "showThrone" }),
       closeInfo: () => dispatch({ type: "closeInfo" }),
       dismissDispatch: (id) => dispatch({ type: "dismissDispatch", id }),
+      openLink: (link) => dispatch(linkAction(link)),
+      openTrade: (tab) => dispatch({ type: "openTrade", tab }),
+      planExpedition: (tile) => dispatch({ type: "planExpedition", tile }),
       follow: (target) => dispatch(adviceAction(target)),
     }),
     [state],

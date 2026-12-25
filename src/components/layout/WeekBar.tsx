@@ -10,6 +10,7 @@ import { describeAlert } from "@/i18n/describeEconomy";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { Forecast } from "./Forecast";
+import { TimeControls } from "./TimeControls";
 
 export const STATUS_TONE: Readonly<Record<EconomicStatus, "good" | "warning" | "critical">> = {
   waterCrisis: "critical",
@@ -22,7 +23,7 @@ export const STATUS_TONE: Readonly<Record<EconomicStatus, "good" | "warning" | "
   prosperous: "good",
 };
 
-/** Le cycle du jeu, toujours sous la main : état de l'empire, prévision et fin de semaine. */
+/** Le cycle du jeu, toujours sous la main : le temps, l'état de l'empire et la prévision. */
 export function WeekBar() {
   const { campaign, alerts, status, date, endWeek, skipWeeks } = useCampaign();
   const { forecastOpen, showForecast, postponeEvent, openEconomy, showBriefing } = useGameUi();
@@ -50,6 +51,7 @@ export function WeekBar() {
 
   return (
     <section ref={barRef} className="weekbar" aria-label={text.label}>
+      <TimeControls />
       {forecastOpen && <Forecast />}
       <button type="button" className="status" data-tone={tone} onClick={() => openEconomy("overview")}>
         <Icon name={tone === "good" ? "check" : "alert"} size={22} />
@@ -84,9 +86,9 @@ export function WeekBar() {
               <Icon name="forward" size={20} />
               <span>{text.skip}</span>
             </button>
-            <button type="button" className="end-week" aria-label={text.ending(t.seasons[date.season], date.week)} onClick={endWeek}>
+            <button type="button" className="bar-button finish-button" aria-label={text.ending(t.seasons[date.season], date.week)} title={text.ending(t.seasons[date.season], date.week)} onClick={endWeek}>
               <Icon name="hourglass" size={20} />
-              {text.end}
+              <span>{text.end}</span>
             </button>
           </>
         )}

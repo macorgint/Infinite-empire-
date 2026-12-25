@@ -6,7 +6,7 @@ import { loyaltyOf } from "./relationships";
 import { heirOf } from "./succession";
 import { ADULT_AGE, ageAt, isAdult } from "./time";
 
-export type DynastyTab = "ruler" | "family" | "succession" | "court" | "chronicle" | "goals";
+export type DynastyTab = "ruler" | "family" | "houses" | "succession" | "court" | "chronicle" | "goals";
 
 /** Sujet qui mérite l'attention du joueur, et l'écran où il peut agir. */
 export type DynastyMatter = { tab: DynastyTab; urgent: boolean; key: string } & (

@@ -1,5 +1,6 @@
 "use client";
 
+import { AimsSection } from "@/components/aims/AimsSection";
 import { Meter } from "@/components/ui/Meter";
 import { DYNASTY_OBJECTIVES, activeDynastyObjectives, type DynastyObjective } from "@/core/dynasty";
 import { formatNumber, t } from "@/i18n";
@@ -19,6 +20,8 @@ export function GoalsSection() {
   const active = activeDynastyObjectives(campaign);
   const achieved = dynasty.completed.map((key) => DYNASTY_OBJECTIVES.find(({ id }) => id === key.split("@")[0])!);
   return (
+    <div className="stack">
+    <AimsSection />
     <section>
       <h3>{text.title}</h3>
       {active.length === 0 && <p>{text.all}</p>}
@@ -49,5 +52,6 @@ export function GoalsSection() {
         </details>
       )}
     </section>
+    </div>
   );
 }

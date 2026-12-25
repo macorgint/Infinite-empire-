@@ -120,12 +120,12 @@ export function welcomeChildren(dynasty: Dynasty, seed: string, week: number): D
   return next;
 }
 
-/** Les proches du souverain fondent parfois leur propre foyer. L'héritier direct, lui, demande l'accord du trône. */
-export function marryRelatives(dynasty: Dynasty, seed: string, week: number, heirId: CharacterId | null): Dynasty {
+/** Les proches du souverain fondent parfois leur propre foyer. `kept` cite ceux dont le trône décide : l'héritier et les personnes déjà promises. */
+export function marryRelatives(dynasty: Dynasty, seed: string, week: number, kept: readonly CharacterId[]): Dynasty {
   let next = dynasty;
   for (const person of everyone(dynasty)) {
     const age = ageAt(person, week);
-    if (!person.royal || !isAlive(person) || person.spouse || person.id === rulerOf(dynasty).id || person.id === heirId || age < 21 || age > 38) continue;
+    if (!person.royal || !isAlive(person) || person.spouse || person.id === rulerOf(dynasty).id || kept.includes(person.id) || age < 24 || age > 38) continue;
     if (kinshipOf(dynasty, person) === "kin" || roleOf(dynasty, person.id) === "priest") continue;
     const random = dynastyRandom(seed, `relative-${week}-${person.id}`);
     if (!random.chance(0.09)) continue;

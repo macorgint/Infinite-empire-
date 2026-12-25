@@ -61,18 +61,25 @@ export function heirOf(dynasty: Dynasty): Character | null {
 
 const CLAIMS = { child: 62, grandchild: 50, sibling: 42, niece: 34 } as const;
 
-/** Droit de chacun à régner, de 0 à 100. */
-export function claimOf(dynasty: Dynasty, person: Character, week: number): number {
+export type ClaimReason = "kinship" | "firstLine" | "designated" | "charisma" | "adopted" | "minor" | "prestige";
+
+/** Ce qui fait le droit d'une personne à régner, raison par raison. */
+export function claimFactors(dynasty: Dynasty, person: Character, week: number): readonly { id: ClaimReason; points: number }[] {
   const kinship = kinshipOf(dynasty, person);
-  const base = kinship in CLAIMS ? CLAIMS[kinship as keyof typeof CLAIMS] : 26;
-  const isFirst = directLine(dynasty)[0]?.id === person.id;
-  return clamp(
-    Math.round(
-      base + (isFirst ? 8 : 0) + (dynasty.heirId === person.id ? 10 : 0) + (person.attributes.charisma - 4) * 1.5 -
-        (person.adopted ? 12 : 0) - (isAdult(person, week) ? 0 : 14) + Math.min(8, housePrestige(dynasty) / 40),
-    ), 5, 95,
-  );
+  return [
+    { id: "kinship" as const, points: kinship in CLAIMS ? CLAIMS[kinship as keyof typeof CLAIMS] : 26 },
+    { id: "firstLine" as const, points: directLine(dynasty)[0]?.id === person.id ? 8 : 0 },
+    { id: "designated" as const, points: dynasty.heirId === person.id ? 10 : 0 },
+    { id: "charisma" as const, points: (person.attributes.charisma - 4) * 1.5 },
+    { id: "adopted" as const, points: person.adopted ? -12 : 0 },
+    { id: "minor" as const, points: isAdult(person, week) ? 0 : -14 },
+    { id: "prestige" as const, points: Math.min(8, housePrestige(dynasty) / 40) },
+  ].filter(({ points }) => points !== 0);
 }
+
+/** Droit de chacun à régner, de 0 à 100. */
+export const claimOf = (dynasty: Dynasty, person: Character, week: number): number =>
+  clamp(Math.round(claimFactors(dynasty, person, week).reduce((sum, { points }) => sum + points, 0)), 5, 95);
 
 /* ---------- Désigner un héritier ---------- */
 
