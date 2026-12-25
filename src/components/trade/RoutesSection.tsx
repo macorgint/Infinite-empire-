@@ -65,7 +65,7 @@ function Caravan({ route }: { route: CaravanRoute }) {
           <span>{ownerName(campaign, siteId)}. {t.living.technology.transports[transport].name}{agreementId ? `. ${text.routes.contract}` : ""}</span>
         </div>
         {merchant ? <PersonButton person={merchant} /> : <span className="note">{text.routes.broker}</span>}
-        <strong className="stage">{text.stages[stage]}{stage === "outbound" ? `, ${text.routes.arrive(arrives - day)}` : stage === "inbound" ? `, ${text.routes.home(arrives - day)}` : ""}</strong>
+        <strong className="caravan-stage">{text.stages[stage]}{stage === "outbound" ? `, ${text.routes.arrive(arrives - day)}` : stage === "inbound" ? `, ${text.routes.home(arrives - day)}` : ""}</strong>
       </div>
       {isMoving && <Meter label={text.stages[stage]} value={day - start} max={arrives - start} display={null} tone="gold" />}
       {waiting && <p className="warning">{text.waits[waiting]}</p>}

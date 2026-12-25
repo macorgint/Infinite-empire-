@@ -20,6 +20,7 @@ import { kingdomName } from "@/i18n/describeRealm";
 import { goodName } from "@/i18n/goodNames";
 import { useCampaign } from "@/state/CampaignProvider";
 
+const sentenceOf = (parts: readonly string[]) => { const list = parts.join(", "); return `${list.charAt(0).toUpperCase()}${list.slice(1)}.`; };
 const text = t.living.covert;
 const ROUTES: readonly CovertRoute[] = ["direct", "detour"];
 
@@ -54,7 +55,7 @@ export function CovertSection() {
         <section>
           <h3>{text.places_title}</h3>
           {places.length === 0 && <p className="note">{text.noPlaces}</p>}
-          <ul className="shadow-list">{places.map(({ site, kingdomId, causes }) => <li key={site.id}><strong>{site.name}</strong><span>{text.under(kingdomName(campaign.realm, kingdomId))}. {causes.map((cause) => text.places[cause]).join(", ")}</span></li>)}</ul>
+          <ul className="shadow-list">{places.map(({ site, kingdomId, causes }) => <li key={site.id}><strong>{site.name}</strong><span>{text.under(kingdomName(campaign.realm, kingdomId))}. {sentenceOf(causes.map((cause) => text.places[cause]))}</span></li>)}</ul>
         </section>
         <section>
           <h3>{text.suspicion}</h3>

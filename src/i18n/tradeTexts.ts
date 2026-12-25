@@ -39,7 +39,7 @@ export const tradeTexts = {
   tabs: { routes: "Routes", market: "Goods and workshops", contracts: "Contracts", partners: "Partners and merchants", covert: "Black market" },
   reputation: "Commercial reputation", standings, causes, reputationHelp: "How far other kingdoms trust your word in business. It is not your prestige, and not your legitimacy. It changes the contracts you are offered, their prices and their conditions.",
   classes, stages, waits, guards, access, conditions, factors, risks, terms, sanctions, aims, customs, lines, days,
-  week: { title: "This week", last: "Last weeks", sales: "Sales", purchases: "Purchases", transport: "Transport", fees: "Merchant fees", duties: "Foreign duties", covert: "Covert affairs", upkeep: "Weekly upkeep of routes and posts", tax: "Tax on private trade", balance: "Balance" },
+  week: { title: "This week", last: "The last weeks of trade", sales: "Sales", purchases: "Purchases", transport: "Transport", fees: "Merchant fees", duties: "Foreign duties", covert: "Covert affairs", upkeep: "Upkeep each week", tax: "Trade tax each week", balance: "Balance" },
   routes: {
     active: "Active routes", slots: (count: number, max: number) => `${count} of ${max} routes. Contract caravans do not count.`, none: "No caravan is on the road. Prepare the first one below.",
     exports: "Carries", imports: "Brings back", empty: "Nothing", arrive: (count: number) => `arrives in ${days(count)}`, home: (count: number) => `home in ${days(count)}`, trips: (count: number) => (count === 1 ? "1 journey" : `${count} journeys`),

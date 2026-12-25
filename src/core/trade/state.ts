@@ -3,7 +3,7 @@ import { CATALOGUE, isBasic } from "./goods";
 
 export const EMPTY_WEEK: TradeWeek = { sales: 0, purchases: 0, transport: 0, fees: 0, duties: 0, covert: 0 };
 export const NO_TRADE: Trade = {
-  nextId: 1, goods: {}, lines: ["provisions"], routes: [], offers: [], agreements: [], posts: [], pressure: {}, flows: {}, merchants: {}, customs: "fair", marks: [], sanctions: [], embargoes: [], leverage: {}, week: EMPTY_WEEK, history: [],
+  nextId: 1, goods: {}, lines: [null], routes: [], offers: [], agreements: [], posts: [], pressure: {}, flows: {}, merchants: {}, customs: "fair", marks: [], sanctions: [], embargoes: [], leverage: {}, week: EMPTY_WEEK, history: [],
 };
 export const TRADE_HISTORY = 24;
 

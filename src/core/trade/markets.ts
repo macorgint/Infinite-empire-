@@ -160,5 +160,5 @@ export const bestMarkets = (campaign: Campaign, good: GoodId, count = 3) =>
 /** Royaumes qui dépendent des marchandises de Memses, de 0 à 100. */
 export function dependenceOf({ realm, trade }: Pick<Campaign, "realm" | "trade">, id: KingdomId): number {
   const lands = Object.values(realm.lands).filter(({ ownerId }) => ownerId === id).length;
-  return kingdomOf(realm, id).fallenWeek !== null ? 0 : Math.round(clamp((trade.flows[id] ?? 0) / (6 + lands * 5), 0, 100));
+  return kingdomOf(realm, id).fallenWeek !== null ? 0 : Math.round(clamp((trade.flows[id] ?? 0) / (14 + lands * 11), 0, 100));
 }

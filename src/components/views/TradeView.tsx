@@ -23,7 +23,7 @@ export function TradeView() {
   return (
     <ViewSheet view="trade" action={<div className="sheet-gauge"><Meter label={text.reputation} value={reputation} max={100} display={text.standings[standingFor(reputation)]} tone="gold" /></div>}>
       <Tabs name="trade" label={text.sections} tabs={TRADE_TABS} labels={text.tabs} current={tradeTab} onChange={openTrade}>
-        {tradeTab !== "covert" && <TradeAccounts />}
+        {tradeTab === "routes" && <TradeAccounts />}
         {tradeTab === "routes" && <RoutesSection />}
         {tradeTab === "market" && <GoodsSection />}
         {tradeTab === "contracts" && <ContractsSection />}
