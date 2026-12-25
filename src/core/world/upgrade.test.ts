@@ -4,6 +4,7 @@ import { brotliDecompressSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { advanceWeek, decodeCampaign, encodeCampaign } from "@/core/campaign";
 import { ignoring } from "@/core/campaign/bots";
+import { enlarge } from "@/core/campaign/migrations/v10";
 import type { Campaign } from "@/core/types";
 import { loadWorld, saveWorld } from "@/services/worldStorage";
 import { NO_PROVINCE, UNBUILDABLE, WORLD_FORMAT, createWorldIndex, decodeWorld, encodeWorld, fingerprintWorld, generateWorld, type LegacyWorldDocument } from ".";
@@ -86,8 +87,11 @@ describe("partie en cours", () => {
     const { exploration, ...rest } = campaign;
     // Les grandes maisons ajoutent des personnes : seul le compteur d'identifiants avance.
     expect(rest.dynasty.nextId).toBeGreaterThan(before.dynasty.nextId);
-    expect({ ...rest, format: before.format, dynasty: { ...rest.dynasty, nextId: before.dynasty.nextId } }).toMatchObject(before);
-    expect(campaign.realm).toEqual(before.realm);
+    expect({ ...rest, format: before.format, dynasty: { ...rest.dynasty, nextId: before.dynasty.nextId } }).toMatchObject(enlarge(before));
+    expect(campaign.realm).toEqual(enlarge(before).realm);
+    for (const part of ["week", "cooldowns", "claims"] as const) if (part in before.realm) expect(campaign.realm[part as "week"]).toEqual(before.realm[part as "week"]);
+    expect(Object.values(campaign.realm.armies).map(({ id, troops, landId }) => ({ id, troops, landId }))).toEqual(Object.values(before.realm.armies).map(({ id, troops, landId }) => ({ id, troops, landId })));
+    expect(campaign.realm.lands).toEqual(before.realm.lands);
     // L'empire garde ses terres, leurs voisines et ses alliés sur la carte ; le lointain redevient à découvrir.
     for (const land of Object.values(campaign.realm.lands)) if (land.ownerId === campaign.realm.playerId) expect(exploration.surveyed).toContain(land.id);
     expect(exploration.surveyed.length).toBeGreaterThan(landsInSight(campaign).size);

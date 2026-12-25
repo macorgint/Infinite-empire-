@@ -1,7 +1,7 @@
 import { governorOf, reignOf } from "@/core/dynasty/query";
 import { record, withDynasty } from "@/core/dynasty/edit";
 import { changeStanding } from "@/core/dynasty/standing";
-import type { Campaign, DiplomaticActionId, KingdomId, ProvinceId, Realm, ResourceAmounts, Treaty, TreatyKind } from "@/core/types";
+import type { Campaign, DiplomaticActionId, Embassy, KingdomId, ProvinceId, Realm, ResourceAmounts, TechId, Treaty, TreatyKind } from "@/core/types";
 import { missingOf, pay } from "./accounts";
 import { strengthOf } from "./combat";
 import { transferLand } from "./conquest";
@@ -10,7 +10,11 @@ import { TEMPERS } from "./governments";
 import {
   activeTreaties, alliesOf, areAtWar, areNeighbours, clamp, enemiesOf, hopsIn, involves, kingdomOf, landOf, landsOf, openWars, overlordOf, realmRandom, sum, thisWeek, treatyBetween,
 } from "./query";
-import { remember, scoreBetween } from "./relations";
+import { TECHNOLOGIES, technology } from "@/core/research/technologies";
+import { PLAIN_TRUST, aggrieve, embassyFrom, grievancesAgainst, haveContact, isRival, pairKey, remember, scoreBetween, settleGrievances, trustBetween } from "./relations";
+import { decideIn, reasonOfFactor } from "./decisions";
+import { teach } from "./learning";
+import { techsOf } from "./science";
 import { breakTreaty, endTreaty, sign } from "./treaties";
 import { makePeace } from "./peace";
 import { joinWar } from "./wars";
@@ -43,19 +47,29 @@ export const DIPLOMATIC_ACTIONS: Readonly<Record<DiplomaticActionId, ActionRule>
   threaten: { cost: { influence: 8 }, cooldown: 12, tone: "hostile" },
   demandLand: { cost: { influence: 20 }, cooldown: 18, tone: "hostile" },
   ultimatum: { cost: { influence: 25 }, cooldown: 27, tone: "hostile" },
+  establishRelations: { cost: { influence: 4 }, cooldown: 4, tone: "basic" },
+  sendAmbassador: { cost: { influence: 8, gold: 60 }, cooldown: 6, tone: "basic" },
+  openEmbassy: { cost: { influence: 14, gold: 220, stone: 40 }, cooldown: 12, tone: "advanced" },
+  recallAmbassador: { cost: {}, cooldown: 0, tone: "hostile" },
+  offerAccess: { cost: { influence: 3 }, cooldown: 9, tone: "advanced" },
+  scientificCooperation: { cost: { influence: 14, gold: 80 }, cooldown: 12, tone: "advanced" },
+  technologyExchange: { cost: { influence: 16 }, cooldown: 27, tone: "advanced" },
+  demandReparations: { cost: { influence: 10 }, cooldown: 18, tone: "hostile" },
+  declareRivalry: { cost: { influence: 5 }, cooldown: 9, tone: "hostile" },
+  endRivalry: { cost: { influence: 12 }, cooldown: 9, tone: "basic" },
 };
 export const ACTION_IDS = Object.keys(DIPLOMATIC_ACTIONS) as DiplomaticActionId[];
 
 /** Démarches qui signent un traité si l'autre accepte. */
 const TREATY_OF: Readonly<Partial<Record<DiplomaticActionId, TreatyKind>>> = {
-  nonAggression: "nonAggression", trade: "trade", militaryAccess: "militaryAccess", defensivePact: "defensivePact", alliance: "alliance", marriage: "marriage", requestVassal: "vassalage", offerVassal: "vassalage",
+  nonAggression: "nonAggression", trade: "trade", militaryAccess: "militaryAccess", defensivePact: "defensivePact", alliance: "alliance", marriage: "marriage", requestVassal: "vassalage", offerVassal: "vassalage", scientificCooperation: "science",
 };
 export const treatyOfAction = (action: DiplomaticActionId): TreatyKind | undefined => TREATY_OF[action];
 
 /* ---------- Le jugement de l'autre ---------- */
 
 export interface VerdictFactor {
-  id: "relation" | "temper" | "strength" | "danger" | "distance" | "bonds" | "ruler" | "price" | "need" | "demand" | "prestige" | "claims" | "pride" | "commitments" | "rivals";
+  id: "relation" | "temper" | "strength" | "danger" | "distance" | "bonds" | "ruler" | "price" | "need" | "demand" | "prestige" | "claims" | "pride" | "commitments" | "rivals" | "trust" | "embassy" | "grievance" | "feud" | "council" | "exchange";
   points: number;
 }
 
@@ -71,7 +85,17 @@ const verdictOf = (factors: readonly VerdictFactor[]): Verdict => {
 };
 
 /** Relation qu'il faut pour chaque traité. */
-const DEMANDS: Readonly<Partial<Record<TreatyKind, number>>> = { trade: -2, nonAggression: -4, militaryAccess: 20, defensivePact: 26, alliance: 40, marriage: 26, vassalage: 60 };
+const DEMANDS: Readonly<Partial<Record<TreatyKind, number>>> = { trade: -2, nonAggression: -4, militaryAccess: 20, defensivePact: 26, alliance: 40, marriage: 26, vassalage: 60, science: 14 };
+
+/** Ce que le passé et la présence sur place ajoutent à toute proposition. */
+function standingFactors({ realm }: Campaign, from: KingdomId, judge: KingdomId): readonly VerdictFactor[] {
+  const post = embassyFrom(realm, from, judge);
+  return [
+    { id: "trust", points: (trustBetween(realm, from, judge) - PLAIN_TRUST) * 0.3 }, { id: "embassy", points: post ? (post.kind === "embassy" ? 8 : 4) : 0 },
+    { id: "grievance", points: Math.max(-14, sum(grievancesAgainst(realm, judge, from).map(({ weight }) => weight)) * -0.3) }, { id: "feud", points: isRival(realm, from, judge) ? -14 : 0 },
+    { id: "council", points: realm.council.sanctions.some(({ targetId, until }) => targetId === from && until > realm.week) ? -8 : 0 },
+  ];
+}
 
 /** Pourquoi un royaume accepterait ou refuserait un traité : tout y est, et rien n'est tiré au sort. */
 export function judgeTreaty(campaign: Campaign, from: KingdomId, judge: KingdomId, treaty: TreatyKind, isJudgeOverlord = false): Verdict {
@@ -96,7 +120,7 @@ export function judgeTreaty(campaign: Campaign, from: KingdomId, judge: KingdomI
   const common: VerdictFactor[] = [
     { id: "commitments", points: commitments }, { id: "rivals", points: servesFoe ? -35 : 0 },
     { id: "relation", points: relation }, { id: "demand", points: -(DEMANDS[treaty] ?? 0) }, { id: "ruler", points: (diplomat - 5) * 2 }, { id: "prestige", points: prestige },
-    { id: "temper", points: (temper.trust - 1) * 14 },
+    { id: "temper", points: (temper.trust - 1) * 14 }, ...standingFactors(campaign, from, judge),
   ];
   switch (treaty) {
     case "trade":
@@ -114,6 +138,8 @@ export function judgeTreaty(campaign: Campaign, from: KingdomId, judge: KingdomI
         const same = all.findIndex(({ id }) => id === factor.id);
         return same < 0 ? [...all, factor as VerdictFactor] : all.map((entry, index) => (index === same ? { ...entry, points: entry.points + factor.points } : entry));
       }, []));
+    case "science":
+      return verdictOf([...common, { id: "exchange", points: clamp((techsOf(campaign, from).length - techsOf(campaign, judge).length) * 1.5, -8, 12) + 4 }]);
     case "marriage":
       return verdictOf([...common, { id: "bonds", points: treatyBetween(realm, from, judge, "alliance", "defensivePact", "trade") ? 6 : 0 }]);
     case "vassalage":
@@ -148,7 +174,7 @@ export function judgeDemand(campaign: Campaign, from: KingdomId, judge: KingdomI
 /* ---------- Conditions ---------- */
 
 export type DiplomaticRefusal =
-  | { reason: "atWar" | "already" | "vassal" | "noTreaty" | "noClaim" | "noLand" | "noHeir" | "tooSoon" | "relation" | "rushed" | "bound" | "notVassal" | "fallen" }
+  | { reason: "noContact" | "noEmbassy" | "hasEmbassy" | "unwelcome" | "noTechs" | "noGrievance" | "isRival" | "notRival" | "atWar" | "already" | "vassal" | "noTreaty" | "noClaim" | "noLand" | "noHeir" | "tooSoon" | "relation" | "rushed" | "bound" | "notVassal" | "fallen" }
   | { reason: "cooldown"; weeks: number }
   | { reason: "resources"; missing: ResourceAmounts };
 
@@ -178,11 +204,40 @@ export function checkAction(campaign: Campaign, from: KingdomId, to: KingdomId, 
     if (week - bond.start < VASSAL_PATIENCE) return { reason: "rushed" };
     if (scoreBetween(campaign, from, to) < 45) return { reason: "relation" };
   }
+  const extra = checkPresence(campaign, from, to, action);
+  if (extra) return { reason: extra };
   const last = realm.cooldowns[cooldownKey(action, from, to)];
   const wait = last === undefined ? 0 : last + DIPLOMATIC_ACTIONS[action].cooldown - week;
   if (wait > 0) return { reason: "cooldown", weeks: wait };
   const missing = missingOf(campaign, from, DIPLOMATIC_ACTIONS[action].cost);
   return missing && { reason: "resources", missing };
+}
+
+/** Démarches qui demandent des relations officielles, une présence ou un motif. */
+function checkPresence(campaign: Campaign, from: KingdomId, to: KingdomId, action: DiplomaticActionId): "noContact" | "noEmbassy" | "hasEmbassy" | "unwelcome" | "noTechs" | "noGrievance" | "isRival" | "notRival" | "already" | null {
+  const { realm } = campaign;
+  const post = embassyFrom(realm, from, to);
+  switch (action) {
+    case "establishRelations": return haveContact(realm, from, to) ? "already" : null;
+    case "sendAmbassador": return !haveContact(realm, from, to) ? "noContact" : post ? "hasEmbassy" : scoreBetween(campaign, from, to) < -38 ? "unwelcome" : null;
+    case "openEmbassy": return post?.kind === "embassy" ? "hasEmbassy" : post ? (scoreBetween(campaign, from, to) < -5 ? "unwelcome" : null) : "noEmbassy";
+    case "recallAmbassador": return post ? null : "noEmbassy";
+    case "offerAccess": return activeTreaties(realm, from).some(({ kind, parties }) => (kind === "passage" && parties[0] === from && parties[1] === to) || (kind === "militaryAccess" && parties.includes(to)) || (kind === "alliance" && parties.includes(to))) ? "already" : null;
+    case "scientificCooperation": return haveContact(realm, from, to) ? null : "noContact";
+    case "technologyExchange": return !post ? "noEmbassy" : exchangeable(campaign, from, to) ? null : "noTechs";
+    case "demandReparations": return grievancesAgainst(realm, from, to).length > 0 ? null : "noGrievance";
+    case "declareRivalry": return isRival(realm, from, to) ? "isRival" : null;
+    case "endRivalry": return isRival(realm, from, to) ? null : "notRival";
+    default: return null;
+  }
+}
+
+/** Une technique contre une autre : chacun donne ce que l'autre pourrait déjà comprendre. */
+export function exchangeable(campaign: Campaign, a: KingdomId, b: KingdomId): { given: TechId; received: TechId } | null {
+  const [ours, theirs] = [techsOf(campaign, a), techsOf(campaign, b)];
+  const lesson = (from: readonly TechId[], to: readonly TechId[]) => TECHNOLOGIES.filter(({ id, requires, mystery }) => from.includes(id) && !to.includes(id) && !mystery && requires.every((other) => to.includes(other))).sort((x, y) => y.tier - x.tier || x.id.localeCompare(y.id))[0]?.id;
+  const [given, received] = [lesson(ours, theirs), lesson(theirs, ours)];
+  return given && received ? { given, received } : null;
 }
 
 export const breakable = (realm: Realm, a: KingdomId, b: KingdomId): readonly Treaty[] =>
@@ -198,6 +253,18 @@ export function verdictFor(campaign: Campaign, from: KingdomId, to: KingdomId, a
   if (action === "offerVassal") return judgeTreaty(campaign, from, to, "vassalage", true);
   if (treaty) return judgeTreaty(campaign, from, to, treaty);
   if (action === "threaten" || action === "demandLand" || action === "ultimatum") return judgeDemand(campaign, from, to, action, landId);
+  if (action === "technologyExchange") {
+    const deal = exchangeable(campaign, from, to);
+    const gain = deal ? (technology(deal.given).tier - technology(deal.received).tier) * 12 : -40;
+    return verdictOf([{ id: "relation", points: scoreBetween(campaign, from, to) * 0.7 }, { id: "demand", points: -8 }, { id: "exchange", points: gain }, { id: "temper", points: (TEMPERS[kingdomOf(campaign.realm, to).behaviour].trust - 1) * 14 }, ...standingFactors(campaign, from, to)]);
+  }
+  if (action === "demandReparations") {
+    const [asker, own] = [strengthOf(campaign, from), Math.max(1, strengthOf(campaign, to))];
+    const wrong = sum(grievancesAgainst(campaign.realm, from, to).map(({ weight }) => weight));
+    return verdictOf([{ id: "strength", points: clamp((asker / own - 1.2) * 20, -36, 36) }, { id: "grievance", points: Math.min(26, wrong * 0.6) }, { id: "council", points: campaign.realm.council.cases.some(({ accuserId, accusedId, outcome }) => accuserId === from && accusedId === to && outcome === "adopted") ? 18 : 0 }, { id: "relation", points: scoreBetween(campaign, from, to) * 0.25 }, { id: "pride", points: -16 }, { id: "temper", points: (1 - TEMPERS[kingdomOf(campaign.realm, to).behaviour].war) * 14 }]);
+  }
+  if (action === "establishRelations") return verdictOf([{ id: "relation", points: scoreBetween(campaign, from, to) }, { id: "temper", points: (TEMPERS[kingdomOf(campaign.realm, to).behaviour].trust - 1) * 14 }, { id: "need", points: 30 }]);
+  if (action === "endRivalry") return verdictOf([{ id: "relation", points: scoreBetween(campaign, from, to) * 0.5 }, { id: "price", points: 16 }, { id: "temper", points: (TEMPERS[kingdomOf(campaign.realm, to).behaviour].trust - 1) * 16 }]);
   if (action === "settleClaims") return verdictOf([{ id: "relation", points: scoreBetween(campaign, from, to) }, { id: "temper", points: (TEMPERS[kingdomOf(campaign.realm, to).behaviour].trust - 1) * 16 }, { id: "price", points: 14 }]);
   return null;
 }
@@ -233,6 +300,8 @@ export function negotiate(campaign: Campaign, from: KingdomId, to: KingdomId, ac
   let answer: DiplomaticOutcome["answer"] = isWon ? "accepted" : "refused";
   const treaty = TREATY_OF[action];
   if (treaty) {
+    // Signer un traité, c'est déjà se reconnaître.
+    if (isWon) next = withRealm(next, openContact(next.realm, from, to, week));
     if (isWon) next = sign(next, treaty, action === "offerVassal" ? [to, from] : [from, to]);
     else mark("refusal", action === "requestVassal" ? -10 : -3);
     if (isWon && treaty === "marriage") next = celebrate(next, from, to);
@@ -278,6 +347,56 @@ export function negotiate(campaign: Campaign, from: KingdomId, to: KingdomId, ac
       answer = "done";
       break;
     }
+    case "establishRelations":
+      if (isWon) {
+        next = withRealm(next, openContact(next.realm, from, to, week));
+        mark("envoy", 4);
+      } else mark("refusal", -2);
+      break;
+    case "sendAmbassador":
+    case "openEmbassy":
+      next = withRealm(next, openPost(next.realm, from, to, action === "openEmbassy" ? "embassy" : "ambassador", week));
+      mark("embassy", action === "openEmbassy" ? 8 : 5);
+      answer = "done";
+      break;
+    case "recallAmbassador":
+      next = withRealm(next, report({ ...next.realm, embassies: next.realm.embassies.filter((post) => !(post.from === from && post.to === to)) }, week, "embassyClosed", "diplomacy", { kingdoms: [from, to] }));
+      mark("embassy", -12);
+      answer = "done";
+      break;
+    case "offerAccess":
+      next = sign(next, "passage", [from, to]);
+      mark("gift", 6);
+      answer = "done";
+      break;
+    case "technologyExchange": {
+      const deal = exchangeable(next, from, to);
+      if (isWon && deal) {
+        next = teach(teach(next, to, deal.given), from, deal.received);
+        mark("aid", 6);
+      } else mark("refusal", -2);
+      break;
+    }
+    case "demandReparations":
+      if (isWon) {
+        const wrong = sum(grievancesAgainst(next.realm, from, to).map(({ weight }) => weight));
+        next = sign(next, "reparations", [to, from], { weekly: clamp(Math.round(wrong * 0.5), 5, 18), weeks: 18 });
+        next = withRealm(next, settleGrievances(next.realm, from, to));
+        mark("yielded", -6);
+      } else mark("demand", -8);
+      answer = isWon ? "yielded" : "defiant";
+      break;
+    case "declareRivalry":
+      next = withRealm(next, report({ ...next.realm, rivalries: [...next.realm.rivalries, { by: from, against: to, since: week }] }, week, "rivalryDeclared", "diplomacy", { weight: from === playerId || to === playerId ? 2 : 1, tone: to === playerId ? "bad" : "plain", kingdoms: [from, to] }));
+      mark("rivalry", -8);
+      answer = "done";
+      break;
+    case "endRivalry":
+      if (isWon) {
+        next = withRealm(next, { ...next.realm, rivalries: next.realm.rivalries.filter(({ by, against }) => !((by === from && against === to) || (by === to && against === from))) });
+        mark("settlement", 6);
+      } else mark("refusal", -2);
+      break;
     case "warning":
       mark("warning", -5);
       // Un avertissement calme ceux qui ne cherchent pas la guerre.
@@ -286,12 +405,14 @@ export function negotiate(campaign: Campaign, from: KingdomId, to: KingdomId, ac
       break;
     case "threaten":
       mark("threat", isWon ? -14 : -20);
+      next = withRealm(next, aggrieve(next.realm, from, to, "threat", 10, week));
       if (isWon) next = withRealm(next, setCooldown(next.realm, `deterred:${to}:${from}`, week + 27));
       answer = isWon ? "yielded" : "defiant";
       break;
     case "demandLand":
     case "ultimatum":
       mark(action === "ultimatum" ? "ultimatum" : "demand", isWon ? -16 : -24);
+      next = withRealm(next, aggrieve(next.realm, from, to, "threat", action === "ultimatum" ? 16 : 10, week));
       answer = isWon ? "yielded" : "defiant";
       if (isWon) next = transferLand(next, landId!, from, landOf(next.realm, landId!).claims.includes(from) ? "claimed" : "ceded");
       // Refuser un ultimatum donne une raison de guerre à celui qui l'a lancé.
@@ -301,9 +422,18 @@ export function negotiate(campaign: Campaign, from: KingdomId, to: KingdomId, ac
   return finish();
 
   function finish(): DiplomaticResult {
+    // Le motif d'un refus est celui qui a le plus pesé : le joueur peut le lire tel quel.
+    const worst = !isWon && verdict ? [...verdict.factors].sort((a, b) => a.points - b.points)[0] : undefined;
+    if (worst) next = withRealm(next, decideIn(next.realm, week, to, "refusal", reasonOfFactor(worst.id), from, action));
     return { ok: true, campaign: next, outcome: { action, success: isWon, answer, change: Math.round(scoreBetween(next, from, to) - before) } };
   }
 }
+
+/** Relations officielles : la porte des ambassades, des savants et des accords durables. */
+export const openContact = (realm: Realm, a: KingdomId, b: KingdomId, week: number): Realm =>
+  haveContact(realm, a, b) ? realm : report({ ...realm, contacts: [...realm.contacts, pairKey(a, b)] }, week, "relationsOpened", "diplomacy", { weight: a === realm.playerId || b === realm.playerId ? 2 : 1, tone: "good", kingdoms: [a, b] });
+export const openPost = (realm: Realm, from: KingdomId, to: KingdomId, kind: Embassy["kind"], week: number): Realm =>
+  report({ ...realm, embassies: [...realm.embassies.filter((post) => !(post.from === from && post.to === to)), { from, to, kind, since: week }] }, week, "embassyOpened", "diplomacy", { weight: from === realm.playerId || to === realm.playerId ? 2 : 1, tone: "good", kingdoms: [from, to], detail: kind });
 
 /** Un mariage entre maisons : des liens, des droits sur la succession, et une date de plus dans la chronique. */
 function celebrate(campaign: Campaign, from: KingdomId, to: KingdomId): Campaign {
@@ -343,7 +473,7 @@ export function answerOffer(campaign: Campaign, offerId: string, accept: boolean
     case "treaty":
       if (!accept) mark("refusal", -4);
       else {
-        next = sign(next, content.treaty, [from, playerId]);
+        next = sign(withRealm(next, openContact(next.realm, from, playerId, thisWeek(next))), content.treaty, [from, playerId]);
         if (content.treaty === "marriage") next = celebrate(next, from, playerId);
       }
       break;
@@ -354,7 +484,10 @@ export function answerOffer(campaign: Campaign, offerId: string, accept: boolean
       if (accept) {
         next = transferLand(next, content.landId, from, landOf(next.realm, content.landId).claims.includes(from) ? "claimed" : "ceded");
         mark("yielded", 16);
-      } else mark(content.ultimatum ? "ultimatum" : "demand", content.ultimatum ? -18 : -8);
+      } else {
+        mark(content.ultimatum ? "ultimatum" : "demand", content.ultimatum ? -18 : -8);
+        next = withRealm(next, aggrieve(next.realm, from, playerId, "threat", content.ultimatum ? 14 : 7, thisWeek(next)));
+      }
       break;
     case "callToArms": {
       const war = next.realm.wars.find(({ id }) => id === content.warId);
@@ -364,6 +497,7 @@ export function answerOffer(campaign: Campaign, offerId: string, accept: boolean
         const bond = treatyBetween(next.realm, playerId, from, "alliance", "defensivePact", "vassalage");
         if (bond) next = breakTreaty(next, bond, playerId);
         mark("desertion", -20);
+        next = withRealm(next, aggrieve(next.realm, playerId, from, "desertion", 16, thisWeek(next)));
       }
       break;
     }

@@ -1,4 +1,5 @@
 import type { BuildingCategory } from "./capital";
+import type { Career } from "./commanders";
 import type { ResourceAmounts } from "./resources";
 import type { PowerId } from "./world";
 
@@ -57,6 +58,8 @@ export interface Character {
   /** Pays d'origine, prévu pour les mariages diplomatiques d'une phase suivante. */
   homeland: PowerId | null;
   look: Look;
+  /** Présente dès qu'une personne a servi à la guerre. */
+  career?: Career;
 }
 
 /* ---------- Règne ---------- */
@@ -187,7 +190,7 @@ export type ChronicleKind =
   | "level" | "ailing" | "ageing" | "shortage"
   // Politique et guerre : `detail` garde les noms cités, séparés par « | ».
   | "warDeclared" | "warSuffered" | "peace" | "victory" | "defeat" | "conquest" | "landJoined" | "landLost" | "alliance" | "treaty" | "treatyBroken"
-  | "vassal" | "submission" | "governor" | "commander" | "factionCrisis" | "factionCalm" | "revolt" | "reform" | "sacked" | "realmEvent";
+  | "vassal" | "submission" | "governor" | "commander" | "factionCrisis" | "factionCalm" | "revolt" | "reform" | "sacked" | "realmEvent" | "generalDefected";
 
 export interface ChronicleEntry {
   id: string;

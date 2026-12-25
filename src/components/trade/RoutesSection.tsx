@@ -10,7 +10,7 @@ import { listTradeProspects } from "@/core/economy";
 import { riskLevel } from "@/core/exploration";
 import { isBanned } from "@/core/covert";
 import {
-  GOOD_IDS, GUARD_IDS, ROUTE_COST, bestMarkets, checkRoute, freeRoutes, heldOf, knownMarkets, marketOwner, maxRoutes, mostOf, placeOf, planRoute, priceAt, riskOf, type RouteOrder, type RoutePlan,
+  GOOD_IDS, GUARD_IDS, bestMarkets, checkRoute, freeRoutes, heldOf, knownMarkets, marketOwner, maxRoutes, mostOf, placeOf, planRoute, priceAt, riskOf, routeCost, type RouteOrder, type RoutePlan,
 } from "@/core/trade";
 import type { CaravanRoute, GoodId, GuardId, Load, TransportId } from "@/core/types";
 import { tileId } from "@/core/world/hex";
@@ -27,7 +27,7 @@ const text = t.living.trade;
 export function RoutesSection() {
   const { campaign } = useCampaign();
   const { routes } = campaign.trade;
-  const treaties = listTradeProspects(campaign, 12).filter(({ isOpen }) => isOpen);
+  const treaties = listTradeProspects(campaign, 12).filter(({ isOpen, weekly }) => isOpen && weekly > 0);
   return (
     <div className="stack">
       <section className="tablet-inset">
@@ -158,7 +158,7 @@ function Planner() {
         </div>
         <div className="stack">
           {plan && <Estimate plan={plan} order={order} />}
-          <Price cost={ROUTE_COST} />
+          <Price cost={routeCost(transport)} />
           <Order label={text.plan.open} refusal={refusal && (refusal.reason === "restrictedGood" ? text.plan.illegal : describeLivingRefusal(refusal))} onOrder={() => act({ kind: "openRoute", order })} />
         </div>
       </div>

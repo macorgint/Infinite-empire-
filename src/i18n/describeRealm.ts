@@ -1,12 +1,15 @@
 import {
-  kingdomOf, landOf, otherParty, reportsOn, rulerOfKingdom, unitDefinition, unitsOf, type Advice, type DiplomaticRefusal, type RealmChoice, type RecruitRefusal,
+  kingdomOf, landOf, otherParty, reportsOn, rulerOfKingdom, unitDefinition, unitsOf, type Advice, type DiplomaticRefusal, type RealmChoice, type RecruitRefusal, type SiegeOutcome,
 } from "@/core/realm";
 import type {
-  Army, Campaign, Character, CouncilActId, FactionId, Kingdom, KingdomId, LandWorkId, NewsItem, Offer, PeaceTerm, ProvinceId, Realm, RealmEvent, Treaty, TreatyKind, Troops, UnitId,
+  Army, Campaign, Character, CouncilActId, FactionId, GoodId, Kingdom, KingdomId, LandWorkId, NewsItem, Offer, PeaceTerm, ProvinceId, Realm, RealmEvent, SummitTopic, Treaty, TreatyKind, Troops, UnitId,
 } from "@/core/types";
 import { CAPITAL_NAME } from "@/core/world";
 import { describeAmounts, list } from "./capitalTexts";
 import { fill, nameById } from "./describeDynasty";
+import { councilNews } from "./describeGrand";
+import { goodName } from "./goodNames";
+import { grandTexts } from "./grandTexts";
 import { formatNumber, formatSigned, t } from "./index";
 
 /* ---------- Noms ---------- */
@@ -25,12 +28,12 @@ export const sovereignName = (campaign: Campaign, id: KingdomId): string => sove
 
 const ordinalOf = (ordinal: number) => t.realm.ordinals[ordinal - 1] ?? `${ordinal}th`;
 export const armyOrdinal = (ordinal: number): string => t.realm.army(ordinalOf(ordinal));
-export const armyName = (realm: Realm, { kingdomId, ordinal }: Pick<Army, "kingdomId" | "ordinal">): string =>
-  kingdomId === realm.playerId ? armyOrdinal(ordinal) : t.realm.foreignArmy(armyOrdinal(ordinal), kingdomOf(realm, kingdomId).name);
+export const armyName = (realm: Realm, { kingdomId, ordinal, name }: Pick<Army, "kingdomId" | "ordinal"> & Partial<Pick<Army, "name">>): string =>
+  name ? name : kingdomId === realm.playerId ? armyOrdinal(ordinal) : t.realm.foreignArmy(armyOrdinal(ordinal), kingdomOf(realm, kingdomId).name);
 
 export const weeksText = (weeks: number): string => t.economy.weeks(Math.max(1, weeks));
 
-export const describeTroops = (troops: Troops): string => list.format(unitsOf(troops).map(([id, men]) => `${formatNumber(men)} ${t.realm.units[id].name.toLowerCase()}`));
+export const describeTroops = (troops: Troops): string => list.format(unitsOf(troops).map(([id, men]) => `${formatNumber(men)} ${t.realm.units[id].name}`));
 
 /** Un nombre d'hommes : exact pour qui est bien informé, arrondi sinon. */
 export function describeMen(campaign: Campaign, kingdomId: KingdomId, men: number): string {
@@ -130,10 +133,15 @@ export function describeNews({ realm }: Campaign, { kind, kingdoms, landId, deta
   if (kind.startsWith("faction")) values.f = factionName(detail!);
   if (kind === "troopsReady") {
     const [unit, men] = detail!.split("|") as [UnitId, string];
-    Object.assign(values, { unit: t.realm.units[unit].name.toLowerCase(), men: formatNumber(Number(men)) });
+    Object.assign(values, { unit: t.realm.units[unit].name, men: formatNumber(Number(men)) });
   }
   if (kind === "armyArrived" || kind === "armyStarving") values.army = armyOrdinal(Number(detail));
   if (kind === "workDone") values.work = t.realm.works[detail as LandWorkId].name;
+  if (kind === "councilCase" || kind === "councilVerdict") Object.assign(values, councilNews(detail!));
+  if (kind === "embassyOpened") values.post = detail === "embassy" ? "an embassy" : "an ambassador";
+  if (kind === "laneOpened") values.good = goodName(detail as GoodId).toLowerCase();
+  if (kind === "summit") values.topic = grandTexts.council.topics[detail as SummitTopic].name;
+  if (kind === "siegeEnded") values.ending = grandTexts.army.endings[detail as SiegeOutcome];
   if (kind === "reform") values.act = t.realm.acts[detail as CouncilActId].name;
   return fill(t.realm.news[kind], values);
 }

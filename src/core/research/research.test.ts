@@ -209,8 +209,8 @@ describe("ce que les techniques changent", () => {
     const target = Object.values(marching.realm.lands).find(({ links, id }) => id !== SEAT && !links.some((link) => link.id === SEAT) && findRoute(marching.realm, army, id))!.id;
     const ready = learn(marching, "strategicDefence", "hoverTransport", "adaptation");
     expect(armyCosts(ready, ME).pay).toBeLessThan(armyCosts(marching, ME).pay);
-    expect(marchBoost(ready, ME)).toBeCloseTo(1.15);
-    expect(findRoute(ready.realm, army, target, marchBoost(ready, ME))!.weeks).toBeLessThanOrEqual(findRoute(marching.realm, army, target)!.weeks);
+    expect(marchBoost(ready, { kingdomId: ME, commanderId: null })).toBeCloseTo(1.15);
+    expect(findRoute(ready.realm, army, target, marchBoost(ready, { kingdomId: ME, commanderId: null }))!.weeks).toBeLessThanOrEqual(findRoute(marching.realm, army, target)!.weeks);
   });
 
   it("améliore les récoltes, les prix des chantiers et la parole des envoyés", () => {

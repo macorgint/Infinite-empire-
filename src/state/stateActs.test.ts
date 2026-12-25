@@ -76,7 +76,7 @@ describe("ordres d'État", () => {
 
   it("refusent d'agir sur ce qui n'est pas au joueur", () => {
     const foreign = armiesOf(rich.realm, near)[0]!.id;
-    const siege = { id: "s", landId: SEAT, warId: "w", attackerId: near, defenderId: ME, start: 0, breach: 0, stores: 50, tactic: "blockade" as const, defence: "hold" as const };
+    const siege = { id: "s", landId: SEAT, warId: "w", attackerId: near, defenderId: ME, start: 0, breach: 0, stores: 50, tactic: "blockade" as const, defence: "hold" as const, resolve: 80 };
     const besieged = withRealm(rich, { ...rich.realm, sieges: [siege] });
     const acts: readonly [Campaign, StateAct][] = [
       [rich, { kind: "march", armyId: foreign, landId: FREE, order: null }],
@@ -238,7 +238,7 @@ describe("anciennes sauvegardes", () => {
     expect(raised.economy.history).toEqual(economy.history);
     expect(raised.realm.week).toBe(40);
     expect(Object.values(raised.realm.lands).filter(({ ownerId }) => ownerId === ME).map(({ id }) => id)).toEqual([SEAT]);
-    expect(decodeCampaign(encodeCampaign(raised), world)).toEqual({ campaign: raised, isUpgraded: false, isAwakened: false });
+    expect(decodeCampaign(encodeCampaign(raised), world)).toEqual({ campaign: raised, isUpgraded: false, isAwakened: false, isEnlarged: false });
     let next = raised;
     for (let week = 0; week < 20; week++) next = advanceWeek(ignoring(next)).campaign;
     expect(next.realm.week).toBe(60);

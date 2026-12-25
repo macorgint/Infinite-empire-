@@ -18,7 +18,7 @@ export function MarchOrders({ army, landId, onDone }: { army: Army; landId: Prov
   const { campaign, realm, playerId, order } = useRealm();
   const land = landOf(realm, landId);
   const holder = holderOf(land);
-  const route = army.landId === landId ? null : findRoute(realm, army, landId, marchBoost(campaign, playerId));
+  const route = army.landId === landId ? null : findRoute(realm, army, landId, marchBoost(campaign, army));
   const isFree = holder === null;
   const canAssault = siegeAt(realm, landId) !== undefined && areAtWar(realm, playerId, holder);
   const orders: readonly { act: Army["order"]; label: string }[] = [

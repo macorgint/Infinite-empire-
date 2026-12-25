@@ -2,14 +2,16 @@ import type { Army, Campaign, KingdomId, ProvinceId, Realm, Siege, SiegeDefence,
 import { canPay, pay } from "./accounts";
 import { expectedRatio, fight, forceOf, hasBarrier, retreat, type ClashResult } from "./combat";
 import { isRansomed, occupy, ransomCapital, transferLand } from "./conquest";
-import { editArmy, editLand, report, takeRealmId, withRealm } from "./edit";
+import { editArmy, editKingdom, editLand, report, takeRealmId, withRealm } from "./edit";
 import { defencesOf } from "./lands";
 import {
-  areAtWar, armiesIn, clamp, holderOf, isPlayerSeat, landOf, menIn, nameOfKingdom, sideOf, siegeAt, sum, thisWeek, warBetween,
+  areAtWar, armiesIn, clamp, commanderOf, holderOf, hopsIn, kingdomOf, isPlayerSeat, landOf, menIn, nameOfKingdom, sideOf, siegeAt, sum, thisWeek, warBetween,
 } from "./query";
 import { countBattle, countLand, honourBattle } from "./wars";
 import { tire } from "./weariness";
 import { siegePowerOf, scaleTroops } from "./units";
+import { traitSum } from "./commanders";
+import { hasPower, scienceOf } from "./science";
 
 /* ---------- Conséquences d'un combat ---------- */
 
@@ -116,17 +118,46 @@ const besiegers = (realm: Realm, { landId, attackerId, warId }: Siege): readonly
   return war ? armiesIn(realm, landId).filter(({ kingdomId }) => sideOf(war, kingdomId) === side) : [];
 };
 
-/** Brèche ouverte chaque semaine par les assiégeants. */
-export function breachGain(realm: Realm, siege: Siege, fort: number): number {
-  const power = sum(besiegers(realm, siege).map(({ troops }) => siegePowerOf(troops)));
+/** Brèche ouverte chaque semaine par les assiégeants : leurs engins, leurs techniques et le métier de leurs chefs. */
+export function breachGain(campaign: Campaign, siege: Siege, fort: number): number {
+  const armies = besiegers(campaign.realm, siege);
+  const craft = 1 + (scienceOf(campaign, siege.attackerId, "siegePower") + Math.max(0, ...armies.map((army) => traitSum(commanderOf(campaign, army), "siege")))) / 100;
+  const power = sum(armies.map(({ troops }) => siegePowerOf(troops))) * craft;
   return Math.round(Math.min(45, (power * 2) / (1 + fort)) * (siege.tactic === "engines" ? 1 : 0.35));
 }
 
 /** Semaines avant que la place ne cède, si rien ne change. */
 export function siegeWeeks(campaign: Campaign, siege: Siege): number {
   const { fort } = defencesOf(campaign, landOf(campaign.realm, siege.landId));
-  return Math.max(1, Math.min(Math.ceil(siege.stores / Math.max(1, storesLoss(campaign.realm, siege, fort))), Math.ceil((100 - siege.breach) / Math.max(1, breachGain(campaign.realm, siege, fort)))));
+  return Math.max(1, Math.min(Math.ceil(siege.stores / Math.max(1, storesLoss(campaign.realm, siege, fort))), Math.ceil((100 - siege.breach) / Math.max(1, breachGain(campaign, siege, fort))), Math.ceil(siege.resolve / Math.max(1, -resolveChange(campaign, siege)))));
 }
+
+/** Une armée amie à moins de deux provinces rend espoir aux assiégés. */
+export const reliefNear = (realm: Realm, { landId, warId, defenderId }: Siege): readonly Army[] => {
+  const war = realm.wars.find(({ id }) => id === warId);
+  const side = war && sideOf(war, defenderId);
+  const hops = hopsIn(realm, landId);
+  return war ? Object.values(realm.armies).filter((army) => sideOf(war, army.kingdomId) === side && army.landId !== landId && (hops.get(army.landId) ?? 9) <= 2 && menIn(army.troops) >= 200) : [];
+};
+
+/** Courage gagné ou perdu cette semaine derrière les murs. */
+export function resolveChange(campaign: Campaign, siege: Siege): number {
+  const { realm } = campaign;
+  const hunger = siege.stores < 50 ? (50 - siege.stores) * 0.12 : 0;
+  return Math.round(-2 - hunger - siege.breach * 0.07 + (reliefNear(realm, siege).length > 0 ? 6 : 0) + (siege.defence === "harass" ? 2 : siege.defence === "ration" ? -1 : 0));
+}
+
+/** Courage d'une place au premier jour du siège. */
+const firstResolve = (stability: number, fort: number): number => clamp(Math.round(45 + stability * 0.35 + fort * 5), 30, 100);
+
+/** Fin d'un siège, et comment elle s'est faite. */
+export type SiegeOutcome = "surrender" | "assault" | "breached" | "famine" | "withdrawal" | "abandoned" | "relief" | "terms";
+const endSiege = (campaign: Campaign, landId: ProvinceId, attackerId: KingdomId, defenderId: KingdomId, outcome: SiegeOutcome): Campaign => {
+  const { playerId } = campaign.realm;
+  const isOurs = attackerId === playerId || defenderId === playerId;
+  const isHeld = outcome === "abandoned" || outcome === "relief";
+  return withRealm(campaign, report(campaign.realm, thisWeek(campaign), "siegeEnded", "military", { weight: isOurs ? 2 : 1, tone: !isOurs ? "plain" : (attackerId === playerId) === isHeld ? "bad" : "good", kingdoms: [attackerId, defenderId], landId, detail: outcome }));
+};
 
 /** Avantage que les remparts donnent encore aux défenseurs, en pour cent. */
 export const wallBonus = (fort: number, breach: number): number => (40 + fort * 35) * (1 - breach / 110);
@@ -154,6 +185,10 @@ function capture(campaign: Campaign, landId: ProvinceId, by: KingdomId, war: War
   return next;
 }
 
+/** Part des remparts qui résiste encore aux charges de brèche. */
+const CHARGED = 0.75;
+const endIf = (siege: Siege | undefined, campaign: Campaign, outcome: SiegeOutcome): Campaign => (siege ? endSiege(campaign, siege.landId, siege.attackerId, siege.defenderId, outcome) : campaign);
+
 /** Fait avancer tous les sièges : ouverture, brèche, famine, assaut et levée. */
 export function advanceSieges(campaign: Campaign): Campaign {
   const week = thisWeek(campaign);
@@ -163,9 +198,10 @@ export function advanceSieges(campaign: Campaign): Campaign {
     const war = campaign.realm.wars.find(({ id }) => id === siege.warId);
     const holder = holderOf(landOf(next.realm, siege.landId));
     if (war?.end === null && besiegers(next.realm, siege).length > 0 && holder && areAtWar(next.realm, siege.attackerId, holder)) continue;
-    const isOurs = siege.attackerId === next.realm.playerId || siege.defenderId === next.realm.playerId;
     next = withRealm(next, { ...next.realm, sieges: next.realm.sieges.filter(({ id }) => id !== siege.id) });
-    if (isOurs) next = withRealm(next, report(next.realm, week, "siegeLifted", "military", { weight: 2, tone: siege.defenderId === next.realm.playerId ? "good" : "bad", kingdoms: [siege.attackerId, siege.defenderId], landId: siege.landId }));
+    // Chassés par une bataille, ou partis d'eux-mêmes : ce n'est pas la même histoire.
+    const isRelieved = next.realm.battles.some(({ week: when, landId, kind, winner, attacker, defender }) => when === week && landId === siege.landId && kind === "field" && (winner === "attacker" ? defender : attacker).kingdomId === siege.attackerId);
+    if (holder === siege.defenderId) next = endSiege(next, siege.landId, siege.attackerId, siege.defenderId, isRelieved ? "relief" : "abandoned");
   }
   const places = [...new Set(Object.values(next.realm.armies).map(({ landId }) => landId))].sort();
   for (const landId of places) {
@@ -189,10 +225,10 @@ export function advanceSieges(campaign: Campaign): Campaign {
     if (fort === 0 || isAssault) {
       const breach = existing?.breach ?? 0;
       const result = fight(next, {
-        kind: "assault", landId, warId: war.id, attacker: forceOf(next, lead.kingdomId, attackers), defender: forceOf(next, holder, [], garrison), walls: fort === 0 ? 0 : wallBonus(fort, breach),
+        kind: "assault", landId, warId: war.id, attacker: forceOf(next, lead.kingdomId, attackers), defender: forceOf(next, holder, [], garrison), walls: fort === 0 ? 0 : wallBonus(fort, breach) * (hasPower(next, lead.kingdomId, "breachCharges") ? CHARGED : 1),
       });
       next = settleBattle(result.campaign, result, war);
-      if (result.battle.winner === "attacker") next = capture(next, landId, lead.kingdomId, war, 22);
+      if (result.battle.winner === "attacker") next = endIf(existing, capture(next, landId, lead.kingdomId, war, 22), "assault");
       else {
         next = withRealm(next, editLand(next.realm, landId, { garrison: result.garrison }));
         // Un assaut manqué laisse les assiégeants devant les murs, sauf s'ils sont brisés.
@@ -203,20 +239,28 @@ export function advanceSieges(campaign: Campaign): Campaign {
     if (!existing) {
       const [id, counted] = takeRealmId(realm, "siege");
       const engines = sum(attackers.map(({ troops }) => troops.engineers ?? 0));
-      const siege: Siege = { id, landId, warId: war.id, attackerId: lead.kingdomId, defenderId: holder, start: week, breach: 0, stores: 100, tactic: engines >= 100 ? "engines" : "blockade", defence: "hold" };
+      const siege: Siege = { id, landId, warId: war.id, attackerId: lead.kingdomId, defenderId: holder, start: week, breach: 0, stores: 100, tactic: engines >= 100 ? "engines" : "blockade", defence: "hold", resolve: firstResolve(land.stability, fort) };
       const isOurs = lead.kingdomId === realm.playerId || holder === realm.playerId;
       next = withRealm(next, report({ ...counted, sieges: [...counted.sieges, siege] }, week, "siegeBegun", "military", { weight: isOurs ? 3 : 1, tone: holder === realm.playerId ? "bad" : "plain", kingdoms: [lead.kingdomId, holder], landId }));
       continue;
     }
-    const breach = clamp(existing.breach + breachGain(realm, existing, fort), 0, 100);
+    const breach = clamp(existing.breach + breachGain(next, existing, fort), 0, 100);
     const stores = clamp(existing.stores - storesLoss(realm, existing, fort), 0, 100);
+    const resolve = clamp(existing.resolve + resolveChange(next, existing), 0, 100);
+    // La garnison sort de nuit : la ville est perdue, les hommes et les maisons sont saufs.
+    if (existing.defence === "evacuate") {
+      const kingdom = kingdomOf(realm, holder);
+      next = withRealm(next, editKingdom(editLand(realm, landId, { garrison: 0 }), holder, { manpower: Math.round(kingdom.manpower + garrison * 0.7) }));
+      next = endIf(existing, capture(next, landId, lead.kingdomId, war, 2), "withdrawal");
+      continue;
+    }
     const isHarassed = existing.defence === "harass";
-    let after = editLand({ ...realm, sieges: realm.sieges.map((siege) => (siege.id === existing.id ? { ...siege, breach, stores } : siege)) }, landId, {
+    let after = editLand({ ...realm, sieges: realm.sieges.map((siege) => (siege.id === existing.id ? { ...siege, breach, stores, resolve } : siege)) }, landId, {
       garrison: Math.round(land.garrison * (existing.defence === "ration" ? 0.96 : isHarassed ? 0.95 : 0.98)), stability: clamp(land.stability - 1, 8, 100),
     });
     for (const army of attackers) after = editArmy(after, army.id, { troops: scaleTroops(army.troops, isHarassed ? 0.975 : 0.992), morale: clamp(army.morale - (isHarassed ? 4 : 1), 10, 100) });
     next = withRealm(next, after);
-    if (breach >= 100 || stores <= 0) next = capture(next, landId, lead.kingdomId, war, breach >= 100 ? 18 : 8);
+    if (breach >= 100 || stores <= 0 || resolve <= 0) next = endIf(existing, capture(next, landId, lead.kingdomId, war, breach >= 100 ? 18 : stores <= 0 ? 8 : 4), breach >= 100 ? "breached" : stores <= 0 ? "famine" : "surrender");
   }
   return next;
 }
@@ -231,7 +275,7 @@ export function assaultRatio(campaign: Campaign, siege: Siege): number {
   const { realm } = campaign;
   const land = landOf(realm, siege.landId);
   const { fort, garrison } = defencesOf(campaign, land);
-  return expectedRatio(campaign, { landId: siege.landId, attacker: forceOf(campaign, siege.attackerId, besiegers(realm, siege)), defender: forceOf(campaign, siege.defenderId, [], garrison), walls: wallBonus(fort, siege.breach) });
+  return expectedRatio(campaign, { landId: siege.landId, attacker: forceOf(campaign, siege.attackerId, besiegers(realm, siege)), defender: forceOf(campaign, siege.defenderId, [], garrison), walls: wallBonus(fort, siege.breach) * (hasPower(campaign, siege.attackerId, "breachCharges") ? CHARGED : 1) });
 }
 
 export const orderAssault = (campaign: Campaign, siegeId: string): Campaign => {
@@ -245,7 +289,7 @@ export const TERMS_COST = { influence: 10, gold: 60 } as const;
 export function acceptsTerms(campaign: Campaign, siege: Siege): boolean {
   const { garrison } = defencesOf(campaign, landOf(campaign.realm, siege.landId));
   const men = sum(besiegers(campaign.realm, siege).map(({ troops }) => menIn(troops)));
-  return (siege.stores <= 55 || siege.breach >= 50) && men >= garrison * 2.5;
+  return (siege.stores <= 55 || siege.breach >= 50 || siege.resolve <= 40) && men >= garrison * 2.5;
 }
 
 /** Négocie la reddition : la ville ouvre ses portes sans pillage. */
@@ -254,6 +298,6 @@ export function offerTerms(campaign: Campaign, siegeId: string): { ok: true; cam
   if (!siege || !acceptsTerms(campaign, siege)) return { ok: false, reason: "refused" };
   if (!canPay(campaign, siege.attackerId, TERMS_COST)) return { ok: false, reason: "resources" };
   const war = campaign.realm.wars.find(({ id }) => id === siege.warId)!;
-  const next = capture(pay(campaign, siege.attackerId, TERMS_COST), siege.landId, siege.attackerId, war, 0);
+  const next = endIf(siege, capture(pay(campaign, siege.attackerId, TERMS_COST), siege.landId, siege.attackerId, war, 0), "terms");
   return { ok: true, campaign: next };
 }

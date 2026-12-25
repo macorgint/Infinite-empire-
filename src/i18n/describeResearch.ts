@@ -9,6 +9,7 @@ export function describeUnlock(unlock: TechUnlock): string {
     case "level": return text.unlock.level(t.buildings[unlock.type].name);
     case "unit": return text.unlock.unit(t.realm.units[unlock.unit].name);
     case "good": return text.unlock.good(text.goods[unlock.good].name);
+    case "power": return text.unlock.power(text.powers[unlock.power].name);
     case "transport": return text.unlock.transport(text.transports[unlock.transport].name);
   }
 }

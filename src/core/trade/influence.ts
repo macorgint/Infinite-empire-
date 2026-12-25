@@ -22,7 +22,7 @@ export function checkPost(campaign: Campaign, siteId: SettlementId): PostRefusal
   if (trade.posts.some((post) => post.siteId === siteId)) return { reason: "postOpen" };
   if (!knownMarkets(campaign).some(({ id }) => id === siteId)) return { reason: "unknownTown" };
   const owner = marketOwner(campaign, siteId);
-  if (accessTo(campaign, owner) === "closed" || (owner && owner !== realm.playerId && relationStatus(campaign, realm.playerId, owner) === "suspicious")) return { reason: "postUnwelcome" };
+  if (accessTo(campaign, owner) === "closed" || (owner && owner !== realm.playerId && relationStatus(campaign, realm.playerId, owner) === "wary")) return { reason: "postUnwelcome" };
   const max = maxPosts(campaign);
   if (trade.posts.length >= max) return { reason: "postLimit", max };
   const missing = missingFor(campaign.stocks, postCost(campaign));

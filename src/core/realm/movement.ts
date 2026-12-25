@@ -1,8 +1,10 @@
 import type { Army, Campaign, KingdomId, Land, ProvinceId, Realm, TerrainType } from "@/core/types";
 import { editArmy, report, withRealm } from "./edit";
 import { areAtWar, armiesIn, armiesOf, commanderOf, holderOf, hopsIn, kingdomOf, landOf, linkBetween, menIn, sum, thisWeek } from "./query";
+import { traitSum } from "./commanders";
+import { hasPower, scienceOf } from "./science";
 import { mayEnter } from "./treaties";
-import { COMPANY, scaleTroops, speedOf } from "./units";
+import { COMPANY, hungerOf, scaleTroops, speedOf } from "./units";
 
 /** Effort pour traverser une province. */
 const GROUND: Readonly<Partial<Record<TerrainType, number>>> = { fertile: 0.85, oasis: 0.85, goldenSand: 1, rockyDesert: 1.05, plateau: 1.15, dunes: 1.3, volcanic: 1.35, mountains: 1.6, canyon: 1.5 };
@@ -17,8 +19,8 @@ export function stepCost(from: Land, to: Land): number {
   return (ground + (link.barrier ? BARRIER : 0)) * (link.road ? ROAD : 1) * (1.1 - to.infrastructure / 500);
 }
 
-/** Allure que les techniques de l'empire donnent à ses armées. */
-export const marchBoost = ({ realm, capital }: Pick<Campaign, "realm" | "capital">, id: KingdomId): number => (id === realm.playerId ? 1 + (capital.boons.marchSpeed ?? 0) / 100 : 1);
+/** Allure d'une armée : les techniques de son royaume, puis le caractère de son chef. */
+export const marchBoost = (campaign: Campaign, army: Pick<Army, "kingdomId" | "commanderId">): number => 1 + (scienceOf(campaign, army.kingdomId, "marchSpeed") + traitSum(commanderOf(campaign, army), "speed")) / 100;
 
 export interface March {
   path: readonly ProvinceId[];
@@ -80,7 +82,7 @@ export function orderMarch(campaign: Campaign, armyId: string, target: ProvinceI
   if (!mayEnter(realm, army.kingdomId, target)) return { ok: false, refusal: { reason: "border", kingdomId: holder! } };
   const week = thisWeek(campaign);
   if (week < army.rallyUntil && areAtWar(realm, army.kingdomId, holder)) return { ok: false, refusal: { reason: "rallying", weeks: army.rallyUntil - week } };
-  const march = findRoute(realm, army, target, marchBoost(campaign, army.kingdomId));
+  const march = findRoute(realm, army, target, marchBoost(campaign, army));
   if (!march) return { ok: false, refusal: { reason: "unreachable" } };
   // Changer la fin du trajet garde l'avance déjà prise vers la première étape.
   const progress = army.route[0] === march.path[0] ? army.progress : 0;
@@ -99,7 +101,7 @@ export function marchArmies(campaign: Campaign): { campaign: Campaign; arrived: 
   for (const { id } of Object.values(realm.armies)) {
     let army = realm.armies[id]!;
     if (army.route.length === 0 || facesEnemy(realm, army)) continue;
-    let progress = army.progress + speedOf(army.troops) * marchBoost(campaign, army.kingdomId) * (army.supply < 25 ? 0.75 : 1);
+    let progress = army.progress + speedOf(army.troops) * marchBoost(campaign, army) * (army.supply < 25 ? 0.75 : 1);
     while (army.route.length > 0) {
       const [nextId, ...route] = army.route;
       const to = landOf(realm, nextId!);
@@ -131,7 +133,7 @@ export function marchArmies(campaign: Campaign): { campaign: Campaign; arrived: 
 /* ---------- Ravitaillement ---------- */
 
 export interface SupplyFactor {
-  id: "home" | "friendly" | "distance" | "ground" | "roads" | "siege" | "scouts" | "crowding" | "stores" | "commander";
+  id: "home" | "friendly" | "distance" | "ground" | "roads" | "siege" | "scouts" | "crowding" | "stores" | "commander" | "appetite" | "thrift" | "depots";
   points: number;
 }
 
@@ -148,6 +150,7 @@ export function supplyFactors(campaign: Campaign, army: Army): readonly SupplyFa
   const nearest = Math.min(...Object.values(realm.lands).filter((other) => holderOf(other) === army.kingdomId).map(({ id }) => hops.get(id) ?? 9), 9);
   const scouts = (army.troops.scouts ?? 0) / Math.max(1, men);
   const isBesieging = realm.sieges.some(({ landId, attackerId }) => landId === army.landId && attackerId === army.kingdomId);
+  const commander = commanderOf(campaign, army);
   const factors: SupplyFactor[] = [
     { id: "home", points: isHome ? 25 : 0 },
     { id: "friendly", points: isFriendly ? 10 : 0 },
@@ -157,7 +160,11 @@ export function supplyFactors(campaign: Campaign, army: Army): readonly SupplyFa
     { id: "siege", points: isBesieging ? -3 : 0 },
     { id: "crowding", points: isHome ? 0 : -Math.round(Math.max(0, men - 1500) / 400) },
     { id: "scouts", points: isHome ? 0 : Math.round(Math.min(0.25, scouts) * 24) },
-    { id: "commander", points: isHome ? 0 : Math.round(((commanderOf(campaign, army)?.attributes.administration ?? 3) - 4) / 2) },
+    { id: "commander", points: isHome ? 0 : Math.round(((commander?.attributes.administration ?? 3) - 4) / 2 + traitSum(commander, "supply")) },
+    // Les machines boivent plus que les hommes : une armée lourde pèse sur ses chariots.
+    { id: "appetite", points: isHome ? 0 : -Math.round((hungerOf(army.troops) - 1) * 6) },
+    { id: "thrift", points: isHome ? 0 : Math.round(scienceOf(campaign, army.kingdomId, "supplyThrift") / 8) },
+    { id: "depots", points: !isHome && nearest <= 2 && hasPower(campaign, army.kingdomId, "supplyDepots") ? 5 : 0 },
     { id: "stores", points: stocks <= 0 ? -20 : 0 },
   ];
   return factors.filter(({ points }) => points !== 0);

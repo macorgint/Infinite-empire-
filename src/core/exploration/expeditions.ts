@@ -34,7 +34,7 @@ export const ESCORTS: Readonly<Record<EscortId, { cost: ResourceAmounts; safety:
 export const SUPPLIES: Readonly<Record<SupplyId, { share: number; safety: number }>> = { light: { share: 0.55, safety: -10 }, standard: { share: 1, safety: 0 }, ample: { share: 1.6, safety: 9 }, equipped: { share: 1.6, safety: 18 } };
 /** Équipement des ateliers qu'une expédition équipée emporte pour de bon. */
 export const FIELD_KIT = 4;
-const HOSTILITY = { friendly: 0, cooperative: 0, neutral: 2, suspicious: 9, hostile: 20, atWar: 34 } as const;
+const HOSTILITY = { allied: 0, friendly: 0, cordial: 0, neutral: 2, wary: 9, hostile: 20, atWar: 34 } as const;
 export const maxExpeditions = ({ capital }: Campaign): number => (capital.level >= 3 ? 3 : 2);
 const KEPT = 14;
 

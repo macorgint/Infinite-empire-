@@ -1,5 +1,7 @@
 export type * from "./aims";
 export type * from "./atlas";
+export type * from "./commanders";
+export type * from "./council";
 export type * from "./dynasty";
 export type * from "./empire";
 export type * from "./exploration";

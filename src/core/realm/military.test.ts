@@ -67,7 +67,7 @@ describe("levées", () => {
 
 describe("armes", () => {
   it("chacune a un prix, une solde et un rôle ; aucune ne domine toutes les autres", () => {
-    expect(UNITS).toHaveLength(10);
+    expect(UNITS).toHaveLength(14);
     const worth = ({ attack, defence, cost }: (typeof UNITS)[number]) => (attack + defence) / cost.gold!;
     const best = Math.max(...UNITS.map(worth));
     const strongest = UNITS.reduce((a, b) => (b.attack + b.defence > a.attack + a.defence ? b : a));
@@ -378,7 +378,7 @@ describe("guerres", () => {
     const siege = siegeAt(campaign.realm, theirs)!;
     const blockade = siegeAt(setSiegeTactic(campaign, siege.id, "blockade").realm, theirs)!;
     expect(storesLoss(campaign.realm, blockade, 2)).toBeGreaterThan(storesLoss(campaign.realm, siege, 2));
-    expect(breachGain(campaign.realm, blockade, 2)).toBeLessThan(breachGain(campaign.realm, siege, 2));
+    expect(breachGain(campaign, blockade, 2)).toBeLessThan(breachGain(campaign, siege, 2));
     const rationed = siegeAt(setSiegeDefence(campaign, siege.id, "ration").realm, theirs)!;
     expect(storesLoss(campaign.realm, rationed, 2)).toBeLessThan(storesLoss(campaign.realm, siege, 2));
     expect(menOf(advanceSieges(setSiegeDefence(campaign, siege.id, "harass")).realm, ME)).toBeLessThan(menOf(advanceSieges(campaign).realm, ME));

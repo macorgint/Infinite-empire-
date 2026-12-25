@@ -2,7 +2,7 @@ import type { Army, Campaign, KingdomId, Land, PeaceTerm, PriorityId, ProvinceId
 import type { Random } from "@/core/world/random";
 import { earn } from "./accounts";
 import { checkRecruit, disbandArmy, mergeArmies, recruit } from "./armies";
-import { expectedRatio, forceOf, strengthOf } from "./combat";
+import { expectedRatio, forceOf, previewBattle, strengthOf } from "./combat";
 import { annex, checkAnnex } from "./conquest";
 import { judgeTreaty, negotiate, sendOffer, checkAction, disputesBetween } from "./diplomacy";
 import { editArmy, editKingdom, setCooldown, withRealm } from "./edit";
@@ -16,11 +16,15 @@ import {
   alliesOf, areAtWar, areNeighbours, armiesIn, armiesOf, borderLands, clamp, enemiesOf, foreignKingdoms, holderOf, hopsIn, isPlayerSeat, kingdomOf, landOf, landsOf, menIn, openWars,
   overlordOf, realmRandom, nearKingdoms, sideOf, siegeAt, sum, thisWeek, treatyBetween,
 } from "./query";
-import { scoreBetween } from "./relations";
-import { assaultRatio, orderAssault, setSiegeTactic, siegeWeeks } from "./sieges";
+import { haveContact, scoreBetween } from "./relations";
+import { assaultRatio, orderAssault, setSiegeTactic, siegeWeeks, wallBonus } from "./sieges";
+import { holdCourt } from "./court";
+import { decide } from "./decisions";
+import { hasPower } from "./science";
+import { APPROACHES_OF_BATTLE } from "./tactics";
 import { bindingTreaties } from "./treaties";
-import { COMPANY, unitDefinition } from "./units";
-import { checkWar, declareWar, justificationOf, scoreFor } from "./wars";
+import { COMPANY, UNIT_IDS, unitDefinition } from "./units";
+import { REDRESS, checkWar, declareWar, justificationOf, scoreFor, warObjectives } from "./wars";
 import { wearinessOf } from "./weariness";
 
 /*
@@ -117,12 +121,12 @@ function raiseTroops(campaign: Campaign, id: KingdomId, outlook: Outlook, random
     return all;
   }, {});
   const wishes: UnitId[] = outlook.atWar && training >= 1 && (troops.engineers ?? 0) < 200 && random.chance(0.4) ? ["engineers"] : [];
-  wishes.push(...random.shuffle<UnitId>(training >= 3 ? ["royalGuard", "heavy", "cavalry", "archers"] : training >= 2 ? ["heavy", "cavalry", "archers", "desertGuard"] : ["archers", "desertGuard", "infantry"]), "infantry");
+  wishes.push(...random.shuffle<UnitId>((UNIT_IDS as readonly UnitId[]).filter((unit) => unit !== "infantry" && unit !== "engineers" && unit !== "scouts" && checkRecruit(campaign, id, seat.id, unit, COMPANY) === null)), "infantry");
   for (const unit of wishes) {
     for (const men of [300, 200, 100]) {
       if (!isAffordable(campaign, id, ((unitDefinition(unit).cost.gold ?? 0) * men) / COMPANY)) continue;
       const result = recruit(campaign, id, seat.id, unit, men);
-      if (result.ok) return result.campaign;
+      if (result.ok) return decide(result.campaign, id, "recruit", outlook.atWar ? "defence" : outlook.threat > 1.2 ? "threat" : "ambition", null, unit);
     }
   }
   return campaign;
@@ -138,7 +142,7 @@ function buildUp(campaign: Campaign, id: KingdomId): Campaign {
   const best = works[0];
   if (!best) return campaign;
   const result = orderWork(campaign, id, best.land.id, best.work);
-  return result.ok ? result.campaign : campaign;
+  return result.ok ? decide(result.campaign, id, "work", best.work === "fortify" ? "threat" : priority === "stability" ? "unrest" : "wealth", null, `${best.work}|${best.land.name}`) : campaign;
 }
 
 const worthOfWork = (land: Land, work: "develop" | "roads" | "fortify", priority: PriorityId, wantsWater: boolean) =>
@@ -161,7 +165,7 @@ function expand(campaign: Campaign, id: KingdomId, random: Random): Campaign {
     .sort((a, b) => b.worth - a.worth);
   if (!best) return campaign;
   const result = annex(campaign, id, best.land.id);
-  return result.ok ? result.campaign : campaign;
+  return result.ok ? decide(result.campaign, id, "expand", best.land.claims.includes(id) ? "claim" : kingdom.ambition === "secureWater" ? "need" : "ambition", null, best.land.name) : campaign;
 }
 
 /** Semaine avant laquelle aucun royaume n'attaque le joueur : le temps d'apprendre et de s'armer. */
@@ -198,8 +202,11 @@ function considerWar(campaign: Campaign, id: KingdomId, outlook: Outlook, random
   if (!target) return campaign;
   const landId = target.claimed?.id ?? nearestLand(campaign, id, target.other);
   const isSmall = landsOf(realm, target.other).length === 1;
-  const objective: WarObjective = target.claimed ? "claim" : isSmall && random.chance(0.5) ? "vassalize" : "conquest";
-  const goal = objective === "vassalize" ? null : landId;
+  // Une raison connue vaut mieux qu'une conquête nue : un tort, une condamnation, une terre à rendre.
+  const known = warObjectives(realm, id, target.other);
+  const cause = target.claimed ? undefined : (["punish", "enforceTreaty", "retaliation", "liberation", "resourceDispute"] as const).map((wanted) => known.find((option) => option.objective === wanted)).find((option) => option !== undefined && (option.objective !== "liberation" || alliesOf(realm, id).includes(landOf(realm, option.landId!).formerOwnerId!)));
+  const objective: WarObjective = target.claimed ? "claim" : cause ? cause.objective : isSmall && random.chance(0.5) ? "vassalize" : "conquest";
+  const goal = objective === "vassalize" ? null : cause ? cause.landId : landId;
   if (target.other === playerId) {
     // Le joueur est toujours prévenu : une exigence d'abord, la guerre ensuite.
     const warned = realm.cooldowns[`menace:${id}`];
@@ -207,7 +214,7 @@ function considerWar(campaign: Campaign, id: KingdomId, outlook: Outlook, random
       const wanted = landsOf(realm, playerId).filter(({ id: own }) => !isPlayerSeat(campaign, own)).sort((a, b) => (hopsIn(realm, kingdom.capitalId).get(a.id) ?? 9) - (hopsIn(realm, kingdom.capitalId).get(b.id) ?? 9))[0];
       return wanted ? sendOffer(withRealm(campaign, setCooldown(realm, `menace:${id}`, week)), id, { kind: "demand", landId: target.claimed?.id ?? wanted.id, ultimatum: temper.war > 1.2 }) : campaign;
     }
-    if (week - warned < NOTICE || goal === null) return campaign;
+    if (week - warned < NOTICE || objective === "vassalize") return campaign;
   }
   if (checkWar(campaign, id, target.other, objective, goal) !== null) return campaign;
   if (justificationOf(realm, id, target.other, objective, goal) === "none" && temper.war < 1 && target.other !== playerId) {
@@ -215,7 +222,8 @@ function considerWar(campaign: Campaign, id: KingdomId, outlook: Outlook, random
     return shaken.ok ? shaken.campaign : campaign;
   }
   const result = declareWar(campaign, id, target.other, objective, goal);
-  return result.ok ? result.campaign : campaign;
+  const why = target.claimed ? "claim" as const : cause && cause.objective !== "resourceDispute" ? "grievance" as const : cause ? "need" as const : kingdomOf(realm, target.other).crisisUntil !== null || enemiesOf(realm, target.other).length > 0 ? "weakNeighbour" as const : "ambition" as const;
+  return result.ok ? decide(result.campaign, id, "war", why, target.other, objective) : campaign;
 }
 
 function nearestLand(campaign: Campaign, id: KingdomId, other: KingdomId): ProvinceId | null {
@@ -245,22 +253,24 @@ function negotiateWithOthers(campaign: Campaign, id: KingdomId, outlook: Outlook
     const relation = scoreBetween(campaign, id, other);
     const wants = [
       ...(outlook.atWar || outlook.threat > 1.2 ? (["alliance", "defensivePact"] as const) : TEMPERS[behaviour].trust > 1.2 ? (["defensivePact"] as const) : []),
+      ...(relation > 20 && haveContact(realm, id, other) && other !== playerId ? (["scientificCooperation"] as const) : []),
       ...(relation > 45 && TEMPERS[behaviour].trust >= 0.9 ? (["alliance", "marriage"] as const) : []),
       "trade" as const, ...(areNeighbours(realm, id, other) ? (["nonAggression"] as const) : []),
     ];
     for (const kind of wants) {
+      const treaty = kind === "scientificCooperation" ? "science" as const : kind;
       if (kind === "trade" && behaviour === "isolationist" && ambition !== "controlTrade") continue;
       if (checkAction(campaign, id, other, kind) !== null) continue;
       if (other === playerId) {
         // On ne propose au joueur que ce qu'on accepterait de lui.
         const last = realm.cooldowns["offer:any"] ?? -99;
         const lastOwn = realm.cooldowns[`offer:${id}`] ?? -99;
-        if (week < 5 || week - last < OFFER_REST || week - lastOwn < 24 || judgeTreaty(campaign, playerId, id, kind).total < 4) continue;
-        return sendOffer(withRealm(campaign, setCooldown(setCooldown(realm, "offer:any", week), `offer:${id}`, week)), id, { kind: "treaty", treaty: kind });
+        if (week < 5 || week - last < OFFER_REST || week - lastOwn < 24 || judgeTreaty(campaign, playerId, id, treaty).total < 4) continue;
+        return sendOffer(withRealm(campaign, setCooldown(setCooldown(realm, "offer:any", week), `offer:${id}`, week)), id, { kind: "treaty", treaty });
       }
-      if (judgeTreaty(campaign, id, other, kind).total <= 0 || judgeTreaty(campaign, other, id, kind).total <= -4) continue;
+      if (judgeTreaty(campaign, id, other, treaty).total <= 0 || judgeTreaty(campaign, other, id, treaty).total <= -4) continue;
       const result = negotiate(campaign, id, other, kind);
-      if (result.ok) return result.campaign;
+      if (result.ok) return result.outcome.success ? decide(result.campaign, id, "treaty", kind === "trade" ? "commerce" : enemiesOf(realm, id).some((foe) => enemiesOf(realm, other).includes(foe)) ? "sharedEnemy" : outlook.threat > 1.2 ? "threat" : "friendship", other, treaty) : result.campaign;
     }
     if (stocks.influence > 45 && relation > -25 && relation < 40 && (areNeighbours(realm, id, other) || ambition === "keepPeace")) {
       const action = disputesBetween(realm, id, other).length > 0 && TEMPERS[behaviour].trust >= 1 ? "settleClaims" as const : stocks.gold > 500 && random.chance(0.3) ? "gift" as const : "envoy" as const;
@@ -317,11 +327,24 @@ function commandArmies(campaign: Campaign, id: KingdomId): Campaign {
       next = goHome(next, army);
       continue;
     }
+    next = chooseApproach(next, army, target);
     if (army.route.at(-1) === target) continue;
     const result = orderMarch(next, armyId, target);
     if (result.ok) next = result.campaign;
   }
   return next;
+}
+
+/** Un chef choisit sa façon de combattre selon ce qui l'attend, avec la même estimation que le joueur. */
+function chooseApproach(campaign: Campaign, army: Army, target: ProvinceId): Campaign {
+  const { realm } = campaign;
+  const land = landOf(realm, target);
+  const { fort, garrison } = land.occupierId ? { fort: 0, garrison: 0 } : defencesOf(campaign, land);
+  const preview = previewBattle(campaign, army, target, { garrison, bonus: fort === 0 ? 0 : wallBonus(fort, siegeAt(realm, target)?.breach ?? 0) });
+  if (!preview) return campaign;
+  const options = preview.approaches.filter(({ id }) => id !== "withdraw" || (preview.ratio < 0.4 && hasPower(campaign, army.kingdomId, "rearguard")));
+  const best = [...options].sort((a, b) => b.ratio - a.ratio || APPROACHES_OF_BATTLE.indexOf(a.id) - APPROACHES_OF_BATTLE.indexOf(b.id))[0]?.id ?? "balanced";
+  return best === army.approach ? campaign : withRealm(campaign, editArmy(realm, army.id, { approach: best }));
 }
 
 /** En paix, une armée garde la capitale ou calme une province ; blessée, elle rentre. */
@@ -372,7 +395,7 @@ function manageSiege(campaign: Campaign, siegeId: string, army: Army): Campaign 
 /** Clauses qu'un vainqueur peut obtenir : l'objectif d'abord, puis tant que l'autre accepte. */
 export function bargain(campaign: Campaign, war: War, by: KingdomId): readonly PeaceTerm[] {
   const other = by === war.attackerId ? war.defenderId : war.attackerId;
-  const isWanted = (term: PeaceTerm) => (term.kind === "land" && term.landId === war.landId) || (term.kind === "vassalage" && war.objective === "vassalize") || (term.kind === "independence" && war.objective === "independence") || (term.kind === "breakAlliance" && war.objective === "breakAlliance");
+  const isWanted = (term: PeaceTerm) => (term.kind === "land" && term.landId === war.landId) || (term.kind === "vassalage" && war.objective === "vassalize") || (term.kind === "independence" && war.objective === "independence") || (term.kind === "breakAlliance" && war.objective === "breakAlliance") || (term.kind === "reparations" && REDRESS.includes(war.objective));
   const options = possibleTerms(campaign, war, by).filter((term) => termPrice(campaign.realm, term, other) > 0 && !(term.kind === "vassalage" && war.objective !== "vassalize"))
     .sort((a, b) => Number(isWanted(b)) - Number(isWanted(a)) || termPrice(campaign.realm, b, other) - termPrice(campaign.realm, a, other));
   const chosen: PeaceTerm[] = [];
@@ -410,12 +433,12 @@ function seekPeace(campaign: Campaign, id: KingdomId): Campaign {
     if (score > 15) {
       const terms = bargain(next, war, id);
       const hasGoal = terms.length > 0;
-      if (hasGoal && (score > 45 || tired > 25 || terms.some((term) => term.kind === "land" && term.landId === war.landId) || terms.some(({ kind }) => kind === "vassalage" || kind === "independence" || kind === "breakAlliance"))) {
-        next = makePeace(next, warId, terms);
+      if (hasGoal && (score > 45 || tired > 25 || terms.some((term) => term.kind === "land" && term.landId === war.landId) || terms.some(({ kind }) => kind === "vassalage" || kind === "independence" || kind === "breakAlliance") || REDRESS.includes(war.objective))) {
+        next = decide(makePeace(next, warId, terms), id, "peace", "victory", other);
         continue;
       }
     }
-    if (white && judgePeace(next, war, other, WHITE).accepts) next = makePeace(next, warId, WHITE);
+    if (white && judgePeace(next, war, other, WHITE).accepts) next = decide(makePeace(next, warId, WHITE), id, "peace", score < -15 ? "defeat" : "weariness", other);
   }
   return next;
 }
@@ -467,7 +490,7 @@ export function govern(campaign: Campaign, id: KingdomId): Campaign {
     if (priority !== "recovery" && random.chance(0.5)) next = raiseTroops(next, id, outlook, random);
     if (kingdomOf(next.realm, id).stocks.gold > 900) next = buildUp(next, id);
     if (priority !== "recovery" && priority !== "stability") next = considerWar(next, id, outlook, random);
-    next = considerFreedom(next, id, outlook);
+    next = holdCourt(considerFreedom(next, id, outlook), id, random);
   } else if (outlook.atWar) next = raiseTroops(next, id, outlook, random);
   outlook = { ...outlook, atWar: openWars(next.realm, id).length > 0 };
   next = commandArmies(next, id);

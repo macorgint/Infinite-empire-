@@ -7,6 +7,8 @@ import { judgeCustoms } from "./influence";
 import { calmMarkets } from "./markets";
 import { fadeReputation } from "./reputation";
 import { EMPTY_WEEK, TRADE_HISTORY } from "./state";
+import { drawRouteEvents } from "./routeEvents";
+import { drawProposals } from "./proposals";
 import { storeOutput } from "./workshops";
 
 /** Un jour de commerce : les échéances d'abord, puis les caravanes. */
@@ -27,11 +29,11 @@ export function advanceTradeWeek(campaign: Campaign, before: Campaign, isBanned:
   const stands = (id: KingdomId) => kingdomOf(next.realm, id).fallenWeek === null;
   next = {
     ...next,
-    trade: { ...trade, flows, sanctions: trade.sanctions.filter(({ until, kingdomId }) => until > next.day && stands(kingdomId)), embargoes: trade.embargoes.filter(stands), offers: trade.offers.filter(({ kingdomId }) => stands(kingdomId)), week: EMPTY_WEEK, history: [...trade.history, trade.week].slice(-TRADE_HISTORY) },
+    trade: { ...trade, flows, sanctions: trade.sanctions.filter(({ until, kingdomId }) => until > next.day && stands(kingdomId)), embargoes: trade.embargoes.filter(stands), offers: trade.offers.filter(({ kingdomId }) => stands(kingdomId)), proposals: trade.proposals.filter(({ kingdomId, until }) => stands(kingdomId) && until > next.day), week: EMPTY_WEEK, history: [...trade.history, trade.week].slice(-TRADE_HISTORY) },
   };
   for (const { kingdomId, kind } of ended) {
     if (kind !== "embargo" && kind !== "suspension") continue;
     next = note(next, "embargoLifted", { weight: 2, tone: "good", params: { kingdom: kingdomOf(next.realm, kingdomId).name, by: "theirs" }, link: { to: "kingdom", id: kingdomId } });
   }
-  return reportDemand(judgeCustoms(drawOffers(next, isBanned)));
+  return drawProposals(drawRouteEvents(reportDemand(judgeCustoms(drawOffers(next, isBanned)))), isBanned);
 }

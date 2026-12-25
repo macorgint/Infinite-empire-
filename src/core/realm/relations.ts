@@ -1,6 +1,6 @@
 import { affinity } from "@/core/dynasty/traits";
 import { reignOf } from "@/core/dynasty/query";
-import type { Campaign, KingdomId, MemoryCause, Realm, Relation, RelationCause, RelationStatus } from "@/core/types";
+import type { Campaign, GrievanceCause, KingdomId, MemoryCause, Realm, Relation, RelationCause, RelationStatus } from "@/core/types";
 import { addMark, fadeMarks, report } from "./edit";
 import { TEMPERS } from "./governments";
 import {
@@ -9,7 +9,9 @@ import {
 import type { TreatyKind } from "@/core/types";
 
 export const pairKey = (a: KingdomId, b: KingdomId): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
-const NO_RELATION: Relation = { marks: [] };
+/** Confiance entre deux cours qui ne se sont encore rien promis. */
+export const PLAIN_TRUST = 50;
+export const NO_RELATION: Relation = { marks: [], trust: PLAIN_TRUST, grievances: [] };
 export const relationOf = ({ relations }: Realm, a: KingdomId, b: KingdomId): Relation => relations[pairKey(a, b)] ?? NO_RELATION;
 
 /** Les politesses d'une même sorte finissent par ne plus rien ajouter. */
@@ -18,20 +20,49 @@ const COURTESY = 24;
 /** Grave un souvenir entre deux royaumes. */
 export function remember(realm: Realm, a: KingdomId, b: KingdomId, cause: MemoryCause, amount: number): Realm {
   if (a === b) return realm;
-  return { ...realm, relations: { ...realm.relations, [pairKey(a, b)]: { marks: addMark(relationOf(realm, a, b).marks, cause, amount, amount > 0 ? COURTESY : undefined) } } };
+  return editRelation(realm, a, b, { marks: addMark(relationOf(realm, a, b).marks, cause, amount, amount > 0 ? COURTESY : undefined) });
+}
+
+export const editRelation = (realm: Realm, a: KingdomId, b: KingdomId, patch: Partial<Relation>): Realm => ({ ...realm, relations: { ...realm.relations, [pairKey(a, b)]: { ...relationOf(realm, a, b), ...patch } } });
+export const trustBetween = (realm: Realm, a: KingdomId, b: KingdomId): number => relationOf(realm, a, b).trust;
+export const shiftTrust = (realm: Realm, a: KingdomId, b: KingdomId, change: number): Realm =>
+  a === b || change === 0 ? realm : editRelation(realm, a, b, { trust: clamp(Math.round((trustBetween(realm, a, b) + change) * 10) / 10, 0, 100) });
+
+/** Torts gardés entre deux royaumes ; les plus anciens laissent leur place. */
+const GRIEVANCES_KEPT = 6;
+/** Semaines après lesquelles un tort n'est plus une raison d'agir. */
+export const GRIEVANCE_WEEKS = 108;
+/** Inscrit un tort précis : qui l'a causé, quand, et combien il pèse. */
+export function aggrieve(realm: Realm, by: KingdomId, victim: KingdomId, cause: GrievanceCause, weight: number, week: number): Realm {
+  if (by === victim) return realm;
+  const { grievances } = relationOf(realm, by, victim);
+  return shiftTrust(editRelation(realm, by, victim, { grievances: [...grievances, { cause, by, week, weight }].slice(-GRIEVANCES_KEPT) }), by, victim, -weight * 0.8);
+}
+/** Torts récents qu'un royaume peut reprocher à un autre. */
+export const grievancesAgainst = (realm: Realm, victim: KingdomId, by: KingdomId) => relationOf(realm, victim, by).grievances.filter((grievance) => grievance.by === by && realm.week - grievance.week <= GRIEVANCE_WEEKS);
+export const settleGrievances = (realm: Realm, victim: KingdomId, by: KingdomId): Realm => editRelation(realm, victim, by, { grievances: relationOf(realm, victim, by).grievances.filter((grievance) => grievance.by !== by) });
+export const isRival = ({ rivalries }: Realm, a: KingdomId, b: KingdomId): boolean => rivalries.some(({ by, against }) => (by === a && against === b) || (by === b && against === a));
+export const embassyFrom = ({ embassies }: Realm, from: KingdomId, to: KingdomId) => embassies.find((embassy) => embassy.from === from && embassy.to === to);
+export const haveContact = ({ contacts }: Realm, a: KingdomId, b: KingdomId): boolean => contacts.includes(pairKey(a, b));
+
+/** La confiance monte avec les promesses tenues, et revient lentement à la prudence sans elles. */
+function settleTrust(realm: Realm, key: string, trust: number): number {
+  const [a, b] = key.split("|") as [KingdomId, KingdomId];
+  const target = PLAIN_TRUST + Math.min(24, activeTreaties(realm, a).filter((treaty) => involves(treaty, b)).length * 7) + (embassyFrom(realm, a, b) || embassyFrom(realm, b, a) ? 6 : 0) - (isRival(realm, a, b) ? 20 : 0);
+  return Math.round((trust + clamp(target - trust, -0.2, 0.2)) * 10) / 10;
 }
 
 /** Les torts s'oublient moins vite que les politesses. */
 export function fadeRelations(realm: Realm): Realm {
   const relations = Object.fromEntries(
-    Object.entries(realm.relations).map(([key, { marks }]) => [key, { marks: [...fadeMarks(marks.filter(({ amount }) => amount > 0), 0.3), ...fadeMarks(marks.filter(({ amount }) => amount < 0), 0.25)] }] as const)
-      .filter(([, { marks }]) => marks.length > 0),
+    Object.entries(realm.relations).map(([key, { marks, trust, grievances }]) => [key, { trust: settleTrust(realm, key, trust), grievances: grievances.filter(({ week }) => realm.week - week <= GRIEVANCE_WEEKS), marks: [...fadeMarks(marks.filter(({ amount }) => amount > 0), 0.3), ...fadeMarks(marks.filter(({ amount }) => amount < 0), 0.25)] }] as const)
+      .filter(([, { marks, trust, grievances }]) => marks.length > 0 || trust !== PLAIN_TRUST || grievances.length > 0),
   );
   return { ...realm, relations };
 }
 
 const BOND: Readonly<Partial<Record<TreatyKind, readonly [RelationCause, number]>>> = {
-  trade: ["trade", 9], nonAggression: ["friendship", 8], defensivePact: ["friendship", 11], militaryAccess: ["friendship", 5], alliance: ["alliance", 20], marriage: ["kinship", 14], vassalage: ["vassalage", 14],
+  trade: ["trade", 9], nonAggression: ["friendship", 8], defensivePact: ["friendship", 11], militaryAccess: ["friendship", 5], alliance: ["alliance", 20], marriage: ["kinship", 14], vassalage: ["vassalage", 14], science: ["friendship", 6], passage: ["friendship", 4],
 };
 
 /** Taille qui inquiète les voisins : provinces prises au-delà d'un petit royaume. */
@@ -53,7 +84,9 @@ export function relationFactors(campaign: Campaign, a: KingdomId, b: KingdomId):
   const add = (id: RelationCause, amount: number) => amount !== 0 && points.set(id, (points.get(id) ?? 0) + amount);
   add("temper", affinity(one.traits, other.traits) * 0.6 + sum(foreign.map(({ behaviour }) => (TEMPERS[behaviour].trust - 1) * 16)) / foreign.length + (one.attributes.diplomacy + other.attributes.diplomacy - 10) * 1.2);
   add("culture", first.culture === second.culture ? 10 : 0);
-  add("rivalry", foreign.some(({ kind }) => kind === "hostile") ? -12 : 0);
+  add("oldRivalry", foreign.some(({ kind }) => kind === "hostile") ? -12 : 0);
+  add("rivalry", isRival(realm, a, b) ? -18 : 0);
+  add("trust", (trustBetween(realm, a, b) - PLAIN_TRUST) * 0.2);
   for (const { kind } of activeTreaties(realm, a).filter((treaty) => involves(treaty, b))) {
     const bond = BOND[kind];
     if (bond) add(...bond);
@@ -77,10 +110,10 @@ export function relationFactors(campaign: Campaign, a: KingdomId, b: KingdomId):
 export const scoreBetween = (campaign: Campaign, a: KingdomId, b: KingdomId): number =>
   a === b ? 100 : clamp(sum(relationFactors(campaign, a, b).map(({ points }) => points)), -100, 100);
 
-const SCALE: readonly (readonly [number, RelationStatus])[] = [[40, "friendly"], [15, "cooperative"], [-12, "neutral"], [-38, "suspicious"]];
+const SCALE: readonly (readonly [number, RelationStatus])[] = [[40, "friendly"], [15, "cordial"], [-12, "neutral"], [-38, "wary"]];
 export const statusFor = (score: number): RelationStatus => SCALE.find(([floor]) => score >= floor)?.[1] ?? "hostile";
 export const relationStatus = (campaign: Campaign, a: KingdomId, b: KingdomId): RelationStatus =>
-  areAtWar(campaign.realm, a, b) ? "atWar" : statusFor(scoreBetween(campaign, a, b));
+  areAtWar(campaign.realm, a, b) ? "atWar" : treatyBetween(campaign.realm, a, b, "alliance", "vassalage") ? "allied" : statusFor(scoreBetween(campaign, a, b));
 
 /** Une conquête inquiète tous ceux qui la voient, surtout les voisins et les amis de la victime. */
 export function alarmNeighbours(campaign: Campaign, conqueror: KingdomId, landId: string, weight: number): Realm {
@@ -98,7 +131,7 @@ export function alarmNeighbours(campaign: Campaign, conqueror: KingdomId, landId
 
 /** Une parole reprise se sait partout. */
 export function shame(campaign: Campaign, id: KingdomId, victim: KingdomId, weight: number): Realm {
-  let realm = remember(campaign.realm, id, victim, "brokenTreaty", -weight);
-  for (const other of standingKingdoms(realm)) if (other.id !== id && other.id !== victim) realm = remember(realm, id, other.id, "brokenTreaty", -weight / 4);
+  let realm = aggrieve(remember(campaign.realm, id, victim, "brokenTreaty", -weight), id, victim, "brokenTreaty", weight, thisWeek(campaign));
+  for (const other of standingKingdoms(realm)) if (other.id !== id && other.id !== victim) realm = shiftTrust(remember(realm, id, other.id, "brokenTreaty", -weight / 4), id, other.id, -weight / 5);
   return report(realm, thisWeek(campaign), "treatyBroken", "diplomacy", { weight: 2, tone: victim === realm.playerId ? "bad" : "plain", kingdoms: [id, victim] });
 }

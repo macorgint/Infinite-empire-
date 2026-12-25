@@ -3,6 +3,7 @@ import { factionWeight } from "./factions";
 import { costOf, yieldOf } from "./lands";
 import { activeTreaties, armiesOf, landsOf, openWars, overlordOf, sum, vassalsOf, kingdomOf } from "./query";
 import { payOf, rationsOf } from "./units";
+import { laneIncome } from "./lanes";
 import { TRIBUTE_SHARE } from "./treaties";
 import { GOVERNMENTS } from "./governments";
 
@@ -38,6 +39,10 @@ export const CROWN_INCOME = 22;
 export const reparationsOf = ({ realm }: Campaign, id: KingdomId): number =>
   sum(activeTreaties(realm, id).filter(({ kind }) => kind === "reparations").map(({ parties, weekly }) => (parties[0] === id ? -weekly : weekly)));
 
+/** Entretien des ambassades, par semaine. */
+export const POST_COSTS = { ambassador: 2, embassy: 5 } as const;
+export const embassyCosts = ({ realm }: Pick<Campaign, "realm">, id: KingdomId): number => sum(realm.embassies.filter(({ from }) => from === id).map(({ kind }) => POST_COSTS[kind]));
+
 /** Lignes que le reste du monde ajoute aux comptes de Memses. Le commerce passe par les routes du trésor. */
 export function realmLines(campaign: Campaign, resource: ResourceId): readonly (readonly [LineSource, LineGroup, number])[] {
   const { realm } = campaign;
@@ -52,7 +57,7 @@ export function realmLines(campaign: Campaign, resource: ResourceId): readonly (
     lines.push(
       ["provinceCosts", "administration", -provinceCosts(campaign, id)], ["armyPay", "maintenance", -pay],
       ["tribute", "other", sum(vassalsOf(realm, id).map((vassal) => tributeOf(campaign, vassal)))], ["tribute", "administration", overlord ? -tributeOf(campaign, id) : 0],
-      ["reparations", paid < 0 ? "administration" : "other", paid], ["merchants", "trade", weight.gold],
+      ["reparations", paid < 0 ? "administration" : "other", paid], ["merchants", "trade", weight.gold], ["embassies", "administration", -embassyCosts(campaign, id)],
     );
   }
   if (resource === "food") lines.push(["rations", "consumption", -food]);
@@ -66,11 +71,11 @@ export function foreignBalance(campaign: Campaign, id: KingdomId): ResourceAmoun
   const income = provinceIncome(campaign, id);
   const { pay, food } = armyCosts(campaign, id);
   const { government, ruler } = kingdomOf(realm, id);
-  const trade = sum(activeTreaties(realm, id).filter(({ kind }) => kind === "trade").map(({ weekly }) => weekly)) * (1 + GOVERNMENTS[government].trade / 400);
+  const trade = (sum(activeTreaties(realm, id).filter(({ kind }) => kind === "trade").map(({ weekly }) => weekly)) + laneIncome(campaign, id)) * (1 + GOVERNMENTS[government].trade / 400);
   const tribute = sum(vassalsOf(realm, id).map((vassal) => tributeOf(campaign, vassal))) - (overlordOf(realm, id) ? tributeOf(campaign, id) : 0);
   const gross = income.gold + CROWN_INCOME + trade + tribute + reparationsOf(campaign, id);
   return {
-    gold: gross - provinceCosts(campaign, id) - pay, income: gross,
+    gold: gross - provinceCosts(campaign, id) - pay - embassyCosts(campaign, id), income: gross,
     food: income.food + 12 - food, water: income.water, stone: income.stone + 6, crystals: income.crystals,
     influence: 1.5 + ((ruler?.attributes.diplomacy ?? 5) - 5) * 0.15 + GOVERNMENTS[government].influence + income.influence,
   };

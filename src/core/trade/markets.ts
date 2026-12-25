@@ -36,7 +36,7 @@ export function accessTo(campaign: Campaign, kingdomId: KingdomId | null): Marke
   if (areAtWar(realm, realm.playerId, kingdomId) || trade.embargoes.includes(kingdomId) || isSanctioned(campaign, kingdomId, "embargo", "suspension")) return "closed";
   if (treatyBetween(realm, realm.playerId, kingdomId, "trade", "alliance", "vassalage")) return "open";
   const status = relationStatus(campaign, realm.playerId, kingdomId);
-  return status === "hostile" ? "closed" : status === "suspicious" ? "limited" : "open";
+  return status === "hostile" ? "closed" : status === "wary" ? "limited" : "open";
 }
 export const isWorse = (a: MarketAccess, b: MarketAccess): boolean => RANK[a] > RANK[b];
 

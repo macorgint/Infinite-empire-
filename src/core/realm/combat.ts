@@ -1,8 +1,12 @@
-import type { Army, Battle, BattleFactorId, BattleSide, Campaign, Character, KingdomId, Land, ProvinceId, Realm, Troops } from "@/core/types";
-import { editArmy, removeArmy, withRealm, takeRealmId } from "./edit";
+import type { Army, Battle, BattleApproach, BattleConsequence, BattleFactorId, BattlePhase, BattleSide, Campaign, Character, KingdomId, Land, ProvinceId, Realm, Troops } from "@/core/types";
+import { earn } from "./accounts";
+import { careerOf, commandBonus, seasonCommander, traitSum } from "./commanders";
+import { hasPower, scienceOf } from "./science";
+import { APPROACH_RULES, readApproach } from "./tactics";
+import { editArmy, editKingdom, removeArmy, withRealm, takeRealmId } from "./edit";
 import { GOVERNMENTS } from "./governments";
 import { areAtWar, armiesIn, clamp, commanderOf, distanceToSeat, holderOf, kingdomOf, landOf, linkBetween, menIn, realmRandom, sum, thisWeek, unitsOf } from "./query";
-import { COMPANY, UNITS, addTroops, scaleTroops, unitDefinition } from "./units";
+import { COMPANY, UNITS, addTroops, averageOf, scaleTroops, takeTroops, unitDefinition } from "./units";
 import { releaseOfficer } from "./armies";
 
 /** Part du hasard, en pour cent : il départage deux armées proches, il ne renverse pas un rapport de force. */
@@ -18,6 +22,8 @@ interface Force {
   supply: number;
   experience: number;
   commander: Character | null;
+  commanderArmy: Army | null;
+  approach: BattleApproach;
 }
 
 type Bonus = Partial<Record<BattleFactorId, number>>;
@@ -27,26 +33,24 @@ const average = (armies: readonly Army[], valueOf: (army: Army) => number, fallb
   return men === 0 ? fallback : sum(armies.map((army) => valueOf(army) * menIn(army.troops))) / men;
 };
 
-export function forceOf(campaign: Campaign, kingdomId: KingdomId | null, armies: readonly Army[], garrison = 0): Force {
+export function forceOf(campaign: Campaign, kingdomId: KingdomId | null, armies: readonly Army[], garrison = 0, approach?: BattleApproach): Force {
   // Le meilleur chef présent commande tout le camp.
-  const commanders = armies.flatMap((army) => commanderOf(campaign, army) ?? []);
+  const commanders = armies.flatMap((army) => { const person = commanderOf(campaign, army); return person ? [{ person, army }] : []; });
+  const lead = commanders.reduce<(typeof commanders)[number] | null>((best, entry) => (!best || entry.person.attributes.military > best.person.attributes.military ? entry : best), null);
+  const largest = armies.reduce<Army | null>((best, army) => (!best || menIn(army.troops) > menIn(best.troops) ? army : best), null);
   return {
     kingdomId, armies, garrison,
     troops: armies.reduce<Troops>((all, { troops }) => addTroops(all, troops), {}),
     morale: average(armies, ({ morale }) => morale, 55),
     supply: average(armies, ({ supply }) => supply, 80),
     experience: average(armies, ({ experience }) => experience, 5),
-    commander: commanders.reduce<Character | null>((best, person) => (!best || person.attributes.military > best.attributes.military ? person : best), null),
+    commander: lead?.person ?? null, commanderArmy: lead?.army ?? null,
+    // Une garnison seule tient ses murs.
+    approach: approach ?? largest?.approach ?? "defensive",
   };
 }
 
-/** Avantage d'un chef, en pour cent : son métier d'abord, son autorité ensuite, et son caractère. */
-export function commandBonus(person: Character | null): number {
-  if (!person) return -8;
-  const { attributes: { military, charisma }, traits } = person;
-  const nature = sum(traits.map((trait) => ({ ruthless: 4, impulsive: -3, cautious: 2, wise: 3, charismatic: 3, patient: 2, paranoid: -2 } as Record<string, number>)[trait] ?? 0));
-  return Math.round((military - 4) * 4 + (charisma - 5) + nature);
-}
+export { commandBonus };
 
 /** Force de cent hommes de garnison, à couvert de leurs murs. */
 const GARRISON_POWER = 12;
@@ -77,7 +81,10 @@ function bonusesOf(campaign: Campaign, own: Force, enemy: Force, land: Land, rol
   const isDefending = role === "defender";
   return {
     composition: compositionBonus(own, enemy, land),
-    commander: commandBonus(own.commander),
+    commander: commandBonus(own.commander, { role, land, approach: own.approach }),
+    tactics: readApproach(own.approach, own, enemy, land, role).total,
+    range: Math.round((averageOf(own.troops, "range") - averageOf(enemy.troops, "range")) * 3),
+    discipline: Math.round((averageOf(own.troops, "discipline") - 2) * 2 + scienceOf(campaign, own.kingdomId, "drill") * 0.5),
     morale: Math.round((own.morale - 60) * 0.6),
     experience: Math.round(Math.min(100, own.experience) * 0.3),
     supply: own.supply >= 70 ? 0 : Math.round((own.supply - 70) * 0.55),
@@ -86,7 +93,7 @@ function bonusesOf(campaign: Campaign, own: Force, enemy: Force, land: Land, rol
     walls: isDefending ? Math.round(walls) : 0,
     homeland: isDefending && own.kingdomId !== null && land.ownerId === own.kingdomId ? 8 : 0,
     doctrine: own.kingdomId && own.kingdomId !== realm.playerId ? GOVERNMENTS[kingdomOf(realm, own.kingdomId).government].morale : 0,
-    science: own.kingdomId === realm.playerId ? (campaign.capital.boons.armyPower ?? 0) : 0,
+    science: scienceOf(campaign, own.kingdomId, "armyPower"),
   };
 }
 
@@ -111,10 +118,28 @@ export function expectedRatio(campaign: Campaign, { landId, attacker, defender, 
   return a / Math.max(1, d);
 }
 
-const sideOfForce = ({ kingdomId, armies, troops, garrison, morale, commander }: Force, power: number): BattleSide => ({
+const sideOfForce = ({ kingdomId, armies, troops, garrison, morale, commander, approach }: Force, power: number, lost: Troops): BattleSide => ({
+  approach, lost, commanderId: commander?.id ?? null, commanderTraits: commander ? careerOf(commander).traits : [],
   kingdomId, allies: [...new Set(armies.map((army) => army.kingdomId))].filter((id) => id !== kingdomId), commander: commander?.name ?? null, troops, garrison,
   before: menIn(troops) + garrison, after: 0, moraleBefore: Math.round(morale), moraleAfter: 0, power: Math.round(power),
 });
+
+/** Raconte la bataille avec les chiffres qui l'ont décidée : aucune phase n'est inventée après coup. */
+function phasesOf({ attack, defence, dead, winner, numbers }: { attack: Bonus; defence: Bonus; dead: { attacker: number; defender: number }; winner: "attacker" | "defender"; numbers: number }): readonly BattlePhase[] {
+  const gapOf = (id: BattleFactorId) => (id === "numbers" ? numbers : (attack[id] ?? 0) - (defence[id] ?? 0));
+  const phase = (id: BattlePhase["id"], ids: readonly BattleFactorId[], share: number, lead?: BattlePhase["lead"]): BattlePhase => {
+    const total = sum(ids.map(gapOf));
+    const side = lead ?? (Math.abs(total) < 4 ? "even" : total > 0 ? "attacker" : "defender");
+    // La cause est la plus forte de celles qui vont dans le sens de la phase.
+    const cause = [...ids].sort((a, b) => (side === "defender" ? gapOf(a) - gapOf(b) : side === "attacker" ? gapOf(b) - gapOf(a) : Math.abs(gapOf(b)) - Math.abs(gapOf(a))))[0]!;
+    return { id, lead: side, cause, losses: { attacker: Math.round(dead.attacker * share), defender: Math.round(dead.defender * share) } };
+  };
+  const last = Object.keys({ ...attack, ...defence, numbers: 0 }) as BattleFactorId[];
+  return [
+    phase("opening", ["range", "terrain", "crossing", "walls"], 0.18), phase("clash", ["numbers", "composition", "experience", "science", "homeland", "doctrine"], 0.42),
+    phase("turn", ["tactics", "commander", "discipline", "morale", "supply", "fortune"], 0.25), phase("outcome", last, 0.15, winner),
+  ];
+}
 
 export interface ClashResult {
   campaign: Campaign;
@@ -130,30 +155,50 @@ export function fight(campaign: Campaign, clash: Clash): ClashResult {
   const week = thisWeek(campaign);
   const land = landOf(campaign.realm, landId);
   const random = realmRandom(campaign.worldSeed, `battle-${week}-${landId}-${attacker.kingdomId}-${defender.kingdomId}-${kind}`);
-  const luck = Math.round(random.range(-FORTUNE, FORTUNE));
+  // Prévoir réduit la part du hasard ; un chef sans métier l'agrandit.
+  const chance = clamp(FORTUNE - Math.max(...[attacker, defender].map((side) => scienceOf(campaign, side.kingdomId, "foresight"))) * 0.12 + traitSum(attacker.commander, "chance") + traitSum(defender.commander, "chance"), 3, 22);
+  const luck = Math.round(random.range(-chance, chance));
   const attack: Bonus = { ...bonusesOf(campaign, attacker, defender, land, "attacker", {}), fortune: Math.max(0, luck) };
   const defence: Bonus = { ...bonusesOf(campaign, defender, attacker, land, "defender", { crossing, walls }), fortune: Math.max(0, -luck) };
   const powers = { attacker: powerWith(basePower(attacker, true), attack), defender: powerWith(basePower(defender, false), defence) };
   const winner = powers.attacker >= powers.defender ? "attacker" as const : "defender" as const;
   const ratio = Math.min(6, Math.max(powers.attacker, powers.defender) / Math.max(1, Math.min(powers.attacker, powers.defender)));
-  const lossesOf = (side: "attacker" | "defender") => (side === winner ? clamp(0.13 / ratio ** 1.1, 0.02, 0.13) : clamp(0.16 * ratio ** 0.75, 0.16, 0.45));
-  const moraleOf = (side: "attacker" | "defender") => (side === winner ? 8 : -22);
+  const withdrawn = [attacker, defender].some(({ approach }) => approach === "withdraw");
+  /** Pertes d'un camp : l'issue d'abord, puis sa façon de combattre, celle d'en face, son chef et ses soigneurs. */
+  const lossesOf = (side: "attacker" | "defender") => {
+    const [own, foe] = side === "attacker" ? [attacker, defender] : [defender, attacker];
+    const base = side === winner ? clamp(0.13 / ratio ** 1.1, 0.02, 0.13) : clamp(0.16 * ratio ** 0.75, 0.16, 0.45);
+    const care = (100 + APPROACH_RULES[own.approach].losses + APPROACH_RULES[foe.approach].harm + traitSum(own.commander, "losses")) / 100;
+    const escape = own.approach === "withdraw" && hasPower(campaign, own.kingdomId, "rearguard") ? 0.4 : 1;
+    return clamp(base * Math.max(0.25, care) * escape * (1 - Math.min(0.45, scienceOf(campaign, own.kingdomId, "fieldMedicine") / 100)), 0.005, 0.5);
+  };
+  const moraleOf = (side: "attacker" | "defender", own: Force) => {
+    if (own.approach === "withdraw") return -4;
+    const steady = averageOf(own.troops, "discipline") * 1.5 + scienceOf(campaign, own.kingdomId, "drill") * 0.15 + traitSum(own.commander, "morale");
+    return Math.round(side === winner ? 6 + Math.max(0, steady) * 0.4 : Math.min(-6, -25 + steady));
+  };
 
   let next = campaign;
-  const settle = (side: "attacker" | "defender", force: Force): { after: number; morale: number; garrison: number } => {
+  const settle = (side: "attacker" | "defender", force: Force): { after: number; morale: number; garrison: number; lost: Troops } => {
     const losses = lossesOf(side);
     let after = 0;
+    let lost: Troops = {};
+    const shift = moraleOf(side, force);
     let { realm } = next;
     for (const army of force.armies) {
       const troops = scaleTroops(army.troops, 1 - losses);
       after += menIn(troops);
+      const gone = takeTroops(army.troops, troops);
+      lost = addTroops(lost, gone);
+      // Un hôpital de campagne rend une partie des blessés au pays.
+      if (hasPower(campaign, army.kingdomId, "fieldHospital")) realm = editKingdom(realm, army.kingdomId, { manpower: Math.round(kingdomOf(realm, army.kingdomId).manpower + menIn(gone) * 0.3) });
       realm = editArmy(realm, army.id, {
-        troops, morale: clamp(army.morale + moraleOf(side), 5, 100), experience: Math.min(100, army.experience + (side === winner ? 9 : 6)), order: null,
+        troops, morale: clamp(army.morale + shift, 5, 100), experience: Math.min(100, army.experience + (side === winner ? 9 : 6)), order: null,
       });
     }
     next = withRealm(next, realm);
     const garrison = Math.round(force.garrison * (1 - losses));
-    return { after: after + garrison, morale: clamp(Math.round(force.morale) + moraleOf(side), 5, 100), garrison };
+    return { after: after + garrison, morale: clamp(Math.round(force.morale) + shift, 5, 100), garrison, lost };
   };
   const [ours, theirs] = [settle("attacker", attacker), settle("defender", defender)];
 
@@ -166,11 +211,35 @@ export function fight(campaign: Campaign, clash: Clash): ClashResult {
   }
   factors.sort((a, b) => b.percent - a.percent);
 
+  // Le vainqueur ramasse ce que l'autre laisse sur le terrain.
+  const [won, lost] = winner === "attacker" ? [attacker, defender] : [defender, attacker];
+  const dead = { attacker: menIn(attacker.troops) + attacker.garrison - ours.after, defender: menIn(defender.troops) + defender.garrison - theirs.after };
+  const spoil = withdrawn ? 0 : dead[winner === "attacker" ? "defender" : "attacker"];
+  const captured = won.kingdomId ? { gold: Math.round(spoil * 0.09), food: Math.round(spoil * 0.05) } : { gold: 0, food: 0 };
+  if (won.kingdomId && captured.gold > 0) next = earn(next, won.kingdomId, captured);
+  const scale = Math.min(1.5, (menIn(attacker.troops) + menIn(defender.troops) + attacker.garrison + defender.garrison) / 4000);
+  const consequences: BattleConsequence[] = [];
+  if (kind !== "militia") {
+    for (const side of [won, lost]) {
+      if (!side.commander || !side.commanderArmy) continue;
+      const seasoned = seasonCommander(next, side.commanderArmy.kingdomId, side.commander.id, side === won, scale, side === attacker);
+      next = seasoned.campaign;
+      if (seasoned.isFamed) consequences.push("commanderFamed");
+    }
+  }
+  if (lost.approach === "withdraw") consequences.push("withdrawn");
+  else if (dead[winner === "attacker" ? "defender" : "attacker"] / Math.max(1, menIn(lost.troops) + lost.garrison) >= 0.33) consequences.push("armyShattered");
+  else if (lost.armies.length > 0) consequences.push("retreat");
+  if (next.realm.sieges.some((siege) => siege.landId === landId) && winner === "defender" && kind === "field" && attacker.armies.some((army) => next.realm.sieges.some((siege) => siege.landId === landId && siege.attackerId === army.kingdomId))) consequences.push("siegeBroken");
+  if (winner === "attacker" && land.ownerId !== null) consequences.push("landOpen");
+  if (warId && scale > 0.5 && ratio > 1.5) consequences.push("warTurned");
+  if (ratio < 1.08 && !withdrawn) consequences.push("stalemate");
+
   const [id, realm] = takeRealmId(next.realm, "battle");
   const battle: Battle = {
-    id, week, landId, warId, kind, winner, factors: factors.slice(0, 7),
-    attacker: { ...sideOfForce(attacker, powers.attacker), after: ours.after, moraleAfter: ours.morale },
-    defender: { ...sideOfForce(defender, powers.defender), after: theirs.after, moraleAfter: theirs.morale },
+    id, week, landId, warId, kind, winner, factors: factors.slice(0, 8), phases: phasesOf({ attack, defence, dead, winner, numbers }), captured, consequences,
+    attacker: { ...sideOfForce(attacker, powers.attacker, ours.lost), after: ours.after, moraleAfter: ours.morale },
+    defender: { ...sideOfForce(defender, powers.defender, theirs.lost), after: theirs.after, moraleAfter: theirs.morale },
   };
   // Les batailles du joueur restent plus longtemps en mémoire que celles des autres.
   const isOurs = ({ attacker: a, defender: d }: Battle) => [a.kingdomId, d.kingdomId, ...a.allies, ...d.allies].includes(realm.playerId);
@@ -221,3 +290,61 @@ export function strengthOf(campaign: Campaign, id: KingdomId): number {
 
 export const hasBarrier = (realm: Realm, from: ProvinceId, to: ProvinceId): boolean => Boolean(linkBetween(landOf(realm, from), to)?.barrier);
 export type { Force };
+
+/* ---------- Estimer avant de combattre ---------- */
+
+export type Estimate = "strongAdvantage" | "slightAdvantage" | "balanced" | "slightDisadvantage" | "severeDisadvantage";
+export const estimateFor = (ratio: number): Estimate =>
+  ratio >= 1.55 ? "strongAdvantage" : ratio >= 1.14 ? "slightAdvantage" : ratio >= 0.88 ? "balanced" : ratio >= 0.65 ? "slightDisadvantage" : "severeDisadvantage";
+
+export interface BattlePreview {
+  estimate: Estimate;
+  ratio: number;
+  own: Force;
+  enemy: Force;
+  /** Avantages et gênes, vus du camp de l'armée. */
+  factors: readonly { id: BattleFactorId; points: number }[];
+  approaches: readonly { id: BattleApproach; estimate: Estimate; ratio: number; points: number }[];
+  /** Vrai quand la rencontre serait un assaut contre des murs. */
+  isAssault: boolean;
+  walls: number;
+}
+
+/**
+ * Ce qu'une armée trouverait dans une province ennemie aujourd'hui. Le hasard n'y figure pas :
+ * l'annonce dit la balance des forces, jamais l'issue.
+ */
+export function previewBattle(campaign: Campaign, army: Army, landId: ProvinceId, walls: { garrison: number; bonus: number } = { garrison: 0, bonus: 0 }): BattlePreview | null {
+  const { realm } = campaign;
+  const land = landOf(realm, landId);
+  const holder = holderOf(land);
+  const foes = armiesIn(realm, landId).filter(({ kingdomId }) => areAtWar(realm, army.kingdomId, kingdomId));
+  const isAssault = foes.length === 0;
+  const isHostile = holder === null || areAtWar(realm, army.kingdomId, holder);
+  if (isAssault && (!isHostile || walls.garrison <= 0)) return null;
+  const enemy = isAssault ? forceOf(campaign, holder, [], walls.garrison) : forceOf(campaign, foes[0]!.kingdomId, foes);
+  const friends = armiesIn(realm, landId).filter(({ kingdomId, id }) => kingdomId === army.kingdomId && id !== army.id);
+  const crossing = army.landId !== landId && hasBarrier(realm, army.route.at(-2) ?? army.landId, landId);
+  const isHome = holder === army.kingdomId;
+  const read = (approach: BattleApproach) => {
+    const own = forceOf(campaign, army.kingdomId, [army, ...friends], 0, approach);
+    const options = { crossing: isHome ? false : crossing, walls: isAssault ? walls.bonus : 0 };
+    const [ours, theirs] = isHome
+      ? [powerWith(basePower(own, false), bonusesOf(campaign, own, enemy, land, "defender", {})), powerWith(basePower(enemy, true), bonusesOf(campaign, enemy, own, land, "attacker", {}))]
+      : [powerWith(basePower(own, true), bonusesOf(campaign, own, enemy, land, "attacker", {})), powerWith(basePower(enemy, false), bonusesOf(campaign, enemy, own, land, "defender", options))];
+    return { own, ratio: ours / Math.max(1, theirs), bonus: bonusesOf(campaign, own, enemy, land, isHome ? "defender" : "attacker", {}), foe: bonusesOf(campaign, enemy, own, land, isHome ? "attacker" : "defender", isHome ? {} : options) };
+  };
+  const { own, ratio, bonus, foe } = read(army.approach);
+  const numbers = Math.round((basePower(own, !isHome) / Math.max(1, basePower(enemy, isHome)) - 1) * 100);
+  const factors = [{ id: "numbers" as BattleFactorId, points: clamp(numbers, -90, 300) }, ...(Object.keys(bonus) as BattleFactorId[]).map((id) => ({ id, points: Math.round((bonus[id] ?? 0) - (foe[id] ?? 0)) }))]
+    .filter(({ points }) => Math.abs(points) >= 3).sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
+  const approaches = (Object.keys(APPROACH_RULES) as BattleApproach[]).map((id) => { const other = read(id); return { id, ratio: other.ratio, estimate: estimateFor(other.ratio), points: readApproach(id, other.own, enemy, land, isHome ? "defender" : "attacker").total }; });
+  return { estimate: estimateFor(ratio), ratio, own, enemy, factors, approaches, isAssault, walls: isAssault ? walls.bonus : 0 };
+}
+
+/** État d'une armée en un mot, du ravitaillement et du moral. */
+export type Readiness = "ready" | "worn" | "strained" | "spent";
+export function readinessOf({ morale, supply, rallyUntil }: Army, week: number): Readiness {
+  const lowest = Math.min(morale + 10, supply + 15);
+  return week < rallyUntil || lowest < 35 ? "spent" : lowest < 50 ? "strained" : lowest < 65 ? "worn" : "ready";
+}

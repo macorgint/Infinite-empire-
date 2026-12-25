@@ -28,12 +28,31 @@ export type CustomsPolicy = "light" | "fair" | "heavy";
 export type MarketAccess = "home" | "open" | "limited" | "closed";
 export type RouteStage = "outbound" | "inbound" | "waiting" | "paused";
 /** Ce qui retient une caravane à Memses. */
-export type WaitReason = "goods" | "gold" | "closed" | "schedule";
+export type WaitReason = "goods" | "gold" | "closed" | "schedule" | "blockade" | "trouble";
+/** État affiché d'une route : déduit de ce qui lui arrive, jamais enregistré. */
+export type RouteStatus = "proposed" | "construction" | "active" | "disrupted" | "blockaded" | "suspended" | "closed";
+export type RouteEventId =
+  | "delivery" | "demand" | "dispute" | "bandits" | "theft" | "tension" | "borderClosed" | "inspection" | "incident" | "breakdown" | "opportunity";
+export interface RouteEvent {
+  id: RouteEventId;
+  day: number;
+  /** Monnaie gagnée ou perdue, quand il y en a. */
+  gold: number;
+}
 
 /** Route commerciale tenue par de vraies caravanes, entre Memses et une ville du monde. */
 export interface CaravanRoute {
   id: string;
+  /** Nom donné par le joueur ; nul, la route porte celui de ses deux bouts. */
+  name: string | null;
+  /** Ville de départ dans l'empire ; nulle pour Memses. */
+  originId: SettlementId | null;
   siteId: SettlementId;
+  /** Jour où les étapes et les dépôts sont prêts. */
+  ready: number;
+  /** Trouble en cours, qui retient la caravane suivante. */
+  trouble: { id: RouteEventId; until: number } | null;
+  events: readonly RouteEvent[];
   /** Ce que la caravane emporte et ce qu'elle rapporte. */
   exports: Load | null;
   imports: Load | null;
@@ -133,6 +152,28 @@ export interface TradeWeek {
   covert: number;
 }
 
+/** Route proposée par un royaume : rien n'existe tant que le joueur ne l'a pas confirmée. */
+export interface RouteProposal {
+  id: string;
+  kingdomId: KingdomId;
+  siteId: SettlementId;
+  exports: Load | null;
+  imports: Load | null;
+  reason: "shortage" | "surplus" | "friendship";
+  until: number;
+}
+/** Ce qu'il reste d'une route fermée. */
+export interface ClosedRoute {
+  id: string;
+  name: string | null;
+  siteId: SettlementId;
+  opened: number;
+  closed: number;
+  trips: number;
+  earned: number;
+  spent: number;
+}
+
 export interface Trade {
   nextId: number;
   /** Entrepôt marchand : seulement ce que les réserves ordinaires ne connaissent pas. */
@@ -140,6 +181,9 @@ export interface Trade {
   /** Ce que fabrique chaque atelier. */
   lines: readonly (AdvancedGood | null)[];
   routes: readonly CaravanRoute[];
+  proposals: readonly RouteProposal[];
+  /** Dernières routes fermées. */
+  closed: readonly ClosedRoute[];
   offers: readonly ContractOffer[];
   agreements: readonly Agreement[];
   posts: readonly { siteId: SettlementId; opened: number }[];

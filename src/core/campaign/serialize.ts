@@ -14,6 +14,7 @@ import { NO_AIMS, isSoundAims } from "@/core/aims/state";
 import { NO_TRADE, isSoundTrade } from "@/core/trade/state";
 import { NEW_CLOCK, isSoundClock } from "@/core/simulation/clock";
 import type { Campaign, World } from "@/core/types";
+import { enlarge, keepArms } from "./migrations/v10";
 import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
 
 export interface DecodedCampaign {
@@ -22,23 +23,27 @@ export interface DecodedCampaign {
   isUpgraded: boolean;
   /** Partie d'avant le temps continu : rien ne s'y perd, mais le jeu ne se joue plus pareil. */
   isAwakened: boolean;
+  /** Partie d'avant la version 10 : la diplomatie, l'armée et le commerce ont grandi autour d'elle. */
+  isEnlarged: boolean;
 }
 
-const FORMATS = [1, 2, 3, 4, 5, CAMPAIGN_FORMAT];
+const FORMATS = [1, 2, 3, 4, 5, 6, CAMPAIGN_FORMAT];
 
 /** Relit une partie sauvegardée ; lève une erreur si elle est abîmée ou d'un autre monde. */
 export function decodeCampaign(text: string, world: World): DecodedCampaign {
-  const saved = JSON.parse(text) as Campaign;
-  const format = saved?.format;
+  const raw = JSON.parse(text) as Campaign;
+  const format = raw?.format;
   if (!FORMATS.includes(format)) throw new Error(`Format de partie inconnu : ${format}`);
+  const saved = format < CAMPAIGN_FORMAT ? enlarge(raw) : raw;
   if (saved.worldSeed !== world.seed) throw new Error("Cette partie appartient à un autre monde");
   const isSoundSave =
     isSound(saved, format === 1) && (format < 3 || isSoundDynasty(saved.dynasty)) && (format < 4 || isSoundRealm(saved.realm, saved)) &&
     (format < 5 || isSoundExploration(saved.exploration, saved, format)) && (format < 6 || isSoundLiving(saved));
   if (!isSoundSave) throw new Error("La partie sauvegardée est abîmée");
   const atlas = createAtlas(world);
-  if (format === CAMPAIGN_FORMAT) return { campaign: { ...saved, atlas }, isUpgraded: false, isAwakened: false };
-  return { campaign: awaken({ ...upgrade(withLivingParts(saved), world), atlas }), isUpgraded: format < 4, isAwakened: true };
+  if (format === CAMPAIGN_FORMAT) return { campaign: { ...saved, atlas }, isUpgraded: false, isAwakened: false, isEnlarged: false };
+  if (format === 6) return { campaign: keepArms({ ...saved, format: CAMPAIGN_FORMAT, atlas }), isUpgraded: false, isAwakened: false, isEnlarged: true };
+  return { campaign: keepArms(awaken({ ...upgrade(withLivingParts(saved), world), atlas })), isUpgraded: format < 4, isAwakened: true, isEnlarged: true };
 }
 
 /** Mène une ancienne partie jusqu'au format 5, sans rien lui retirer. */

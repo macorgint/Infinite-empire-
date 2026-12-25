@@ -31,7 +31,7 @@ export const RESOURCE_COLORS: Readonly<Record<ResourceId, string>> = {
   gold: "#f0a81c", food: "#5f9a34", water: "#2486c8", stone: "#7d6a5a", influence: "#9a5bc4", crystals: "#1fc7b6",
 };
 export const RELATION_COLORS: Readonly<Record<RelationStatus, string>> = {
-  friendly: "#2f8f4e", cooperative: "#7cb342", neutral: "#b9ad94", suspicious: "#e08a2c", hostile: "#c0392b", atWar: "#6d1420",
+  allied: "#1f7a8c", friendly: "#2f8f4e", cordial: "#7cb342", neutral: "#b9ad94", wary: "#e08a2c", hostile: "#c0392b", atWar: "#6d1420",
 };
 export const STABILITY_COLORS = { calm: "#2f8f4e", uneasy: "#d9b13b", restless: "#dd7426", revolt: "#a3202c" } as const;
 export const MILITARY_COLORS = { own: "#e0a93a", ally: "#1fa39b", enemy: "#b3392a", other: "#6f7690" } as const;
@@ -169,7 +169,7 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
       const isOwn = army.kingdomId === playerId;
       return {
         id: army.id, landId: army.landId, color: colorOf(army.kingdomId), isOwn, isEnemy: areAtWar(realm, playerId, army.kingdomId), men: describeMen(campaign, army.kingdomId, menIn(army.troops)),
-        path: army.route.length > 0 ? [army.landId, ...army.route] : [], weeks: army.route.length > 0 && isOwn ? weeksToArrive(realm, army, marchBoost(campaign, playerId)) : null, slot,
+        path: army.route.length > 0 ? [army.landId, ...army.route] : [], weeks: army.route.length > 0 && isOwn ? weeksToArrive(realm, army, marchBoost(campaign, army)) : null, slot,
       };
     });
 

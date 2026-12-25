@@ -11,7 +11,7 @@ import { FREE, ME, SEAT, SEEDS, borderWith, enrich, fresh, give, muster, neighbo
 
 const [near, second] = neighbours as [KingdomId, KingdomId];
 const later = (campaign: Campaign, weeks: number): Campaign => ({ ...campaign, day: campaign.day + weeks * 10 });
-const liked = (campaign: Campaign, id: KingdomId, amount = 60): Campaign => withRealm(campaign, { ...campaign.realm, relations: { ...campaign.realm.relations, [id < ME ? `${id}|${ME}` : `${ME}|${id}`]: { marks: [{ cause: "aid", amount }] } } });
+const liked = (campaign: Campaign, id: KingdomId, amount = 60): Campaign => withRealm(campaign, { ...campaign.realm, relations: { ...campaign.realm.relations, [id < ME ? `${id}|${ME}` : `${ME}|${id}`]: { marks: [{ cause: "aid", amount }], trust: 50, grievances: [] } } });
 
 describe("monde politique", () => {
   it("chaque puissance de la carte devient un royaume complet", () => {
@@ -216,12 +216,14 @@ describe("traités", () => {
     const signed = sign(fresh, "trade", [ME, near]);
     const treaty = treatyBetween(signed.realm, ME, near, "trade")!;
     expect(treaty).toMatchObject({ kind: "trade", parties: [ME, near], start: 0, end: 60, status: "active" });
-    expect(treaty.weekly).toBeGreaterThan(0);
-    expect(signed.economy.routes.find(({ id }) => id === treaty.id)).toMatchObject({ partner: near, revenue: treaty.weekly, status: "active" });
+    // Un accord ouvre les marchés, mais aucune route ne naît sans que le joueur la trace.
+    expect(treaty.weekly).toBe(0);
+    expect(signed.economy.routes).toEqual([]);
+    expect(signed.trade.routes).toEqual([]);
     expect(sign(signed, "trade", [ME, near])).toBe(signed);
   });
 
-  it("expirent à leur terme, une seule fois, et ferment la route", () => {
+  it("expirent à leur terme, une seule fois", () => {
     const signed = sign(fresh, "trade", [ME, near]);
     expect(treatyBetween(expireTreaties(later(signed, 59)).realm, ME, near, "trade")).toBeDefined();
     const ended = expireTreaties(later(signed, 60));

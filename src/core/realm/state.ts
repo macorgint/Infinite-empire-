@@ -3,7 +3,9 @@ import { createWorldIndex } from "@/core/world/worldIndex";
 import { CULTURE_LEANING, GOVERNMENTS_BY_KIND } from "./governments";
 import { manpowerCap } from "./lands";
 import { createOfficer, createSovereign, temperamentFor, tongueOf } from "./people";
+import { startingTechs } from "./learning";
 import { landsOf, realmRandom } from "./query";
+import { NO_COUNCIL } from "@/core/council/state";
 import { NameSmith } from "@/core/world/names";
 import { HOUSE_NAME } from "@/core/dynasty/state";
 
@@ -75,6 +77,8 @@ export function createRealm(world: World, campaign: Omit<Campaign, "realm">, wee
   let realm: Realm = {
     playerId: player.id, nextId: 1, week, lands: createLands(world), kingdoms: {}, relations: {}, treaties: [], offers: [], armies: {}, recruits: [], sieges: [], battles: [],
     wars: [], missions: [], factions: createFactions(), cooldowns: {}, event: null, eventLog: [], news: [], guide: { seen: [], hidden: false },
+    // Personne ne connaît encore personne : ni ambassade, ni route, ni rivalité déclarée.
+    contacts: [], embassies: [], rivalries: [], lanes: [], council: NO_COUNCIL,
   };
   const names = world.powers.flatMap(({ name, rulerName }) => [name, rulerName]);
   for (const power of world.powers) {
@@ -83,7 +87,7 @@ export function createRealm(world: World, campaign: Omit<Campaign, "realm">, wee
     const seat = settlement(capitalId)!;
     const common = {
       id, kind, name, titleIndex, culture, capitalId: seat.provinceId, seatId: seat.id, priority: "economy" as const, reignStart: week, reigns: 1, weariness: NO_WEARINESS,
-      crisisUntil: null, knownUntil: 0, lastPeace: null, armiesRaised: 1, fallenWeek: null, manpower: 0, stability: 66,
+      crisisUntil: null, knownUntil: 0, lastPeace: null, armiesRaised: 1, fallenWeek: null, manpower: 0, stability: 66, techs: [], study: null, decisions: [],
       stocks: { gold: 0, food: 0, water: 0, stone: 0, influence: 0, crystals: 0 },
     };
     if (kind === "empire") {
@@ -113,7 +117,8 @@ export function createRealm(world: World, campaign: Omit<Campaign, "realm">, wee
       ...common, house, government, ruler, heir: random.chance(0.85) ? heir : null, officers, ...temper,
       stocks: { gold: 350 * wealth + random.int(0, 200), food: 500 * wealth, water: 300, stone: 250 * wealth, influence: 40, crystals: 8 },
     };
-    realm = { ...realm, kingdoms: { ...realm.kingdoms, [id]: kingdom } };
+    const learned = realmRandom(world.seed, `techs-${id}`);
+    realm = { ...realm, kingdoms: { ...realm.kingdoms, [id]: { ...kingdom, techs: startingTechs(kingdom, kind === "local" ? 1 : learned.int(2, 3), learned) } } };
   }
   // Prétentions anciennes : quelques empires réclament une terre voisine, et un conflit peut en naître.
   for (const { id } of Object.values(realm.kingdoms)) {
@@ -143,7 +148,7 @@ function raiseFirstArmies(campaign: Campaign, seed: string): Realm {
     const army: Army = {
       id: `army-${realm.nextId}`, kingdomId: id, ordinal: 1, commanderId: officers[0]?.id ?? null, landId: capitalId,
       troops: Object.fromEntries(Object.entries(troops).filter(([, men]) => men > 0)),
-      morale: 65, supply: 100, experience: 10, route: [], progress: 0, rallyUntil: 0, order: null,
+      morale: 65, supply: 100, experience: 10, route: [], progress: 0, rallyUntil: 0, order: null, name: null, approach: "balanced",
     };
     realm = { ...realm, nextId: realm.nextId + 1, armies: { ...realm.armies, [army.id]: army }, kingdoms: { ...realm.kingdoms, [id]: { ...realm.kingdoms[id]!, manpower: Math.round(cap * 0.5) } } };
   }

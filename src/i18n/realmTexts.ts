@@ -39,13 +39,13 @@ const priorities: Record<PriorityId, string> = {
   economy: "Developing its lands", military: "Raising troops", diplomacy: "Seeking partners", expansion: "Looking for new land", stability: "Calming its provinces", defence: "Defending itself", recovery: "Recovering its strength",
 };
 
-const relations: Record<RelationStatus, string> = { friendly: "Friendly", cooperative: "Cooperative", neutral: "Neutral", suspicious: "Suspicious", hostile: "Hostile", atWar: "At war" };
+const relations: Record<RelationStatus, string> = { allied: "Allied", friendly: "Friendly", cordial: "Cordial", neutral: "Neutral", wary: "Wary", hostile: "Hostile", atWar: "At war" };
 
 const relationCauses: Record<RelationCause, string> = {
   envoy: "Your envoys", gift: "Gifts", refusal: "A refused offer", warning: "A formal warning", threat: "Threats", demand: "Demands", yielded: "Humiliation", ultimatum: "An ultimatum", brokenTreaty: "A broken promise",
   war: "Memory of war", conquest: "Lost provinces", aid: "Help in need", desertion: "An ally left alone", settlement: "A fair settlement", event: "Recent events", expansion: "Your conquests", intrigue: "Intrigue", wedding: "Family wedding", commerce: "Trade and kept promises", smuggling: "Smuggling affairs", embargo: "Embargoes and economic pressure",
-  temper: "Temper of the rulers", culture: "Shared customs", rivalry: "Old rivalry", trade: "Trade", friendship: "Pacts", alliance: "Alliance", kinship: "Marriage ties", vassalage: "Vassalage", sharedEnemy: "A common enemy",
-  claims: "Disputed provinces", border: "Shared border", fear: "Fear of a large neighbour", reputation: "Reputation of the ruler", science: "Your envoys and networks",
+  temper: "Temper of the rulers", culture: "Shared customs", rivalry: "Declared rivalry", trade: "Trade", friendship: "Pacts", alliance: "Alliance", kinship: "Marriage ties", vassalage: "Vassalage", sharedEnemy: "A common enemy",
+  claims: "Disputed provinces", border: "Shared border", fear: "Fear of a large neighbour", reputation: "Reputation of the ruler", science: "Your envoys and networks", council: "Council of Thrones", embassy: "Ambassadors and embassies", trust: "Trust in your word", oldRivalry: "Old enmity",
 };
 
 const treaties: Record<TreatyKind, { name: string; text: string; breaking: string }> = {
@@ -53,10 +53,12 @@ const treaties: Record<TreatyKind, { name: string; text: string; breaking: strin
   alliance: { name: "Military alliance", text: "Each defends the other, and armies may cross both lands.", breaking: "Breaking it is remembered everywhere, for years." },
   defensivePact: { name: "Defensive pact", text: "Each comes to help if the other is attacked.", breaking: "Breaking it ruins the relation and hurts your reputation." },
   militaryAccess: { name: "Military access", text: "Armies may cross and resupply in both lands.", breaking: "Breaking it causes some irritation." },
-  trade: { name: "Trade agreement", text: "Caravans bring revenue to both sides every week.", breaking: "Breaking it closes the route and upsets the merchants." },
+  trade: { name: "Trade agreement", text: "Markets open, duties fall and heavy transport is allowed. It creates no route by itself: you trace those on the map.", breaking: "Breaking it raises duties again and upsets the merchants." },
   vassalage: { name: "Vassalage", text: "The vassal pays tribute and joins wars. The overlord protects it.", breaking: "Breaking it frees the vassal and stains the word of the crown." },
   marriage: { name: "Dynastic marriage", text: "The two houses are kin, and other treaties become easier.", breaking: "A marriage is not undone by a letter." },
   truce: { name: "Truce", text: "No war is possible until it ends.", breaking: "A truce cannot be broken." },
+  science: { name: "Scientific cooperation", text: "Scholars travel both ways. Research moves faster on each side.", breaking: "Breaking it sends the scholars home and cools the relation." },
+  passage: { name: "Right of passage", text: "One side opens its roads and granaries to the armies of the other.", breaking: "Breaking it closes the border to foreign armies." },
   reparations: { name: "War reparations", text: "The loser pays a sum every week.", breaking: "Reparations end at their term." },
 };
 
@@ -65,7 +67,7 @@ const actions: Record<DiplomaticActionId, { name: string; text: string; effect: 
   gift: { name: "Send a gift", text: "A caravan of fine goods for their court.", effect: "Clearly improves the relation." },
   inquire: { name: "Request information", text: "Your people ask questions in their markets.", effect: "Reveals their armies and treasury for a year." },
   nonAggression: { name: "Non-aggression pact", text: treaties.nonAggression.text, effect: "No war between you while it lasts." },
-  trade: { name: "Trade agreement", text: treaties.trade.text, effect: "Opens a caravan route." },
+  trade: { name: "Trade agreement", text: treaties.trade.text, effect: "Opens their market, lowers duties and allows rail and hover routes." },
   militaryAccess: { name: "Military access", text: treaties.militaryAccess.text, effect: "Your armies may cross their land." },
   defensivePact: { name: "Defensive pact", text: treaties.defensivePact.text, effect: "You protect each other if attacked." },
   alliance: { name: "Propose an alliance", text: treaties.alliance.text, effect: "They may join your wars. You are expected in theirs." },
@@ -79,40 +81,56 @@ const actions: Record<DiplomaticActionId, { name: string; text: string; effect: 
   threaten: { name: "Threaten", text: "Show your army and let them imagine the rest.", effect: "They may pay to calm you. They will not forget it." },
   demandLand: { name: "Demand a province", text: "Ask openly for a piece of their land.", effect: "If they yield, the province is yours without war." },
   ultimatum: { name: "Send an ultimatum", text: "The province, or war.", effect: "A refusal gives you a reason for war." },
+  establishRelations: { name: "Establish relations", text: "Send a first delegation and agree on how to speak to each other.", effect: "Opens treaties, embassies and lasting trade." },
+  sendAmbassador: { name: "Send an ambassador", text: "One trusted voice at their court.", effect: "The relation improves slowly, and your proposals are heard better." },
+  openEmbassy: { name: "Open an embassy", text: "A permanent house in their capital, with scribes and guards.", effect: "Exact reports on this kingdom, stronger proposals, a small weekly cost." },
+  recallAmbassador: { name: "Recall the ambassador", text: "Bring your people home. Every court reads the message.", effect: "Ends the presence and its cost. The relation cools." },
+  offerAccess: { name: "Offer passage", text: "Open your own roads to their armies.", effect: "They may cross your land. They remember the trust." },
+  scientificCooperation: { name: "Scientific cooperation", text: treaties.science.text, effect: "Faster research for both, and closer courts." },
+  technologyExchange: { name: "Exchange technology", text: "One technique for another, copied by hand.", effect: "Each side learns something the other knows." },
+  demandReparations: { name: "Demand reparations", text: "Name the harm they did you, and its price.", effect: "If they yield, they pay and the grievance is settled. If not, your case grows stronger." },
+  declareRivalry: { name: "Declare a rivalry", text: "Say aloud that there is no room for both of you.", effect: "Prestige and army support for you. The relation falls and stays low." },
+  endRivalry: { name: "End the rivalry", text: "Lower your voice, and wait for them to do the same.", effect: "The relation can recover." },
 };
 
 const verdicts: Record<VerdictFactor["id"], string> = {
   relation: "Your relation", temper: "Character of their ruler", strength: "Balance of forces", danger: "Their current wars", distance: "Distance", bonds: "Existing bonds", ruler: "Your ruler's diplomacy", price: "Compensation",
-  need: "Interest in trade", demand: "Weight of the request", prestige: "Prestige of your reign", claims: "Your claim", pride: "Pride", commitments: "Promises you already made", rivals: "You are allied with their enemy",
+  need: "Interest in trade", demand: "Weight of the request", prestige: "Prestige of your reign", claims: "Your claim", pride: "Pride", commitments: "Promises you already made", rivals: "You are allied with their enemy", trust: "Trust in your word", embassy: "Your presence at their court", grievance: "Unsettled grievances", feud: "Declared rivalry", council: "Sanctions of the Council", exchange: "What each side would learn",
 };
 
 const diplomaticRefusals: Record<Exclude<DiplomaticRefusal["reason"], "cooldown" | "resources">, string> = {
   atWar: "You are at war. Only peace can be discussed.", already: "This is already covered by a treaty.", vassal: "One of you already answers to an overlord.", noTreaty: "You have no treaty to break.",
   noClaim: "No province is disputed between you.", noLand: "Choose one of their provinces first.", noHeir: "No one in your house can marry.", tooSoon: "It is too soon.", relation: "The relation must reach 45 first.",
   rushed: "They must have been your vassal for four years.", bound: "A treaty between you forbids this.", notVassal: "They are not your vassal.", fallen: "This kingdom no longer exists.",
+  noContact: "Establish relations first.", noEmbassy: "You have nobody at their court.", hasEmbassy: "Your people are already at their court.", unwelcome: "They do not want your delegation now. Improve the relation first.",
+  noTechs: "Neither side knows a technique the other could use now.", noGrievance: "They have done nothing that calls for reparations.", isRival: "A rivalry stands between you.", notRival: "You have declared no rivalry against them.",
 };
 
 const units: Record<UnitId, { name: string; role: string }> = {
-  infantry: { name: "Infantry", role: "Cheap and steady. The base of every army." },
-  desertGuard: { name: "Desert Guard", role: "Holds dunes and hot ground, and stops cavalry." },
-  archers: { name: "Archers", role: "Strong from behind others. Pierce heavy armour." },
-  heavy: { name: "Heavy Infantry", role: "Breaks infantry lines. Slow, and suffers in dunes." },
-  cavalry: { name: "Desert Cavalry", role: "Fast and deadly to archers. Weak on broken ground." },
-  scouts: { name: "Scouts", role: "Find wells and paths. Keep an army supplied far away." },
-  engineers: { name: "Siege Engineers", role: "Open walls. Nearly helpless in open battle." },
-  royalGuard: { name: "Royal Guard", role: "The finest soldiers of the throne, and the most expensive." },
-  sentinels: { name: "Sentinel Swarm", role: "Autonomous machines that scout far ahead and break up cavalry." },
-  lancers: { name: "Sunlancers", role: "Beam weapons that melt heavy armour and open walls." },
+  infantry: { name: "Nepharian Legionaries", role: "Cheap and steady. The base of every army." },
+  desertGuard: { name: "Dune Stalkers", role: "Holds dunes and hot ground, and stops cavalry." },
+  archers: { name: "Solar Marksmen", role: "Focused light from far away. Pierce heavy armour, fall quickly in close combat." },
+  heavy: { name: "Crystal Guard", role: "Breaks infantry lines. Slow, and suffers in dunes." },
+  cavalry: { name: "Sandstriders", role: "Hover riders, fast and deadly to marksmen. Weak on broken ground." },
+  scouts: { name: "Signal Corps", role: "Find wells and paths. Keep an army supplied far away." },
+  engineers: { name: "Obsidian Siege Engines", role: "Open walls. Nearly helpless in open battle." },
+  royalGuard: { name: "Royal Aegis", role: "The finest soldiers of the throne, and the most expensive." },
+  sentinels: { name: "Autonomous Sentinels", role: "Machines that scout far ahead and break up fast riders." },
+  lancers: { name: "Crystal Lancers", role: "Beam weapons that melt heavy armour and open walls." },
+  pulseArtillery: { name: "Pulse Artillery", role: "Breaks formations and walls from the far side of a valley. Helpless if reached." },
+  aegisWalkers: { name: "Aegis Walkers", role: "Armoured walkers that carry the line forward. Slow, hungry and costly." },
+  solarBastions: { name: "Solar Bastions", role: "Moving fortresses that cover everyone near them. The slowest of all troops." },
+  resonanceDrones: { name: "Resonance Drones", role: "Swarms that blind sensors and shake formations. Light and fragile." },
 };
-const roles: Record<UnitRole, string> = { line: "Line", guard: "Guard", ranged: "Ranged", shock: "Shock", swift: "Mobile", scouting: "Scouting", siege: "Siege", elite: "Elite" };
+const roles: Record<UnitRole, string> = { line: "Line", guard: "Guard", ranged: "Ranged", shock: "Shock", swift: "Mobile", scouting: "Scouting", siege: "Siege", elite: "Elite", support: "Support" };
 
 const battleFactors: Record<BattleFactorId, string> = {
   numbers: "More soldiers", composition: "Better mix of units", commander: "Better commander", morale: "Higher morale", experience: "More experience", supply: "Better supply", terrain: "Favourable ground", crossing: "Enemy crossed a barrier",
-  walls: "Behind walls", homeland: "Fighting for their own land", fortune: "Fortune of the day", doctrine: "Military tradition", science: "Military techniques",
+  walls: "Behind walls", homeland: "Fighting for their own land", fortune: "Fortune of the day", doctrine: "Military tradition", science: "Military techniques", tactics: "Better approach to the battle", range: "Longer reach", discipline: "Firmer discipline",
 };
 
 const supply: Record<SupplyFactor["id"], string> = {
-  home: "Home granaries", friendly: "Friendly granaries", distance: "Far from your land", ground: "Water and food on the spot", roads: "Roads", siege: "Siege camp", scouts: "Scouts find wells", crowding: "Too many mouths in one place", stores: "Granaries of the realm are empty", commander: "Commander's administration",
+  home: "Home granaries", friendly: "Friendly granaries", distance: "Far from your land", ground: "Water and food on the spot", roads: "Roads", siege: "Siege camp", scouts: "Scouts find wells", crowding: "Too many mouths in one place", stores: "Granaries of the realm are empty", commander: "Commander's administration", appetite: "Troops that eat more or less than others", thrift: "Supply techniques", depots: "Supply depots",
 };
 
 const objectives: Record<WarObjective, { name: string; text: string }> = {
@@ -123,9 +141,14 @@ const objectives: Record<WarObjective, { name: string; text: string }> = {
   defendAlly: { name: "Defend an ally", text: "Honour a treaty." },
   repel: { name: "Repel an invasion", text: "Hold until they give up." },
   independence: { name: "Win independence", text: "Stop paying tribute." },
+  resourceDispute: { name: "Settle a resource dispute", text: "Seize a rich border province that both of you need." },
+  retaliation: { name: "Retaliate", text: "Answer a wrong they did you. Reparations rather than land." },
+  liberation: { name: "Liberate a province", text: "Free a conquered province. It goes back to its former owner, or governs itself." },
+  enforceTreaty: { name: "Enforce a treaty", text: "They broke their word. Make them pay for it." },
+  punish: { name: "Enforce a Council verdict", text: "The Council condemned them. You carry out the judgement." },
 };
 const justifications: Record<Justification, string> = {
-  claim: "You have a claim: the courts will understand.", insult: "They gave you a reason: a broken word or an open threat.", allyAttacked: "You answer the call of an ally.", none: "You have no accepted reason. It costs influence, legitimacy and trust.",
+  claim: "You have a claim: the courts will understand.", insult: "They gave you a reason: a broken word or an open threat.", allyAttacked: "You answer the call of an ally.", grievance: "They wronged you, and the courts remember it.", mandate: "The Council condemned them: most courts will approve.", interest: "Your interest is plain, and few will call it just. It costs some influence and trust.", none: "You have no accepted reason. It costs influence, legitimacy and trust.",
 };
 const warRefusals: Record<Exclude<WarRefusal["reason"], "resources">, string> = {
   atWar: "You are already at war.", truce: "A truce forbids it.", vassal: "A vassal cannot declare war.", fallen: "This kingdom no longer exists.", objective: "They no longer hold this province.", exhausted: "Your people are too weary for a new war.",
@@ -133,7 +156,7 @@ const warRefusals: Record<Exclude<WarRefusal["reason"], "resources">, string> = 
 
 const weariness: Record<WearinessCause, string> = { losses: "Losses", duration: "Length of the war", occupation: "Provinces held by the enemy", cost: "Unpaid soldiers", failures: "Failed plans" };
 const peaceFactors: Record<PeaceFactor["id"], string> = {
-  score: "Course of the war", weariness: "Their weariness", strength: "Balance of forces", temper: "Character of their ruler", length: "Length of the war", terms: "Your terms", otherWars: "Their other wars",
+  score: "Course of the war", weariness: "Their weariness", strength: "Balance of forces", temper: "Character of their ruler", length: "Length of the war", terms: "Your terms", otherWars: "Their other wars", excess: "You ask for more than you have won", redress: "A wrong they know they did",
 };
 
 const stability: Record<StabilityFactor["id"], string> = {
@@ -196,6 +219,7 @@ const siegeDefences: Record<SiegeDefence, { name: string; text: string }> = {
   hold: { name: "Hold the walls", text: "Repair what the enemy breaks." },
   ration: { name: "Ration food", text: "The stores last much longer. Morale suffers." },
   harass: { name: "Harass the camp", text: "Night raids cost the besieger men and supplies." },
+  evacuate: { name: "Leave by night", text: "The garrison slips away and lives. The province falls to the enemy." },
 };
 
 const annexRefusals: Record<Exclude<AnnexRefusal["reason"], "resources">, string> = {
@@ -222,19 +246,22 @@ const events: Record<RealmEventId, { title: string; text: string; choices: Recor
   tradeFair: { title: "A great fair with {k}", text: "The merchants of {k} propose a fair on the road between your two capitals.", choices: { invest: "Pay for a splendid fair", tax: "Tax every stall", watch: "Let the merchants manage" } },
   borderClash: { title: "Blood on the border of {l}", text: "Two patrols met at a well near {l}. Three dead on their side, two on yours. {k} wants an explanation.", choices: { apologise: "Compensate the families", firm: "Stand by your soldiers", talks: "Propose a joint inquiry" } },
   vassalPlea: { title: "{k} asks its protector", text: "The harvest failed in {k}. Your vassal reminds you that protection is more than a word.", choices: { help: "Send money and food", advice: "Send advisers", refuse: "They must manage alone" } },
+  restlessGeneral: { title: "{p} no longer lowers their eyes", text: "The soldiers near {l} obey {p} before they obey the throne. Officers have begun to ask what the crown has done for them.", choices: { reward: "Reward the general and the soldiers", promise: "Promise a place at court", dismiss: "Take the command away", defy: "Remind the general who rules" } },
 };
 
 const news: Record<NewsKind, string> = {
   warDeclared: "{k} declares war on {o}.", warJoined: "{k} enters the war.", peace: "Peace between {k} and {o}.", battleWon: "Victory at {l}.", battleLost: "Defeat at {l}.", battleAbroad: "{k} and {o} fight at {l}.",
-  siegeBegun: "{k} lays siege to {l}.", siegeLifted: "The siege of {l} is over.", landTaken: "{l} is in your hands.", landLost: "{l} is lost to {k}.", landTakenAbroad: "{k} takes {l}.", landAnnexed: "{l} joins your realm.", landAnnexedAbroad: "{l} joins {k}.",
+  siegeBegun: "{k} lays siege to {l}.", siegeLifted: "The siege of {l} is over.", siegeEnded: "Siege of {l}: {ending}", landTaken: "{l} is in your hands.", landLost: "{l} is lost to {k}.", landTakenAbroad: "{k} takes {l}.", landAnnexed: "{l} joins your realm.", landAnnexedAbroad: "{l} joins {k}.",
   treatySigned: "{treaty} signed with {other}.", treatyAbroad: "{treaty} between {k} and {o}.", treatyBroken: "{k} breaks its word to {o}.", treatyEnded: "{treaty} with {other} has ended.", offer: "{k} sends you a proposal.", newRuler: "{d} now rules {k}.",
   successionCrisis: "Disputed succession in {k}.", crisisOver: "Order returns to {k}.", kingdomFell: "{k} is no more.", vassalFreed: "{k} no longer answers to an overlord.", unrest: "Unrest in {l}.", revolt: "Revolt in {l}!", revoltCrushed: "The revolt in {l} is over.",
   landSeceded: "{l} leaves the realm.", landIntegrated: "{l} is now fully part of the realm.", governorNamed: "{d} governs {l}.", governorPlot: "The governor of {l} plots against you.", factionWarning: "{f}: discontent is growing.", factionCrisis: "{f}: open crisis.",
   factionCalm: "{f}: calm returns.", factionDemand: "{f}: a request awaits you.", troopsReady: "{men} {unit} are ready in {l}.", armyArrived: "{army} has reached {l}.", armyStarving: "{army} is running out of supplies in {l}.", workDone: "{work}: finished in {l}.",
-  reform: "{act}: decided.", sacked: `${CAPITAL_NAME} pays a ransom to {k}.`, event: "News from abroad.", threatened: "{k} demands {l}.", surveyed: "Your scouts have mapped {l}. Its hidden deposits and ruins are now on the map.",
+  reform: "{act}: decided.", sacked: `${CAPITAL_NAME} pays a ransom to {k}.`, relationsOpened: "{k} and {o} open official relations.", embassyOpened: "{k} sends {post} to {o}.", embassyClosed: "{k} recalls its people from {o}.", rivalryDeclared: "{k} declares {o} its rival.",
+  laneOpened: "{k} opens a {good} route with {o}.", councilCase: "{k} accuses {o} before the Council of Thrones: {cause}.", councilVerdict: "The Council of Thrones has voted on the complaint of {k} against {o}. {verdict}", summit: "{k} invites the thrones to a summit on {topic}.",
+  aidSent: "{k} sends gold and food to {o}.", commanderFamed: "The name of {d} is known in every camp. The army listens.", claimInherited: "Through marriage, {k} now has a claim on {l}.", routeProposed: "{k} proposes a trade route.", event: "News from abroad.", threatened: "{k} demands {l}.", surveyed: "Your scouts have mapped {l}. Its hidden deposits and ruins are now on the map.",
 };
 
-type RealmEntry = Extract<ChronicleEntry["kind"], "warDeclared" | "warSuffered" | "peace" | "victory" | "defeat" | "conquest" | "landJoined" | "landLost" | "alliance" | "treaty" | "treatyBroken" | "vassal" | "submission" | "governor" | "commander" | "factionCrisis" | "factionCalm" | "revolt" | "reform" | "sacked" | "realmEvent">;
+type RealmEntry = Extract<ChronicleEntry["kind"], "generalDefected" | "warDeclared" | "warSuffered" | "peace" | "victory" | "defeat" | "conquest" | "landJoined" | "landLost" | "alliance" | "treaty" | "treatyBroken" | "vassal" | "submission" | "governor" | "commander" | "factionCrisis" | "factionCalm" | "revolt" | "reform" | "sacked" | "realmEvent">;
 /** `{a}`, `{b}` et `{c}` : parties du détail enregistré. */
 const entries: Record<RealmEntry, { title: string; text: string }> = {
   warDeclared: { title: "War against {a}", text: "The throne declared war. The aim: {objective}." },
@@ -257,6 +284,7 @@ const entries: Record<RealmEntry, { title: string; text: string }> = {
   revolt: { title: "Revolt in {a}", text: "The province rose against the crown." },
   reform: { title: "{act}", text: "The council decided, and the seal was set." },
   sacked: { title: "Ransom of {capital}", text: "The army of {a} reached the city. It left with a large ransom." },
+  generalDefected: { title: "{name} leaves with the army", text: "The general marched away from {a} and took the soldiers along." },
   realmEvent: { title: "{event}", text: "The throne answered: {choice}." },
 };
 
@@ -380,7 +408,7 @@ export const realmTexts = {
     grant: (act: string) => `Grant: ${act}`, warning: "Discontent is growing. A crisis may follow.", crisis: "Open crisis", calm: "Calm", history: "History", noHistory: "Nothing to report yet.", events: { demand: "Made a request", granted: "Request granted", refused: "Request ignored", warning: "First warning", crisis: "Crisis", calmed: "Crisis over" },
     decide: "Decide", councilNote: "Each decision can be taken again after twelve weeks.", provincesNote: "Governors come from your court. Loyal ones serve you well; proud ones may turn a province against you.", stabilityOfRealm: "Average stability of the provinces", noProvinces: `You only govern ${CAPITAL_NAME}. New provinces will appear here.`,
     effects: { relation: (value: string, who: string) => `${value} relation with ${who}`, faction: (value: string, who: string) => `${value} ${who}`, stability: (value: string) => `${value} stability in the province`, allStability: (value: string) => `${value} stability in every province`, integration: (value: string) => `${value} integration`, infrastructure: (value: string) => `${value} infrastructure`, garrison: (value: string) => `${value} soldiers in the garrison`, opinion: (value: string, who: string) => `${value} opinion of ${who}`, legitimacy: (value: string) => `${value} legitimacy`, prestige: (value: string) => `${value} prestige`, reputation: (value: string) => `${value} reputation`, morale: (value: string) => `${value} morale in every army`, manpower: (value: string) => `${value} recruits`, residents: (value: string) => `${value} people in ${CAPITAL_NAME}`, satisfaction: (value: string) => `${value} satisfaction` },
-    actsEffects: { joinWar: "You enter their war", returnLand: "You give the province back", dropClaim: "They give up their claim", recallGovernor: "The governor returns to court", grantAutonomy: "The province receives local autonomy", merchantMission: "A mission leaves at no cost to you", supportHeir: "Their crisis will end sooner", gainClaim: "You gain a claim on a province", marriage: "A dynastic marriage is signed", whitePeace: "The war ends", reveal: "You learn their strength for three years" },
+    actsEffects: { dismissGeneral: "The general loses the command and leaves the court", defyGeneral: "The general may submit, or leave with the army", joinWar: "You enter their war", returnLand: "You give the province back", dropClaim: "They give up their claim", recallGovernor: "The governor returns to court", grantAutonomy: "The province receives local autonomy", merchantMission: "A mission leaves at no cost to you", supportHeir: "Their crisis will end sooner", gainClaim: "You gain a claim on a province", marriage: "A dynastic marriage is signed", whitePeace: "The war ends", reveal: "You learn their strength for three years" },
     costs: (amount: string) => `Costs ${amount}`, gains: (amount: string) => `Brings ${amount}`, nothing: "No immediate effect", later: "Decide later", choices: "Your answer",
   },
   briefing: { title: "Imperial briefing", more: (count: number) => `${count} more`, open: "Briefing", calm: "Nothing needs you today. It is a good time to plan.", now: "What matters now", ideas: "Opportunities", since: "Recent events", noNews: "No news from the provinces or the neighbours.", go: "Open", wars: (count: number) => (count === 1 ? "1 war" : `${count} wars`), provinces: (count: number) => (count === 1 ? "1 province" : `${count} provinces`), treaties: (count: number) => (count === 1 ? "1 treaty" : `${count} treaties`), peace: "At peace" },

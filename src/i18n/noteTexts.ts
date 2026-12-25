@@ -1,4 +1,4 @@
-import type { AimId, Campaign, ForeignReaction, GoodId, IncidentOutcome, JournalKind, MysteryId, MysteryStage, SuccessionLaw, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
+import type { AimId, Campaign, ForeignReaction, GoodId, IncidentOutcome, JournalKind, MysteryId, MysteryStage, RouteEventId, SuccessionLaw, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
 import { aimSubject, aimTexts as a } from "./aimTexts";
 import { dynastyTexts } from "./dynastyTexts";
 import { explorationTexts as x } from "./explorationTexts";
@@ -9,6 +9,7 @@ import { technology } from "@/core/research/technologies";
 import { siteNameOf } from "./siteNames";
 import { covertTexts as cv } from "./covertTexts";
 import { goodName } from "./goodNames";
+import { grandTexts as g } from "./grandTexts";
 import { tradeTexts } from "./tradeTexts";
 import { formatNumber, formatSigned } from ".";
 
@@ -62,6 +63,9 @@ export const NOTE_TEXTS: Partial<Record<JournalKind, Teller>> = {
   branchDone: ({ branch }) => s.notes.branch(s.branches[branch as TechBranch].name),
   caravanIn: ({ town, balance }) => tr.caravanIn(String(town), signed(balance)),
   routeOpened: ({ town, days }) => tr.routeOpened(String(town), Number(days)),
+  routeBuilding: ({ town, days }) => tr.routeBuilding(String(town), Number(days)),
+  routeEvent: ({ event, town, gold, days }) => g.routeEvents[event as RouteEventId].text(String(town), formatNumber(Math.abs(Number(gold))), Number(days)),
+  routeProposal: ({ kingdom, town, good, reason }) => g.proposals.note(String(kingdom), String(town), G(good).toLowerCase(), g.proposals.reasons[reason as "surplus"]),
   routeStopped: ({ town }) => tr.routeStopped(String(town)),
   caravanRobbed: ({ town, share }) => tr.caravanRobbed(String(town), Number(share)),
   contractSigned: ({ kingdom, good, deliveries, interval }) => tr.contractSigned(String(kingdom), G(good), Number(deliveries), Number(interval)),

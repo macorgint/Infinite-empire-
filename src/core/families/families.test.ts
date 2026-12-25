@@ -381,7 +381,7 @@ describe("longue vie des familles", () => {
       expect(campaign.families.plots.length).toBeLessThanOrEqual(2);
       expect(campaign.families.matters.length).toBeLessThanOrEqual(2);
       const text = encodeCampaign(campaign);
-      expect(text.length).toBeLessThan(400_000);
+      expect(text.length).toBeLessThan(500_000);
       expect(decodeCampaign(text, world).campaign.families).toEqual(campaign.families);
       expect(weekOf(campaign.day)).toBeGreaterThan(400);
       expect(rulerOf(campaign.dynasty).id).toBe(campaign.families.houses[ROYAL_HOUSE]!.headId);

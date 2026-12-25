@@ -20,7 +20,7 @@ export type JournalKind =
   // Recherche
   | "techDone" | "researchIdle" | "insight" | "branchDone"
   // Commerce
-  | "caravanIn" | "routeOpened" | "routeStopped" | "caravanRobbed" | "contractSigned" | "contractEnded" | "contractBroken" | "marketMoved" | "contractOffer" | "postOpened" | "merchantRenowned" | "leverageUsed"
+  | "caravanIn" | "routeOpened" | "routeStopped" | "routeBuilding" | "routeEvent" | "routeProposal" | "caravanRobbed" | "contractSigned" | "contractEnded" | "contractBroken" | "marketMoved" | "contractOffer" | "postOpened" | "merchantRenowned" | "leverageUsed"
   // Contrebande
   | "smuggled" | "smugglersCaught" | "denounced" | "sanctioned" | "embargoed" | "embargoLifted" | "affairClosed" | "tolerated"
   // Suivi

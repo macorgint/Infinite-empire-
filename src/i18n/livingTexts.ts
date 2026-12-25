@@ -14,7 +14,7 @@ const topics: Record<JournalTopic, string> = {
 };
 
 const upcoming: Record<UpcomingKind, string> = {
-  building: "Works", expansion: "Capital", army: "Army", majority: "Coming of age", season: "New season", expedition: "Expedition", tech: "Research", caravan: "Caravan", contract: "Contract", smuggling: "Covert", wedding: "Wedding",
+  building: "Works", expansion: "Capital", army: "Army", majority: "Coming of age", season: "New season", expedition: "Expedition", tech: "Research", caravan: "Caravan", contract: "Contract", smuggling: "Covert", wedding: "Wedding", route: "Trade route", council: "Council of Thrones",
 };
 
 /** Textes du temps continu et du registre des nouvelles. */
@@ -48,6 +48,8 @@ export const livingTexts = {
     wedding: (name: string, partner: string) => `Answer about ${name} and ${partner}`,
     majority: (name: string) => `${name} becomes an adult`,
     season: (season: string) => `${season} begins`,
+    council: (kingdom: string) => `The Council votes on ${kingdom}`,
+    route: (town: string) => `The route to ${town} is ready`,
     alarm: "Pause when grave news arrives",
     help: "Time stops when you pause, when a question needs your answer, and when you leave or hide this page. Nothing happens while you are away, because a browser cannot measure an absence safely. Shortcuts: space to pause, 1 to 4 for the speed.",
   },
