@@ -1,7 +1,7 @@
 # Infinite Empire
 
 Jeu web 2D de grande stratégie et de gestion dynastique, dans l'ancienne civilisation fictive de Nephar.
-Le joueur commence avec une seule province, Memses, et y développe sa capitale, son économie et sa dynastie, semaine après semaine.
+Le joueur commence avec une seule province, Memses, et y développe sa capitale, son économie et sa dynastie, jour après jour.
 Autour de Memses, des royaumes gouvernés par de vrais souverains commercent, s'allient et se font la guerre.
 
 ## Technologies
@@ -29,7 +29,7 @@ Codespaces est gratuit dans la limite d'un quota mensuel : arrêtez l'espace apr
 npm run check
 ```
 
-Cette commande vérifie les types, le code (ESLint), le générateur de mondes, la carte et les règles de construction, d'économie, de dynastie et de politique (Vitest), puis la compilation de production.
+Cette commande vérifie les types, le code (ESLint), le générateur de mondes, la carte et les règles de tous les systèmes du jeu (Vitest), puis la compilation de production.
 `npm test` lance seulement les tests.
 Pour essayer la version de production : `npm run build`, puis `npm start`.
 
@@ -64,7 +64,14 @@ Dans la page, vérifiez que :
 27. « Government » : cinq factions, huit décisions et un gouverneur par province ;
 28. au-delà de 60 % de zoom, un clic choisit une case et montre son terrain, ses gisements et ses atouts ; un second clic ouvre sa province ;
 29. « Resources » : les gisements connus ont leur symbole, et un « ? » marque les provinces jamais parcourues ;
-30. « Economic » : les quatre lectures (« Potential », « Fertility », « Water », « Development ») changent la carte.
+30. « Economic » : les quatre lectures (« Potential », « Fertility », « Water », « Development ») changent la carte ;
+31. le bouton rond lance le temps : la date avance, les quatre allures se choisissent, espace met en pause ;
+32. « Exploration » : une expédition préparée apparaît sur la carte, avance chaque jour et dégage les terres inconnues ;
+33. « Dynasty », puis « Family » et « Great houses » : éducation des enfants, attitude des maisons et mariages ;
+34. « Technology » : choisir une technique, régler le budget et nommer des savants change la durée annoncée ;
+35. « Trade », puis « Routes » : le bénéfice prévu s'affiche avant l'envoi, et la caravane se suit sur la carte ;
+36. « Black market » : chaque affaire montre son risque et ses causes ; découverte, elle ouvre un incident à régler ;
+37. « Dynasty », puis « Goals » : la manière de régner change les desseins proposés.
 
 ## La capitale
 
@@ -79,7 +86,7 @@ Dans la page, vérifiez que :
 | Nom de la capitale | `CAPITAL_NAME` dans `src/core/world/generateWorld.ts` |
 | Nombre et taille des empires voisins | `START` dans `src/core/world/realms.ts` |
 
-Le temps n'avance que lorsque le joueur clôt une semaine de dix jours. « Skip ahead » en enchaîne jusqu'à six et s'arrête dès qu'une décision est utile.
+Le temps coule en continu (voir « La civilisation vivante ») ; le sablier clôt la semaine d'un coup. « Skip ahead » en enchaîne jusqu'à six et s'arrête dès qu'une décision est utile.
 La partie est sauvegardée à part du monde, sous `infinite-empire.campaign`. Commencer un nouveau monde efface la partie en cours.
 
 ## L'économie
@@ -117,7 +124,7 @@ une petite production de départ (`heritage`) pour ne pas commencer en crise.
 ## La dynastie
 
 Une saison de jeu (neuf semaines) vaut **une année de vie** : un règne dure environ 200 à 400 semaines.
-Rien n'avance en temps réel. La partie ne se termine jamais : une succession trouve toujours quelqu'un.
+La partie ne se termine jamais : une succession trouve toujours quelqu'un.
 Tout hasard vient de la graine, de la semaine et du sujet (`dynastyRandom`) : recharger la page ne change pas un tirage.
 Une personne est désignée partout par son identifiant ; `characters` contient les vivants et les morts.
 
@@ -181,6 +188,51 @@ Les voisins suivent les mêmes coûts et les mêmes règles que le joueur. Tout 
 **Anciennes parties** : une sauvegarde d'avant les royaumes garde sa ville, son économie et sa dynastie. Le monde politique y est ajouté
 à partir de la carte déjà enregistrée, et Memses reste la capitale.
 
+## La civilisation vivante
+
+Depuis la version 9, le temps coule. Une semaine de dix jours reste l'unité de l'économie et de la politique ;
+les expéditions, les caravanes et les convois avancent **chaque jour**.
+
+| Allure | Durée d'un jour |
+| --- | --- |
+| Lente | 10 s |
+| Normale | 5 s |
+| Rapide | 2 s |
+| Très rapide | 0,8 s |
+
+`src/core/simulation/clock.ts` ne contient que cette conversion : les règles du jeu ne lisent jamais l'heure.
+`advanceDay` (`src/core/campaign/advance.ts`) joue un jour à la fois ; le même nombre de jours donne le même résultat à toutes les allures.
+Le temps s'arrête en pause, devant une question, et quand la page est masquée ou fermée. Rien ne se passe pendant l'absence.
+Raccourcis : espace pour la pause, 1 à 4 pour l'allure.
+
+| Réglage | Fichier |
+| --- | --- |
+| Durée d'un jour | `DAY_LENGTH` dans `src/core/simulation/clock.ts` |
+| Buts, escortes, vivres et dangers d'une expédition | `src/core/exploration/expeditions.ts` |
+| Terrains : durée de marche et danger | `src/core/atlas/index.ts` |
+| Lieux à découvrir, mystères et leurs trois issues | `src/core/exploration/sites.ts`, `mysteries.ts` |
+| Reliques et minéraux rares rapportés | `src/core/exploration/spoils.ts` |
+| Voies d'éducation, maîtres | `src/core/families/education.ts`, `mentors.ts` |
+| Attitude des maisons, intrigues, affaires de famille | `src/core/families/stance.ts`, `plots.ts`, `matters.ts` |
+| Techniques : coût, conditions, effets | `src/core/research/technologies.ts` |
+| Marchandises et ateliers | `src/core/trade/goods.ts`, `workshops.ts` |
+| Prix des villes étrangères, contrats | `src/core/trade/markets.ts`, `contracts.ts` |
+| Ce que chaque gouvernement interdit | `RESTRICTIONS` dans `src/core/covert/laws.ts` |
+| Risque d'être découvert, incidents | `src/core/covert/detection.ts`, `incidents.ts` |
+| Desseins du règne et manières de régner | `src/core/aims/library.ts` |
+| Nouvelles et leur importance | `src/core/journal/index.ts` |
+| Effets durables réunis | `src/core/empire/boons.ts` |
+| Textes | `livingTexts.ts`, `explorationTexts.ts`, `familyTexts.ts`, `technologyTexts.ts`, `tradeTexts.ts`, `covertTexts.ts`, `aimTexts.ts` dans `src/i18n/` |
+
+**Ajouter une technique, une marchandise ou un dessein** : son identifiant dans `src/core/types/`, ses règles dans la table du module et ses textes
+dans `src/i18n/`. TypeScript signale ce qui manque.
+
+**Équilibrage** : `src/core/campaign/livingBots.ts` contient cinq joueurs automatiques, un par manière de régner.
+`integration.test.ts` les fait régner 180 semaines et contrôle que l'état reste cohérent.
+
+**Anciennes parties** : une sauvegarde d'avant la version 9 garde sa ville, sa dynastie, ses royaumes et ses terres parcourues.
+Les nouveaux systèmes y commencent au repos.
+
 ## Le monde généré
 
 Chaque monde naît d'une **graine**, un court texte comme `KARU` ou `7QK2-M9XD`.
@@ -232,6 +284,7 @@ public/assets/        Images du jeu, classées par type
 src/
   app/                Page et mise en page Next.js
   components/
+    aims/, covert/, exploration/, journal/, technology/, trade/   Écrans de la civilisation vivante
     capital/          Écran de la capitale : ville, chantiers, croissance
     dynasty/          Souverain, arbre, succession, cour, chronique, portraits et fenêtres royales
     economy/          Tableau de bord : réserves, trésor, marché, conseil, bilan
@@ -249,7 +302,15 @@ src/
     economy/          Production, consommation, population, trésor, marché, événements, objectifs
     dynasty/          Personnages, famille, succession, cour, décisions, chronique
     realm/            Royaumes, diplomatie, armées, guerres, occupation, factions
-    exploration/      Terres parcourues, gisements et lieux découverts
+    simulation/       Horloge et moments prévus
+    atlas/            Terrains à traverser et itinéraires
+    exploration/      Terres parcourues, expéditions, découvertes et mystères
+    families/         Grandes maisons, éducation, liens, intrigues
+    research/         Techniques, savants et savoir de terrain
+    trade/, covert/   Commerce légal ; contrebande et incidents
+    aims/             Desseins du règne
+    empire/           Effets durables et lignes de budget communs
+    journal/          Registre des nouvelles
     campaign/         Partie en cours : départ, fin de semaine, sauvegarde
     calendar/         Semaines, saisons et années
     territory/        Contrôle et distance des provinces

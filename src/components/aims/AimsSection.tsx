@@ -31,7 +31,7 @@ export function AimsSection() {
     <section>
       <h3>{text.title}</h3>
       <p className="note">{text.intro}</p>
-      <h4>{text.style}</h4>
+      <h4 className="aims-style">{text.style}</h4>
       <Choices label={text.style} options={PLAYSTYLES.map((id) => ({ id, ...text.styles[id] }))} current={aims.style} onChoose={(style: Playstyle) => act({ kind: "style", style })} />
       {aims.active.length === 0 && <p className="note">{text.none}</p>}
       <ul className="objectives aims">

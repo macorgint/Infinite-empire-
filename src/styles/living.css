@@ -220,3 +220,10 @@
 .current-aims { display: grid; gap: 0.7rem; justify-items: stretch; }
 .current-aims .text-button { justify-self: start; }
 .aims { margin-top: 1rem; }
+.sheet-gauge .meter-legend { flex-wrap: wrap; gap: 0 0.75rem; }
+.aims-style { margin-top: 1rem; }
+
+/* La barre du temps, à l'étroit : l'état de l'empire se met sur deux lignes plutôt que d'être coupé. */
+.weekbar .status-text { grid-template-columns: minmax(0, 1fr); }
+.weekbar .status-text strong { white-space: normal; text-align: left; }
+@media (max-width: 640px) { .sheet-gauge { width: min(12rem, 55%); } }
