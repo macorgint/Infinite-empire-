@@ -4,8 +4,9 @@ import {
 import {
   answerMarriage, answerMatter, answerPlot, changeLaw, educate, honourHouse, investigateHouse, proposeMarriage, type EducationRefusal, type HonourRefusal, type LawRefusal, type MatchRefusal, type MatterRefusal, type PlotAnswer, type PlotRefusal,
 } from "@/core/families";
+import { assignScholar, fundResearch, queueResearch, startResearch, type TeamRefusal, type TechRefusal } from "@/core/research";
 import { refreshBoons } from "@/core/empire/boons";
-import type { Campaign, CharacterId, DepositId, EducationPath, HouseId, MysteryChoice, MysteryId, OfferId, SuccessionLaw } from "@/core/types";
+import type { Campaign, CharacterId, DepositId, EducationPath, Funding, HouseId, MysteryChoice, MysteryId, OfferId, SuccessionLaw, TechId } from "@/core/types";
 
 /** Tout ce que le joueur ordonne aux systèmes vivants : exploration, recherche, commerce et familles. */
 export type LivingAct =
@@ -20,9 +21,13 @@ export type LivingAct =
   | { kind: "investigate"; id: HouseId }
   | { kind: "answerPlot"; id: string; answer: PlotAnswer }
   | { kind: "answerMatter"; id: string; choice: string }
-  | { kind: "changeLaw"; law: SuccessionLaw };
+  | { kind: "changeLaw"; law: SuccessionLaw }
+  | { kind: "research"; id: TechId }
+  | { kind: "queueTech"; id: TechId }
+  | { kind: "fund"; funding: Funding }
+  | { kind: "scholar"; id: CharacterId };
 
-export type LivingRefusal = ExpeditionRefusal | MineRefusal | EducationRefusal | HonourRefusal | LawRefusal | MatchRefusal | MatterRefusal | PlotRefusal;
+export type LivingRefusal = ExpeditionRefusal | MineRefusal | EducationRefusal | HonourRefusal | LawRefusal | MatchRefusal | MatterRefusal | PlotRefusal | TechRefusal | TeamRefusal;
 type LivingResult = { ok: true; campaign: Campaign } | { ok: false; refusal: LivingRefusal };
 
 /** Exécute un ordre. Un ordre devenu sans objet rend la partie telle quelle ; ses effets durables valent aussitôt. */
@@ -58,5 +63,13 @@ function perform(campaign: Campaign, act: LivingAct): LivingResult {
       return answerMatter(campaign, act.id, act.choice);
     case "changeLaw":
       return changeLaw(campaign, act.law);
+    case "research":
+      return startResearch(campaign, act.id);
+    case "queueTech":
+      return queueResearch(campaign, act.id);
+    case "fund":
+      return done(fundResearch(campaign, act.funding));
+    case "scholar":
+      return assignScholar(campaign, act.id);
   }
 }

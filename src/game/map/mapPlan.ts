@@ -1,5 +1,5 @@
 import {
-  alliesOf, allArmies, areAtWar, holderOf, kingdomOf, landOf, landsOf, menIn, relationStatus, reportsOn, standingKingdoms, vassalsOf, weeksToArrive,
+  alliesOf, allArmies, areAtWar, holderOf, kingdomOf, landOf, landsOf, marchBoost, menIn, relationStatus, reportsOn, standingKingdoms, vassalsOf, weeksToArrive,
 } from "@/core/realm";
 import { isKnownTile, depositState, isKnownLandmark, landsInSight, rarityOf, surveyedLands } from "@/core/exploration";
 import type { Campaign, DepositId, DepositKind, DepositState, KingdomId, Land, LandmarkId, Point, ProvinceId, Rarity, Realm, RelationStatus, ResourceId, SettlementId } from "@/core/types";
@@ -169,7 +169,7 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
       const isOwn = army.kingdomId === playerId;
       return {
         id: army.id, landId: army.landId, color: colorOf(army.kingdomId), isOwn, isEnemy: areAtWar(realm, playerId, army.kingdomId), men: describeMen(campaign, army.kingdomId, menIn(army.troops)),
-        path: army.route.length > 0 ? [army.landId, ...army.route] : [], weeks: army.route.length > 0 && isOwn ? weeksToArrive(realm, army) : null, slot,
+        path: army.route.length > 0 ? [army.landId, ...army.route] : [], weeks: army.route.length > 0 && isOwn ? weeksToArrive(realm, army, marchBoost(campaign, playerId)) : null, slot,
       };
     });
 

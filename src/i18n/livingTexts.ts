@@ -1,5 +1,6 @@
 import { familyTexts } from "./familyTexts";
 import { explorationTexts } from "./explorationTexts";
+import { technologyTexts } from "./technologyTexts";
 import type { UpcomingKind } from "@/core/simulation";
 import type { JournalTopic, Speed } from "@/core/types";
 
@@ -17,6 +18,7 @@ const upcoming: Record<UpcomingKind, string> = {
 export const livingTexts = {
   exploration: explorationTexts,
   family: familyTexts,
+  technology: technologyTexts,
   time: {
     label: "Time",
     play: "Let time run",
@@ -43,7 +45,7 @@ export const livingTexts = {
     alarm: "Pause when grave news arrives",
     help: "Time stops when you pause, when a question needs your answer, and when you leave or hide this page. Nothing happens while you are away, because a browser cannot measure an absence safely. Shortcuts: space to pause, 1 to 4 for the speed.",
   },
-  refusals: { ...explorationTexts.refusals, ...familyTexts.refusals },
+  refusals: { ...explorationTexts.refusals, ...familyTexts.refusals, teamFull: technologyTexts.refusals.teamFull, teamBusy: technologyTexts.refusals.teamBusy, known: technologyTexts.refusals.known },
   journal: {
     tabs: { registry: "News of the empire", house: "House chronicle" },
     sections: "Chronicle sections",

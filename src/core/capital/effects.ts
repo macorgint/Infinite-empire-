@@ -11,7 +11,7 @@ export function totalEffects({ buildings, boons }: Pick<Capital, "buildings" | "
   const totals: Record<EffectId, number> = {
     gold: 0, food: 0, water: 0, stone: 0, influence: 0, crystals: 0, farming: 0, refining: 0, trade: 0, preservation: 0,
     goldStorage: 0, foodStorage: 0, waterStorage: 0, stoneStorage: 0, crystalStorage: 0, housing: 0, waterEfficiency: 0, connectivity: 0, administration: 0,
-    culture: 0, readiness: 0, security: 0, prosperity: 0, stability: 0,
+    culture: 0, readiness: 0, security: 0, prosperity: 0, stability: 0, research: 0, health: 0,
   };
   for (const { type, level } of buildings) {
     for (const [id, amount] of Object.entries(buildingDefinition(type).effects)) totals[id as EffectId] += amount * level;

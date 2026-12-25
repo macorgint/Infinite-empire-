@@ -17,13 +17,16 @@ export function stepCost(from: Land, to: Land): number {
   return (ground + (link.barrier ? BARRIER : 0)) * (link.road ? ROAD : 1) * (1.1 - to.infrastructure / 500);
 }
 
+/** Allure que les techniques de l'empire donnent à ses armées. */
+export const marchBoost = ({ realm, capital }: Pick<Campaign, "realm" | "capital">, id: KingdomId): number => (id === realm.playerId ? 1 + (capital.boons.marchSpeed ?? 0) / 100 : 1);
+
 export interface March {
   path: readonly ProvinceId[];
   weeks: number;
 }
 
 /** Chemin le plus rapide vers une province, sans violer de frontière. Nul s'il n'y en a pas. */
-export function findRoute(realm: Realm, army: Pick<Army, "kingdomId" | "landId" | "troops">, target: ProvinceId): March | null {
+export function findRoute(realm: Realm, army: Pick<Army, "kingdomId" | "landId" | "troops">, target: ProvinceId, boost = 1): March | null {
   if (army.landId === target || !mayEnter(realm, army.kingdomId, target)) return null;
   const best = new Map<ProvinceId, { cost: number; from: ProvinceId | null }>([[army.landId, { cost: 0, from: null }]]);
   const open = new Set([army.landId]);
@@ -48,11 +51,11 @@ export function findRoute(realm: Realm, army: Pick<Army, "kingdomId" | "landId" 
   if (!found) return null;
   const path: ProvinceId[] = [];
   for (let step: ProvinceId | null = target; step && step !== army.landId; step = best.get(step)!.from) path.unshift(step);
-  return { path, weeks: Math.max(1, Math.ceil(found.cost / speedOf(army.troops) - 0.001)) };
+  return { path, weeks: Math.max(1, Math.ceil(found.cost / (speedOf(army.troops) * boost) - 0.001)) };
 }
 
 /** Semaines avant l'arrivée d'une armée déjà en route. */
-export function weeksToArrive(realm: Realm, army: Army): number {
+export function weeksToArrive(realm: Realm, army: Army, boost = 1): number {
   let from = landOf(realm, army.landId);
   let cost = -army.progress;
   for (const id of army.route) {
@@ -60,7 +63,7 @@ export function weeksToArrive(realm: Realm, army: Army): number {
     cost += stepCost(from, to);
     from = to;
   }
-  return army.route.length === 0 ? 0 : Math.max(1, Math.ceil(cost / speedOf(army.troops) - 0.001));
+  return army.route.length === 0 ? 0 : Math.max(1, Math.ceil(cost / (speedOf(army.troops) * boost) - 0.001));
 }
 
 export type MarchRefusal = { reason: "here" } | { reason: "border"; kingdomId: KingdomId } | { reason: "unreachable" } | { reason: "rallying"; weeks: number } | { reason: "notNeutral" };
@@ -77,7 +80,7 @@ export function orderMarch(campaign: Campaign, armyId: string, target: ProvinceI
   if (!mayEnter(realm, army.kingdomId, target)) return { ok: false, refusal: { reason: "border", kingdomId: holder! } };
   const week = thisWeek(campaign);
   if (week < army.rallyUntil && areAtWar(realm, army.kingdomId, holder)) return { ok: false, refusal: { reason: "rallying", weeks: army.rallyUntil - week } };
-  const march = findRoute(realm, army, target);
+  const march = findRoute(realm, army, target, marchBoost(campaign, army.kingdomId));
   if (!march) return { ok: false, refusal: { reason: "unreachable" } };
   // Changer la fin du trajet garde l'avance déjà prise vers la première étape.
   const progress = army.route[0] === march.path[0] ? army.progress : 0;
@@ -96,7 +99,7 @@ export function marchArmies(campaign: Campaign): { campaign: Campaign; arrived: 
   for (const { id } of Object.values(realm.armies)) {
     let army = realm.armies[id]!;
     if (army.route.length === 0 || facesEnemy(realm, army)) continue;
-    let progress = army.progress + speedOf(army.troops) * (army.supply < 25 ? 0.75 : 1);
+    let progress = army.progress + speedOf(army.troops) * marchBoost(campaign, army.kingdomId) * (army.supply < 25 ? 0.75 : 1);
     while (army.route.length > 0) {
       const [nextId, ...route] = army.route;
       const to = landOf(realm, nextId!);

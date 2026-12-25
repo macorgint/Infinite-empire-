@@ -45,7 +45,7 @@ const relationCauses: Record<RelationCause, string> = {
   envoy: "Your envoys", gift: "Gifts", refusal: "A refused offer", warning: "A formal warning", threat: "Threats", demand: "Demands", yielded: "Humiliation", ultimatum: "An ultimatum", brokenTreaty: "A broken promise",
   war: "Memory of war", conquest: "Lost provinces", aid: "Help in need", desertion: "An ally left alone", settlement: "A fair settlement", event: "Recent events", expansion: "Your conquests", intrigue: "Intrigue", wedding: "Family wedding",
   temper: "Temper of the rulers", culture: "Shared customs", rivalry: "Old rivalry", trade: "Trade", friendship: "Pacts", alliance: "Alliance", kinship: "Marriage ties", vassalage: "Vassalage", sharedEnemy: "A common enemy",
-  claims: "Disputed provinces", border: "Shared border", fear: "Fear of a large neighbour", reputation: "Reputation of the ruler",
+  claims: "Disputed provinces", border: "Shared border", fear: "Fear of a large neighbour", reputation: "Reputation of the ruler", science: "Your envoys and networks",
 };
 
 const treaties: Record<TreatyKind, { name: string; text: string; breaking: string }> = {
@@ -101,12 +101,14 @@ const units: Record<UnitId, { name: string; role: string }> = {
   scouts: { name: "Scouts", role: "Find wells and paths. Keep an army supplied far away." },
   engineers: { name: "Siege Engineers", role: "Open walls. Nearly helpless in open battle." },
   royalGuard: { name: "Royal Guard", role: "The finest soldiers of the throne, and the most expensive." },
+  sentinels: { name: "Sentinel Swarm", role: "Autonomous machines that scout far ahead and break up cavalry." },
+  lancers: { name: "Sunlancers", role: "Beam weapons that melt heavy armour and open walls." },
 };
 const roles: Record<UnitRole, string> = { line: "Line", guard: "Guard", ranged: "Ranged", shock: "Shock", swift: "Mobile", scouting: "Scouting", siege: "Siege", elite: "Elite" };
 
 const battleFactors: Record<BattleFactorId, string> = {
   numbers: "More soldiers", composition: "Better mix of units", commander: "Better commander", morale: "Higher morale", experience: "More experience", supply: "Better supply", terrain: "Favourable ground", crossing: "Enemy crossed a barrier",
-  walls: "Behind walls", homeland: "Fighting for their own land", fortune: "Fortune of the day", doctrine: "Military tradition",
+  walls: "Behind walls", homeland: "Fighting for their own land", fortune: "Fortune of the day", doctrine: "Military tradition", science: "Military techniques",
 };
 
 const supply: Record<SupplyFactor["id"], string> = {
@@ -138,7 +140,7 @@ const stability: Record<StabilityFactor["id"], string> = {
   base: "Daily life", government: "Government", policy: "Provincial policy", approach: "Way of governing", governor: "Governor", troops: "Soldiers on the spot", strangers: "Not yet integrated", culture: "Customs", oldLoyalty: "Loyalty to the former rulers",
   weariness: "War weariness", damage: "War damage", distance: "Far from the capital", overreach: "Too many provinces to administer", legitimacy: "Legitimacy of the throne", crisis: "Crisis in the realm", infrastructure: "Roads and wells",
 };
-const efficiency = { integration: "Integration", stability: "Stability", roads: "Infrastructure", damage: "War damage", policy: "Policy", governor: "Governor", government: "Government" } as const;
+const efficiency = { integration: "Integration", stability: "Stability", roads: "Infrastructure", damage: "War damage", policy: "Policy", governor: "Governor", government: "Government", science: "Techniques" } as const;
 
 const approaches: Record<IntegrationApproach, { name: string; text: string }> = {
   military: { name: "Military control", text: "Order now, resentment later. Slow integration." },

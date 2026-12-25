@@ -115,3 +115,9 @@ export function knownShare({ atlas, exploration }: Campaign): number {
   });
   return land === 0 ? 1 : known / land;
 }
+
+/** Un royaume est rencontré quand la carte montre au moins une ville de sa province capitale. */
+export const hasMet = (campaign: Campaign, kingdomId: string): boolean => {
+  const seat = campaign.realm.kingdoms[kingdomId]?.capitalId;
+  return Object.values(campaign.atlas.sites).some(({ id, kind, provinceId }) => kind === "settlement" && provinceId === seat && isKnownPlace(campaign, id));
+};

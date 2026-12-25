@@ -6,7 +6,7 @@ import type { Exploration } from "./exploration";
 import type { Families } from "./families";
 import type { Realm } from "./geopolitics";
 import type { Journal } from "./journal";
-import type { Research } from "./research";
+import type { Research, TechId } from "./research";
 import type { ResourceAmounts, ResourceId, Stocks } from "./resources";
 import type { Clock } from "./simulation";
 import type { DevelopmentLevel, MineralStock, ProvinceId, TerrainType, WaterSource } from "./world";
@@ -28,11 +28,15 @@ export type BuildingType =
   | "administration"
   | "temple"
   | "training"
-  | "walls";
+  | "walls"
+  | "observatory"
+  | "sunwell"
+  | "foundry"
+  | "infirmary";
 
 /**
  * Ce qu'un bâtiment améliore. Les ressources sont une production par semaine ;
- * `farming`, `refining`, `trade`, `preservation` et `waterEfficiency` sont des pourcentages ; le reste, des points.
+ * `farming`, `refining`, `trade`, `preservation`, `waterEfficiency`, `research` et `health` sont des pourcentages ; le reste, des points.
  */
 export type EffectId =
   | ResourceId
@@ -53,7 +57,9 @@ export type EffectId =
   | "readiness"
   | "security"
   | "prosperity"
-  | "stability";
+  | "stability"
+  | "research"
+  | "health";
 
 export type Effects = Readonly<Partial<Record<EffectId, number>>>;
 
@@ -63,7 +69,8 @@ export type CapitalLevel = Exclude<DevelopmentLevel, 0>;
 export type Requirement =
   | { kind: "capitalLevel"; level: CapitalLevel }
   | { kind: "building"; type: BuildingType; level: number }
-  | { kind: "buildingCount"; count: number };
+  | { kind: "buildingCount"; count: number }
+  | { kind: "technology"; id: TechId };
 
 /** Règle d'un type de bâtiment. Son nom et sa description sont dans les textes de l'interface. */
 export interface BuildingDefinition {

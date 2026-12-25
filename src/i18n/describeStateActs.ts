@@ -1,5 +1,5 @@
 import {
-  annexTerms, findRoute, landOf, realmEventRule, unitDefinition, workTerms, type DiplomaticOutcome, type MarchRefusal, type PostRefusal, type WarRefusal, type WorkRefusal,
+  annexTerms, findRoute, marchBoost, landOf, realmEventRule, unitDefinition, workTerms, type DiplomaticOutcome, type MarchRefusal, type PostRefusal, type WarRefusal, type WorkRefusal,
 } from "@/core/realm";
 import type { Campaign } from "@/core/types";
 import type { StateAct, StateRefusal } from "@/state/stateActs";
@@ -48,7 +48,7 @@ export function describeStateAct(before: Campaign, act: StateAct, outcome: Diplo
       return act.id ? good(notices.commander(nameById(dynasty, act.id), armyName(realm, realm.armies[act.armyId]!))) : null;
     case "march": {
       const army = realm.armies[act.armyId]!;
-      const weeks = army.landId === act.landId ? 1 : Math.ceil(findRoute(realm, army, act.landId)?.weeks ?? 1);
+      const weeks = army.landId === act.landId ? 1 : Math.ceil(findRoute(realm, army, act.landId, marchBoost(before, realm.playerId))?.weeks ?? 1);
       return plain(notices.marching(armyName(realm, army), landName(realm, act.landId), weeksText(weeks)));
     }
     case "assault":

@@ -1,6 +1,7 @@
 import { DAYS_PER_SEASON, DAYS_PER_WEEK, weekOf } from "@/core/calendar";
 import { ADULT_AGE, WEEKS_PER_LIFE_YEAR, ageAt } from "@/core/dynasty";
-import { armiesOf, weeksToArrive } from "@/core/realm";
+import { armiesOf, marchBoost, weeksToArrive } from "@/core/realm";
+import { daysToLearn } from "@/core/research";
 import type { Campaign, JournalLink } from "@/core/types";
 
 export type UpcomingKind = "building" | "expansion" | "army" | "majority" | "season" | "expedition" | "tech" | "caravan" | "contract" | "smuggling" | "wedding";
@@ -26,7 +27,7 @@ export function listUpcoming(campaign: Campaign): readonly Upcoming[] {
   for (const army of armiesOf(realm, realm.playerId)) {
     if (army.route.length === 0) continue;
     const landId = army.route.at(-1)!;
-    list.push({ id: army.id, kind: "army", day: closeOf(campaign, weeksToArrive(realm, army)), params: { landId }, link: { to: "land", id: landId } });
+    list.push({ id: army.id, kind: "army", day: closeOf(campaign, weeksToArrive(realm, army, marchBoost(campaign, realm.playerId))), params: { landId }, link: { to: "land", id: landId } });
   }
   for (const person of Object.values(dynasty.characters)) {
     if (!person.royal || person.deathWeek !== null || ageAt(person, week) !== ADULT_AGE - 1) continue;
@@ -34,6 +35,8 @@ export function listUpcoming(campaign: Campaign): readonly Upcoming[] {
   }
   for (const { id, stage, returnDay, leaderId } of campaign.exploration.expeditions) if (stage !== "back") list.push({ id, kind: "expedition", day: returnDay, params: { name: dynasty.characters[leaderId]?.name ?? "" }, link: { to: "view", view: "exploration" } });
   for (const { id, answerDay, personId, partner } of campaign.families.proposals) list.push({ id, kind: "wedding", day: answerDay, params: { name: dynasty.characters[personId]?.name ?? "", partner: partner.name }, link: { to: "view", view: "families" } });
+  const { current } = campaign.research;
+  if (current) list.push({ id: "tech", kind: "tech", day: day + daysToLearn(campaign, current), params: { tech: current }, link: { to: "view", view: "technology" } });
   list.push({ id: "season", kind: "season", day: (Math.floor(day / DAYS_PER_SEASON) + 1) * DAYS_PER_SEASON, params: {}, link: null });
   return list.filter((item) => item.day > day).toSorted((a, b) => a.day - b.day || a.id.localeCompare(b.id));
 }

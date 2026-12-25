@@ -47,6 +47,10 @@ const PLOTS: Record<Exclude<BuildingType, "palace">, readonly { x: number; y: nu
   training: [{ x: 924, y: 240, size: 68 }],
   walls: [{ x: 420, y: 240, size: 64 }],
   roads: [{ x: 487, y: 256, size: 64 }],
+  observatory: [{ x: 312, y: 208, size: 76 }],
+  sunwell: [{ x: 768, y: 208, size: 64 }, { x: 56, y: 212, size: 56 }],
+  foundry: [{ x: 706, y: 206, size: 74 }],
+  infirmary: [{ x: 250, y: 206, size: 66 }],
 };
 
 /** Ordre de dessin : ce qui est au fond d'abord. */

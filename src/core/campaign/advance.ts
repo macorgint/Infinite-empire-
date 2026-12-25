@@ -9,6 +9,7 @@ import { advanceExpeditions, advanceExploration } from "@/core/exploration";
 import { advanceFamilies, settleProposals } from "@/core/families";
 import { gather, notesSince } from "@/core/journal";
 import { advanceRealm } from "@/core/realm";
+import { advanceResearch } from "@/core/research/research";
 import type { Campaign, ChronicleEntry, CompletionEvent, JournalEntry, NewsItem, ObjectiveId, ResourceId, Stocks, WeekReport } from "@/core/types";
 import { claimProgress } from "./progress";
 
@@ -60,7 +61,7 @@ export function advanceDay(campaign: Campaign, day = campaign.day): WeekOutcome 
 }
 
 /** Ce qui avance chaque jour. L'ordre est fixe, et chaque système ne passe qu'une fois. */
-const liveDay = (campaign: Campaign): Campaign => refreshBoons(settleProposals(advanceExpeditions(campaign)));
+const liveDay = (campaign: Campaign): Campaign => refreshBoons(advanceResearch(settleProposals(advanceExpeditions(campaign))));
 
 /** Clôt la semaine : la production, le marché, la dynastie, les royaumes et les familles y avancent ensemble, dans cet ordre. */
 function closeWeek(lived: Campaign, before: Campaign): WeekOutcome {

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
-import { COMPANY, UNITS, canMuster, checkRecruit, kingdomOf, landsOf, manpowerCap, menOf, armiesOf, payOf, recruitCost, recruitSlots, sum, type UnitDefinition } from "@/core/realm";
+import { COMPANY, UNITS, canMuster, checkRecruit, kingdomOf, landsOf, manpowerCap, menOf, armyCosts, recruitCost, recruitSlots, type UnitDefinition } from "@/core/realm";
 import type { ProvinceId, UnitId } from "@/core/types";
 import { formatNumber, formatTenth, t } from "@/i18n";
 import { describeRecruitRefusal, landName, unitRequirements, weeksText } from "@/i18n/describeRealm";
@@ -22,7 +22,7 @@ export function ForcesSummary() {
   return (
     <div className="forces">
       <p className="headline"><strong>{formatNumber(menOf(realm, playerId))}</strong> {text.total}</p>
-      <p className="headline"><strong>{formatNumber(sum(armiesOf(realm, playerId).map(({ troops }) => payOf(troops))))}</strong> {text.upkeep} ({t.resources.gold.name})</p>
+      <p className="headline"><strong>{formatNumber(armyCosts(campaign, playerId).pay)}</strong> {text.upkeep} ({t.resources.gold.name})</p>
       <div>
         <Meter label={text.manpower} value={Math.round(kingdomOf(realm, playerId).manpower)} max={Math.round(cap)} display={`${formatNumber(kingdomOf(realm, playerId).manpower)} ${t.resourceBar.of} ${formatNumber(cap)}`} tone="gold" />
         <Explain name={text.manpower}>{text.manpowerHelp}</Explain>

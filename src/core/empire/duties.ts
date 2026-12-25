@@ -10,20 +10,19 @@ export const isTravelling = ({ exploration }: Pick<Campaign, "exploration">, id:
 export const rememberedPeople = ({ exploration, research, families }: Campaign): readonly CharacterId[] => [
   ...Object.values(families.houses).flatMap(({ members, founderId, headId }) => [...members, founderId, headId]), ...families.proposals.map(({ personId }) => personId),
   ...families.matters.flatMap(({ cast }) => Object.values(cast)), ...families.plots.flatMap(({ instigatorId, targetId }) => [instigatorId, ...(targetId ? [targetId] : [])]), ...Object.values(families.education).flatMap(({ mentorId, grade }) => (mentorId && !grade ? [mentorId] : [])),
- 
   ...exploration.expeditions.map(({ leaderId }) => leaderId), ...exploration.records.flatMap(({ by }) => by ?? []), ...exploration.discoveries.flatMap(({ by }) => by ?? []), ...research.team,
 ];
 
 /** Ce qui occupe déjà une personne : elle ne peut pas être à deux endroits. */
-export type Duty = "ruler" | "regent" | "office" | "governor" | "commander" | "expedition";
+export type Duty = "ruler" | "regent" | "office" | "governor" | "commander" | "expedition" | "research";
 
-export function dutyOf({ dynasty, realm, exploration }: Campaign, id: CharacterId): Duty | null {
+export function dutyOf({ dynasty, realm, exploration, research }: Campaign, id: CharacterId): Duty | null {
   if (reignOf(dynasty).rulerId === id) return "ruler";
   if (dynasty.regentId === id) return "regent";
   if (isTravelling({ exploration }, id)) return "expedition";
   if (roleOf(dynasty, id)) return "office";
   if (Object.values(realm.armies).some(({ kingdomId, commanderId }) => kingdomId === realm.playerId && commanderId === id)) return "commander";
-  return Object.values(realm.lands).some(({ ownerId, governorId }) => ownerId === realm.playerId && governorId === id) ? "governor" : null;
+  return Object.values(realm.lands).some(({ ownerId, governorId }) => ownerId === realm.playerId && governorId === id) ? "governor" : research.team.includes(id) ? "research" : null;
 }
 
 export const isHouseMember = ({ families }: Pick<Campaign, "families">, id: CharacterId): boolean => Object.values(families.houses).some(({ members }) => members.includes(id));

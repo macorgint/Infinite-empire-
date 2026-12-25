@@ -7,9 +7,8 @@ import type { EffectId } from "./capital";
 export type EmpireEffectId =
   | EffectId
   | "expeditionSpeed" | "expeditionSafety" | "sight"
-  | "research"
   | "caravanSpeed" | "caravanLoad" | "caravanSafety" | "tradeIncome" | "cover"
-  | "health" | "schooling"
+  | "schooling"
   | "armyPower" | "armyUpkeep" | "recruitCost" | "marchSpeed"
   | "buildingCost" | "provinceYield" | "diplomacy";
 export type Boons = Readonly<Partial<Record<EmpireEffectId, number>>>;

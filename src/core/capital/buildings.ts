@@ -80,6 +80,26 @@ const DEFINITIONS: readonly BuildingDefinition[] = [
     cost: { gold: 280, stone: 420 }, days: 50, upkeep: 4, waterUse: 0,
     effects: { security: 15, stability: 2 }, requires: [],
   },
+  {
+    type: "observatory", category: "infrastructure", unique: true, maxLevel: 4,
+    cost: { gold: 300, stone: 160 }, days: 40, upkeep: 7, waterUse: 0,
+    effects: { research: 12, culture: 4 }, requires: [],
+  },
+  {
+    type: "sunwell", category: "economic", unique: false, maxLevel: 3,
+    cost: { gold: 380, stone: 220, crystals: 10 }, days: 45, upkeep: 5, waterUse: 0,
+    effects: { refining: 10, gold: 12, prosperity: 2 }, requires: [{ kind: "technology", id: "solarCollection" }],
+  },
+  {
+    type: "foundry", category: "economic", unique: true, maxLevel: 4,
+    cost: { gold: 420, stone: 260, crystals: 8 }, days: 50, upkeep: 8, waterUse: 6,
+    effects: { stone: 12, refining: 6 }, requires: [{ kind: "technology", id: "ceramicAlloys" }],
+  },
+  {
+    type: "infirmary", category: "infrastructure", unique: true, maxLevel: 3,
+    cost: { gold: 320, stone: 180 }, days: 40, upkeep: 7, waterUse: 5,
+    effects: { health: 6, prosperity: 3, housing: 600 }, requires: [{ kind: "technology", id: "diagnostics" }],
+  },
 ];
 
 export const BUILDING_TYPES: readonly BuildingType[] = DEFINITIONS.map(({ type }) => type);
@@ -107,5 +127,5 @@ export const daysOfLevel = (type: BuildingType, level: number): number =>
 /** Un bâtiment peut dépasser la capitale d'un seul niveau. */
 export function requirementsOfLevel(type: BuildingType, level: number): readonly Requirement[] {
   if (level === 1) return buildingDefinition(type).requires;
-  return level > 2 ? [{ kind: "capitalLevel", level: (level - 1) as 2 | 3 | 4 }] : [];
+  return level > 2 ? [{ kind: "capitalLevel", level: Math.min(5, level - 1) as 2 | 3 | 4 | 5 }] : [];
 }

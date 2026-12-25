@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import { missingFor } from "@/core/economy";
 import {
-  HUNGER, POST_COST, armiesOf, commanderOf, halfOf, hopsIn, landOf, landsOf, menIn, payOf, siegeAt, speedOf, statusOf, supplyChange, supplyFactors, unitDefinition, unitsOf, weeksToArrive,
+  HUNGER, POST_COST, armiesOf, commanderOf, halfOf, hopsIn, landOf, landsOf, marchBoost, menIn, payOf, siegeAt, speedOf, statusOf, supplyChange, supplyFactors, unitDefinition, unitsOf, weeksToArrive,
 } from "@/core/realm";
 import type { Army, ProvinceId, Realm } from "@/core/types";
 import { formatNumber, formatTenth, formatSigned, t } from "@/i18n";
@@ -36,7 +36,7 @@ export function ArmyCard({ army }: { army: Army }) {
   const fellows = armiesOf(realm, army.kingdomId).filter((other) => other.id !== id && other.landId === landId);
   const missing = missingFor(campaign.stocks, POST_COST);
   const state =
-    route.length > 0 ? text.marching(landName(realm, route.at(-1)!), weeksText(weeksToArrive(realm, army)))
+    route.length > 0 ? text.marching(landName(realm, route.at(-1)!), weeksText(weeksToArrive(realm, army, marchBoost(campaign, army.kingdomId))))
     : siege && siege.attackerId === army.kingdomId ? text.besieging
     : rallyUntil > week ? text.rallying(weeksText(rallyUntil - week))
     : text.resting;
@@ -62,7 +62,7 @@ export function ArmyCard({ army }: { army: Army }) {
         <Meter label={text.experience} value={Math.round(experience)} max={100} tone="gold" />
       </div>
       {supply < HUNGER ? <p className="warning"><Icon name="alert" size={18} />{text.hungry}</p> : supply < HUNGER + 15 && change < 0 && <p className="warning"><Icon name="alert" size={18} />{text.low}</p>}
-      <p className="note">{text.mobility}: {formatTenth(speedOf(troops))}. {text.upkeep}: {describeAmounts({ gold: Math.ceil(payOf(troops)) })}</p>
+      <p className="note">{text.mobility}: {formatTenth(speedOf(troops) * marchBoost(campaign, army.kingdomId))}. {text.upkeep}: {describeAmounts({ gold: Math.ceil(payOf(troops)) })}</p>
       <Why label={text.supplyWhy} items={supplyFactors(campaign, army).map((factor) => ({ id: factor.id, label: t.realm.supply[factor.id], points: factor.points }))} />
       {commander ? (
         <div className="army-commander">

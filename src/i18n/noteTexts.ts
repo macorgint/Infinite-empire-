@@ -1,7 +1,10 @@
-import type { Campaign, JournalKind, MysteryId, MysteryStage, SuccessionLaw, TraitId, TroubleId } from "@/core/types";
+import type { Campaign, JournalKind, MysteryId, MysteryStage, SuccessionLaw, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
 import { dynastyTexts } from "./dynastyTexts";
 import { explorationTexts as x } from "./explorationTexts";
 import { familyTexts as f } from "./familyTexts";
+import { describeUnlock } from "./describeResearch";
+import { technologyTexts as s } from "./technologyTexts";
+import { technology } from "@/core/research/technologies";
 import { siteNameOf } from "./siteNames";
 
 const names = (params: Readonly<Record<string, string | number>>) => params as Readonly<Record<string, string>>;
@@ -44,5 +47,8 @@ export const NOTE_TEXTS: Partial<Record<JournalKind, Teller>> = {
   plotDone: ({ house, plot }) => `House ${house} has succeeded: ${f.plots[plot as keyof typeof f.plots].name.toLowerCase()}. ${f.plots[plot as keyof typeof f.plots].end}`,
   plotEnded: ({ house, answer }) => (answer === "stalled" ? `Talks with House ${house} fail, but they slow the plot.` : answer === "faded" ? `The plot of House ${house} has faded away.` : answer === "punish" ? `House ${house} is punished before the whole court.` : answer === "reward" ? `House ${house} accepts its reward and stops plotting.` : `House ${house} gives its word. The plot is over.`),
   lawChanged: ({ law, name }) => `${name} proclaims a new law of succession: ${LAW_NAMES(String(law))}.`,
+  techDone: ({ tech }) => s.notes.done(s.technologies[tech as TechId].name, technology(tech as TechId).unlocks.map(describeUnlock).join(". ")),
+  researchIdle: () => s.notes.idle,
+  branchDone: ({ branch }) => s.notes.branch(s.branches[branch as TechBranch].name),
   mysterySolved: ({ mystery, choice, prestige, insight }) => `${x.mysteries[mystery as MysteryId].settled[choice as "study"]} ${prestige} prestige and ${insight} insight gained.`,
 };

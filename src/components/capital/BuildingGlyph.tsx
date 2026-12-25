@@ -178,6 +178,44 @@ const ART: Record<BuildingType, ReactNode> = {
       <path d="M27 54V42h10v12Z" fill={DARK} />
     </>
   ),
+  observatory: (
+    <>
+      <path d="M10 54V38h44v16Z" fill={LIGHT} />
+      <path d="M42 54V38h12v16Z" fill={SHADE} />
+      <path d="M14 38a18 18 0 0 1 36 0Z" fill={TEAL} />
+      <path d="M29 38 46 10l7 4-14 24Z" fill={GOLD} />
+      <circle cx="50" cy="11" r="4" fill={ENERGY} />
+      <path d="M27 54V44h9v10Z" fill={DARK} />
+    </>
+  ),
+  sunwell: (
+    <>
+      <ellipse cx="32" cy="46" rx="27" ry="9" fill={SHADE} />
+      <ellipse cx="32" cy="43" rx="24" ry="7.500" fill={GOLD} />
+      <ellipse cx="32" cy="43" rx="14" ry="4.500" fill={ENERGY} />
+      <path d="M28 42 30 16h4l2 26Z" fill={LIGHT} />
+      <path d="m32 4 7 8-7 8-7-8Z" fill={ENERGY} />
+      {[10, 54].map((x) => <path key={x} d={`M${x - 3} 50V30h6v20Z`} fill={MID} />)}
+    </>
+  ),
+  foundry: (
+    <>
+      <path d="M6 54V34l14-8v8l14-8v8l14-8v28Z" fill={MID} />
+      <path d="M48 54V12h9v42Z" fill={SHADE} />
+      <path d="M46 12h13V8H46Z" fill={TEAL} />
+      <path d="M12 54V43h12v11ZM29 54V43h12v11Z" fill={DARK} />
+      <path d="M14 54v-7h8v7ZM31 54v-7h8v7Z" fill="#ff9a4a" />
+    </>
+  ),
+  infirmary: (
+    <>
+      <path d="M8 54V32h48v22Z" fill={LIGHT} />
+      <path d="M44 54V32h12v22Z" fill={SHADE} />
+      <path d="M18 32a14 14 0 0 1 28 0Z" fill={TEAL} />
+      <path d="M14 54V40q4-6 8 0v14ZM42 54V40q4-6 8 0v14Z" fill={DARK} />
+      <path d="M32 54V37M26 43h12" stroke={ENERGY} strokeWidth="4" />
+    </>
+  ),
 };
 
 /** Partie dessinée seule, pour la placer aussi dans la vue de la ville. */

@@ -17,10 +17,11 @@ export const provinceCosts = (campaign: Campaign, id: KingdomId): number => sum(
 
 /** En guerre, chaque homme coûte un tiers de plus. */
 const WAR_PAY = 1.35;
-export function armyCosts({ realm }: Campaign, id: KingdomId): { pay: number; food: number } {
+export function armyCosts({ realm, capital }: Campaign, id: KingdomId): { pay: number; food: number } {
   const factor = openWars(realm, id).length > 0 ? WAR_PAY : 1;
   const armies = armiesOf(realm, id);
-  return { pay: sum(armies.map(({ troops }) => payOf(troops))) * factor, food: sum(armies.map(({ troops }) => rationsOf(troops))) * factor };
+  const thrift = id === realm.playerId ? 1 - (capital.boons.armyUpkeep ?? 0) / 100 : 1;
+  return { pay: sum(armies.map(({ troops }) => payOf(troops))) * factor * thrift, food: sum(armies.map(({ troops }) => rationsOf(troops))) * factor };
 }
 
 /** Tribut qu'un vassal verse chaque semaine. */

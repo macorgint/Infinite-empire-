@@ -201,6 +201,10 @@ const buildings: Record<BuildingType, { name: string; epithet: string; descripti
   temple: { name: "Temple of Nephar", epithet: "Stair of First Light", description: "Rites at dawn draw pilgrims and lend the throne their respect." },
   training: { name: "Training Grounds", epithet: "Court of Lions", description: "Drill yards that open new kinds of soldiers." },
   walls: { name: "Defensive Walls", epithet: "The Pale Ring", description: "Sloped walls that turn away raiders and drifting sand." },
+  observatory: { name: "Observatory", epithet: "House of Counted Stars", description: "Laboratories under an open dome. Each level welcomes one more scholar into the research team." },
+  sunwell: { name: "Sunwell Array", epithet: "The Bright Basins", description: "Mirrors pour the day into a single point. Refineries run on what they gather." },
+  foundry: { name: "Imperial Foundry", epithet: "House of Slow Fire", description: "Kilns for alloys and advanced goods. Every workshop in the city works better beside it." },
+  infirmary: { name: "House of Renewal", epithet: "The Cool Rooms", description: "Healers, baths and instruments. The royal house and the city live longer." },
 };
 
 const capitalStages: Record<CapitalLevel, { name: string; description: string }> = {
@@ -237,6 +241,8 @@ const effects: Record<EffectId, (amount: string) => string> = {
   security: (amount) => `${amount} security`,
   prosperity: (amount) => `${amount} prosperity`,
   stability: (amount) => `${amount} stability`,
+  research: (amount) => `${amount}% research speed`,
+  health: (amount) => `${amount.replace("+", "")}% slower ageing of the royal house`,
 };
 
 const constructionStatus: Record<ConstructionStatus, string> = {

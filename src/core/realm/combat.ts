@@ -86,6 +86,7 @@ function bonusesOf(campaign: Campaign, own: Force, enemy: Force, land: Land, rol
     walls: isDefending ? Math.round(walls) : 0,
     homeland: isDefending && own.kingdomId !== null && land.ownerId === own.kingdomId ? 8 : 0,
     doctrine: own.kingdomId && own.kingdomId !== realm.playerId ? GOVERNMENTS[kingdomOf(realm, own.kingdomId).government].morale : 0,
+    science: own.kingdomId === realm.playerId ? (campaign.capital.boons.armyPower ?? 0) : 0,
   };
 }
 

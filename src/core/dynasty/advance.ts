@@ -1,4 +1,5 @@
 import { WEEKS_PER_SEASON, weekOf } from "@/core/calendar";
+import { totalEffects } from "@/core/capital/effects";
 import { withModifier } from "@/core/economy/modifiers";
 import type { Campaign, Character, CompletionEvent, CourtRole, Dynasty, WeekReport } from "@/core/types";
 import { promisedPeople, rememberedPeople } from "@/core/empire/duties";
@@ -42,7 +43,7 @@ function bury(dynasty: Dynasty, person: Character, week: number): Dynasty {
 }
 
 /** Anniversaires de la semaine : les enfants grandissent, les adultes vieillissent. */
-function celebrateBirthdays(dynasty: Dynasty, seed: string, week: number): Dynasty {
+function celebrateBirthdays(dynasty: Dynasty, seed: string, week: number, care: number): Dynasty {
   let next = dynasty;
   const tutor = dynasty.court.scholar;
   for (const { id } of everyone(dynasty)) {
@@ -57,7 +58,7 @@ function celebrateBirthdays(dynasty: Dynasty, seed: string, week: number): Dynas
       if (age === ADULT_AGE && person.royal) next = record(next, week, "majority", 2, [id]);
       continue;
     }
-    const health = ageHealth(person, age, random);
+    const health = ageHealth(person, age, random, care);
     next = editCharacter(next, id, { health });
     const isRuler = id === reignOf(next).rulerId;
     if (health <= 0) {
@@ -130,7 +131,7 @@ export function advanceDynasty(campaign: Campaign, deeds: WeekDeeds): Campaign {
   const wasRegency = campaign.dynasty.regentId !== null;
   let dynasty = rememberWeek(campaign.dynasty, week, deeds);
   dynasty = welcomeChildren(dynasty, worldSeed, week);
-  dynasty = celebrateBirthdays(dynasty, worldSeed, week);
+  dynasty = celebrateBirthdays(dynasty, worldSeed, week, totalEffects(campaign.capital).health);
 
   const ruler = rulerOf(dynasty);
   if (ruler.health <= 0) {

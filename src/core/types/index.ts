@@ -7,6 +7,7 @@ export type * from "./geopolitics";
 export type * from "./journal";
 export type * from "./realm";
 export type * from "./research";
+export type * from "./trade";
 export type * from "./resources";
 export type * from "./simulation";
 export type * from "./world";

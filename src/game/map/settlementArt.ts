@@ -397,6 +397,42 @@ const QUARTERS: Record<Exclude<BuildingType, "palace" | "walls" | "roads">, { at
       shape(context, "#a8442c", [[x - 3, y - 15], [x + 5, y - 12], [x - 3, y - 9]]);
     },
   },
+  observatory: {
+    at: [[27, 77]],
+    paint(context, x, y) {
+      block(context, x - 5, y, 10, 6, 3);
+      context.beginPath();
+      context.ellipse(x, y - 6, 5, 6, 0, Math.PI, 0);
+      context.fillStyle = TEAL;
+      context.fill();
+      context.stroke();
+      energy(context, [[x, y - 9], [x + 5, y - 17]], 1.2);
+    },
+  },
+  sunwell: {
+    at: [[97, 87], [3, 78]],
+    paint(context, x, y) {
+      disc(context, GOLD, x, y - 2, 5);
+      disc(context, "#8ff5e6", x, y - 2, 2.4);
+      energy(context, [[x, y - 2], [x, y - 15]], 1.1);
+    },
+  },
+  foundry: {
+    at: [[76, 80]],
+    paint(context, x, y) {
+      block(context, x - 6, y, 12, 8, 3);
+      for (const chimney of [-4, 1]) shape(context, SHADE, [[x + chimney, y - 8], [x + chimney + 3, y - 8], [x + chimney + 2.6, y - 19], [x + chimney + 0.4, y - 19]]);
+      disc(context, "#ff9a4a", x, y - 3, 1.7);
+    },
+  },
+  infirmary: {
+    at: [[44, 94]],
+    paint(context, x, y) {
+      block(context, x - 5, y, 10, 6, 3);
+      shape(context, TEAL, [[x - 6, y - 6], [x + 5, y - 6], [x + 3, y - 10], [x - 4, y - 10]]);
+      energy(context, [[x - 0.5, y - 1], [x - 0.5, y - 5]], 1.4);
+    },
+  },
 };
 
 /** Maisons du peuple, de plus en plus nombreuses. */

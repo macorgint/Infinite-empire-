@@ -63,6 +63,14 @@ export const UNITS: readonly UnitDefinition[] = [
     id: "royalGuard", role: "elite", cost: { gold: 120, food: 30, crystals: 2 }, upkeep: 4.5, weeks: 6, attack: 25, defence: 26, speed: 1, siege: 1.5, capacity: 500,
     requires: [{ type: "training", level: 3 }, { type: "palace", level: 3 }],
   },
+  {
+    id: "sentinels", role: "scouting", cost: { gold: 58, stone: 10, crystals: 1 }, upkeep: 1.9, weeks: 3, attack: 13, defence: 9, speed: 2, siege: 0.8, capacity: 800,
+    requires: [{ type: "workshop", level: 1 }], beats: { unit: "cavalry", percent: 25 }, terrain: { dunes: 15, volcanic: 10 },
+  },
+  {
+    id: "lancers", role: "elite", cost: { gold: 135, food: 25, crystals: 3 }, upkeep: 4.8, weeks: 6, attack: 30, defence: 17, speed: 0.9, siege: 5, capacity: 800,
+    requires: [{ type: "training", level: 3 }], beats: { unit: "heavy", percent: 30 }, terrain: { plateau: 10, dunes: -10 },
+  },
 ];
 
 export const UNIT_IDS: readonly UnitId[] = UNITS.map(({ id }) => id);

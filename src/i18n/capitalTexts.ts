@@ -25,6 +25,8 @@ export function describeRequirement(requirement: Requirement): string {
       return t.requirements.building(t.buildings[requirement.type].name, requirement.level);
     case "buildingCount":
       return t.requirements.buildingCount(requirement.count);
+    case "technology":
+      return t.living.technology.technologies[requirement.id].name;
   }
 }
 

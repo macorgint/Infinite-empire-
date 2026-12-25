@@ -53,6 +53,8 @@ export function describeRecruitRefusal(refusal: RecruitRefusal): string {
       return t.realm.needs(t.requirements.building(t.buildings[refusal.type].name, refusal.level));
     case "resources":
       return t.realm.missing(describeAmounts(refusal.missing));
+    case "technology":
+      return t.realm.needs(t.living.technology.technologies[refusal.id].name);
     case "manpower":
       return t.realm.military.refusals.manpower(formatNumber(refusal.available));
     default:

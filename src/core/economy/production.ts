@@ -69,6 +69,7 @@ export function stoneLines(context: EconomyContext): LedgerLine[] {
     .add("veins", "base", veins)
     .add("quarry", "building", output(context, "quarry", "stone") * (ROCKY.has(terrain) ? ROCKY_BONUS : 1))
     .add("workshop", "building", output(context, "workshop", "stone"))
+    .add("foundry", "building", output(context, "foundry", "stone"))
     .scale([["refining", effects.refining], ...modifierPercents(context, "stone"), ...crownPercents(context, "craft"), ...upperHand(context)])
     .add("heritage", "base", campaign.economy.heritage.stone ?? 0);
   addFlatModifiers(book, context);

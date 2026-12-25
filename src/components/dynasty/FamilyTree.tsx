@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from "react";
+import { useEffect, useMemo, useState, type WheelEvent } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { usePan } from "@/components/ui/usePan";
 import { Pick } from "@/components/realm/parts";
 import { ageAt, ancestorsTree, descendantsTree, familyTree, flipTree, heirOf, kinshipOf, layoutTree, lineToHeir, successionOrder, type TreeLayout } from "@/core/dynasty";
 import { ROYAL_HOUSE, allHouses, houseOfPerson } from "@/core/families";
@@ -78,8 +79,7 @@ export function FamilyTree() {
 function Canvas({ layout, focusId, onToggle }: { layout: TreeLayout; focusId: CharacterId; onToggle: (id: CharacterId) => void }) {
   const { dynasty, week, ruler } = useDynasty();
   const { openPerson } = useGameUi();
-  const frame = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
+  const { frame, handlers, unlessDragged } = usePan();
   const [zoom, setZoom] = useState(4);
   const scale = ZOOMS[zoom]!;
   const { width, height, people, unions, descents } = layout;
@@ -94,32 +94,12 @@ function Canvas({ layout, focusId, onToggle }: { layout: TreeLayout; focusId: Ch
   useEffect(() => {
     const view = frame.current;
     if (view) view.scrollTo({ left: homeX * scale - view.clientWidth / 2 + 16, top: homeY * scale - 60 });
-  }, [homeX, homeY, scale]);
+  }, [frame, homeX, homeY, scale]);
 
   const step = (by: number) => setZoom((before) => Math.min(ZOOMS.length - 1, Math.max(0, before + by)));
   const onWheel = (event: WheelEvent) => {
     if (event.ctrlKey || event.metaKey) step(event.deltaY > 0 ? -1 : 1);
   };
-  const onDown = (event: PointerEvent) => {
-    const view = frame.current;
-    // Au doigt, le défilement du navigateur suffit déjà.
-    if (!view || event.pointerType !== "mouse" || event.button !== 0) return;
-    drag.current = { x: event.clientX, y: event.clientY, left: view.scrollLeft, top: view.scrollTop, moved: false };
-  };
-  const onMove = (event: PointerEvent) => {
-    const [view, from] = [frame.current, drag.current];
-    if (!view || !from) return;
-    if (event.buttons === 0) return void (drag.current = null);
-    const [dx, dy] = [event.clientX - from.x, event.clientY - from.y];
-    if (Math.abs(dx) + Math.abs(dy) > 6) from.moved = true;
-    if (from.moved) view.scrollTo({ left: from.left - dx, top: from.top - dy });
-  };
-  const open = (id: CharacterId) => {
-    // La fin d'un déplacement n'est pas un choix.
-    if (!drag.current?.moved) openPerson(id);
-    drag.current = null;
-  };
-
   const at = (y: number) => y * CELL.height + CELL.card / 2;
   return (
     <div className="tree-frame">
@@ -127,7 +107,7 @@ function Canvas({ layout, focusId, onToggle }: { layout: TreeLayout; focusId: Ch
         <button type="button" className="round-button" aria-label={text.zoomIn} disabled={zoom === ZOOMS.length - 1} onClick={() => step(1)}><Icon name="plus" size={20} /></button>
         <button type="button" className="round-button" aria-label={text.zoomOut} disabled={zoom === 0} onClick={() => step(-1)}><Icon name="minus" size={20} /></button>
       </div>
-      <div ref={frame} className="tree" tabIndex={0} role="group" aria-label={t.dynasty.family.title} onWheel={onWheel} onPointerDown={onDown} onPointerMove={onMove}>
+      <div ref={frame} className="tree" tabIndex={0} role="group" aria-label={t.dynasty.family.title} onWheel={onWheel} {...handlers}>
         <div className="tree-canvas" style={{ width: width * CELL.width, height: height * CELL.height - (CELL.height - CELL.card) + 24, zoom: scale }}>
           <svg width="100%" height="100%" aria-hidden="true">
             {unions.map(({ x, y, until }) => <path key={`${x}-${y}`} className="tree-union" d={`M${x * CELL.width} ${at(y)}H${until * CELL.width}`} />)}
@@ -148,7 +128,7 @@ function Canvas({ layout, focusId, onToggle }: { layout: TreeLayout; focusId: Ch
               <div key={`${person.id}-${x}`} className="tree-spot" style={{ left: x * CELL.width, top: y * CELL.height }}>
                 <button
                   type="button" className="tree-card" aria-label={t.dynasty.open(name)} title={t.dynasty.kinships[kinshipOf(dynasty, person)]} data-focus={person.id === focusId && person.id !== ruler.id}
-                  data-ruler={person.id === ruler.id} data-reigned={dynasty.reigns.some(({ rulerId }) => rulerId === person.id)} data-line={line.has(person.id)} data-deceased={person.deathWeek !== null} onClick={() => open(person.id)}
+                  data-ruler={person.id === ruler.id} data-reigned={dynasty.reigns.some(({ rulerId }) => rulerId === person.id)} data-line={line.has(person.id)} data-deceased={person.deathWeek !== null} onClick={() => unlessDragged(() => openPerson(person.id))}
                 >
                   <CharacterPortrait dynasty={dynasty} person={person} week={week} />
                   <strong>{name}</strong>

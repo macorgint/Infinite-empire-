@@ -7,7 +7,8 @@ import { isSoundExploration, shroudWorld } from "@/core/exploration";
 import { foundHouses, isSoundFamilies } from "@/core/families";
 import { EMPTY_JOURNAL, isSoundJournal } from "@/core/journal";
 import { createRealm, isSoundRealm } from "@/core/realm";
-import { UNTAUGHT } from "@/core/research/state";
+import { UNTAUGHT, isSoundResearch } from "@/core/research/state";
+import { techsForLevel } from "@/core/research/technologies";
 import { NEW_CLOCK, isSoundClock } from "@/core/simulation/clock";
 import type { Campaign, World } from "@/core/types";
 import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
@@ -57,7 +58,8 @@ const withLivingParts = (saved: Campaign): Campaign => ({
 const awaken = (campaign: Campaign): Campaign =>
   shroudWorld({ ...campaign, ...foundHouses(campaign.dynasty, campaign.worldSeed, weekOf(campaign.day)), format: CAMPAIGN_FORMAT, clock: NEW_CLOCK, journal: EMPTY_JOURNAL, economy: { ...campaign.economy, finished: [] } });
 
-const isSoundLiving = ({ clock, journal, economy, families, dynasty, realm }: Campaign): boolean => isSoundFamilies(families, { dynasty, realm }) && isSoundClock(clock) && isSoundJournal(journal) && Array.isArray(economy.finished);
+const isSoundLiving = ({ clock, journal, economy, families, dynasty, realm, research }: Campaign): boolean =>
+  isSoundResearch(research, dynasty.characters) && isSoundFamilies(families, { dynasty, realm }) && isSoundClock(clock) && isSoundJournal(journal) && Array.isArray(economy.finished);
 
 const isAmount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
 
@@ -68,7 +70,7 @@ function isSound({ format, capital, stocks, day, nextId, economy }: Campaign, is
     numbers.every(isAmount) &&
     CAPITAL_STAGES.some(({ level }) => level === capital.level) &&
     capital.buildings.every(
-      ({ type, level }) => BUILDING_TYPES.includes(type) && level >= 0 && level <= buildingDefinition(type).maxLevel,
+      ({ type, level }) => BUILDING_TYPES.includes(type) && level >= 0 && level <= buildingDefinition(type).maxLevel + techsForLevel(type).length,
     );
   if (!isCitySound || isOld) return isCitySound;
   const known = OBJECTIVES.map(({ id }) => id);
