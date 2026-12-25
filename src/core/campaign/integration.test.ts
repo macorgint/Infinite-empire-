@@ -126,7 +126,7 @@ describe("familles, commerce, science et politique", () => {
     const person = everyone(rich.dynasty).find(({ royal, deathWeek }) => royal && deathWeek === null)!;
     const single: Campaign = { ...rich, dynasty: { ...rich.dynasty, characters: { ...rich.dynasty.characters, [person.id]: { ...person, spouse: null } } } };
     const kingdomId = Object.keys(rich.realm.kingdoms).find((id) => id !== ME)!;
-    const partner = foreignMatch(single, kingdomId, person.gender === "woman" ? "man" : "woman")!;
+    const partner = foreignMatch(single, kingdomId, person.gender === "female" ? "male" : "female")!;
     const joined = wed(single, { personId: person.id, partner, houseId: null, kingdomId });
     const total = (campaign: Campaign) => relationFactors(campaign, ME, kingdomId).reduce((sum, { points }) => sum + points, 0);
     expect(total(joined)).toBeGreaterThan(total(single));

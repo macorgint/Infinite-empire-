@@ -7,6 +7,7 @@ import { t } from "@/i18n";
 import { describeReign, fill, nameOf } from "@/i18n/describeDynasty";
 import { useGameUi } from "@/state/GameUiProvider";
 import { CharacterPortrait } from "./CharacterPortrait";
+import { GenderTag } from "./GenderTag";
 import { CourtScene } from "./CourtScene";
 import { Dialog } from "./Dialog";
 import { TraitList } from "./TraitList";
@@ -54,6 +55,7 @@ function SuccessionCard({ succession: { cause, crisis, options } }: { succession
                   <div>
                     <h3>{title}</h3>
                     <p>{values.name}, {t.dynasty.kinships[kinshipOf(dynasty, person)].toLowerCase()}, {t.dynasty.years(ageAt(person, week))}</p>
+                    <p><GenderTag person={person} /></p>
                   </div>
                 </header>
                 <p>{fill(story, values)} {consequence}</p>

@@ -87,7 +87,7 @@ function welcomeHeirs(campaign: Campaign, id: string, week: number, random: Dice
   const mother = living.find((person) => {
     const partner = person.spouse ? dynasty.characters[person.spouse] : undefined;
     if (!partner || !isAlive(partner) || partner.gender === person.gender || person.royal || partner.royal) return false;
-    const age = ageAt(person.gender === "woman" ? person : partner, week);
+    const age = ageAt(person.gender === "female" ? person : partner, week);
     // Un couple venu de deux maisons donne ses enfants à la première des deux.
     if (families.houses[id]!.members.indexOf(partner.id) < 0 && greatHouses(families).some((other) => other.id < id && other.members.includes(partner.id))) return false;
     return age >= FERTILE.from && age <= FERTILE.to && childrenOf(dynasty, person.id).length < 4 && week - (childrenOf(dynasty, person.id).at(-1)?.birthWeek ?? -99) >= 14;
@@ -141,7 +141,7 @@ function weddingsInTown(campaign: Campaign, week: number): Campaign {
     const cited = next.families.matters.flatMap((matter) => Object.values(matter.cast));
     const single = living.find((person) => !person.spouse && !person.royal && ageAt(person, week) >= 22 && ageAt(person, week) <= 38 && !cited.includes(person.id) && !next.families.proposals.some(({ partner }) => partner.id === person.id));
     if (!single || living.length > 5 || !random.chance(0.22)) continue;
-    const [partner, dynasty] = createAdult(next.dynasty, random, week, { gender: single.gender === "woman" ? "man" : "woman", age: Math.max(19, ageAt(single, week) - random.int(-3, 5)), origin: random.pick(["oldQuarter", "masonGuild", "lakePeople", "scribeHall"] as const) });
+    const [partner, dynasty] = createAdult(next.dynasty, random, week, { gender: single.gender === "female" ? "male" : "female", age: Math.max(19, ageAt(single, week) - random.int(-3, 5)), origin: random.pick(["oldQuarter", "masonGuild", "lakePeople", "scribeHall"] as const) });
     next = { ...next, dynasty: join(addCharacters(dynasty, partner), single.id, partner.id), families: recordHouse(editHouse(next.families, id, { members: [...house.members, partner.id] }), id, { week, kind: "marriage", who: single.name, detail: partner.name }) };
   }
   return next;

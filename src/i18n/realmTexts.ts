@@ -14,13 +14,13 @@ const statuses: Record<LandStatus, string> = {
   imperial: "Imperial", neutral: "Free land", independent: "Independent", foreign: "Foreign kingdom", occupied: "Occupied", contested: "Contested", autonomous: "Autonomous", rebellious: "Rebellious",
 };
 
-const governments: Record<GovernmentId, { name: string; text: string; realm: (name: string) => string; man: string; woman: string }> = {
-  absoluteMonarchy: { name: "Absolute monarchy", text: "One will decides. Good revenue, but every succession is dangerous.", realm: (name) => `Kingdom of ${name}`, man: "King", woman: "Queen" },
-  nobleMonarchy: { name: "Noble monarchy", text: "Great families share power. More soldiers, less revenue.", realm: (name) => `Crown of ${name}`, man: "King", woman: "Queen" },
-  theocracy: { name: "Theocracy", text: "The temples govern. Calm provinces, little taste for trade.", realm: (name) => `Holy Seat of ${name}`, man: "High Priest", woman: "High Priestess" },
-  militaryKingdom: { name: "Military kingdom", text: "The army comes first. Cheaper troops, and war tires it slowly.", realm: (name) => `Dominion of ${name}`, man: "Warlord", woman: "Warlord" },
-  merchantRepublic: { name: "Merchant republic", text: "Rich in trade, short of soldiers, quickly weary of war.", realm: (name) => `League of ${name}`, man: "Archon", woman: "Archon" },
-  tribalConfederation: { name: "Tribal confederation", text: "Many warriors, few taxes, and a loose hold on its lands.", realm: (name) => `Clans of ${name}`, man: "Speaker", woman: "Speaker" },
+const governments: Record<GovernmentId, { name: string; text: string; realm: (name: string) => string; male: string; female: string }> = {
+  absoluteMonarchy: { name: "Absolute monarchy", text: "One will decides. Good revenue, but every succession is dangerous.", realm: (name) => `Kingdom of ${name}`, male: "King", female: "Queen" },
+  nobleMonarchy: { name: "Noble monarchy", text: "Great families share power. More soldiers, less revenue.", realm: (name) => `Crown of ${name}`, male: "King", female: "Queen" },
+  theocracy: { name: "Theocracy", text: "The temples govern. Calm provinces, little taste for trade.", realm: (name) => `Holy Seat of ${name}`, male: "High Priest", female: "High Priestess" },
+  militaryKingdom: { name: "Military kingdom", text: "The army comes first. Cheaper troops, and war tires it slowly.", realm: (name) => `Dominion of ${name}`, male: "Warlord", female: "Warlord" },
+  merchantRepublic: { name: "Merchant republic", text: "Rich in trade, short of soldiers, quickly weary of war.", realm: (name) => `League of ${name}`, male: "Archon", female: "Archon" },
+  tribalConfederation: { name: "Tribal confederation", text: "Many warriors, few taxes, and a loose hold on its lands.", realm: (name) => `Clans of ${name}`, male: "Speaker", female: "Speaker" },
 };
 
 const behaviours: Record<BehaviourId, { name: string; text: string }> = {

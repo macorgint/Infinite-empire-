@@ -29,6 +29,7 @@ export function HouseChronicle() {
               <button type="button" aria-pressed={past.id === reign.id} onClick={() => setReignId(past.id)}>
                 <span className="person-portrait"><CharacterPortrait dynasty={dynasty} person={characterOf(dynasty, past.rulerId)} week={week} /></span>
                 <strong>{titleOf(past)}</strong>
+                <small>{t.dynasty.gender(characterOf(dynasty, past.rulerId).gender)}</small>
                 <small>{t.dynasty.seasons(seasonsBetween(past.startWeek, past.endWeek ?? week))}</small>
               </button>
             </li>

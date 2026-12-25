@@ -10,6 +10,7 @@ import { describeAmounts } from "@/i18n/capitalTexts";
 import { describeOrigin, nameOf } from "@/i18n/describeDynasty";
 import { AttributeList } from "./AttributeList";
 import { CharacterPortrait } from "./CharacterPortrait";
+import { GenderTag } from "./GenderTag";
 import { FamilyTree } from "./FamilyTree";
 import { TraitList } from "./TraitList";
 import { useDynasty } from "./useDynasty";
@@ -84,6 +85,7 @@ function Suitor({ suitor }: { suitor: Character }) {
         <span className="person-portrait"><CharacterPortrait dynasty={dynasty} person={suitor} week={week} /></span>
         <div>
           <h4>{suitor.name}</h4>
+          <p><GenderTag person={suitor} /></p>
           <p>{t.dynasty.age(ageAt(suitor, week))}</p>
         </div>
       </header>

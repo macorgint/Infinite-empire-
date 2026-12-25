@@ -10,7 +10,7 @@ export const HOUSE_NAME = "Akhemar";
 
 /** Première souveraine de Nephar, la même dans tous les mondes. Sa famille et sa cour, elles, changent avec la graine. */
 const FOUNDER = {
-  name: "Kherune", gender: "woman", age: 34, health: 96,
+  name: "Kherune", gender: "female", age: 34, health: 96,
   traits: ["ambitious", "just", "innovative"],
   attributes: { administration: 6, diplomacy: 5, military: 3, scholarship: 6, charisma: 5 },
   look: { skin: 2, hair: 1, eyes: 1, face: 0, robe: 0 },
@@ -41,7 +41,7 @@ export function createDynasty(seed: string, week: number, { population, level }:
   const join = (person: Character, counted: Dynasty) => (dynasty = addCharacters(counted, person));
 
   // Une mère encore vivante, et un frère ou une sœur : la famille d'une fondatrice sans héritier.
-  const [mother, afterMother] = createAdult(dynasty, random, week, { gender: "woman", age: random.int(54, 57), origin: "oldQuarter", opinion: 45 });
+  const [mother, afterMother] = createAdult(dynasty, random, week, { gender: "female", age: random.int(54, 57), origin: "oldQuarter", opinion: 45 });
   join(mother, afterMother);
   dynasty = editCharacter(dynasty, "founder", { parents: [mother.id] });
   const [sibling, afterSibling] = createAdult(dynasty, random, week, { age: random.int(23, 30), origin: "palaceKin", royal: true, parents: [mother.id], opinion: random.int(5, 30) });

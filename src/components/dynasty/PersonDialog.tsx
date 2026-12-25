@@ -16,6 +16,7 @@ import { kingdomName } from "@/i18n/describeRealm";
 import { useGameUi } from "@/state/GameUiProvider";
 import { AttributeList } from "./AttributeList";
 import { CharacterPortrait } from "./CharacterPortrait";
+import { GenderTag } from "./GenderTag";
 import { Dialog } from "./Dialog";
 import { Explain } from "./Explain";
 import { TraitList } from "./TraitList";
@@ -64,6 +65,7 @@ function Record({ person, onClose }: { person: Character; onClose: () => void })
             {dynasty.regentId === id && `, ${t.dynasty.regent}`}
             {person.adopted && `, ${t.dynasty.adopted.toLowerCase()}`}
           </p>
+          <p><GenderTag person={person} /></p>
           <p>{isLiving ? `${t.dynasty.age(age)}, ${t.dynasty.health[healthStateOf(person.health)].name.toLowerCase()}` : text.diedAt(t.dynasty.years(age))}</p>
         </div>
         <button type="button" className="round-button" aria-label={t.dynasty.close} onClick={onClose}><Icon name="close" size={20} /></button>

@@ -5,6 +5,8 @@ import type { PowerId } from "./world";
 /* ---------- Personnages ---------- */
 
 export type CharacterId = string;
+/** Donnée enregistrée, jamais déduite d'un prénom ou d'un visage. */
+export type Gender = "male" | "female";
 export type AttributeId = "administration" | "diplomacy" | "military" | "scholarship" | "charisma";
 export type Attributes = Readonly<Record<AttributeId, number>>;
 
@@ -30,7 +32,7 @@ export interface Look {
 export interface Character {
   id: CharacterId;
   name: string;
-  gender: "woman" | "man";
+  gender: Gender;
   /** Négatif pour ceux qui sont nés avant le début de la partie. */
   birthWeek: number;
   deathWeek: number | null;

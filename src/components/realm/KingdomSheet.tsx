@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AttributeList } from "@/components/dynasty/AttributeList";
 import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
+import { GenderTag } from "@/components/dynasty/GenderTag";
 import { TraitList } from "@/components/dynasty/TraitList";
 import { Facts } from "@/components/ui/Facts";
 import { Icon } from "@/components/ui/Icon";
@@ -68,9 +69,10 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
     <div className="split">
       <div className="stack">
         <section className="sovereign">
-          <span className="naos"><CharacterPortrait dynasty={campaign.dynasty} person={ruler} week={week} /></span>
+          <span className="naos"><CharacterPortrait dynasty={campaign.dynasty} person={ruler} week={week} station="sovereign" culture={culture} /></span>
           <div>
             <h4>{sovereignTitle(kingdom, ruler)}</h4>
+            <p><GenderTag person={ruler} /></p>
             <p>{text.house(kingdom.house)}, {t.dynasty.years(ageAt(ruler, week))}</p>
             <p className="note">{years > 0 ? text.rules(t.dynasty.years(years)) : text.justCrowned}</p>
             {crisisUntil !== null && <p className="warning"><Icon name="alert" size={18} />{text.crisis}</p>}
@@ -86,7 +88,7 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
             { label: text.personality, value: <>{t.realm.behaviours[behaviour].name}<small>{t.realm.behaviours[behaviour].text}</small></> },
             { label: text.ambition, value: t.realm.ambitions[ambition] },
             { label: text.priority, value: t.realm.priorities[priority] },
-            { label: text.heir, value: heir ? <>{heir.name}<small>{t.dynasty.years(ageAt(heir, week))}</small></> : text.noHeir },
+            { label: text.heir, value: heir ? <>{heir.name}<small>{t.dynasty.gender(heir.gender)}, {t.dynasty.years(ageAt(heir, week))}</small></> : text.noHeir },
             { label: text.culture, value: t.cultures[culture].name },
             { label: text.population, value: formatNumber(sum(lands.map((land) => populationOfLand(campaign, land)))) },
             { label: text.profile, value: [...new Set(wealth)].join(", ") },

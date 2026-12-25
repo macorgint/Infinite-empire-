@@ -12,7 +12,7 @@ import { TRAIT_IDS, fits, sumTraits } from "./traits";
 export const dynastyRandom = (seed: string, topic: string): Random => randomFor(seed, `dynasty-${topic}`);
 
 /** Terminaisons qui sonnent comme un prénom de femme ou d'homme dans la langue du jeu. */
-const ENDINGS = { woman: /(ara|une|iya|is|et|ai|al)$/, man: /(or|ur|oth|aan|esh|een|uum|emis)$/ } as const;
+const ENDINGS = { female: /(ara|une|iya|is|et|ai|al)$/, male: /(or|ur|oth|aan|esh|een|uum|emis)$/ } as const;
 
 export function createName(random: Random, dynasty: Dynasty, gender: Character["gender"]): string {
   const smith = new NameSmith(random, everyone(dynasty).map(({ name }) => name));
@@ -55,7 +55,7 @@ export interface Outline {
 
 /** Dessine un adulte complet. `nameFor` choisit le prénom : chaque pays a sa langue. */
 export function drawAdult(id: CharacterId, random: Random, week: number, outline: Outline, nameFor: (gender: Character["gender"]) => string): Character {
-  const gender = outline.gender ?? (random.chance(0.5) ? "woman" : "man");
+  const gender = outline.gender ?? (random.chance(0.5) ? "female" : "male");
   const traits = drawTraits(random, outline.traitCount ?? 3, outline.traits);
   const attributes = drawAttributes(random, traits, outline.focus ?? null, outline.strength);
   return {
@@ -87,7 +87,7 @@ const pickOne = <T>(random: Random, a: T, b: T): T => (random.chance(0.5) ? a : 
 /** Enfant de deux personnes : un visage, des aptitudes et des penchants qui tiennent de chacune. */
 export function createChild(dynasty: Dynasty, random: Random, week: number, a: Character, b: Character, name?: string): [Character, Dynasty] {
   const [id, next] = takeId(dynasty, "person");
-  const gender = random.chance(0.5) ? "woman" : "man";
+  const gender = random.chance(0.5) ? "female" : "male";
   const look = drawLook(random);
   return [
     {

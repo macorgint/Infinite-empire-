@@ -83,7 +83,7 @@ export function matchesFor(campaign: Campaign, id: CharacterId): readonly Match[
   const local = greatHouses(families).flatMap((house) =>
     livingMembers(campaign, house).filter((other) => !other.spouse && !other.royal && isAdult(other, week) && Math.abs(ageAt(other, week) - ageAt(person, week)) <= 20 && !isCloseKin(dynasty, person, other) && !taken.has(other.id))
       .map((partner) => ({ partner, houseId: house.id, kingdomId: null })));
-  const wanted = person.gender === "woman" ? "man" : "woman";
+  const wanted = person.gender === "female" ? "male" : "female";
   const abroad = foreignKingdoms(realm).filter(({ id: other }) => isKnownCourt(campaign, other) && !areAtWar(realm, realm.playerId, other)).flatMap((kingdom) => {
     const partner = foreignMatch(campaign, kingdom.id, wanted);
     return partner && !taken.has(partner.id) && Math.abs(ageAt(partner, week) - ageAt(person, week)) <= 20 ? [{ partner, houseId: null, kingdomId: kingdom.id }] : [];

@@ -18,6 +18,7 @@ import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { AttributeList } from "./AttributeList";
 import { CharacterPortrait } from "./CharacterPortrait";
+import { GenderTag } from "./GenderTag";
 import { Explain } from "./Explain";
 import { TraitList } from "./TraitList";
 import { useDynasty } from "./useDynasty";
@@ -144,7 +145,7 @@ export function Matchmaking({ person }: { person: Character }) {
               <li key={match.partner.id}>
                 <button type="button" aria-pressed={match.partner.id === picked.match.partner.id} onClick={() => setChosen(match.partner.id)}>
                   <span className="person-portrait"><CharacterPortrait dynasty={dynasty} person={match.partner} week={week} /></span>
-                  <span className="person-text"><strong>{match.partner.name}, {ageAt(match.partner, week)}</strong><span>{matchHouse(campaign, match)}</span><small data-odds={matchOdds(score)}>{text.odds[matchOdds(score)]}</small></span>
+                  <span className="person-text"><strong>{match.partner.name}, {ageAt(match.partner, week)}</strong><GenderTag person={match.partner} /><span>{matchHouse(campaign, match)}</span><small data-odds={matchOdds(score)}>{text.odds[matchOdds(score)]}</small></span>
                 </button>
               </li>
             ))}

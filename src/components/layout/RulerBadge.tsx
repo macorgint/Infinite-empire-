@@ -13,7 +13,7 @@ export function RulerBadge() {
   const { dynasty, week, ruler, reign } = useDynasty();
   const name = nameOf(dynasty, ruler);
   return (
-    <button type="button" className="ruler-badge" onClick={() => openDynasty("ruler")} title={t.dynasty.open(name)}>
+    <button type="button" className="ruler-badge" onClick={() => openDynasty("ruler")} title={`${t.dynasty.open(name)} ${t.dynasty.gender(ruler.gender)}`}>
       <span className="naos">
         <CharacterPortrait dynasty={dynasty} person={ruler} week={week} />
       </span>

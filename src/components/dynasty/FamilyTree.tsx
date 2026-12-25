@@ -127,12 +127,12 @@ function Canvas({ layout, focusId, onToggle }: { layout: TreeLayout; focusId: Ch
             return (
               <div key={`${person.id}-${x}`} className="tree-spot" style={{ left: x * CELL.width, top: y * CELL.height }}>
                 <button
-                  type="button" className="tree-card" aria-label={t.dynasty.open(name)} title={t.dynasty.kinships[kinshipOf(dynasty, person)]} data-focus={person.id === focusId && person.id !== ruler.id}
+                  type="button" className="tree-card" aria-label={t.dynasty.open(name)} title={`${t.dynasty.kinships[kinshipOf(dynasty, person)]}. ${t.dynasty.gender(person.gender)}`} data-focus={person.id === focusId && person.id !== ruler.id}
                   data-ruler={person.id === ruler.id} data-reigned={dynasty.reigns.some(({ rulerId }) => rulerId === person.id)} data-line={line.has(person.id)} data-deceased={person.deathWeek !== null} onClick={() => unlessDragged(() => openPerson(person.id))}
                 >
                   <CharacterPortrait dynasty={dynasty} person={person} week={week} />
                   <strong>{name}</strong>
-                  <span>{person.deathWeek === null ? t.dynasty.years(ageAt(person, week)) : t.dynasty.deceased}</span>
+                  <span>{t.dynasty.genders[person.gender]}, {person.deathWeek === null ? t.dynasty.years(ageAt(person, week)) : t.dynasty.deceased.toLowerCase()}</span>
                   {heir?.id === person.id ? <em>{t.dynasty.heir}</em> : dynasty.regentId === person.id && <em>{t.dynasty.regent}</em>}
                   {rank && <b className="tree-rank" title={text.rank(rank)}>{rank}</b>}
                 </button>
