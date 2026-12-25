@@ -66,6 +66,8 @@
   .stage[data-info="true"] :is(.map-controls, .world-button) { right: 24.1rem; }
   .stage[data-info="true"] .stage-messages { right: 23rem; }
   .stage[data-info="true"] .map-modes { max-width: calc(100% - 25.5rem); }
+  /* En haut, pour que les annonces du bas ne le cachent jamais. */
+  .march-banner { top: 4.9rem; bottom: auto; }
   .stage[data-info="true"] .march-banner { left: calc((100% - 23rem) / 2); max-width: calc(100% - 30rem); }
   .map-controls, .world-button { transition: right 0.22s ease-out; }
 }

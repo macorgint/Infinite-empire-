@@ -87,7 +87,7 @@ function openRoads({ trade, economy, realm }: Campaign): number {
 
 /** Part de pouvoir vers laquelle tend un groupe. */
 function influenceTarget(campaign: Campaign, id: FactionId): number {
-  const { realm, economy, capital } = campaign;
+  const { realm, capital } = campaign;
   const level = (type: string) => capital.buildings.reduce((best, building) => (building.type === type ? Math.max(best, building.level) : best), 0);
   switch (id) {
     case "nobility":

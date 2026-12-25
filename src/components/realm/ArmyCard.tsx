@@ -39,10 +39,10 @@ export function ArmyStanding({ army, showsState = true }: { army: Army; showsSta
   );
 }
 
-/** Une armée du joueur : ce qu'elle est, ce qu'elle fait, et tous les ordres qu'elle peut recevoir. `isAlone` : son nom est déjà en tête du panneau. */
+/** Une armée du joueur : ce qu'elle est, ce qu'elle fait, et tous les ordres qu'elle peut recevoir. `isAlone` : son nom est déjà en tête du panneau, et sa destination se choisit sur la carte. */
 export function ArmyCard({ army, isAlone = false }: { army: Army; isAlone?: boolean }) {
   const { campaign, realm, week, order } = useRealm();
-  const { march, showOnMap, view } = useGameUi();
+  const { march, showOnMap } = useGameUi();
   const [open, setOpen] = useState<"march" | "commander" | null>(null);
   const { id, landId, troops, morale, supply, experience, route, rallyUntil } = army;
   const men = menIn(troops);
@@ -88,24 +88,24 @@ export function ArmyCard({ army, isAlone = false }: { army: Army; isAlone?: bool
         </div>
       ) : <p className="note">{text.noCommander}</p>}
       <div className="army-orders">
-        <button type="button" className="action" aria-expanded={open === "march"} onClick={() => toggle("march")}><Icon name="forward" size={20} />{text.march}</button>
+        <button type="button" className="action" aria-expanded={isAlone ? undefined : open === "march"} onClick={() => (isAlone ? march(id) : toggle("march"))}><Icon name="forward" size={20} />{text.march}</button>
         {route.length > 0 && <button type="button" className="action" onClick={() => order({ kind: "halt", armyId: id })}>{text.halt}</button>}
         {!commander && <button type="button" className="action" aria-expanded={open === "commander"} onClick={() => toggle("commander")}><Icon name="court" size={20} />{text.chooseCommander}</button>}
-        {(view !== "map" || isAlone) && <button type="button" className="action" onClick={() => showOnMap({ kind: "army", id })}><Icon name="locate" size={20} />{t.realm.showOnMap}</button>}
+        {!isAlone && <button type="button" className="action" onClick={() => showOnMap({ kind: "army", id })}><Icon name="locate" size={20} />{t.realm.showOnMap}</button>}
         {menIn(halfOf(troops)) >= 50 && <button type="button" className="text-button" onClick={() => order({ kind: "split", armyId: id })}>{text.split}</button>}
         {fellows.map((other) => <button key={other.id} type="button" className="text-button" onClick={() => order({ kind: "merge", intoId: id, fromId: other.id })}>{text.merge(armyName(realm, other))}</button>)}
         <ConfirmButton label={text.disband} warning={text.disbandText} confirm={text.disband} keep={text.keep} onConfirm={() => order({ kind: "disband", armyId: id })} />
       </div>
+      {open === "march" && <Destination army={army} onDone={() => setOpen(null)} onMap={() => march(id)} />}
+      {open === "commander" && !commander && (
+        <Officers post="commander" refusal={missing && t.realm.missing(describeAmounts(missing))} onChoose={(person) => { setOpen(null); order({ kind: "commander", armyId: id, id: person }); }} />
+      )}
       <details className="disclosure">
         <summary>{words.approach}: {grandTexts.army.approaches[army.approach].name}</summary>
         <p className="note">{words.approachHelp}</p>
         <Choices label={words.approach} options={APPROACHES_OF_BATTLE.map((approach) => ({ id: approach, ...grandTexts.army.approaches[approach] }))} current={army.approach} onChoose={(approach) => order({ kind: "battleApproach", armyId: id, approach })} />
       </details>
       <Reorganise army={army} />
-      {open === "march" && <Destination army={army} onDone={() => setOpen(null)} onMap={() => march(id)} />}
-      {open === "commander" && !commander && (
-        <Officers post="commander" refusal={missing && t.realm.missing(describeAmounts(missing))} onChoose={(person) => { setOpen(null); order({ kind: "commander", armyId: id, id: person }); }} />
-      )}
     </article>
   );
 }

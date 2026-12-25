@@ -47,7 +47,7 @@ export function CouncilSection() {
         {past.length > 0 && (
           <details className="disclosure">
             <summary>{text.past}</summary>
-            <ul className="moments">{past.map((entry) => <li key={entry.id}><small>{describeSeason(entry.closes)}</small><span>{text.accuses(nameOf(entry.accuserId), nameOf(entry.accusedId), names.causes[entry.cause])} {names.measures[entry.measure].name}: {names.outcomes[entry.outcome!].toLowerCase()}.</span></li>)}</ul>
+            <ul className="moments">{past.map((entry) => <li key={entry.id}><small>{describeSeason(entry.closes)}</small><span>{text.accuses(nameOf(entry.accuserId), (entry.accusedId === playerId ? text.youAccused : nameOf(entry.accusedId)), names.causes[entry.cause])} {names.measures[entry.measure].name}: {names.outcomes[entry.outcome!].toLowerCase()}.</span></li>)}</ul>
           </details>
         )}
       </div>
@@ -79,7 +79,7 @@ function CaseCard({ entry }: { entry: CouncilCase }) {
   const total = Math.max(1, result.for + result.against + result.abstain);
   return (
     <article className="council-case">
-      <h4>{text.accuses(nameOf(accuserId), nameOf(accusedId), names.causes[cause])}</h4>
+      <h4>{text.accuses(nameOf(accuserId), accusedId === playerId ? text.youAccused : nameOf(accusedId), names.causes[cause])}</h4>
       <p>{text.asks(names.measures[measure].name)} {names.measures[measure].text} <strong>{text.closes(closes - week)}</strong></p>
       <div className="tally" role="img" aria-label={`${names.stances.for} ${formatTenth(result.for)}, ${names.stances.against} ${formatTenth(result.against)}, ${names.stances.abstain} ${formatTenth(result.abstain)}`}>
         <i data-stance="for" style={{ flexGrow: result.for / total }} /><i data-stance="abstain" style={{ flexGrow: result.abstain / total }} /><i data-stance="against" style={{ flexGrow: result.against / total }} />

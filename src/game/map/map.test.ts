@@ -8,6 +8,7 @@ import { DETAIL, CAMERA } from "../config/constants";
 import { GroundPainter } from "./ground/GroundPainter";
 import { groundSource } from "./ground/fields";
 import { tilesIn } from "./hexArt";
+import { knownLanes } from "./routePlan";
 import { ECONOMIC_LENSES, LENS_COLORS, MAP_FILTERS, MAP_MODES, createMapPlan, lensColor } from "./mapPlan";
 import { createRealmTracer, createTerritories, roundLoop, traceLoops } from "./territories";
 
@@ -210,5 +211,11 @@ describe("lectures de la version 10", () => {
 
   it("une lecture sans filtre choisi prend la première", () => {
     for (const mode of MAP_MODES) expect(plan(fresh, mode)).toEqual(createMapPlan(fresh, index, mode, MAP_FILTERS[mode][0]));
+  });
+});
+
+describe("routes sur la carte", () => {
+  it("aucune ligne ne se dessine au premier jour", () => {
+    expect(knownLanes(fresh)).toEqual([]);
   });
 });

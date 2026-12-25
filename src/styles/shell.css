@@ -83,6 +83,7 @@
 .resource-name {
   color: var(--cream-soft);
   font-size: 0.9rem;
+  white-space: nowrap;
 }
 
 .resource-name .icon {
@@ -346,11 +347,12 @@
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 50%;
+  background: var(--parchment, #ecdfbf);
   color: var(--ink-soft);
 }
 
 .info-close:hover {
-  background: rgb(125 92 34 / 0.16);
+  background: #dccba0;
   color: var(--ink);
 }
 

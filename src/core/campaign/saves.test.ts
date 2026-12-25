@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { knownLanes } from "@/game/map/routePlan";
 import { ME, SEEDS, world, worlds } from "@/core/realm/fixtures";
 import { routeStatus } from "@/core/trade";
 import type { Campaign, Character } from "@/core/types";
@@ -53,7 +52,6 @@ describe("premier jour d'une partie", () => {
     expect(campaign.trade.proposals).toEqual([]);
     expect(campaign.realm.lanes).toEqual([]);
     expect(campaign.economy.routes).toEqual([]);
-    expect(knownLanes(campaign)).toEqual([]);
   });
 
   it("chaque personne a un sexe que la sauvegarde rend tel quel", () => {
