@@ -1,11 +1,12 @@
 import { dateOf } from "@/core/calendar";
 import type { Upcoming } from "@/core/simulation";
-import type { BuildingType, Campaign, JournalEntry, TechId } from "@/core/types";
+import type { BuildingType, Campaign, GoodId, JournalEntry, TechId } from "@/core/types";
 import { t } from ".";
 import { describeEntry } from "./describeDynasty";
 import type { LivingRefusal } from "@/state/livingActs";
 import { describeAmounts, list } from "./capitalTexts";
 import { describeNews, landName } from "./describeRealm";
+import { goodName } from "./goodNames";
 import { NOTE_TEXTS } from "./noteTexts";
 
 export { siteName, siteNameOf } from "./siteNames";
@@ -48,7 +49,9 @@ export function describeUpcoming(campaign: Campaign, { kind, day, params }: Upco
     case "season": return time.season(t.seasons[dateOf(day).season]);
     case "expedition": return time.expedition(String(params.name));
     case "wedding": return time.wedding(String(params.name), String(params.partner));
+    case "caravan": return text.trade.upcoming[params.stage === "outbound" ? "outbound" : "inbound"](String(params.town));
+    case "contract": return text.trade.upcoming.contract(goodName(params.good as GoodId), String(params.kingdom));
+    case "smuggling": return params.stage === "answer" ? text.trade.upcoming.answer(String(params.kingdom)) : text.trade.upcoming[params.stage === "outbound" ? "covertOut" : "covertIn"](String(params.town));
     case "tech": return text.technology.technologies[params.tech as TechId].name;
-    default: return time.kinds[kind];
   }
 }

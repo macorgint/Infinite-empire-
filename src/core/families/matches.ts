@@ -109,6 +109,8 @@ export function matchFactors(campaign: Campaign, person: Character, { partner, h
     { id: "age" as const, points: gap > 8 ? -(gap - 8) * 2 : 0 },
     { id: "noChildren" as const, points: partner.gender === person.gender ? -4 : 0 },
     { id: "envoys" as const, points: Math.round(boonOf(campaign, "diplomacy") * 0.4) },
+    // Une affaire de contrebande encore ouverte se paie aussi dans les salons.
+    { id: "scandal" as const, points: kingdomId ? -Math.min(16, campaign.covert.incidents.filter((incident) => incident.kingdomId === kingdomId && incident.outcome !== "forgiven" && incident.outcome !== "tolerated" && campaign.day - incident.day < 360).length * 8) : 0 },
     { id: "offer" as const, points: DOWRY[offer].points },
   ].filter(({ points }) => points !== 0);
 }

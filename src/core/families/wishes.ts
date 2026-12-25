@@ -3,6 +3,7 @@ import { dynastyRandom } from "@/core/dynasty/generation";
 import { COURT_ROLES, everyone, isAlive, roleOf } from "@/core/dynasty/query";
 import { isAdult } from "@/core/dynasty/time";
 import { note } from "@/core/journal";
+import { knownMarkets } from "@/core/trade/markets";
 import type { Campaign, House, HouseKind, WishId } from "@/core/types";
 import { changeStance, editHouse, greatHouses, livingMembers, recordHouse } from "./houses";
 
@@ -12,7 +13,7 @@ export const WISH_LOST = 8;
 
 /** Vrai dès que la partie elle-même exauce le souhait. */
 export function isWishMet(campaign: Campaign, house: House, id: WishId, since: number): boolean {
-  const { dynasty, realm, exploration, research } = campaign;
+  const { dynasty, realm, exploration, research, trade } = campaign;
   const members = livingMembers(campaign, house);
   const has = (test: (id: string) => boolean) => members.some((person) => test(person.id));
   switch (id) {
@@ -22,7 +23,7 @@ export function isWishMet(campaign: Campaign, house: House, id: WishId, since: n
     case "command": return has((person) => Object.values(realm.armies).some(({ kingdomId, commanderId }) => kingdomId === realm.playerId && commanderId === person));
     case "scholar": return has((person) => research.team.includes(person));
     case "journey": return exploration.expeditions.some(({ leaderId, start }) => weekOf(start) >= since && members.some((person) => person.id === leaderId));
-    case "caravan": return false;
+    case "caravan": return has((person) => trade.routes.some(({ merchantId }) => merchantId === person));
   }
 }
 
@@ -35,7 +36,7 @@ function isPossible(campaign: Campaign, id: WishId): boolean {
     case "governorship": return Object.values(realm.lands).some(({ ownerId, governorId, id: land }) => ownerId === realm.playerId && !governorId && land !== campaign.capital.provinceId);
     case "command": return Object.values(realm.armies).some(({ kingdomId, commanderId }) => kingdomId === realm.playerId && !commanderId);
     case "scholar": case "journey": return true;
-    case "caravan": return false;
+    case "caravan": return knownMarkets(campaign).length > 0;
   }
 }
 

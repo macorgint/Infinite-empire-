@@ -4,12 +4,14 @@ import { advanceDynasty } from "@/core/dynasty";
 import {
   HISTORY_WEEKS, createReport, drawEvent, emptyBook, listAlerts, nextStreak, planWeek, reopenMarket, summarizeWeek,
 } from "@/core/economy";
+import { advanceCovertDay, advanceCovertWeek, isBanned } from "@/core/covert";
 import { refreshBoons } from "@/core/empire/boons";
 import { advanceExpeditions, advanceExploration } from "@/core/exploration";
 import { advanceFamilies, settleProposals } from "@/core/families";
 import { gather, notesSince } from "@/core/journal";
 import { advanceRealm } from "@/core/realm";
 import { advanceResearch } from "@/core/research/research";
+import { advanceTradeDay, advanceTradeWeek } from "@/core/trade";
 import type { Campaign, ChronicleEntry, CompletionEvent, JournalEntry, NewsItem, ObjectiveId, ResourceId, Stocks, WeekReport } from "@/core/types";
 import { claimProgress } from "./progress";
 
@@ -61,7 +63,7 @@ export function advanceDay(campaign: Campaign, day = campaign.day): WeekOutcome 
 }
 
 /** Ce qui avance chaque jour. L'ordre est fixe, et chaque système ne passe qu'une fois. */
-const liveDay = (campaign: Campaign): Campaign => refreshBoons(advanceResearch(settleProposals(advanceExpeditions(campaign))));
+const liveDay = (campaign: Campaign): Campaign => refreshBoons(advanceResearch(settleProposals(advanceCovertDay(advanceTradeDay(advanceExpeditions(campaign))))));
 
 /** Clôt la semaine : la production, le marché, la dynastie, les royaumes et les familles y avancent ensemble, dans cet ordre. */
 function closeWeek(lived: Campaign, before: Campaign): WeekOutcome {
@@ -106,6 +108,8 @@ function closeWeek(lived: Campaign, before: Campaign): WeekOutcome {
   next = advanceDynasty(next, { report, completed });
   // Le reste du monde vient après Memses : ses armées et ses provinces ont déjà été payées par le bilan.
   next = advanceFamilies(advanceExploration(advanceRealm(next)));
+  // Le commerce passe en dernier : il voit les frontières, les guerres et les maisons de la semaine nouvelle.
+  next = advanceCovertWeek(advanceTradeWeek(next, campaign, (kingdomId, good) => isBanned(next, kingdomId, good)));
   const claimed = claimProgress(next);
   const known = new Set(before.dynasty.chronicle.map(({ id }) => id));
   const chronicle = claimed.campaign.dynasty.chronicle.filter(({ id }) => !known.has(id));

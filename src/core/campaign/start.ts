@@ -6,6 +6,8 @@ import { foundHouses } from "@/core/families/houses";
 import { EMPTY_JOURNAL } from "@/core/journal";
 import { createRealm } from "@/core/realm";
 import { UNTAUGHT } from "@/core/research/state";
+import { NO_COVERT } from "@/core/covert/state";
+import { NO_TRADE } from "@/core/trade/state";
 import { NEW_CLOCK } from "@/core/simulation/clock";
 import type { Building, BuildingType, Campaign, CapitalLand, ProvinceId, Stocks, World } from "@/core/types";
 import { createWorldIndex } from "@/core/world";
@@ -52,6 +54,8 @@ export function startCampaign(world: World): Campaign {
     economy: createEconomy(STARTING_EMPIRE.stocks.gold),
     ...foundHouses(createDynasty(world.seed, 0, { population: capital.population, level: 1 }), world.seed, 0),
     research: UNTAUGHT,
+    trade: NO_TRADE,
+    covert: NO_COVERT,
     clock: NEW_CLOCK,
     atlas: createAtlas(world),
     journal: EMPTY_JOURNAL,

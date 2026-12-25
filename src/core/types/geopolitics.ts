@@ -120,7 +120,7 @@ export type RelationStatus = "friendly" | "cooperative" | "neutral" | "suspiciou
 /** Souvenirs, qui s'effacent. */
 export type MemoryCause =
   | "envoy" | "gift" | "refusal" | "warning" | "threat" | "demand" | "yielded" | "ultimatum" | "brokenTreaty" | "war" | "conquest"
-  | "aid" | "desertion" | "settlement" | "event" | "expansion" | "intrigue" | "wedding";
+  | "aid" | "desertion" | "settlement" | "event" | "expansion" | "intrigue" | "wedding" | "commerce" | "smuggling" | "embargo";
 /** Situations, recalculées chaque fois. */
 export type SituationCause =
   | "temper" | "culture" | "rivalry" | "trade" | "friendship" | "alliance" | "kinship" | "vassalage" | "sharedEnemy" | "claims" | "border" | "fear" | "reputation" | "science";

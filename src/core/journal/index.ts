@@ -15,7 +15,7 @@ export const TOPIC_OF: Readonly<Record<Exclude<JournalKind, "chronicle" | "news"
   lifeStage: "family", traitGained: "family", educationDone: "family", bondChanged: "family", familyWish: "family", familyWishMet: "family", familyWishLost: "family", marriageProposed: "family",
   marriageMade: "family", marriageRefused: "family", familyHead: "family", plotBegun: "family", plotFound: "family", plotDone: "family", plotEnded: "family", lawChanged: "family",
   techDone: "technology", researchIdle: "technology", insight: "technology", branchDone: "technology",
-  caravanIn: "trade", routeOpened: "trade", routeStopped: "trade", caravanRobbed: "trade", contractSigned: "trade", contractEnded: "trade", contractBroken: "trade", marketMoved: "trade", contractOffer: "trade", postOpened: "trade",
+  caravanIn: "trade", routeOpened: "trade", routeStopped: "trade", caravanRobbed: "trade", contractSigned: "trade", contractEnded: "trade", contractBroken: "trade", marketMoved: "trade", contractOffer: "trade", postOpened: "trade", merchantRenowned: "trade", leverageUsed: "trade",
   smuggled: "covert", smugglersCaught: "covert", denounced: "covert", sanctioned: "covert", embargoed: "covert", embargoLifted: "covert", affairClosed: "covert", tolerated: "covert",
   goalMet: "dynasty",
 };

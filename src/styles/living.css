@@ -141,3 +141,73 @@
   .branch-filters { flex-wrap: nowrap; overflow-x: auto; }
   .branch-filters button { flex: none; }
 }
+
+/* Commerce */
+.good-sign { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.good-tag { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 500; }
+.good-tag .good-sign { padding: 0.12rem; border-radius: 50%; background: var(--class, var(--turquoise-dark)); color: #fff6de; }
+[data-class="processed"] { --class: var(--turquoise-dark); }
+[data-class="luxury"] { --class: #8a6318; }
+[data-class="restricted"] { --class: #6b3f8a; }
+.caravan { border-left-color: var(--gold); }
+.caravan[data-stage="waiting"], .caravan[data-stage="paused"] { border-left-color: var(--sand-deep); }
+.town-name { font: 400 1.25rem/1.2 var(--display); }
+.caravan .stage { margin-left: auto; color: var(--turquoise-dark); }
+.trade-accounts { margin-bottom: 1.2rem; padding: 0.7rem 1rem; border-block: 1px solid rgb(125 92 34 / 0.4); }
+.trade-accounts .facts { grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); }
+.trade-accounts small { color: var(--ink-soft); }
+.trade-accounts [data-trend="up"], .price-list [data-trend="up"] { color: #3f6127; }
+.trade-accounts [data-trend="down"], .price-list [data-trend="down"] { color: var(--carnelian-dark); }
+.load-picker { gap: 0.4rem; }
+.pick input[type="range"] { width: 100%; accent-color: var(--turquoise-dark); }
+.best-markets { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+.benches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 0.9rem; margin-top: 0.6rem; }
+.benches li { display: grid; align-content: start; gap: 0.3rem; padding: 0.7rem 0.9rem; border-top: 3px solid var(--turquoise); background: rgb(255 248 224 / 0.6); }
+.benches li:not([data-state="working"]) { border-top-color: var(--sand-deep); }
+.benches [data-state="short"] .bench-state, .benches [data-state="full"] .bench-state { color: var(--carnelian-dark); }
+.carrier { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.7rem; margin-top: 0.4rem; }
+.price-list { display: grid; margin-top: 0.5rem; }
+.price-list li { display: grid; grid-template-columns: minmax(9rem, 1.1fr) minmax(0, 2fr) auto; align-items: center; gap: 0.2rem 1rem; padding: 0.45rem 0; border-bottom: 1px solid rgb(125 92 34 / 0.24); }
+.price-list li > :is(span, b) { display: grid; }
+.price-list li > b { text-align: right; font-variant-numeric: tabular-nums; }
+.price-list small, .price-why { color: var(--ink-soft); }
+.price-list [data-closed="true"] { opacity: 0.6; }
+.access { margin-block: 0.2rem; }
+.access[data-access="closed"] b { color: var(--carnelian-dark); }
+.access[data-access="open"] b { color: #3f6127; }
+.find .facts { margin-block: 0.4rem; }
+@media (max-width: 700px) {
+  .price-list li { grid-template-columns: minmax(0, 1fr) auto; }
+  .price-why { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Marché noir : une pièce sans fenêtre, éclairée par une seule lampe */
+.shadow-room { padding: 1.4rem clamp(0.9rem, 2.5vw, 2rem) 1.8rem; border: 1px solid #5d4a78; background: radial-gradient(ellipse 60% 22rem at 50% 0, #3b2d52, transparent), linear-gradient(170deg, #1d1830, #0d0c18); box-shadow: inset 0 0 0 4px #0d0c18, inset 0 0 0 5px rgb(180 138 216 / 0.35); color: var(--cream); }
+.shadow-room :is(h3, h4) { color: #d9c2ee; }
+.shadow-room :is(.note, small, dt, .pick span, .plain-list) { color: #b9accb; }
+.shadow-room .text-button, .shadow-room .effect { color: #cfa9f0; }
+.shadow-room .kingdom-link { color: inherit; }
+.shadow-room .disclosure summary { color: #cfa9f0; }
+.shadow-room .lines > div { border-bottom-color: rgb(180 138 216 / 0.25); }
+.shadow-room .lines > .lines-total { border-top-color: #8b6bb0; }
+.shadow-room [data-trend="up"] { color: #9fd3a4; }
+.shadow-room [data-trend="down"] { color: #f0a08a; }
+.shadow-room .order-refusal { color: #f0a08a; }
+.shadow-room .meter-legend { color: var(--cream); }
+.shadow-room .confirm { border-color: #8b6bb0; background: rgb(12 10 22 / 0.65); }
+.shadow-room .cost li { color: var(--cream); }
+.shadow-room .person { color: var(--cream); }
+.shadow-intro { display: flex; align-items: center; gap: 1rem; max-width: 46rem; font-size: 1.12rem; font-style: italic; }
+.shadow-intro .icon { flex: none; color: #cfa9f0; }
+.whisper { display: grid; gap: 0.9rem; padding: 0.9rem 1rem; border-left: 4px solid #8b6bb0; background: rgb(255 255 255 / 0.05); }
+.whisper .voyage-head { gap: 0.4rem 1.6rem; }
+.whisper-profit { font: 400 1.3rem/1 var(--display); }
+.affair { border-left-color: var(--carnelian); }
+.affair[data-severity="grave"] { background: rgb(168 68 44 / 0.16); }
+.answers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: 0.8rem; }
+.answers li { display: grid; align-content: start; gap: 0.4rem; padding: 0.8rem; border: 1px solid rgb(180 138 216 / 0.35); background: rgb(12 10 22 / 0.45); }
+.answers li > strong { font: 400 1.1rem/1.2 var(--display); }
+.answers .order { margin-top: auto; }
+.shadow-list { display: grid; gap: 0.6rem; }
+.shadow-list li { display: grid; padding-bottom: 0.5rem; border-bottom: 1px solid rgb(180 138 216 / 0.2); }
+.shadow-list li > span:last-child { color: #b9accb; }

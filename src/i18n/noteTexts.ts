@@ -1,4 +1,4 @@
-import type { Campaign, JournalKind, MysteryId, MysteryStage, SuccessionLaw, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
+import type { Campaign, ForeignReaction, GoodId, IncidentOutcome, JournalKind, MysteryId, MysteryStage, SuccessionLaw, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
 import { dynastyTexts } from "./dynastyTexts";
 import { explorationTexts as x } from "./explorationTexts";
 import { familyTexts as f } from "./familyTexts";
@@ -6,6 +6,12 @@ import { describeUnlock } from "./describeResearch";
 import { technologyTexts as s } from "./technologyTexts";
 import { technology } from "@/core/research/technologies";
 import { siteNameOf } from "./siteNames";
+import { covertTexts as cv } from "./covertTexts";
+import { goodName } from "./goodNames";
+import { tradeTexts } from "./tradeTexts";
+import { formatNumber, formatSigned } from ".";
+
+const tr = tradeTexts.notes;
 
 const names = (params: Readonly<Record<string, string | number>>) => params as Readonly<Record<string, string>>;
 
@@ -14,6 +20,9 @@ type Teller = (params: Params, campaign: Campaign) => string;
 
 const TRAIT_NAMES = (id: string) => dynastyTexts.traits[id as TraitId].name.toLowerCase();
 const LAW_NAMES = (id: string) => dynastyTexts.laws[id as SuccessionLaw].name.toLowerCase();
+
+const G = (id: string | number | undefined) => goodName(id as GoodId);
+const signed = (value: string | number | undefined) => formatSigned(Number(value));
 
 /** Une phrase par nouvelle des systèmes vivants. */
 export const NOTE_TEXTS: Partial<Record<JournalKind, Teller>> = {
@@ -50,5 +59,25 @@ export const NOTE_TEXTS: Partial<Record<JournalKind, Teller>> = {
   techDone: ({ tech }) => s.notes.done(s.technologies[tech as TechId].name, technology(tech as TechId).unlocks.map(describeUnlock).join(". ")),
   researchIdle: () => s.notes.idle,
   branchDone: ({ branch }) => s.notes.branch(s.branches[branch as TechBranch].name),
+  caravanIn: ({ town, balance }) => tr.caravanIn(String(town), signed(balance)),
+  routeOpened: ({ town, days }) => tr.routeOpened(String(town), Number(days)),
+  routeStopped: ({ town }) => tr.routeStopped(String(town)),
+  caravanRobbed: ({ town, share }) => tr.caravanRobbed(String(town), Number(share)),
+  contractSigned: ({ kingdom, good, deliveries, interval }) => tr.contractSigned(String(kingdom), G(good), Number(deliveries), Number(interval)),
+  contractEnded: ({ kingdom, good }) => tr.contractEnded(String(kingdom), G(good)),
+  contractBroken: ({ kingdom, good, why }) => tr.contractBroken(String(kingdom), G(good), String(why)),
+  contractOffer: ({ kingdom, good, name, side }) => tr.contractOffer(String(kingdom), G(good), String(name), String(side)),
+  marketMoved: ({ town, good, percent }) => tr.marketMoved(String(town), G(good), Number(percent)),
+  postOpened: ({ town }) => tr.postOpened(String(town)),
+  merchantRenowned: ({ name, kingdom }) => tr.merchantRenowned(String(name), String(kingdom)),
+  leverageUsed: ({ kingdom, gold }) => tr.leverageUsed(String(kingdom), formatNumber(Number(gold))),
+  smuggled: ({ good, town, profit }) => cv.notes.smuggled(G(good), String(town), signed(profit)),
+  smugglersCaught: ({ good, kingdom, reaction, days }) => cv.notes.caught(G(good), String(kingdom), cv.reactions[reaction as ForeignReaction].name, Number(days)),
+  denounced: ({ kingdom, count }) => cv.notes.denounced(String(kingdom), Number(count)),
+  sanctioned: ({ kingdom, kind }) => cv.notes.sanctioned(String(kingdom), String(kind)),
+  embargoed: ({ kingdom, by, count }) => cv.notes.embargoed(String(kingdom), String(by), Number(count)),
+  embargoLifted: ({ kingdom, by }) => cv.notes.embargoLifted(String(kingdom), String(by)),
+  affairClosed: ({ kingdom, outcome }) => cv.notes.affairClosed(String(kingdom), cv.outcomes[outcome as IncidentOutcome]),
+  tolerated: ({ good, kingdom }) => cv.notes.tolerated(G(good), String(kingdom)),
   mysterySolved: ({ mystery, choice, prestige, insight }) => `${x.mysteries[mystery as MysteryId].settled[choice as "study"]} ${prestige} prestige and ${insight} insight gained.`,
 };

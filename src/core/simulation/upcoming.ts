@@ -35,6 +35,11 @@ export function listUpcoming(campaign: Campaign): readonly Upcoming[] {
   }
   for (const { id, stage, returnDay, leaderId } of campaign.exploration.expeditions) if (stage !== "back") list.push({ id, kind: "expedition", day: returnDay, params: { name: dynasty.characters[leaderId]?.name ?? "" }, link: { to: "view", view: "exploration" } });
   for (const { id, answerDay, personId, partner } of campaign.families.proposals) list.push({ id, kind: "wedding", day: answerDay, params: { name: dynasty.characters[personId]?.name ?? "", partner: partner.name }, link: { to: "view", view: "families" } });
+  const townOf = (siteId: string) => campaign.atlas.sites[siteId]?.name ?? "";
+  for (const { id, stage, arrives, siteId } of campaign.trade.routes) if (stage === "outbound" || stage === "inbound") list.push({ id, kind: "caravan", day: arrives, params: { town: townOf(siteId), stage }, link: { to: "view", view: "trade" } });
+  for (const { id, status, isServed, due, good, kingdomId } of campaign.trade.agreements) if (status === "active" && !isServed) list.push({ id, kind: "contract", day: due, params: { good, kingdom: realm.kingdoms[kingdomId]!.name }, link: { to: "view", view: "trade" } });
+  for (const { id, arrives, siteId, stage } of campaign.covert.operations) list.push({ id, kind: "smuggling", day: arrives, params: { town: townOf(siteId), stage }, link: { to: "view", view: "covert" } });
+  for (const { id, answerBy, kingdomId } of campaign.covert.incidents) if (answerBy !== null) list.push({ id, kind: "smuggling", day: answerBy, params: { kingdom: realm.kingdoms[kingdomId]!.name, stage: "answer" }, link: { to: "view", view: "covert" } });
   const { current } = campaign.research;
   if (current) list.push({ id: "tech", kind: "tech", day: day + daysToLearn(campaign, current), params: { tech: current }, link: { to: "view", view: "technology" } });
   list.push({ id: "season", kind: "season", day: (Math.floor(day / DAYS_PER_SEASON) + 1) * DAYS_PER_SEASON, params: {}, link: null });

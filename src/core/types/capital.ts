@@ -9,6 +9,7 @@ import type { Journal } from "./journal";
 import type { Research, TechId } from "./research";
 import type { ResourceAmounts, ResourceId, Stocks } from "./resources";
 import type { Clock } from "./simulation";
+import type { Covert, Trade } from "./trade";
 import type { DevelopmentLevel, MineralStock, ProvinceId, TerrainType, WaterSource } from "./world";
 
 export type BuildingCategory = "economic" | "infrastructure" | "royal" | "military";
@@ -148,6 +149,8 @@ export interface Campaign {
   realm: Realm;
   exploration: Exploration;
   research: Research;
+  trade: Trade;
+  covert: Covert;
   /** Allure du temps. Le temps lui-même n'est écrit que dans `day`. */
   clock: Clock;
   /** Géographie du monde, gardée en mémoire seulement. */

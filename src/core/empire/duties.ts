@@ -7,19 +7,23 @@ import type { Campaign, Character, CharacterId } from "@/core/types";
 export const isTravelling = ({ exploration }: Pick<Campaign, "exploration">, id: CharacterId): boolean => exploration.expeditions.some(({ leaderId, stage }) => leaderId === id && stage !== "back");
 
 /** Personnes dont un autre système garde le nom : elles ne s'oublient pas, même parties de la cour. */
-export const rememberedPeople = ({ exploration, research, families }: Campaign): readonly CharacterId[] => [
+export const rememberedPeople = ({ exploration, research, families, trade, covert }: Campaign): readonly CharacterId[] => [
   ...Object.values(families.houses).flatMap(({ members, founderId, headId }) => [...members, founderId, headId]), ...families.proposals.map(({ personId }) => personId),
   ...families.matters.flatMap(({ cast }) => Object.values(cast)), ...families.plots.flatMap(({ instigatorId, targetId }) => [instigatorId, ...(targetId ? [targetId] : [])]), ...Object.values(families.education).flatMap(({ mentorId, grade }) => (mentorId && !grade ? [mentorId] : [])),
   ...exploration.expeditions.map(({ leaderId }) => leaderId), ...exploration.records.flatMap(({ by }) => by ?? []), ...exploration.discoveries.flatMap(({ by }) => by ?? []), ...research.team,
+  ...trade.routes.flatMap(({ merchantId }) => merchantId ?? []), ...trade.offers.flatMap(({ merchantId }) => merchantId ?? []), ...Object.keys(trade.merchants),
+  ...covert.operations.flatMap(({ agentId }) => agentId ?? []), ...covert.incidents.flatMap(({ agentId }) => agentId ?? []), ...Object.keys(covert.detained),
 ];
 
 /** Ce qui occupe déjà une personne : elle ne peut pas être à deux endroits. */
-export type Duty = "ruler" | "regent" | "office" | "governor" | "commander" | "expedition" | "research";
+export type Duty = "ruler" | "regent" | "office" | "governor" | "commander" | "expedition" | "research" | "merchant" | "detained";
 
-export function dutyOf({ dynasty, realm, exploration, research }: Campaign, id: CharacterId): Duty | null {
+export function dutyOf({ dynasty, realm, exploration, research, trade, covert }: Campaign, id: CharacterId): Duty | null {
   if (reignOf(dynasty).rulerId === id) return "ruler";
   if (dynasty.regentId === id) return "regent";
   if (isTravelling({ exploration }, id)) return "expedition";
+  if (covert.detained[id] !== undefined) return "detained";
+  if (trade.routes.some(({ merchantId }) => merchantId === id) || covert.operations.some(({ agentId }) => agentId === id)) return "merchant";
   if (roleOf(dynasty, id)) return "office";
   if (Object.values(realm.armies).some(({ kingdomId, commanderId }) => kingdomId === realm.playerId && commanderId === id)) return "commander";
   return Object.values(realm.lands).some(({ ownerId, governorId }) => ownerId === realm.playerId && governorId === id) ? "governor" : research.team.includes(id) ? "research" : null;

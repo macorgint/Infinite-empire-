@@ -43,7 +43,7 @@ const relations: Record<RelationStatus, string> = { friendly: "Friendly", cooper
 
 const relationCauses: Record<RelationCause, string> = {
   envoy: "Your envoys", gift: "Gifts", refusal: "A refused offer", warning: "A formal warning", threat: "Threats", demand: "Demands", yielded: "Humiliation", ultimatum: "An ultimatum", brokenTreaty: "A broken promise",
-  war: "Memory of war", conquest: "Lost provinces", aid: "Help in need", desertion: "An ally left alone", settlement: "A fair settlement", event: "Recent events", expansion: "Your conquests", intrigue: "Intrigue", wedding: "Family wedding",
+  war: "Memory of war", conquest: "Lost provinces", aid: "Help in need", desertion: "An ally left alone", settlement: "A fair settlement", event: "Recent events", expansion: "Your conquests", intrigue: "Intrigue", wedding: "Family wedding", commerce: "Trade and kept promises", smuggling: "Smuggling affairs", embargo: "Embargoes and economic pressure",
   temper: "Temper of the rulers", culture: "Shared customs", rivalry: "Old rivalry", trade: "Trade", friendship: "Pacts", alliance: "Alliance", kinship: "Marriage ties", vassalage: "Vassalage", sharedEnemy: "A common enemy",
   claims: "Disputed provinces", border: "Shared border", fear: "Fear of a large neighbour", reputation: "Reputation of the ruler", science: "Your envoys and networks",
 };

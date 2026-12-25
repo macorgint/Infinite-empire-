@@ -10,7 +10,7 @@ import { armyCosts, checkRecruit, findRoute, marchBoost, scoreBetween } from "@/
 import { ME, SEAT, fresh, muster, world } from "@/core/realm/fixtures";
 import type { Campaign, TechId } from "@/core/types";
 import {
-  FUNDING, QUEUE_LIMIT, TECHNOLOGIES, TECH_BRANCHES, assignScholar, checkTech, completeTech, costOfTech, daysToLearn, fundResearch, gainInsight, knows, layoutTechs, leastDays, pathTo, queueResearch,
+  FUNDING, QUEUE_LIMIT, TECHNOLOGIES, TECH_BRANCHES, assignScholar, checkTech, completeTech, daysToLearn, fundResearch, gainInsight, knows, layoutTechs, leastDays, pathTo, queueResearch,
   researchCandidates, scienceRate, startResearch, statusOfTech, teamSlots, technology,
 } from ".";
 
