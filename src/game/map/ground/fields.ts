@@ -1,127 +1,176 @@
-import type { RegionKind, TerrainType, World } from "@/core/types";
-import { TERRAIN, TERRAIN_TYPES } from "@/core/world/terrainTypes";
+import type { RegionKind, World } from "@/core/types";
+import { BIOME } from "@/core/world/biomes";
+import { DIRECTIONS, HEX_WIDTH, TILE_COUNT, hexDistance, neighborOf, tileAt, xOf, yOf } from "@/core/world/hex";
+import { distanceTo } from "@/core/world/graph";
 import { REGION_TINT } from "./palette";
-
-/** Terrains qui ont leur propre peinture. Le lac et le voile recouvrent les autres. */
-export const BIOMES = ["sand", "dunes", "rocky", "plateau", "mountains", "canyon", "lush", "scrub", "volcanic", "ruins"] as const;
-export const BIOME_COUNT = BIOMES.length;
-
-const BIOME_OF: Record<Exclude<TerrainType, "veil" | "lake">, (typeof BIOMES)[number]> = {
-  goldenSand: "sand",
-  dunes: "dunes",
-  rockyDesert: "rocky",
-  plateau: "plateau",
-  mountains: "mountains",
-  canyon: "canyon",
-  fertile: "lush",
-  oasis: "lush",
-  aquifer: "scrub",
-  volcanic: "volcanic",
-  ruins: "ruins",
-};
-
-/** Canaux interpolés entre les cellules ; les premiers sont les poids des biomes. */
-export const LAKE = BIOME_COUNT;
-export const VEIL = BIOME_COUNT + 1;
-export const FERTILITY = BIOME_COUNT + 2;
-export const SLOPE_X = BIOME_COUNT + 3;
-export const SLOPE_Y = BIOME_COUNT + 4;
-export const FOOTHILLS = BIOME_COUNT + 5;
-export const TINT = BIOME_COUNT + 6;
-export const CHANNEL_COUNT = BIOME_COUNT + 9;
 
 /** Ce dont la peinture du sol a besoin : assez léger pour être envoyé à un processus parallèle. */
 export interface GroundSource {
-  columns: number;
-  rows: number;
-  cellSize: number;
   wind: { x: number; y: number };
-  terrain: Uint8Array;
-  elevation: Uint16Array;
+  biome: Uint8Array;
+  elevation: Uint8Array;
   fertility: Uint8Array;
   region: Uint8Array;
   regionKinds: readonly RegionKind[];
-  volcanoes: readonly { x: number; y: number; radius: number }[];
+  volcanoes: readonly number[];
+  craters: readonly number[];
+  oases: readonly number[];
   /** Décale les motifs : deux mondes n'ont pas les mêmes dunes. */
   offset: number;
 }
 
-export function groundSource({ seed, columns, rows, cellSize, wind, layers, regions, landmarks }: World): GroundSource {
+export function groundSource({ seed, wind, tiles, regions, landmarks }: Pick<World, "seed" | "wind" | "tiles" | "regions" | "landmarks">): GroundSource {
   let offset = 0;
   for (const character of seed) offset = (offset * 31 + character.charCodeAt(0)) % 9973;
+  const tilesOf = (kind: string) => landmarks.filter((landmark) => landmark.kind === kind).map(({ position }) => tileAt(position.x, position.y));
   return {
-    columns,
-    rows,
-    cellSize,
     wind: { x: wind.x, y: wind.y },
-    terrain: layers.terrain,
-    elevation: layers.elevation,
-    fertility: layers.fertility,
-    region: layers.region,
+    biome: tiles.biome,
+    elevation: tiles.elevation,
+    fertility: tiles.fertility,
+    region: tiles.region,
     regionKinds: regions.map(({ kind }) => kind),
-    volcanoes: landmarks
-      .filter(({ kind }) => kind === "volcano")
-      .map(({ position, radius }) => ({ x: position.x, y: position.y, radius })),
+    volcanoes: tilesOf("volcano"),
+    craters: tilesOf("crater"),
+    oases: tilesOf("oasis"),
     offset,
   };
 }
 
-/** Une valeur par cellule et par canal, adoucie pour que les terrains se fondent les uns dans les autres. */
-export function prepareFields(source: GroundSource): Float32Array {
-  const { columns, rows, terrain, elevation, fertility, region, regionKinds } = source;
-  const count = columns * rows;
-  const fields = new Float32Array(count * CHANNEL_COUNT);
-  const store = (channel: number, values: Float32Array) => {
-    for (let cell = 0; cell < count; cell++) fields[cell * CHANNEL_COUNT + channel] = values[cell]!;
-  };
-  const mask = (includes: (type: number) => boolean) => Float32Array.from(terrain, (type) => (includes(type) ? 1 : 0));
-
-  BIOMES.forEach((biome, channel) => {
-    const types = TERRAIN_TYPES.flatMap((type, index) =>
-      type !== "veil" && type !== "lake" && BIOME_OF[type] === biome ? [index] : [],
-    );
-    store(channel, blur(mask((type) => types.includes(type)), columns, rows, 4));
-  });
-  store(LAKE, blur(mask((type) => type === TERRAIN.lake), columns, rows, 2));
-  store(VEIL, blur(mask((type) => type === TERRAIN.veil), columns, rows, 3));
-  store(FERTILITY, blur(Float32Array.from(fertility, (value) => value / 255), columns, rows, 3));
-  store(FOOTHILLS, blur(mask((type) => type === TERRAIN.mountains), columns, rows, 14));
-
-  const heights = blur(Float32Array.from(elevation, (value) => value / 65535), columns, rows, 3);
-  const slope = (dx: number, dy: number) =>
-    Float32Array.from(heights, (_, cell) => {
-      const column = cell % columns;
-      const row = (cell - column) / columns;
-      const at = (x: number, y: number) =>
-        heights[Math.min(rows - 1, Math.max(0, y)) * columns + Math.min(columns - 1, Math.max(0, x))]!;
-      return at(column + dx, row + dy) - at(column - dx, row - dy);
-    });
-  store(SLOPE_X, slope(1, 0));
-  store(SLOPE_Y, slope(0, 1));
-
-  for (let part = 0; part < 3; part++) {
-    store(TINT + part, blur(Float32Array.from(region, (index) => REGION_TINT[regionKinds[index]!][part]!), columns, rows, 24));
-  }
-  return fields;
+/** Arête ou lit : un segment, une hauteur à chaque bout et une demi-largeur. */
+export interface Spine {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  /** Carré de la longueur. */
+  size: number;
+  from: number;
+  to: number;
+  reach: number;
 }
 
-/** Flou binomial répété ; `passes` en règle l'étendue. */
-function blur(values: Float32Array, columns: number, rows: number, passes: number): Float32Array {
-  let current = values;
-  let next: Float32Array = new Float32Array(values.length);
-  for (let pass = 0; pass < passes; pass++) {
-    for (const [stride, length, lines, jump] of [[1, columns, rows, columns], [columns, rows, columns, 1]] as const) {
-      for (let line = 0; line < lines; line++) {
-        const start = line * jump;
-        for (let index = 0; index < length; index++) {
-          const cell = start + index * stride;
-          const before = index === 0 ? cell : cell - stride;
-          const after = index === length - 1 ? cell : cell + stride;
-          next[cell] = current[before]! * 0.25 + current[cell]! * 0.5 + current[after]! * 0.25;
+export interface GroundFields {
+  /** Teinte de région, en trois couches. */
+  tint: readonly [Float32Array, Float32Array, Float32Array];
+  /** Pas jusqu'à la terre la plus proche, pour les eaux et le voile. */
+  offshore: Float32Array;
+  elevation: Float32Array;
+  fertility: Float32Array;
+  /** Arêtes qui passent sur une case ou sur ses voisines, ou `null`. */
+  ridges: readonly (readonly Spine[] | null)[];
+  gorges: readonly (readonly Spine[] | null)[];
+  /** Volcan, cratère ou oasis à portée d'une case : rang de la case qui le porte, ou -1. */
+  cones: Int16Array;
+  bowls: Int16Array;
+  pools: Int16Array;
+}
+
+/** Nombre stable entre 0 et 1 pour une case. */
+export function hashTile(tile: number, salt: number): number {
+  let value = Math.imul(tile + 1, 0x9e3779b1) ^ Math.imul(salt + 1, 0x85ebca6b);
+  value = Math.imul(value ^ (value >>> 15), 0x2c1b3c6d);
+  value = Math.imul(value ^ (value >>> 12), 0x297a2d39);
+  return ((value ^ (value >>> 15)) >>> 0) / 4294967296;
+}
+
+/** Sommet d'une case de montagne, un peu à l'écart du centre pour casser la régularité. */
+export const peakOf = (tile: number) => ({
+  x: xOf(tile) + (hashTile(tile, 1) - 0.5) * 30,
+  y: yOf(tile) + (hashTile(tile, 2) - 0.5) * 26 - 4,
+  height: 58 + hashTile(tile, 3) * 34,
+});
+
+export function prepareFields(source: GroundSource): GroundFields {
+  const { biome, elevation, fertility, region, regionKinds, volcanoes, craters, oases } = source;
+  const isWet = (tile: number) => biome[tile] === BIOME.sea || biome[tile] === BIOME.lake || biome[tile] === BIOME.veil;
+  const smooth = (values: Float32Array, passes: number) => {
+    let current = values;
+    for (let pass = 0; pass < passes; pass++) {
+      const previous = current;
+      current = previous.map((value, tile) => {
+        let total = value * 2;
+        let weight = 2;
+        for (let direction = 0; direction < 6; direction++) {
+          const other = neighborOf(tile, direction);
+          if (other === -1) continue;
+          total += previous[other]!;
+          weight++;
         }
-      }
-      [current, next] = [next, current === values ? new Float32Array(values.length) : current];
+        return total / weight;
+      });
     }
-  }
-  return current;
+    return current;
+  };
+  const tint = [0, 1, 2].map((part) => smooth(Float32Array.from(region, (index) => REGION_TINT[regionKinds[index]!][part]!), 2)) as unknown as GroundFields["tint"];
+
+  const gather = (own: readonly Spine[][]) =>
+    own.map((spines, tile) => {
+      const all = [...spines];
+      for (let direction = 0; direction < 6; direction++) {
+        const other = neighborOf(tile, direction);
+        if (other !== -1) all.push(...own[other]!);
+      }
+      return all.length > 0 ? all : null;
+    });
+  const spine = (x: number, y: number, toX: number, toY: number, from: number, to: number, reach: number): Spine => ({
+    x, y, dx: toX - x, dy: toY - y, size: Math.max(1, (toX - x) ** 2 + (toY - y) ** 2), from, to, reach,
+  });
+
+  // Chaînes : chaque sommet envoie une arête vers le col qui le sépare du sommet voisin.
+  const ridges = Array.from({ length: TILE_COUNT }, (_, tile): Spine[] => {
+    if (biome[tile] !== BIOME.mountains) return [];
+    const peak = peakOf(tile);
+    const list: Spine[] = [];
+    DIRECTIONS.forEach((_, direction) => {
+      const other = neighborOf(tile, direction);
+      if (other !== -1 && biome[other] === BIOME.mountains) {
+        const next = peakOf(other);
+        const saddle = Math.min(peak.height, next.height) * (0.45 + hashTile(Math.min(tile, other), 4) * 0.2);
+        list.push(spine(peak.x, peak.y, (peak.x + next.x) / 2, (peak.y + next.y) / 2, peak.height, saddle, 50));
+      } else if (hashTile(tile, 10 + direction) > 0.42) {
+        // Un contrefort descend vers la plaine.
+        const angle = (-direction * Math.PI) / 3 + (hashTile(tile, 20 + direction) - 0.5) * 0.7;
+        const length = 34 + hashTile(tile, 30 + direction) * 18;
+        list.push(spine(peak.x, peak.y, peak.x + Math.cos(angle) * length, peak.y + Math.sin(angle) * length, peak.height, 10, 30));
+      }
+    });
+    if (list.length === 0) list.push(spine(peak.x, peak.y, peak.x + 1, peak.y, peak.height, peak.height, 50));
+    return list;
+  });
+
+  // Gorges : le lit relie les cases du même canyon, sans raccourci entre deux méandres.
+  const gorges = Array.from({ length: TILE_COUNT }, (_, tile): Spine[] => {
+    if (biome[tile] !== BIOME.canyon) return [];
+    const bed = (index: number) => ({ x: xOf(index) + (hashTile(index, 5) - 0.5) * 34, y: yOf(index) + (hashTile(index, 6) - 0.5) * 34 });
+    const from = bed(tile);
+    const list: Spine[] = [];
+    for (let direction = 0; direction < 6; direction++) {
+      const other = neighborOf(tile, direction);
+      if (other === -1 || biome[other] !== BIOME.canyon) continue;
+      const to = bed(other);
+      list.push(spine(from.x, from.y, (from.x + to.x) / 2, (from.y + to.y) / 2, 1, 1, 20));
+    }
+    if (list.length === 0) list.push(spine(from.x - 30, from.y + 8, from.x + 30, from.y - 8, 1, 1, 16));
+    return list;
+  });
+
+  const nearest = (places: readonly number[], reach: number) => {
+    const found = new Int16Array(TILE_COUNT).fill(-1);
+    for (const place of places) for (let tile = 0; tile < TILE_COUNT; tile++) if (hexDistance(tile, place) <= reach) found[tile] = place;
+    return found;
+  };
+  return {
+    tint,
+    offshore: Float32Array.from(distanceTo((tile) => !isWet(tile)), (steps) => Math.min(6, steps)),
+    elevation: smooth(Float32Array.from(elevation, (value) => value / 100), 1),
+    fertility: smooth(Float32Array.from(fertility, (value) => value / 100), 1),
+    ridges: gather(ridges),
+    gorges: gather(gorges),
+    cones: nearest(volcanoes, 1),
+    bowls: nearest(craters, 1),
+    pools: nearest(oases, 1),
+  };
 }
+
+export const HALF_WIDTH = HEX_WIDTH / 2;

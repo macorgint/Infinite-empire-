@@ -4,6 +4,7 @@ import { advanceDynasty } from "@/core/dynasty";
 import {
   HISTORY_WEEKS, createReport, drawEvent, emptyBook, listAlerts, nextStreak, planWeek, reopenMarket, summarizeWeek,
 } from "@/core/economy";
+import { advanceExploration } from "@/core/exploration";
 import { advanceRealm } from "@/core/realm";
 import type { Campaign, ChronicleEntry, CompletionEvent, NewsItem, ObjectiveId, ResourceId, Stocks, WeekReport } from "@/core/types";
 import { claimProgress } from "./progress";
@@ -72,7 +73,7 @@ export function advanceWeek(campaign: Campaign, week = weekOf(campaign.day)): We
   }
   next = advanceDynasty(next, { report, completed });
   // Le reste du monde vient après Memses : ses armées et ses provinces ont déjà été payées par le bilan.
-  next = advanceRealm(next);
+  next = advanceExploration(advanceRealm(next));
   const claimed = claimProgress(next);
   const known = campaign.dynasty.chronicle.length;
   return {

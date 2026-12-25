@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import type { Point, ProvinceId, SettlementId } from "@/core/types";
 import { COLORS } from "../config/constants";
-import { ArmyToken } from "./ArmyToken";
+import { ArmyToken, type Anchor } from "./ArmyToken";
 import type { LabelBox } from "./labelLayout";
 import { MILITARY_COLORS, type MapPlan, type MapSign } from "./mapPlan";
 
@@ -11,7 +11,10 @@ const SIGN_RISE = 34;
 
 interface Places {
   province(id: ProvinceId): Point | undefined;
+  camp(id: ProvinceId): Anchor | undefined;
   settlement(id: SettlementId): Point | undefined;
+  /** Cols entre deux montagnes : les portes d'une campagne. */
+  passes: readonly Point[];
 }
 
 /** Armées, trajets, sièges et caravanes : tout ce qui bouge d'une semaine à l'autre, au-dessus du terrain. */
@@ -36,8 +39,8 @@ export class PlanOverlay {
     // Le plan économique ne garde que les armées du joueur : il reste lisible.
     const armies = plan.mode === "economic" ? plan.armies.filter(({ isOwn }) => isOwn) : plan.armies;
     this.tokens = armies.flatMap((army) => {
-      const position = this.places.province(army.landId);
-      return position ? [new ArmyToken(this.scene, army, position, this.pixelRatio)] : [];
+      const camp = this.places.camp(army.landId);
+      return camp ? [new ArmyToken(this.scene, army, camp, this.pixelRatio)] : [];
     });
     this.setZoom(zoom);
   }
@@ -73,6 +76,7 @@ export class PlanOverlay {
       this.march(points, isOwn ? COLORS.goldBright : Phaser.Display.Color.HexStringToColor(MILITARY_COLORS.enemy).color, unit);
     }
     if (zoom < SIGN_MIN_ZOOM) return;
+    if (plan.mode === "military") for (const pass of this.places.passes) this.pass(pass, unit);
     for (const sign of plan.signs) {
       const position = this.places.province(sign.landId);
       if (position) this.sign(sign, position, unit);
@@ -112,6 +116,14 @@ export class PlanOverlay {
     this.lines.lineStyle(4 * unit, COLORS.navy, 0.45).strokePoints(points);
     this.lines.lineStyle(1.8 * unit, isOpen ? 0x5fe6da : 0xe06a55, 0.95).strokePoints(points);
     for (const point of points.filter((_, index) => index % 6 === 0)) this.lines.fillStyle(COLORS.cream).fillCircle(point.x, point.y, 2.4 * unit);
+  }
+
+  /** Deux versants et le passage au milieu. */
+  private pass({ x, y }: Point, unit: number): void {
+    const { signs } = this;
+    signs.fillStyle(COLORS.navy, 0.85).fillCircle(x, y, 9.5 * unit).lineStyle(1.4 * unit, COLORS.cream, 0.9).strokeCircle(x, y, 9.5 * unit);
+    signs.fillStyle(COLORS.cream);
+    for (const side of [-1, 1]) signs.fillTriangle(x + side * 7 * unit, y + 4 * unit, x + side * 4.4 * unit, y - 5 * unit, x + side * 1.6 * unit, y + 4 * unit);
   }
 
   private sign({ kind, level }: MapSign, { x, y }: Point, unit: number): void {

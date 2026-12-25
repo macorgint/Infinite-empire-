@@ -1,10 +1,11 @@
 import { createDynasty } from "@/core/dynasty";
 import { createEconomy } from "@/core/economy";
+import { UNEXPLORED, beginExploration } from "@/core/exploration";
 import { createRealm } from "@/core/realm";
 import type { Building, BuildingType, Campaign, CapitalLand, ProvinceId, Stocks, World } from "@/core/types";
 import { createWorldIndex } from "@/core/world";
 
-export const CAMPAIGN_FORMAT = 4;
+export const CAMPAIGN_FORMAT = 5;
 
 /** Ce que possède le joueur au premier jour, dans tous les mondes. */
 export const STARTING_EMPIRE: {
@@ -44,6 +45,7 @@ export function startCampaign(world: World): Campaign {
     },
     economy: createEconomy(STARTING_EMPIRE.stocks.gold),
     dynasty: createDynasty(world.seed, 0, { population: capital.population, level: 1 }),
+    exploration: UNEXPLORED,
   };
-  return { ...campaign, realm: createRealm(world, campaign, 0) };
+  return beginExploration({ ...campaign, realm: createRealm(world, campaign, 0) });
 }

@@ -27,6 +27,10 @@ export const DETAIL = {
   settlement: 0.26,
   majorLandmark: 0.36,
   minorLandmark: 0.72,
+  /** Une case se choisit et s'inspecte à partir d'ici ; plus loin, on choisit une province. */
+  tile: 0.6,
+  /** Dans le plan des ressources, chaque gisement a son symbole à partir d'ici. */
+  deposit: 0.4,
 } as const;
 
 export const CAMERA = {

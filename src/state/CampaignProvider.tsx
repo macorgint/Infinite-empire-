@@ -6,14 +6,14 @@ import { listStocks, reportOf, startCampaign } from "@/core/campaign";
 import type { CapitalReport } from "@/core/capital";
 import { listAlerts, planWeek, statusOfEconomy, type Alert, type EconomicStatus, type Trade } from "@/core/economy";
 import type {
-  BuildingType, Campaign, DecreeId, DynastyGuideStep, EconomicEventId, GuideStep, RealmGuideStep, ResourceStock, TaxPolicy, WeekPlan, World,
+  BuildingType, Campaign, DecreeId, DynastyGuideStep, EconomicEventId, GuideStep, RealmGuideStep, ResourceStock, TaxPolicy, WeekPlan,
 } from "@/core/types";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { loadCampaign, saveCampaign } from "@/services/campaignStorage";
 import { reduceCampaign, type CampaignState, type Notice, type NoticeContent } from "./campaignReducer";
 import type { RoyalAct } from "./royalActs";
 import type { StateAct } from "./stateActs";
-import { useWorld } from "./WorldProvider";
+import { useWorld, type GameWorld } from "./WorldProvider";
 
 interface GameCampaign {
   campaign: Campaign;
@@ -56,10 +56,11 @@ export function useCampaign(): GameCampaign {
   return context;
 }
 
-function openCampaign(world: World, isMigrated: boolean): CampaignState {
+function openCampaign({ world, isMigrated, conversion }: GameWorld): CampaignState {
   const saved = loadCampaign(world);
   const contents: NoticeContent[] = [];
   if (isMigrated) contents.push({ kind: "migrated", seed: world.seed });
+  if (conversion) contents.push({ kind: "converted", seed: world.seed, isSaved: conversion === "saved" });
   if (saved?.isUpgraded) contents.push({ kind: "renewed" });
   return {
     campaign: saved?.campaign ?? startCampaign(world),
@@ -70,8 +71,8 @@ function openCampaign(world: World, isMigrated: boolean): CampaignState {
 
 /** Partie en cours : exécute les ordres, clôt les semaines et sauvegarde. Le temps n'avance que sur ordre du joueur. */
 export function CampaignProvider({ children }: { children: ReactNode }) {
-  const { world, isMigrated } = useWorld();
-  const [state, dispatch] = useReducer(reduceCampaign, null, () => openCampaign(world, isMigrated));
+  const opened = useWorld();
+  const [state, dispatch] = useReducer(reduceCampaign, null, () => openCampaign(opened));
   const { campaign, notices } = state;
   const saveFailed = useRef(false);
   // Stable d'un rendu à l'autre : une nouvelle décision ne prolonge pas les messages.

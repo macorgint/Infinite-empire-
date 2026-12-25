@@ -605,7 +605,8 @@ describe("sauvegarde", () => {
     const { campaign, isUpgraded } = decodeCampaign(JSON.stringify({ ...old, format: 2 }), world);
     expect(isUpgraded).toBe(true);
     const { dynasty, realm, ...rest } = campaign;
-    expect(rest).toEqual({ ...old, format: 4 });
+    // La carte montrait tout avant l'exploration : tout reste connu.
+    expect(rest).toEqual({ ...old, format: 5, exploration: { charted: null, surveyed: Object.keys(realm.lands), exhausted: [] } });
     expect(realm.week).toBe(30);
     expect(rulerOf(dynasty).name).toBe("Kherune");
     expect(ageAt(rulerOf(dynasty), 30)).toBe(34);

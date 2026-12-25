@@ -182,7 +182,7 @@ describe("textes", () => {
 describe("carte politique", () => {
   const index = createWorldIndex(world);
 
-  it("montre chaque royaume debout avec ses terres exactes, dans les cinq plans", () => {
+  it("montre chaque royaume debout avec ses terres exactes, dans tous les plans", () => {
     for (const campaign of [fresh, weeks[60]!, weeks[129]!]) {
       for (const mode of MAP_MODES) {
         const plan = createMapPlan(campaign, index, mode);
@@ -197,7 +197,9 @@ describe("carte politique", () => {
           expect(alpha).toBeGreaterThan(0);
           expect(alpha).toBeLessThan(0.8);
         }
-        expect(Object.keys(plan.washes).length > 0).toBe(mode !== "political");
+        // Le plan économique pose sa lecture case par case.
+        expect(Object.keys(plan.washes).length > 0).toBe(!["political", "terrain", "economic"].includes(mode));
+        expect(plan.lens).toBe(mode === "economic" ? "production" : null);
         expect(plan.armies.filter(({ isOwn }) => isOwn)).toHaveLength(armiesOf(campaign.realm, ME).length);
       }
     }

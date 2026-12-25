@@ -1,69 +1,64 @@
 import type { SettlementType } from "@/core/types";
-import { cellDistance, distanceTo } from "./grid";
+import { BIOME, UNBUILDABLE } from "./biomes";
+import type { Climate } from "./climate";
+import { distanceTo } from "./graph";
+import { hexDistance } from "./hex";
 import type { ProvinceMap } from "./provinces";
 import type { Realm } from "./realms";
-import type { DepositSite } from "./resources";
-import type { randomFor } from "./seed";
-import type { Relief } from "./terrain";
+import { isMineral, type DepositSite } from "./resources";
+import type { Random } from "./random";
 import type { Hydrology } from "./water";
 
 export interface SettlementPlan {
   province: number;
-  cell: number;
+  tile: number;
   type: SettlementType;
 }
 
 export interface SitePlan {
   province: number;
-  cell: number;
+  tile: number;
   /** Qualité de l'emplacement, de 0 à 1. */
   quality: number;
 }
 
 export interface PlacementSources {
-  relief: Relief;
   hydrology: Hydrology;
-  fertility: Float32Array;
+  climate: Climate;
   provinces: ProvinceMap;
   deposits: readonly DepositSite[];
 }
 
-const SECOND_CITY_DISTANCE = 12;
+const SECOND_CITY_DISTANCE = 3;
+const LARGE_PROVINCE = 26;
 const FREE_SITES = 22;
 
-export function placeSettlements(
-  sources: PlacementSources,
-  realms: readonly Realm[],
-  random: ReturnType<typeof randomFor>,
-): { settlements: SettlementPlan[]; sites: SitePlan[] } {
-  const { relief, hydrology, fertility, provinces, deposits } = sources;
-  const depositCells = new Set(deposits.map(({ cell }) => cell));
-  const toDeposit = distanceTo((cell) => depositCells.has(cell));
+export function placeSettlements(sources: PlacementSources, realms: readonly Realm[], random: Random): { settlements: SettlementPlan[]; sites: SitePlan[] } {
+  const { hydrology, climate, provinces, deposits } = sources;
+  const { biome, fertility } = climate;
+  const mines = new Set(deposits.filter(({ kind }) => isMineral(kind)).map(({ tile }) => tile));
+  const wealth = new Set(deposits.map(({ tile }) => tile));
+  const toMine = distanceTo((tile) => mines.has(tile));
 
-  /** Jamais dans l'eau, sur une crête ou au fond d'un canyon ; de préférence près de l'eau. */
-  const suitability = (cell: number) => {
-    const buildable =
-      hydrology.lake[cell] === -1 &&
-      hydrology.toLake[cell]! >= 2 &&
-      relief.range[cell]! < 0.38 &&
-      relief.canyon[cell]! < 0.3 &&
-      provinces.toBorder[cell]! >= 4;
-    if (!buildable) return 0;
+  /** Jamais dans l'eau, sur une crête ou au fond d'une gorge ; de préférence près de l'eau et à côté d'un gisement. */
+  const suitability = (tile: number) => {
+    if (UNBUILDABLE.has(biome[tile]!)) return 0;
     return (
       0.15 +
-      hydrology.water[cell]! * 0.9 +
-      fertility[cell]! * 0.5 +
-      Math.max(0, 1 - toDeposit[cell]! / 5) * 0.3 +
-      Math.min(1, provinces.toBorder[cell]! / 12) * 0.35 -
-      relief.volcanic[cell]! * 0.15
+      hydrology.water[tile]! * 0.9 +
+      fertility[tile]! * 0.5 +
+      (toMine[tile] === 1 ? 0.3 : 0) +
+      Math.min(2, provinces.toBorder[tile]!) * 0.25 -
+      (wealth.has(tile) ? 0.3 : 0) -
+      (biome[tile] === BIOME.volcanic ? 0.12 : 0)
     );
   };
-  const bestCell = (province: number, away?: number) => {
-    let best: { cell: number; score: number } | undefined;
-    for (const cell of provinces.shapes[province]!.cells) {
-      if (away !== undefined && cellDistance(cell, away) < SECOND_CITY_DISTANCE) continue;
-      const score = suitability(cell);
-      if (score > (best?.score ?? 0)) best = { cell, score };
+  const bestTile = (province: number, away?: number) => {
+    let best: { tile: number; score: number } | undefined;
+    for (const tile of provinces.shapes[province]!.tiles) {
+      if (away !== undefined && hexDistance(tile, away) < SECOND_CITY_DISTANCE) continue;
+      const score = suitability(tile);
+      if (score > (best?.score ?? 0)) best = { tile, score };
     }
     return best;
   };
@@ -75,35 +70,35 @@ export function placeSettlements(
       if (other === undefined || other === realm) return false;
       return realms[other]!.kind === "hostile" || realms[realm]!.kind === "hostile";
     });
-  const typeAt = (province: number, cell: number, realm: number): SettlementType => {
-    if (hydrology.oases.some((oasis) => cellDistance(oasis.cell, cell) < 5)) return "oasis";
+  const typeAt = (province: number, tile: number, realm: number): SettlementType => {
+    if (hydrology.oases.some((oasis) => hexDistance(oasis, tile) <= 1)) return "oasis";
     if (isFrontier(province, realm)) return "fortress";
-    if (toDeposit[cell]! < 5) return "mine";
-    if (hydrology.water[cell]! < 0.35) return "cistern";
+    if (toMine[tile]! <= 1) return "mine";
+    if (hydrology.water[tile]! < 0.35) return "cistern";
     return "town";
   };
 
   const settlements: SettlementPlan[] = [];
   realms.forEach((realm, realmIndex) => {
     realm.provinces.forEach((province, rank) => {
-      const main = bestCell(province);
+      const main = bestTile(province);
       if (!main) return;
       // Une cité libre n'a pas de siège royal : sa ville suit seulement son terrain.
       const seatType = realm.kind === "empire" ? "capital" : realm.kind === "local" ? null : "city";
-      const type = (rank === 0 ? seatType : null) ?? typeAt(province, main.cell, realmIndex);
-      settlements.push({ province, cell: main.cell, type });
-      const large = provinces.shapes[province]!.cells.length > 1000;
+      const type = (rank === 0 ? seatType : null) ?? typeAt(province, main.tile, realmIndex);
+      settlements.push({ province, tile: main.tile, type });
+      const large = provinces.shapes[province]!.tiles.length > LARGE_PROVINCE;
       if (rank === 0 || !(large && random.chance(0.45))) return;
-      const second = bestCell(province, main.cell);
-      if (second) settlements.push({ province, cell: second.cell, type: typeAt(province, second.cell, realmIndex) });
+      const second = bestTile(province, main.tile);
+      if (second) settlements.push({ province, tile: second.tile, type: typeAt(province, second.tile, realmIndex) });
     });
   });
 
   const sites = provinces.shapes
     .flatMap((_, province) => {
       if (ownerOf.has(province)) return [];
-      const best = bestCell(province);
-      return best ? [{ province, cell: best.cell, quality: Math.min(1, best.score / 1.9) }] : [];
+      const best = bestTile(province);
+      return best ? [{ province, tile: best.tile, quality: Math.min(1, best.score / 1.9) }] : [];
     })
     .sort((a, b) => b.quality - a.quality || a.province - b.province)
     .slice(0, FREE_SITES);

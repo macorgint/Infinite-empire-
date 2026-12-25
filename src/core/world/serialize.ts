@@ -1,49 +1,48 @@
-import type { World, WorldLayers } from "@/core/types";
+import type { TileLayers, World } from "@/core/types";
+import { fromBase64, toBase64 } from "./base64";
+import { TILE_COUNT } from "./hex";
+import { NO_PROVINCE } from "./terrainTypes";
 import { hashText } from "./random";
+import { upgradeWorld, type LegacyWorldDocument } from "./upgrade";
 
-export const WORLD_FORMAT = 2;
+export const WORLD_FORMAT = 3;
 
-type LayerName = keyof WorldLayers;
+type LayerName = keyof TileLayers;
 
-const LAYERS: readonly { name: LayerName; bytes: 1 | 2 }[] = [
-  { name: "terrain", bytes: 1 },
-  { name: "region", bytes: 1 },
-  { name: "province", bytes: 1 },
-  { name: "elevation", bytes: 2 },
-  { name: "water", bytes: 1 },
-  { name: "fertility", bytes: 1 },
-  { name: "temperature", bytes: 1 },
-  { name: "aquifer", bytes: 1 },
-];
+const LAYERS: readonly LayerName[] = ["biome", "landform", "elevation", "water", "fertility", "rainfall", "temperature", "region", "province", "features"];
 
 /** Monde complet sous forme de JSON simple : prêt pour un fichier ou une colonne `jsonb`. */
-export interface WorldDocument extends Omit<World, "layers"> {
+export interface WorldDocument extends Omit<World, "tiles"> {
   format: number;
-  /** Grilles encodées en base64, octets de poids faible d'abord. */
-  layers: Record<LayerName, string>;
+  /** Une couche par propriété des cases, encodée en base64. */
+  tiles: Record<LayerName, string>;
 }
 
 export function encodeWorld(world: World): WorldDocument {
-  const layers = Object.fromEntries(
-    LAYERS.map(({ name, bytes }) => [name, toBase64(toBytes(world.layers[name], bytes))]),
-  ) as WorldDocument["layers"];
-  return { ...world, format: WORLD_FORMAT, layers };
+  const tiles = Object.fromEntries(LAYERS.map((name) => [name, toBase64(world.tiles[name])])) as WorldDocument["tiles"];
+  return { ...world, format: WORLD_FORMAT, tiles };
 }
 
-/** Relit un monde sauvegardé ; lève une erreur si le document est abîmé ou inconnu. */
-export function decodeWorld(document: WorldDocument): World {
-  const { format, layers, ...rest } = document;
+/**
+ * Relit un monde sauvegardé ; lève une erreur si le document est abîmé ou inconnu.
+ * Un monde d'avant les cases hexagonales garde sa géographie : ses cases en sont déduites.
+ */
+export function decodeWorld(document: WorldDocument | LegacyWorldDocument): World {
+  if ("layers" in document) return upgradeWorld(document);
+  const { format, tiles, ...rest } = document;
   if (format !== WORLD_FORMAT) throw new Error(`Format de monde inconnu : ${format}`);
-  const cells = rest.columns * rest.rows;
-  const decoded: Record<string, Uint8Array | Uint16Array> = {};
-  for (const { name, bytes } of LAYERS) {
-    const data = fromBase64(layers[name]);
-    if (!(cells > 0) || data.length !== cells * bytes) throw new Error(`Grille incomplète : ${name}`);
-    decoded[name] = bytes === 1 ? data : Uint16Array.from({ length: cells }, (_, cell) => data[cell * 2]! | (data[cell * 2 + 1]! << 8));
-  }
+  const decoded = Object.fromEntries(
+    LAYERS.map((name) => {
+      const layer = fromBase64(tiles[name]);
+      if (layer.length !== TILE_COUNT) throw new Error(`Couche incomplète : ${name}`);
+      return [name, layer];
+    }),
+  ) as unknown as TileLayers;
   const lists = [rest.regions, rest.provinces, rest.powers, rest.settlements, rest.landmarks, rest.deposits, rest.channels, rest.conduits, rest.roads];
   if (!lists.every(Array.isArray)) throw new Error("Liste manquante dans le monde sauvegardé");
-  return { ...rest, layers: decoded as unknown as WorldLayers };
+  if (decoded.region.some((region) => region >= rest.regions.length)) throw new Error("Une case renvoie à une région inconnue");
+  if (decoded.province.some((province) => province !== NO_PROVINCE && province >= rest.provinces.length)) throw new Error("Une case renvoie à une province inconnue");
+  return { ...rest, tiles: decoded };
 }
 
 /** Range les clés : une base `jsonb` ne garde pas leur ordre, qui ne doit donc rien changer. */
@@ -57,23 +56,3 @@ export function fingerprintWorld(world: World): string {
   const [first, second] = hashText(JSON.stringify(encodeWorld(world), sortKeys));
   return [first, second].map((part) => part.toString(16).padStart(8, "0")).join("-").toUpperCase();
 }
-
-function toBytes(values: Uint8Array | Uint16Array, bytes: 1 | 2): Uint8Array {
-  if (bytes === 1) return values as Uint8Array;
-  const result = new Uint8Array(values.length * 2);
-  values.forEach((value, index) => {
-    result[index * 2] = value & 255;
-    result[index * 2 + 1] = value >> 8;
-  });
-  return result;
-}
-
-function toBase64(bytes: Uint8Array): string {
-  let binary = "";
-  for (let start = 0; start < bytes.length; start += 8192) {
-    binary += String.fromCharCode(...bytes.subarray(start, start + 8192));
-  }
-  return btoa(binary);
-}
-
-const fromBase64 = (text: string) => Uint8Array.from(atob(text), (character) => character.charCodeAt(0));

@@ -229,7 +229,7 @@ const news: Record<NewsKind, string> = {
   successionCrisis: "Disputed succession in {k}.", crisisOver: "Order returns to {k}.", kingdomFell: "{k} is no more.", vassalFreed: "{k} no longer answers to an overlord.", unrest: "Unrest in {l}.", revolt: "Revolt in {l}!", revoltCrushed: "The revolt in {l} is over.",
   landSeceded: "{l} leaves the realm.", landIntegrated: "{l} is now fully part of the realm.", governorNamed: "{d} governs {l}.", governorPlot: "The governor of {l} plots against you.", factionWarning: "{f}: discontent is growing.", factionCrisis: "{f}: open crisis.",
   factionCalm: "{f}: calm returns.", factionDemand: "{f}: a request awaits you.", troopsReady: "{men} {unit} are ready in {l}.", armyArrived: "{army} has reached {l}.", armyStarving: "{army} is running out of supplies in {l}.", workDone: "{work}: finished in {l}.",
-  reform: "{act}: decided.", sacked: `${CAPITAL_NAME} pays a ransom to {k}.`, event: "News from abroad.", threatened: "{k} demands {l}.",
+  reform: "{act}: decided.", sacked: `${CAPITAL_NAME} pays a ransom to {k}.`, event: "News from abroad.", threatened: "{k} demands {l}.", surveyed: "Your scouts have mapped {l}. Its hidden deposits and ruins are now on the map.",
 };
 
 type RealmEntry = Extract<ChronicleEntry["kind"], "warDeclared" | "warSuffered" | "peace" | "victory" | "defeat" | "conquest" | "landJoined" | "landLost" | "alliance" | "treaty" | "treatyBroken" | "vassal" | "submission" | "governor" | "commander" | "factionCrisis" | "factionCalm" | "revolt" | "reform" | "sacked" | "realmEvent">;
@@ -327,10 +327,7 @@ export const realmTexts = {
   peaceEndings: { white: "Each side kept what it had.", won: "The terms were in our favour.", lost: "The terms were hard." } as Record<string, string>,
   breakers: { us: (other: string) => `The throne broke its promise to ${other}.`, them: (other: string) => `${other} broke its promise.` },
   modes: {
-    label: "Map mode",
-    names: { political: "Political", economic: "Economic", military: "Military", diplomatic: "Diplomatic", stability: "Stability" },
-    help: { political: "Who rules each province", economic: "Main resource and income of each province", military: "Armies, walls and wars", diplomatic: "How each kingdom sees you", stability: "Calm and restless provinces" },
-    scale: { calm: "Calm", uneasy: "Uneasy", restless: "Restless", revolt: "Revolt or occupation", yours: "Yours", unknown: "Free land", poor: "Low yield", rich: "High yield", fort: "Fortified", enemy: "At war with you" },
+    scale: { calm: "Calm", uneasy: "Uneasy", restless: "Restless", revolt: "Revolt or occupation", yours: "Yours", enemy: "At war with you", others: "Other kingdoms" },
   },
   land: {
     title: "Province affairs", upkeep: (value: string) => `${value} ${currency} of weekly costs`, income: "Income", cost: "Costs", garrison: "Garrison", walls: "Walls", stability: "Stability", towards: (value: string) => `moving towards ${value}`, integration: "Integration", infrastructure: "Infrastructure", damage: "War damage",

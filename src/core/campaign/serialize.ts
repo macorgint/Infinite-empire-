@@ -2,6 +2,7 @@ import { DAYS_PER_WEEK, weekOf } from "@/core/calendar";
 import { buildingDefinition, BUILDING_TYPES, CAPITAL_STAGES } from "@/core/capital";
 import { createDynasty, isSoundDynasty } from "@/core/dynasty";
 import { MODIFIERS, OBJECTIVES, RESOURCE_IDS, capacitiesOf, createEconomy, eventDefinition, heritageFor } from "@/core/economy";
+import { UNEXPLORED, fullExploration, isSoundExploration } from "@/core/exploration";
 import { createRealm, isSoundRealm } from "@/core/realm";
 import type { Campaign, World } from "@/core/types";
 import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
@@ -10,12 +11,15 @@ import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
 export function decodeCampaign(text: string, world: World): { campaign: Campaign; isUpgraded: boolean } {
   const saved = JSON.parse(text) as Campaign;
   const format = saved?.format;
-  if (![1, 2, 3, CAMPAIGN_FORMAT].includes(format)) throw new Error(`Format de partie inconnu : ${format}`);
+  if (![1, 2, 3, 4, CAMPAIGN_FORMAT].includes(format)) throw new Error(`Format de partie inconnu : ${format}`);
   if (saved.worldSeed !== world.seed) throw new Error("Cette partie appartient à un autre monde");
-  if (!isSound(saved, format === 1) || (format >= 3 && !isSoundDynasty(saved.dynasty)) || (format === CAMPAIGN_FORMAT && !isSoundRealm(saved.realm, saved))) throw new Error("La partie sauvegardée est abîmée");
+  if (!isSound(saved, format === 1) || (format >= 3 && !isSoundDynasty(saved.dynasty)) || (format >= 4 && !isSoundRealm(saved.realm, saved)) || (format === CAMPAIGN_FORMAT && !isSoundExploration(saved.exploration, saved))) throw new Error("La partie sauvegardée est abîmée");
   if (format === CAMPAIGN_FORMAT) return { campaign: saved, isUpgraded: false };
+  // Avant l'exploration, la carte montrait tout : rien de ce que le joueur connaissait ne se cache.
+  // Seule la connaissance de la carte s'ajoute : rien de neuf à annoncer dans la partie elle-même.
+  if (format === 4) return { campaign: fullExploration({ ...saved, format: CAMPAIGN_FORMAT }), isUpgraded: false };
   const ruled = format === 3 ? saved : addDynasty(saved);
-  return { campaign: addRealm(format === 1 ? addEconomy(ruled, world) : ruled, world), isUpgraded: true };
+  return { campaign: fullExploration(addRealm(format === 1 ? addEconomy(ruled, world) : ruled, world)), isUpgraded: true };
 }
 
 const isAmount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
@@ -54,6 +58,7 @@ function addRealm(old: Omit<Campaign, "realm">, world: World): Campaign {
   const campaign = {
     ...old,
     format: CAMPAIGN_FORMAT,
+    exploration: UNEXPLORED,
     economy: { ...economy, book: { ...economy.book, realm: 0 }, report: report && { ...report, book: { ...report.book, realm: 0 } } },
   };
   return { ...campaign, realm: createRealm(world, campaign, weekOf(campaign.day)) };

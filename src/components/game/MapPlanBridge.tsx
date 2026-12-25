@@ -11,8 +11,8 @@ import { useWorld } from "@/state/WorldProvider";
 export function MapPlanBridge() {
   const { index } = useWorld();
   const { campaign } = useCampaign();
-  const { mapMode } = useGameUi();
-  const plan = useMemo(() => createMapPlan(campaign, index, mapMode), [campaign, index, mapMode]);
+  const { mapMode, economicLens } = useGameUi();
+  const plan = useMemo(() => createMapPlan(campaign, index, mapMode, economicLens), [campaign, index, mapMode, economicLens]);
   useEffect(() => {
     const send = () => gameEvents.emit("plan:changed", { plan });
     send();

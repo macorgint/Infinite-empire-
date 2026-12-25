@@ -2,7 +2,6 @@ import type { World, WorldPath } from "@/core/types";
 import { TILES } from "../config/constants";
 import { createCanvas, trace, type Context } from "./brush";
 import { FORMATIONS } from "./formations";
-import { paintDeposit, paintLandmark } from "./landmarkArt";
 import { createRandom } from "./noise";
 import { SceneryPlanner, type Rect } from "./scenery";
 import type { MapPlan } from "./mapPlan";
@@ -12,14 +11,12 @@ import type { TileFrame } from "./TileLayer";
 
 /** Objets dessinés entre deux pauses. */
 const BATCH = 90;
-/** Au-delà de ces finesses, en unités par pixel, un dessin serait illisible. */
-const LANDMARK_MAX_STEP = 2.2;
-const DEPOSIT_MAX_STEP = 1.2;
+/** Au-delà, en unités par pixel, une route serait illisible. */
 const ROAD_MAX_STEP = 2.2;
 
 /**
- * Pose sur un sol déjà calculé tout ce qui est tracé : eaux, routes, végétation et lieux
- * remarquables. Le plan politique est peint à part : il change d'une semaine à l'autre, le
+ * Pose sur un sol déjà calculé tout ce qui est tracé : eaux, routes et végétation. Les lieux et
+ * les gisements sont des images à part : ils se découvrent. Le plan politique aussi : il change d'une semaine à l'autre, le
  * terrain jamais. Ne modifie jamais les données du monde.
  */
 export class MapPainter {
@@ -67,16 +64,6 @@ export class MapPainter {
         FORMATIONS[kind](context, left, top, scale, createRandom(seed + 1));
       }
       yield;
-    }
-    if (step < DEPOSIT_MAX_STEP) {
-      for (const { mineral, position } of this.world.deposits) {
-        if (contains(area, position.x, position.y, 30)) paintDeposit(context, mineral, position);
-      }
-    }
-    if (step < LANDMARK_MAX_STEP) {
-      for (const landmark of this.world.landmarks) {
-        if (contains(area, landmark.position.x, landmark.position.y, 80)) paintLandmark(context, landmark);
-      }
     }
     return canvas;
   }
@@ -129,9 +116,6 @@ export class MapPainter {
     context.setLineDash([]);
   }
 }
-
-const contains = (area: Rect, x: number, y: number, margin: number) =>
-  x >= area.x - margin && y >= area.y - margin && x <= area.x + area.width + margin && y <= area.y + area.height + margin;
 
 /** Compare les emprises : un long segment peut traverser une tuile sans y avoir de point. */
 function crosses(area: Rect, path: WorldPath): boolean {

@@ -137,6 +137,8 @@ function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; ico
       return { tone: "bad", icon: "alert", text: t.economy.event.unaffordable(describeAmounts(content.missing)) };
     case "migrated":
       return { tone: "plain", icon: "works", text: t.notices.migrated(content.seed) };
+    case "converted":
+      return { tone: "plain", icon: "works", text: (content.isSaved ? t.notices.converted : t.notices.convertedUnsaved)(content.seed) };
     case "news": {
       const { title, text } = describeEntry(content.campaign.dynasty, content.entry);
       const { kind } = content.entry;

@@ -1,18 +1,12 @@
-import type { Landmark, LandmarkKind, MineralId, Point } from "@/core/types";
-import { facet, glow, pool, type Context } from "./brush";
+import type { Landmark, LandmarkKind } from "@/core/types";
+import { createCanvas, facet, glow, pool, type Context } from "./brush";
 import { crystals } from "./formations";
 import { createRandom } from "./noise";
 
-type LandmarkPainter = (context: Context, landmark: Landmark, random: () => number) => void;
+type LandmarkPainter = (context: Context, landmark: Pick<Landmark, "position">, random: () => number) => void;
 
-/** Dessins des lieux remarquables. Chaînes, volcans, canyons, mers de dunes et lacs sont peints avec le sol. */
+/** Dessins des lieux remarquables. Chaînes, volcans, canyons, cratères, oasis et lacs sont peints avec le sol. */
 const PAINTERS: Partial<Record<LandmarkKind, LandmarkPainter>> = {
-  oasis(context, { position: { x, y } }) {
-    glow(context, x, y, 44, "94, 226, 210", 0.35);
-    pool(context, x, y, 21, "#e9dcb8", 0.55);
-    pool(context, x, y, 17, "#2ba3a2", 0.55);
-    pool(context, x - 3, y - 2, 9, "#8ee6d8", 0.5);
-  },
   spring(context, { position: { x, y } }) {
     glow(context, x, y, 24, "94, 226, 210", 0.45);
     pool(context, x, y, 9, "#e9dcb8", 0.6);
@@ -79,25 +73,15 @@ const PAINTERS: Partial<Record<LandmarkKind, LandmarkPainter>> = {
   },
 };
 
-export function paintLandmark(context: Context, landmark: Landmark): void {
-  const { x, y } = landmark.position;
-  PAINTERS[landmark.kind]?.(context, landmark, createRandom(x * 31 + y));
-}
+/** Demi-côté du dessin d'un lieu, en unités du monde. */
+export const LANDMARK_REACH = 64;
 
-const MINERAL_COLORS: Record<MineralId, readonly [string, string]> = {
-  sandstone: ["#f2c795", "#8a5136"],
-  gold: ["#ffe08a", "#b57a1d"],
-  crystals: ["#b9fff2", "#14858c"],
-  obsidian: ["#a99bb8", "#17111d"],
-  salt: ["#ffffff", "#b7b3b0"],
-};
-
-/** Gisement : trois éclats de la couleur du minerai. */
-export function paintDeposit(context: Context, mineral: MineralId, { x, y }: Point): void {
-  const [light, dark] = MINERAL_COLORS[mineral];
-  pool(context, x + 1, y + 2, 13, "rgba(34, 18, 22, 0.35)", 0.42);
-  for (const [dx, dy, size] of [[-7, 0, 6], [6, -1, 6.5], [0, 3, 8]] as const) {
-    facet(context, x + dx, y + dy, size, light, [[-0.7, 0], [0, -1.1], [0.1, 0.35]]);
-    facet(context, x + dx, y + dy, size, dark, [[0.1, 0.35], [0, -1.1], [0.75, 0]]);
-  }
+/** Un lieu seul, sur fond transparent, ou `null` s'il est déjà peint avec le sol. */
+export function paintLandmark(kind: LandmarkKind): HTMLCanvasElement | null {
+  const paint = PAINTERS[kind];
+  if (!paint) return null;
+  const { canvas, context } = createCanvas(256);
+  context.scale(128 / LANDMARK_REACH, 128 / LANDMARK_REACH);
+  paint(context, { position: { x: LANDMARK_REACH, y: LANDMARK_REACH } }, createRandom(kind.length * 31));
+  return canvas;
 }

@@ -110,7 +110,45 @@ const buriedRing: Painter = (context, x, y, size) => {
   }
 };
 
+/** Arbre des steppes : un tronc tordu sous une ombrelle claire. */
+const dryTree: Painter = (context, x, y, size, random) => {
+  const lean = (random() - 0.5) * 0.5;
+  pool(context, x + size * 0.25, y, size * 0.6, "rgba(40, 28, 20, 0.32)", 0.35);
+  context.strokeStyle = "#5e4334";
+  context.lineWidth = size * 0.12;
+  context.beginPath();
+  context.moveTo(x, y);
+  context.quadraticCurveTo(x - lean * size * 0.6, y - size * 0.45, x + lean * size, y - size * 0.8);
+  context.stroke();
+  const top = y - size * 0.86;
+  facet(context, x + lean * size, top, size, "#6d7040", [[-0.72, 0.12], [-0.3, -0.16], [0.36, -0.18], [0.76, 0.1], [0.1, 0.22]]);
+  facet(context, x + lean * size, top, size, "#a3a35c", [[-0.72, 0.12], [-0.3, -0.16], [0.36, -0.18], [0.1, 0.05]]);
+};
+
+/** Touffe d'herbe : trois brins. */
+const tuft: Painter = (context, x, y, size, random) => {
+  context.strokeStyle = random() < 0.5 ? "rgba(84, 100, 48, 0.85)" : "rgba(122, 124, 62, 0.85)";
+  context.lineWidth = size * 0.24;
+  context.beginPath();
+  for (const lean of [-0.6, 0, 0.6]) {
+    context.moveTo(x + lean * size * 0.3, y);
+    context.lineTo(x + lean * size, y - size * (lean === 0 ? 1.15 : 0.8));
+  }
+  context.stroke();
+};
+
+/** Cône de sel récolté ou dressé par le vent. */
+const saltCone: Painter = (context, x, y, size) => {
+  pool(context, x + size * 0.35, y, size, "rgba(90, 70, 80, 0.3)", 0.35);
+  facet(context, x, y, size, "#ffffff", [[-0.95, 0.1], [0, -1.05], [0.15, 0.25]]);
+  facet(context, x, y, size, "#c3b4b4", [[0.15, 0.25], [0, -1.05], [0.95, 0.08]]);
+};
+
 export const FORMATIONS = {
+  dryTree,
+  tuft,
+  saltCone,
+  crystals,
   spire,
   arch,
   boulder,

@@ -16,7 +16,10 @@ export type IconName =
   | "alert"
   | "back"
   | "hourglass"
-  | "forward";
+  | "forward"
+  | "terrain"
+  | "stability"
+  | "tile";
 
 const soft = { fill: "currentColor", fillOpacity: 0.28 };
 const solid = { fill: "currentColor", stroke: "none" };
@@ -174,6 +177,25 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M6 3h12M6 21h12" />
       <path d="M7.5 3v4c0 2.5 4.5 3.5 4.5 5s-4.5 2.5-4.5 5v4h9v-4c0-2.5-4.5-3.5-4.5-5s4.5-2.5 4.5-5V3Z" {...soft} />
+    </>
+  ),
+  terrain: (
+    <>
+      <path d="m2 20 7-13 4 7 2.5-4L22 20Z" {...soft} />
+      <path d="m7 10.700 2 1.600 2-1.600" />
+    </>
+  ),
+  stability: (
+    <>
+      <path d="M12 4v15M7.5 20.500h9M4 7.500h16" />
+      <path d="M12 4 9.5 7.500h5Z" {...solid} />
+      <path d="M2 15a3.5 3.5 0 0 0 7 0L5.500 8.500ZM15 15a3.5 3.5 0 0 0 7 0l-3.500-6.500Z" {...soft} />
+    </>
+  ),
+  tile: (
+    <>
+      <path d="m12 2.500 8.200 4.750v9.500L12 21.500l-8.200-4.750v-9.500Z" {...soft} />
+      <path d="M8 14.500 12 9l4 5.500" />
     </>
   ),
   forward: <path d="m5 5 7 7-7 7M13 5l7 7-7 7" />,

@@ -7,6 +7,7 @@ import { WorldDialog } from "@/components/world/WorldDialog";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { t } from "@/i18n";
 import { MapModes } from "./MapModes";
+import { TileTip } from "./TileTip";
 
 /** Commandes HTML posées sur la carte : zoom, retour à la capitale, plans et légende. */
 export function MapOverlay() {
@@ -28,6 +29,7 @@ export function MapOverlay() {
         {ready ? t.map.ready : t.map.loading}
       </p>
       <MapModes />
+      <TileTip />
       <MarchBanner />
       <WorldDialog />
       <div className="map-controls" role="group" aria-label={t.map.label}>

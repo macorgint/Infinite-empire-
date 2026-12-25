@@ -27,6 +27,8 @@ export type NoticeContent =
   | { kind: "answered"; event: EconomicEventId; choice: string }
   | { kind: "answerRefused"; event: EconomicEventId; missing: ResourceAmounts }
   | { kind: "migrated"; seed: string }
+  /** Monde découpé en cases ; `isSaved` dit si l'ancienne sauvegarde a été copiée puis remplacée. */
+  | { kind: "converted"; seed: string; isSaved: boolean }
   /** Moment de la vie de la maison, tel que la chronique l'a retenu. */
   | { kind: "news"; campaign: Campaign; entry: ChronicleEntry }
   | { kind: "royal"; act: RoyalAct; before: Campaign; luck: "win" | "lose" | null }
@@ -70,7 +72,7 @@ export type CampaignAction =
   | { type: "dismiss"; id: number };
 
 /** Messages qui restent affichés jusqu'à ce que le joueur les ait lus. */
-export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "renewed", "notSaved"]);
+export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "converted", "renewed", "notSaved"]);
 
 /** Au-delà, les messages les plus anciens laissent la place. */
 const MAX_NOTICES = 5;

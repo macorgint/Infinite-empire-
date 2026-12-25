@@ -29,7 +29,7 @@ Codespaces est gratuit dans la limite d'un quota mensuel : arrêtez l'espace apr
 npm run check
 ```
 
-Cette commande vérifie les types, le code (ESLint), le générateur de mondes et les règles de construction, d'économie, de dynastie et de politique (Vitest), puis la compilation de production.
+Cette commande vérifie les types, le code (ESLint), le générateur de mondes, la carte et les règles de construction, d'économie, de dynastie et de politique (Vitest), puis la compilation de production.
 `npm test` lance seulement les tests.
 Pour essayer la version de production : `npm run build`, puis `npm start`.
 
@@ -56,12 +56,15 @@ Dans la page, vérifiez que :
 19. « Royal court » : nommer ou renvoyer un ministre change les gains affichés en haut de l'écran ;
 20. une décision royale arrive dans les premières semaines ; elle arrête le temps jusqu'à la réponse ;
 21. « Ruler », puis « Abdicate » (dès 50 ans, avec un héritier adulte) montre une succession sans attendre la mort du souverain ;
-22. les cinq plans de la carte (« Political », « Economic », « Military », « Diplomatic », « Stability ») changent ses couleurs et sa légende ;
+22. les sept plans de la carte (« Political », « Terrain », « Resources », « Economic », « Military », « Diplomatic », « Stability ») changent ses couleurs et sa légende ;
 23. « Diplomacy » : ouvrir un royaume montre son souverain, son avis sur vous avec ses raisons, et ce que vous pouvez lui proposer ;
 24. « Provinces » : une terre libre voisine se colonise, une cité indépendante s'intègre par la diplomatie ;
 25. « Military » : recruter coûte des ressources et des hommes ; « Move », puis une province de la carte, trace la marche ;
 26. « Declare war » montre toutes les conséquences avant de confirmer ; « War » suit ensuite le siège, la lassitude et la paix ;
-27. « Government » : cinq factions, huit décisions et un gouverneur par province.
+27. « Government » : cinq factions, huit décisions et un gouverneur par province ;
+28. au-delà de 60 % de zoom, un clic choisit une case et montre son terrain, ses gisements et ses atouts ; un second clic ouvre sa province ;
+29. « Resources » : les gisements connus ont leur symbole, et un « ? » marque les provinces jamais parcourues ;
+30. « Economic » : les quatre lectures (« Potential », « Fertility », « Water », « Development ») changent la carte.
 
 ## La capitale
 
@@ -169,6 +172,7 @@ Les voisins suivent les mêmes coûts et les mêmes règles que le joueur. Tout 
 | Conduite des autres royaumes | `ai.ts` |
 | Conseils et rapport impérial | `briefing.ts` |
 | Plans de la carte | `src/game/map/mapPlan.ts` |
+| Ce que le joueur connaît du monde | `src/core/exploration/index.ts` |
 | Textes | `src/i18n/realmTexts.ts`, `src/i18n/describeRealm.ts` |
 
 **Équilibrage** : `src/core/campaign/realmBots.ts` contient des joueurs automatiques (passif, pacifique, diplomate, conquérant).
@@ -182,16 +186,25 @@ Les voisins suivent les mêmes coûts et les mêmes règles que le joueur. Tout 
 Chaque monde naît d'une **graine**, un court texte comme `KARU` ou `7QK2-M9XD`.
 La même graine donne toujours le même monde, quel que soit le navigateur ; la casse et les espaces en trop sont ignorés.
 
+Le monde est une grille de 55 × 48 **cases hexagonales**. Chacune a un identifiant fixe (`q,r`, ses coordonnées axiales), un milieu,
+un relief, une altitude, de l'eau, une fertilité et au plus un gisement. Les cases composent les 64 provinces, qui restent l'unité
+d'administration : on construit, on gouverne et on conquiert une province entière. Le propriétaire d'une case est celui de sa province ;
+il n'est écrit nulle part ailleurs, si bien qu'une conquête change aussitôt toutes ses cases.
+
 **Créer un monde** : cliquez sur « Seed » en haut de la carte, saisissez une graine ou tirez-en une au hasard,
 puis « Preview » et « Begin in this world ». Le monde choisi remplace celui qui est sauvegardé.
 
 **Comparer deux mondes** : la même fenêtre montre les deux cartes et leur empreinte (*fingerprint*).
 Deux empreintes identiques veulent dire deux mondes identiques.
 
-**Sauvegarde** : le monde entier, et pas seulement sa graine, est gardé dans le stockage local du navigateur (environ 1,4 Mo).
+**Sauvegarde** : le monde entier, et pas seulement sa graine, est gardé dans le stockage local du navigateur (environ 150 Ko).
 Il ne change donc pas si le générateur évolue. Seule exception : un monde créé avant Memses garde ses terres,
 mais ses puissances sont redistribuées au premier chargement. Effacer les données du navigateur l'efface aussi.
 C'est un document JSON, prêt à aller dans une colonne `jsonb` de Supabase.
+
+**Mondes d'avant les cases** (format 2) : `upgrade.ts` déduit les cases de l'ancienne carte sans rien tirer à nouveau. Provinces, royaumes,
+villes, noms et partie en cours ne changent pas. L'ancienne sauvegarde est d'abord copiée sous `infinite-empire.world.before-hexes` ;
+si la place manque, rien n'est remplacé et le monde est converti à chaque ouverture. La même graine donne d'autres terres dans un monde neuf.
 
 **Modifier le générateur** : tout changement des mondes produits fait échouer le test de l'empreinte.
 Augmentez alors `GENERATOR_VERSION` dans `src/core/world/generateWorld.ts`, puis mettez l'empreinte à jour avec `npm test -- -u`.
@@ -199,15 +212,18 @@ Augmentez alors `GENERATOR_VERSION` dans `src/core/world/generateWorld.ts`, puis
 | Étape (`src/core/world/`) | Rôle |
 | --- | --- |
 | `seed.ts`, `random.ts`, `noise.ts` | Graines, hasard reproductible, bruit |
+| `hex.ts`, `graph.ts` | Cases, voisines, distances ; parcours de la grille |
+| `biomes.ts`, `tiles.ts`, `tileTraits.ts` | Milieux, lecture et atouts d'une case |
 | `regions.ts` | Régions et voile de tempête |
-| `terrain.ts` | Altitude, chaînes de montagnes, canyons, dunes, volcans |
+| `terrain.ts` | Altitude, chaînes de montagnes, canyons, volcans |
 | `water.ts` | Nappes, lacs, sources, oasis, lits saisonniers |
-| `climate.ts` | Température, fertilité, type de terrain |
+| `climate.ts` | Température, fertilité, milieu de chaque case |
 | `resources.ts` | Gisements selon la géologie |
 | `provinces.ts` | Découpage en 64 provinces |
 | `realms.ts`, `settlements.ts`, `routes.ts` | Puissances, villes et sites, routes |
 | `landmarks.ts`, `names.ts` | Lieux remarquables, noms nephariens |
 | `generateWorld.ts`, `serialize.ts` | Assemblage, sauvegarde et empreinte |
+| `upgrade.ts` | Conversion des mondes d'avant les cases |
 
 ## Architecture
 
@@ -233,6 +249,7 @@ src/
     economy/          Production, consommation, population, trésor, marché, événements, objectifs
     dynasty/          Personnages, famille, succession, cour, décisions, chronique
     realm/            Royaumes, diplomatie, armées, guerres, occupation, factions
+    exploration/      Terres parcourues, gisements et lieux découverts
     campaign/         Partie en cours : départ, fin de semaine, sauvegarde
     calendar/         Semaines, saisons et années
     territory/        Contrôle et distance des provinces
@@ -251,8 +268,9 @@ src/
 L'interface et Phaser ne s'appellent jamais directement : ils communiquent par `src/game/bridge/gameEvents.ts`.
 
 La carte est une pyramide de tuiles à cinq niveaux de finesse (`src/game/map/TileLayer.ts`). Le niveau affiché correspond aux pixels de l'écran.
-Le sol est calculé pixel par pixel dans des processus parallèles (`src/game/map/ground/`) : un biome, une fonction dans `GroundPainter.ts`.
-Les routes, frontières, arbres et lieux sont ensuite tracés par `MapPainter.ts`.
+Le sol est calculé pixel par pixel dans des processus parallèles (`src/game/map/ground/`) : un milieu, des couleurs dans `palette.ts` et un motif dans `GroundPainter.ts`.
+Les routes, frontières, arbres et lieux sont ensuite tracés par `MapPainter.ts`, sur deux couches : une conquête ne repeint que les frontières.
+Les seuils de zoom (royaume, province, case) sont dans `DETAIL` (`src/game/config/constants.ts`), les symboles des gisements dans `resourceIcons.ts`.
 
 Pour traduire l'interface, copiez `src/i18n/en.ts`, puis choisissez la langue dans `src/i18n/index.ts`.
 

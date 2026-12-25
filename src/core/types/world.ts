@@ -4,6 +4,9 @@ export type RegionId = string;
 export type ProvinceId = string;
 export type SettlementId = string;
 export type LandmarkId = string;
+/** Coordonnées axiales d'une case, écrites « q,r ». Elles ne changent jamais. */
+export type TileId = string;
+export type DepositId = string;
 export type PowerId = string;
 
 export interface Point {
@@ -29,7 +32,30 @@ export interface Region {
   label: Point;
 }
 
-/** `veil` est le mur de tempêtes qui ferme le monde connu : aucun territoire n'y existe. */
+/** Milieu naturel d'une case. `veil` est le mur de tempêtes qui ferme le monde connu, `sea` la mer. */
+export type BiomeId =
+  | "veil"
+  | "sea"
+  | "lake"
+  | "deepDesert"
+  | "dunes"
+  | "rocky"
+  | "highlands"
+  | "mountains"
+  | "volcanic"
+  | "oasis"
+  | "fertile"
+  | "salt"
+  | "canyon"
+  | "basin"
+  | "coast"
+  | "crystal"
+  | "steppe";
+
+/** Forme du relief, indépendante du milieu. */
+export type LandformId = "plain" | "hills" | "plateau" | "mountains" | "valley" | "basin" | "canyon" | "shore" | "water";
+
+/** Terrain dominant d'une province : il règle les marches et les combats. */
 export type TerrainType =
   | "veil"
   | "goldenSand"
@@ -56,7 +82,22 @@ export type StrategicTrait =
   | "crossroads"
   | "frontier"
   | "richVeins"
-  | "ancientRuins";
+  | "ancientRuins"
+  | "mountainPass"
+  | "seaAccess";
+
+/** Atout d'une seule case, lu dans la géographie qui l'entoure. */
+export type TileTrait =
+  | "pass"
+  | "highGround"
+  | "waterSource"
+  | "farmland"
+  | "tradeRoute"
+  | "junction"
+  | "borderland"
+  | "seaAccess"
+  | "richVein"
+  | "ruins";
 
 /** Statut d'un territoire vis-à-vis de l'empire du joueur. */
 export type OwnershipStatus = "imperial" | "neutral" | "independent" | "foreign";
@@ -115,7 +156,7 @@ export interface Province {
   regionId: RegionId;
   /** Terrain dominant. */
   terrain: TerrainType;
-  /** Surface en cellules de la grille du monde. */
+  /** Surface, en cases. */
   area: number;
   population: number;
   populationCapacity: number;
@@ -168,6 +209,9 @@ export type LandmarkKind =
   | "ruins"
   | "crystalField"
   | "monolith"
+  | "crater"
+  | "mesa"
+  | "basin"
   | "site";
 
 /** Lieu géographique remarquable. `site` est un emplacement libre où fonder une ville. */
@@ -181,46 +225,84 @@ export interface Landmark {
   radius: number;
 }
 
+/**
+ * Ce qu'une case peut porter : les minerais, et les richesses de surface.
+ * Un gisement décrit la géographie. Les réserves du royaume restent dans l'économie.
+ */
+export type DepositKind = MineralId | "grain" | "water" | "sanctum";
+export type Rarity = "common" | "uncommon" | "rare" | "legendary";
+
 export interface Deposit {
-  mineral: MineralId;
+  id: DepositId;
+  kind: DepositKind;
+  tile: TileId;
+  /** De 1 à 100. */
   richness: number;
   position: Point;
   provinceId: ProvinceId;
 }
 
+/** Ce que le joueur sait d'un gisement. */
+export type DepositState = "undiscovered" | "discovered" | "active" | "exhausted";
+
 /** Tracé sur la carte : lit saisonnier, route de caravanes ou conduite d'eau. */
 export type WorldPath = readonly Point[];
 
 /**
- * Grilles du monde, une valeur par cellule, ligne par ligne.
+ * Cases hexagonales du monde, ligne par ligne : la case est la plus petite unité de territoire.
  * Les valeurs sont entières : un monde relu depuis une sauvegarde est identique à l'original.
  */
-export interface WorldLayers {
-  /** Index dans `TERRAIN_TYPES`. */
-  terrain: Uint8Array;
+export interface TileLayers {
+  /** Index dans `BIOMES`. */
+  biome: Uint8Array;
+  /** Index dans `LANDFORMS`. */
+  landform: Uint8Array;
+  /** Les cinq couches suivantes vont de 0 à 100. */
+  elevation: Uint8Array;
+  water: Uint8Array;
+  fertility: Uint8Array;
+  rainfall: Uint8Array;
+  temperature: Uint8Array;
   /** Index dans `World.regions`. */
   region: Uint8Array;
   /** Index dans `World.provinces`, ou `NO_PROVINCE`. */
   province: Uint8Array;
-  /** Les couches suivantes couvrent toute l'étendue de leur type. */
-  elevation: Uint16Array;
-  water: Uint8Array;
-  fertility: Uint8Array;
-  temperature: Uint8Array;
-  aquifer: Uint8Array;
+  /** Somme de `FEATURE` : lit de crue, route, conduite, col. */
+  features: Uint8Array;
+}
+
+/** Une case, lue dans les couches du monde. */
+export interface Tile {
+  id: TileId;
+  /** Rang dans les couches. */
+  index: number;
+  q: number;
+  r: number;
+  center: Point;
+  biome: BiomeId;
+  landform: LandformId;
+  elevation: number;
+  water: number;
+  fertility: number;
+  rainfall: number;
+  /** En degrés Celsius. */
+  temperature: number;
+  regionId: RegionId;
+  /** Nul en mer, sur un îlot et dans le voile. */
+  provinceId: ProvinceId | null;
+  features: { riverbed: boolean; road: boolean; conduit: boolean };
 }
 
 export interface World {
   seed: string;
   /** Version du générateur qui a produit ce monde. */
   generatorVersion: number;
-  columns: number;
-  rows: number;
-  /** Côté d'une cellule, en unités du monde. */
-  cellSize: number;
+  /** Étendue du monde, dans ses propres unités. */
+  width: number;
+  height: number;
   /** Direction du vent dominant (vecteur unitaire), qui oriente les dunes. */
   wind: Point;
-  layers: WorldLayers;
+  tiles: TileLayers;
   regions: readonly Region[];
   provinces: readonly Province[];
   powers: readonly Power[];
@@ -233,6 +315,7 @@ export interface World {
 }
 
 export type Selection =
+  | { kind: "tile"; id: TileId }
   | { kind: "province"; id: ProvinceId }
   | { kind: "settlement"; id: SettlementId }
   | { kind: "landmark"; id: LandmarkId };

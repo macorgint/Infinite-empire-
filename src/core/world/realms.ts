@@ -1,5 +1,5 @@
 import type { OwnershipStatus, PowerKind, RegionKind } from "@/core/types";
-import { cellDistance } from "./grid";
+import { hexDistance } from "./hex";
 import type { ProvinceShape } from "./provinces";
 import type { randomFor } from "./seed";
 
@@ -9,7 +9,7 @@ export interface ProvinceTraits {
   water: number;
   /** Somme des richesses minérales, ramenée entre 0 et 1. */
   minerals: number;
-  /** Distance du cœur de la province au voile, en cellules. */
+  /** Distance du cœur de la province au bord des terres, en cases. */
   inland: number;
 }
 
@@ -26,7 +26,7 @@ export const STATUS_OF: Record<PowerKind, OwnershipStatus> = {
   local: "independent",
 };
 
-/** Répartition politique au début d'une partie. Les distances sont en cellules de la grille. */
+/** Répartition politique au début d'une partie. Les distances sont en cases. */
 const START = {
   /** Memses est la seule province du joueur. */
   empireSize: 1,
@@ -35,10 +35,10 @@ const START = {
   /** Nombre de frontières à franchir depuis Memses pour atteindre une terre étrangère. */
   rivalHops: 3,
   /** Distance visée : assez loin pour ne pas gêner, assez près pour compter. */
-  rivalDistance: 125,
+  rivalDistance: 18,
   /** Écart souhaité entre deux sièges étrangers, réduit si le monde manque de place. */
-  rivalSpacing: [85, 70, 55, 40, 0],
-  locals: { least: 6, most: 8, spacing: 38, besideCapital: 2 },
+  rivalSpacing: [12, 10, 8, 6, 0],
+  locals: { least: 6, most: 8, spacing: 6, besideCapital: 2 },
 } as const;
 
 export const isRival = (kind: PowerKind) => kind === "kingdom" || kind === "hostile";
@@ -72,7 +72,7 @@ export function generateRealms(
   const taken = new Set<number>();
   const realms: Realm[] = [];
   const fortune = traits.map(() => random.next());
-  const distance = (a: number, b: number) => cellDistance(shapes[a]!.heart, shapes[b]!.heart);
+  const distance = (a: number, b: number) => hexDistance(shapes[a]!.heart, shapes[b]!.heart);
 
   const comfort = (index: number) => {
     const { water, fertility, minerals } = traits[index]!;
@@ -98,7 +98,7 @@ export function generateRealms(
       }
       const next = best(
         [...reachable.keys()],
-        (index) => comfort(index) - distance(index, seat) / 45 - (reachable.get(index) ? 0 : 0.8),
+        (index) => comfort(index) - distance(index, seat) / 6.5 - (reachable.get(index) ? 0 : 0.8),
       );
       if (next === undefined) break;
       taken.add(next);
@@ -113,7 +113,7 @@ export function generateRealms(
     const harsh = region === "wastes" || region === "obsidian" ? 1 : 0;
     return (
       comfort(index) +
-      Math.min(1, inland / 60) * 1.6 +
+      Math.min(1, inland / 8) * 1.6 +
       Math.min(6, shapes[index]!.neighbors.length) * 0.12 +
       fortune[index]! * 0.4 -
       harsh
@@ -140,7 +140,7 @@ export function generateRealms(
     const rivalSeat = best(candidates, (index) => {
       const { region } = traits[index]!;
       const appeal = kind === "hostile" ? (harshness[region] ?? 0) : comfort(index) * 0.7;
-      return appeal + fortune[index]! * 0.5 + (regions.has(region) ? 0 : 0.8) - Math.abs(distance(index, seat) - rivalDistance) / 70;
+      return appeal + fortune[index]! * 0.5 + (regions.has(region) ? 0 : 0.8) - Math.abs(distance(index, seat) - rivalDistance) / 10;
     });
     if (rivalSeat === undefined) break;
     rivalSeats.push(rivalSeat);

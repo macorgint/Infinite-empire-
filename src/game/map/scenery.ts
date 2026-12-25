@@ -1,5 +1,6 @@
-import type { Point, World } from "@/core/types";
-import { TERRAIN } from "@/core/world";
+import type { BiomeId, Point, World } from "@/core/types";
+import { BIOMES } from "@/core/world";
+import { tileAt } from "@/core/world/hex";
 import type { FormationKind } from "./formations";
 import { createRandom, valueNoise } from "./noise";
 
@@ -17,26 +18,102 @@ export interface SceneryItem extends Point {
   seed: number;
 }
 
-type Choose = (terrain: number, random: () => number, point: Point) => [FormationKind, number] | null;
+type Random = () => number;
+/** Ce qui pousse ou se dresse dans un milieu : une chance, un objet, sa taille et sa variation. */
+type Sowing = readonly [chance: number, kind: FormationKind, size: number, spread: number];
+
+interface Layer {
+  spacing: number;
+  salt: number;
+  largest: number;
+  sow: Partial<Record<BiomeId, readonly Sowing[]>>;
+  /** Regroupe les objets en bosquets au lieu de les répartir. */
+  isClustered?: boolean;
+}
+
+const LAYERS: readonly Layer[] = [
+  {
+    spacing: 78, salt: 211, largest: 50,
+    sow: {
+      canyon: [[0.22, "spire", 18, 12]],
+      highlands: [[0.09, "spire", 16, 12], [0.03, "arch", 18, 10]],
+      rocky: [[0.05, "arch", 17, 11], [0.07, "spire", 13, 8]],
+      dunes: [[0.014, "buriedRing", 26, 22]],
+      deepDesert: [[0.016, "buriedRing", 24, 22]],
+      basin: [[0.05, "buriedRing", 20, 14]],
+      crystal: [[0.42, "crystals", 11, 9]],
+    },
+  },
+  {
+    spacing: 45, salt: 307, largest: 19,
+    sow: {
+      volcanic: [[0.2, "shard", 8, 10]],
+      rocky: [[0.24, "boulder", 4, 8]],
+      highlands: [[0.13, "boulder", 4, 6], [0.05, "dryTree", 10, 4]],
+      canyon: [[0.18, "boulder", 4, 6]],
+      crystal: [[0.3, "crystals", 5, 5], [0.12, "boulder", 4, 4]],
+      deepDesert: [[0.02, "boulder", 3, 4]],
+      steppe: [[0.16, "dryTree", 11, 5], [0.08, "boulder", 3, 4]],
+      coast: [[0.07, "sailTree", 10, 5]],
+      basin: [[0.05, "dryTree", 10, 4]],
+      salt: [[0.1, "saltCone", 4, 4]],
+    },
+  },
+  {
+    spacing: 19, salt: 503, largest: 19, isClustered: true,
+    sow: {
+      fertile: [[0.5, "sailTree", 11, 7], [0.24, "shrub", 5, 3]],
+      oasis: [[0.6, "sailTree", 12, 7], [0.25, "shrub", 5, 3]],
+      steppe: [[0.13, "shrub", 4, 3]],
+    },
+  },
+  // Semis fin, visible seulement de près.
+  {
+    spacing: 13, salt: 607, largest: 4.6,
+    sow: {
+      fertile: [[0.2, "tuft", 2.6, 2]],
+      steppe: [[0.24, "tuft", 2.6, 2]],
+      oasis: [[0.24, "tuft", 2.6, 2]],
+      coast: [[0.05, "tuft", 2.2, 1.6]],
+      rocky: [[0.14, "boulder", 1.4, 1.8]],
+      highlands: [[0.08, "boulder", 1.4, 1.6], [0.05, "tuft", 2.2, 1.4]],
+      canyon: [[0.12, "boulder", 1.4, 1.8]],
+      volcanic: [[0.06, "shard", 2, 2]],
+      crystal: [[0.1, "crystals", 1.8, 1.6]],
+      mountains: [[0.07, "boulder", 1.5, 1.6]],
+    },
+  },
+];
 
 /** En dessous de cette taille à l'écran, un objet n'est plus qu'une tache. */
 const MIN_PIXELS = 4.5;
 /** Marge autour d'une zone : un objet peut déborder d'une tuile sur l'autre. */
-const MARGIN = 90;
+const MARGIN = 60;
+/** Champs cultivés autour d'une ville. */
+const FARMED = 190;
+/** Côté des cases qui gardent dégagés les villes, les routes et les gisements. */
+const CLEARING = 16;
 
-/** Décide où poser rochers, arbres et vestiges, d'après le terrain. */
+/** Décide où poser rochers, arbres et vestiges, d'après le milieu de chaque case. */
 export class SceneryPlanner {
-  /** Lieux à garder dégagés, rangés par case pour rester rapide. */
   private readonly blocked = new Set<number>();
   private readonly settled: readonly Point[];
 
   constructor(private readonly world: World) {
     this.settled = world.settlements.map(({ position }) => position);
-    for (const point of this.settled) this.block(point, 4, 3);
+    for (const point of this.settled) this.block(point, 58, 46);
     for (const { position, kind } of world.landmarks) {
-      if (kind !== "range" && kind !== "canyon" && kind !== "duneSea" && kind !== "lake") this.block(position, 2, 2);
+      if (kind !== "range" && kind !== "canyon" && kind !== "duneSea" && kind !== "lake" && kind !== "mesa" && kind !== "basin") this.block(position, 34, 30);
     }
-    for (const path of [...world.roads, ...world.conduits]) for (const point of path) this.block(point, 0, 0);
+    // Le cœur d'une case à gisement reste libre pour son symbole.
+    for (const { position } of world.deposits) this.block(position, 22, 22);
+    for (const path of [...world.roads, ...world.conduits, ...world.channels]) {
+      path.forEach((point, index) => {
+        const next = path[index + 1] ?? point;
+        const steps = Math.max(1, Math.ceil(Math.hypot(next.x - point.x, next.y - point.y) / CLEARING));
+        for (let step = 0; step < steps; step++) this.block({ x: point.x + ((next.x - point.x) * step) / steps, y: point.y + ((next.y - point.y) * step) / steps }, 0, 0);
+      });
+    }
   }
 
   /**
@@ -45,66 +122,42 @@ export class SceneryPlanner {
    */
   collectIn(area: Rect, step: number): SceneryItem[] {
     const smallest = step * MIN_PIXELS;
-    const sown = (spacing: number, salt: number, largest: number, choose: Choose) =>
-      largest < smallest ? [] : this.collect(area, spacing, salt, choose).filter(({ size }) => size >= smallest);
-    const items = [
-      ...sown(74, 211, 50, (terrain, random) => {
-        if (terrain === TERRAIN.canyon && random() < 0.34) return ["spire", 18 + random() * 13];
-        if (terrain === TERRAIN.rockyDesert && random() < 0.03) return ["arch", 18 + random() * 12];
-        if ((terrain === TERRAIN.dunes || terrain === TERRAIN.goldenSand) && random() < 0.018) return ["buriedRing", 26 + random() * 24];
-        return null;
-      }),
-      ...sown(46, 307, 19, (terrain, random) => {
-        if (terrain === TERRAIN.volcanic && random() < 0.3) return ["shard", 8 + random() * 10];
-        if (terrain === TERRAIN.rockyDesert && random() < 0.26) return ["boulder", 4 + random() * 8];
-        if (terrain === TERRAIN.plateau && random() < 0.18) return ["spire", 10 + random() * 9];
-        if (terrain === TERRAIN.mountains && random() < 0.3) return ["boulder", 4 + random() * 6];
-        if (terrain === TERRAIN.aquifer && random() < 0.35) return ["shrub", 4 + random() * 3];
-        return null;
-      }),
-      ...sown(34, 401, 21, (terrain, random, point) => {
-        if (terrain !== TERRAIN.fertile || random() > 0.17) return null;
-        const farmed = this.settled.some(({ x, y }) => (x - point.x) ** 2 + (y - point.y) ** 2 < 230 ** 2);
-        return farmed ? ["ringField", 12 + random() * 9] : null;
-      }),
-      ...sown(21, 503, 18, (terrain, random, point) => {
-        if (terrain !== TERRAIN.fertile && terrain !== TERRAIN.oasis) return null;
-        const grove = terrain === TERRAIN.oasis ? 0.7 : valueNoise(point.x / 66, point.y / 66, 509) * 1.5 - 0.5;
-        if (random() > grove) return null;
-        return random() < 0.55 ? ["sailTree", 11 + random() * 7] : ["shrub", 5 + random() * 3];
-      }),
-      // Semis fin, visible seulement de près.
-      ...sown(13, 607, 3.4, (terrain, random) => {
-        const chance = random();
-        const size = 1.5 + random() * 1.9;
-        if (terrain === TERRAIN.rockyDesert || terrain === TERRAIN.canyon || terrain === TERRAIN.plateau) return chance < 0.15 ? ["boulder", size] : null;
-        if (terrain === TERRAIN.fertile || terrain === TERRAIN.aquifer || terrain === TERRAIN.oasis) return chance < 0.2 ? ["shrub", size] : null;
-        if (terrain === TERRAIN.volcanic) return chance < 0.08 ? ["shard", size * 1.4] : null;
-        return null;
-      }),
-    ];
-    return items.sort((a, b) => a.y - b.y || a.x - b.x);
+    const items = LAYERS.flatMap((layer) => (layer.largest < smallest ? [] : this.sowLayer(area, layer)));
+    if (smallest <= 20) items.push(...this.fields(area));
+    return items.filter(({ size }) => size >= smallest).sort((a, b) => a.y - b.y || a.x - b.x);
   }
 
-  private block({ x, y }: Point, columns: number, rows: number): void {
-    const { cellSize } = this.world;
-    const cx = Math.floor(x / cellSize);
-    const cy = Math.floor(y / cellSize);
-    for (let row = -rows; row <= rows; row++) {
-      for (let column = -columns; column <= columns; column++) {
-        this.blocked.add((cy + row) * this.world.columns + cx + column);
+  private sowLayer(area: Rect, { spacing, salt, sow, isClustered }: Layer): SceneryItem[] {
+    return this.scatter(area, spacing, salt, (biome, random, { x, y }) => {
+      const sowings = sow[biome];
+      if (!sowings) return null;
+      const density = isClustered ? Math.max(0, valueNoise(x / 62, y / 62, 509) * 2.5 - 1) : 1;
+      let draw = random();
+      for (const [chance, kind, size, spread] of sowings) {
+        if (draw < chance * density) return [kind, size + random() * spread];
+        draw -= chance * density;
       }
-    }
+      return null;
+    });
+  }
+
+  /** Cultures en anneaux, autour des villes des terres fertiles. */
+  private fields(area: Rect): SceneryItem[] {
+    return this.scatter(area, 36, 401, (biome, random, point) => {
+      if ((biome !== "fertile" && biome !== "oasis" && biome !== "steppe") || random() > 0.4) return null;
+      const isFarmed = this.settled.some(({ x, y }) => (x - point.x) ** 2 + (y - point.y) ** 2 < FARMED ** 2);
+      return isFarmed ? ["ringField", 12 + random() * 8] : null;
+    });
+  }
+
+  private readonly cellOf = (x: number, y: number) => Math.floor(y / CLEARING) * 4096 + Math.floor(x / CLEARING);
+
+  private block({ x, y }: Point, reachX: number, reachY: number): void {
+    for (let dy = -reachY; dy <= reachY; dy += CLEARING) for (let dx = -reachX; dx <= reachX; dx += CLEARING) this.blocked.add(this.cellOf(x + dx, y + dy));
   }
 
   /** Grille irrégulière ancrée au monde, et non à la tuile. */
-  private collect(
-    area: Rect,
-    step: number,
-    salt: number,
-    choose: Choose,
-  ): SceneryItem[] {
-    const { columns, rows, cellSize, layers } = this.world;
+  private scatter(area: Rect, step: number, salt: number, choose: (biome: BiomeId, random: Random, point: Point) => [FormationKind, number] | null): SceneryItem[] {
     const items: SceneryItem[] = [];
     const lastRow = Math.floor((area.y + area.height + MARGIN) / step);
     const lastColumn = Math.floor((area.x + area.width + MARGIN) / step);
@@ -114,12 +167,16 @@ export class SceneryPlanner {
         const random = createRandom(seed);
         const x = (column + 0.5 + (random() - 0.5) * 0.9) * step;
         const y = (row + 0.5 + (random() - 0.5) * 0.9) * step;
-        const cx = Math.floor(x / cellSize);
-        const cy = Math.floor(y / cellSize);
-        if (cx < 0 || cy < 0 || cx >= columns || cy >= rows) continue;
-        const cell = cy * columns + cx;
-        if (this.blocked.has(cell)) continue;
-        const choice = choose(layers.terrain[cell]!, random, { x, y });
+        const tile = tileAt(x, y);
+        if (tile === -1 || this.blocked.has(this.cellOf(x, y))) continue;
+        const biome = BIOMES[this.world.tiles.biome[tile]!]!;
+        // Un objet reste à distance d'une eau voisine : les rives sont irrégulières.
+        const isShore = [[18, 0], [-18, 0], [0, 18], [0, -18]].some(([dx, dy]) => {
+          const other = tileAt(x + dx!, y + dy!);
+          const near = other === -1 ? "veil" : BIOMES[this.world.tiles.biome[other]!];
+          return near === "sea" || near === "lake" || near === "veil";
+        });
+        const choice = isShore ? null : choose(biome, random, { x, y });
         if (choice) items.push({ x, y, kind: choice[0], size: choice[1], seed });
       }
     }
