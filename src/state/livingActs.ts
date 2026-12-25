@@ -1,17 +1,28 @@
 import {
   launchExpedition, openMine, recallExpedition, settleMystery, type ExpeditionOrder, type ExpeditionRefusal, type MineRefusal,
 } from "@/core/exploration";
+import {
+  answerMarriage, answerMatter, answerPlot, changeLaw, educate, honourHouse, investigateHouse, proposeMarriage, type EducationRefusal, type HonourRefusal, type LawRefusal, type MatchRefusal, type MatterRefusal, type PlotAnswer, type PlotRefusal,
+} from "@/core/families";
 import { refreshBoons } from "@/core/empire/boons";
-import type { Campaign, DepositId, MysteryChoice, MysteryId } from "@/core/types";
+import type { Campaign, CharacterId, DepositId, EducationPath, HouseId, MysteryChoice, MysteryId, OfferId, SuccessionLaw } from "@/core/types";
 
 /** Tout ce que le joueur ordonne aux systèmes vivants : exploration, recherche, commerce et familles. */
 export type LivingAct =
   | { kind: "launch"; order: ExpeditionOrder }
   | { kind: "recall"; id: string }
   | { kind: "settleMystery"; id: MysteryId; choice: MysteryChoice }
-  | { kind: "openMine"; id: DepositId };
+  | { kind: "openMine"; id: DepositId }
+  | { kind: "educate"; id: CharacterId; path: EducationPath; mentorId: CharacterId | null }
+  | { kind: "propose"; personId: CharacterId; partnerId: CharacterId; offer: OfferId }
+  | { kind: "answerMarriage"; id: string; answer: "accept" | "refuse" | "negotiate" }
+  | { kind: "honour"; id: HouseId }
+  | { kind: "investigate"; id: HouseId }
+  | { kind: "answerPlot"; id: string; answer: PlotAnswer }
+  | { kind: "answerMatter"; id: string; choice: string }
+  | { kind: "changeLaw"; law: SuccessionLaw };
 
-export type LivingRefusal = ExpeditionRefusal | MineRefusal;
+export type LivingRefusal = ExpeditionRefusal | MineRefusal | EducationRefusal | HonourRefusal | LawRefusal | MatchRefusal | MatterRefusal | PlotRefusal;
 type LivingResult = { ok: true; campaign: Campaign } | { ok: false; refusal: LivingRefusal };
 
 /** Exécute un ordre. Un ordre devenu sans objet rend la partie telle quelle ; ses effets durables valent aussitôt. */
@@ -31,5 +42,21 @@ function perform(campaign: Campaign, act: LivingAct): LivingResult {
       return done(settleMystery(campaign, act.id, act.choice));
     case "openMine":
       return openMine(campaign, act.id);
+    case "educate":
+      return educate(campaign, act.id, act.path, act.mentorId);
+    case "propose":
+      return proposeMarriage(campaign, act.personId, act.partnerId, act.offer);
+    case "answerMarriage":
+      return answerMarriage(campaign, act.id, act.answer);
+    case "honour":
+      return honourHouse(campaign, act.id);
+    case "investigate":
+      return investigateHouse(campaign, act.id);
+    case "answerPlot":
+      return answerPlot(campaign, act.id, act.answer);
+    case "answerMatter":
+      return answerMatter(campaign, act.id, act.choice);
+    case "changeLaw":
+      return changeLaw(campaign, act.law);
   }
 }

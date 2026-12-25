@@ -6,6 +6,7 @@ import {
 } from "@/core/economy";
 import { refreshBoons } from "@/core/empire/boons";
 import { advanceExpeditions, advanceExploration } from "@/core/exploration";
+import { advanceFamilies, settleProposals } from "@/core/families";
 import { gather, notesSince } from "@/core/journal";
 import { advanceRealm } from "@/core/realm";
 import type { Campaign, ChronicleEntry, CompletionEvent, JournalEntry, NewsItem, ObjectiveId, ResourceId, Stocks, WeekReport } from "@/core/types";
@@ -59,9 +60,9 @@ export function advanceDay(campaign: Campaign, day = campaign.day): WeekOutcome 
 }
 
 /** Ce qui avance chaque jour. L'ordre est fixe, et chaque système ne passe qu'une fois. */
-const liveDay = (campaign: Campaign): Campaign => refreshBoons(advanceExpeditions(campaign));
+const liveDay = (campaign: Campaign): Campaign => refreshBoons(settleProposals(advanceExpeditions(campaign)));
 
-/** Clôt la semaine : la production, le marché, la dynastie et les royaumes y avancent ensemble, dans cet ordre. */
+/** Clôt la semaine : la production, le marché, la dynastie, les royaumes et les familles y avancent ensemble, dans cet ordre. */
 function closeWeek(lived: Campaign, before: Campaign): WeekOutcome {
   const { day } = lived;
   const week = weekOf(day) - 1;
@@ -103,7 +104,7 @@ function closeWeek(lived: Campaign, before: Campaign): WeekOutcome {
   }
   next = advanceDynasty(next, { report, completed });
   // Le reste du monde vient après Memses : ses armées et ses provinces ont déjà été payées par le bilan.
-  next = advanceExploration(advanceRealm(next));
+  next = advanceFamilies(advanceExploration(advanceRealm(next)));
   const claimed = claimProgress(next);
   const known = new Set(before.dynasty.chronicle.map(({ id }) => id));
   const chronicle = claimed.campaign.dynasty.chronicle.filter(({ id }) => !known.has(id));

@@ -37,6 +37,14 @@ export const TRAITS: readonly TraitDefinition[] = [
   { id: "religious", realm: { influence: 1, revenue: -3 }, loyalty: 3, against: ["pragmatic"] },
   { id: "pragmatic", realm: { revenue: 3 }, prestige: -15, loyalty: -2, leans: { administration: 1 }, against: ["religious", "extravagant"] },
   { id: "extravagant", realm: { upkeep: 6 }, prestige: 25, leans: { charisma: 1 }, against: ["pragmatic"] },
+  { id: "loyal", realm: { satisfaction: 1 }, loyalty: 14, warmth: 6, experience: -5, against: ["manipulative"] },
+  { id: "jealous", prestige: 10, loyalty: -8, warmth: -6, against: ["generous"] },
+  { id: "compassionate", realm: { satisfaction: 4, revenue: -2 }, loyalty: 4, warmth: 6, leans: { charisma: 1 }, against: ["ruthless", "cruel", "vengeful"] },
+  { id: "intelligent", experience: 10, warmth: -2, leans: { scholarship: 1, administration: 1 }, against: [] },
+  { id: "curious", realm: { craft: 3, revenue: -1 }, experience: 5, leans: { scholarship: 1 }, against: ["cautious"] },
+  { id: "manipulative", realm: { influence: 2, satisfaction: -2 }, loyalty: -12, warmth: -4, leans: { diplomacy: 1 }, against: ["honourable", "loyal"] },
+  { id: "honourable", realm: { satisfaction: 2, influence: -1 }, prestige: 10, loyalty: 8, warmth: 4, against: ["manipulative"] },
+  { id: "vengeful", realm: { upkeep: -3 }, loyalty: -4, warmth: -6, leans: { military: 1 }, against: ["compassionate"] },
 ];
 
 export const TRAIT_IDS: readonly TraitId[] = TRAITS.map(({ id }) => id);

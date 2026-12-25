@@ -204,13 +204,40 @@
 }
 
 .tree-canvas { position: relative; margin-inline: auto; }
+.tree-frame { position: relative; }
+.tree-tools { position: absolute; z-index: 2; top: 1.3rem; right: 1.6rem; display: grid; gap: 0.4rem; }
+.tree-spot { position: absolute; }
+.tree-toggle {
+  position: absolute;
+  top: calc(156px + 0.8rem);
+  min-width: 1.9rem;
+  height: 1.9rem;
+  padding-inline: 0.45rem;
+  border: 1px solid var(--gold-bright);
+  border-radius: 1rem;
+  background: var(--navy-900);
+  color: var(--gold-bright);
+  font-size: 1rem;
+  line-height: 1;
+  translate: -50% 0;
+}
+.tree-toggle:hover { background: var(--turquoise-dark); }
+.tree-rank { position: absolute; top: -0.55rem; left: -0.45rem; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1px solid var(--gold-dark); border-radius: 50%; background: var(--turquoise-dark); color: var(--parchment-light); font-size: 0.92rem; }
+.tree-descent[data-line="true"] { stroke: var(--turquoise-bright); stroke-width: 5; }
+.tree-card[data-line="true"] { border-color: var(--turquoise-bright); box-shadow: 0 0 0 2px var(--turquoise-bright); }
+.tree-card[data-focus="true"] { outline: 3px solid var(--gold-bright); outline-offset: 2px; }
+.tree-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.4rem; margin-top: 0.7rem; color: var(--ink-soft); font-size: 0.98rem; }
+.tree-legend li[data-mark]::before { content: ""; display: inline-block; width: 1.6rem; margin-right: 0.45rem; border-top: 4px solid var(--gold); vertical-align: middle; }
+.tree-legend li[data-mark="line"]::before { border-color: var(--turquoise); }
+.tree-legend li[data-mark="adopted"]::before { border-top: 3px dashed var(--gold-dark); }
+.tree-legend li[data-mark="dead"]::before { height: 1.1rem; width: 0.9rem; border: 2px dashed var(--ink-soft); background: #d3c6a6; }
 .tree-canvas > svg { position: absolute; inset: 0; overflow: visible; }
 .tree-union { stroke: var(--gold-bright); stroke-width: 5; }
 .tree-descent { fill: none; stroke: var(--gold); stroke-width: 2; }
 .tree-descent[data-adopted="true"] { stroke-dasharray: 5 5; }
 
 .tree-card {
-  position: absolute;
+  position: relative;
   display: grid;
   grid-template-rows: 5.2rem auto auto;
   justify-items: center;

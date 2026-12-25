@@ -4,6 +4,7 @@ import { createDynasty, isSoundDynasty } from "@/core/dynasty";
 import { MODIFIERS, OBJECTIVES, RESOURCE_IDS, capacitiesOf, createEconomy, eventDefinition, heritageFor } from "@/core/economy";
 import { createAtlas } from "@/core/atlas";
 import { isSoundExploration, shroudWorld } from "@/core/exploration";
+import { foundHouses, isSoundFamilies } from "@/core/families";
 import { EMPTY_JOURNAL, isSoundJournal } from "@/core/journal";
 import { createRealm, isSoundRealm } from "@/core/realm";
 import { UNTAUGHT } from "@/core/research/state";
@@ -54,9 +55,9 @@ const withLivingParts = (saved: Campaign): Campaign => ({
 
 /** Ajoute le temps continu et les systèmes vivants à une partie du format 5. Elle s'ouvre en pause, au jour où elle s'était arrêtée. */
 const awaken = (campaign: Campaign): Campaign =>
-  shroudWorld({ ...campaign, format: CAMPAIGN_FORMAT, clock: NEW_CLOCK, journal: EMPTY_JOURNAL, economy: { ...campaign.economy, finished: [] } });
+  shroudWorld({ ...campaign, ...foundHouses(campaign.dynasty, campaign.worldSeed, weekOf(campaign.day)), format: CAMPAIGN_FORMAT, clock: NEW_CLOCK, journal: EMPTY_JOURNAL, economy: { ...campaign.economy, finished: [] } });
 
-const isSoundLiving = ({ clock, journal, economy }: Campaign): boolean => isSoundClock(clock) && isSoundJournal(journal) && Array.isArray(economy.finished);
+const isSoundLiving = ({ clock, journal, economy, families, dynasty, realm }: Campaign): boolean => isSoundFamilies(families, { dynasty, realm }) && isSoundClock(clock) && isSoundJournal(journal) && Array.isArray(economy.finished);
 
 const isAmount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
 

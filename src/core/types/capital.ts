@@ -3,6 +3,7 @@ import type { Dynasty } from "./dynasty";
 import type { Economy } from "./economy";
 import type { Boons } from "./empire";
 import type { Exploration } from "./exploration";
+import type { Families } from "./families";
 import type { Realm } from "./geopolitics";
 import type { Journal } from "./journal";
 import type { Research } from "./research";
@@ -135,6 +136,8 @@ export interface Campaign {
   capital: Capital;
   economy: Economy;
   dynasty: Dynasty;
+  /** Grandes maisons, liens, éducations, mariages et intrigues. */
+  families: Families;
   realm: Realm;
   exploration: Exploration;
   research: Research;

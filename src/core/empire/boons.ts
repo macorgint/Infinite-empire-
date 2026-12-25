@@ -1,10 +1,11 @@
 import { mysteryDefinition } from "@/core/exploration/mysteries";
 import { siteValue } from "@/core/exploration/sites";
+import { supportOf } from "@/core/families/houses";
 import { techBoons } from "@/core/research/effects";
 import type { Boons, Campaign, EmpireEffectId } from "@/core/types";
 
 /** Réunit tous les effets durables : lieux étudiés, mystères réglés et techniques acquises. */
-export function collectBoons(campaign: Pick<Campaign, "exploration" | "research" | "atlas">): Boons {
+export function collectBoons(campaign: Pick<Campaign, "exploration" | "research" | "atlas" | "families">): Boons {
   const { exploration, atlas } = campaign;
   const total: Partial<Record<EmpireEffectId, number>> = {};
   const add = (boons: Boons) => {
@@ -13,6 +14,7 @@ export function collectBoons(campaign: Pick<Campaign, "exploration" | "research"
   for (const { siteId, studied } of exploration.discoveries) if (studied !== null) add(siteValue(atlas.sites[siteId]!).studied?.boons ?? {});
   for (const { id, choice } of exploration.mysteries) if (choice) add(mysteryDefinition(id).choices[choice].boons);
   add(techBoons(campaign.research));
+  for (const house of Object.values(campaign.families.houses)) add(supportOf(house));
   return total;
 }
 

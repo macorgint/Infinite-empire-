@@ -230,7 +230,9 @@ describe("anciennes sauvegardes", () => {
     };
     const { campaign: raised, isUpgraded } = decodeCampaign(JSON.stringify(old), world);
     expect(isUpgraded).toBe(true);
-    expect(raised.dynasty).toEqual(campaign.dynasty);
+    // Tout ce qui existait est gardé ; seules les grandes maisons s'y ajoutent.
+    expect({ ...raised.dynasty, characters: null, nextId: 0 }).toEqual({ ...campaign.dynasty, characters: null, nextId: 0 });
+    expect(raised.dynasty.characters).toMatchObject(campaign.dynasty.characters);
     expect(raised.capital).toEqual(campaign.capital);
     expect(raised.stocks).toEqual(campaign.stocks);
     expect(raised.economy.history).toEqual(economy.history);

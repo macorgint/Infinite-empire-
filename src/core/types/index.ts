@@ -2,6 +2,7 @@ export type * from "./atlas";
 export type * from "./dynasty";
 export type * from "./empire";
 export type * from "./exploration";
+export type * from "./families";
 export type * from "./geopolitics";
 export type * from "./journal";
 export type * from "./realm";

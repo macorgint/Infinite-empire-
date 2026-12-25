@@ -7,7 +7,10 @@ import type { Campaign, Character, CharacterId } from "@/core/types";
 export const isTravelling = ({ exploration }: Pick<Campaign, "exploration">, id: CharacterId): boolean => exploration.expeditions.some(({ leaderId, stage }) => leaderId === id && stage !== "back");
 
 /** Personnes dont un autre système garde le nom : elles ne s'oublient pas, même parties de la cour. */
-export const rememberedPeople = ({ exploration, research }: Campaign): readonly CharacterId[] => [
+export const rememberedPeople = ({ exploration, research, families }: Campaign): readonly CharacterId[] => [
+  ...Object.values(families.houses).flatMap(({ members, founderId, headId }) => [...members, founderId, headId]), ...families.proposals.map(({ personId }) => personId),
+  ...families.matters.flatMap(({ cast }) => Object.values(cast)), ...families.plots.flatMap(({ instigatorId, targetId }) => [instigatorId, ...(targetId ? [targetId] : [])]), ...Object.values(families.education).flatMap(({ mentorId, grade }) => (mentorId && !grade ? [mentorId] : [])),
+ 
   ...exploration.expeditions.map(({ leaderId }) => leaderId), ...exploration.records.flatMap(({ by }) => by ?? []), ...exploration.discoveries.flatMap(({ by }) => by ?? []), ...research.team,
 ];
 
@@ -23,10 +26,17 @@ export function dutyOf({ dynasty, realm, exploration }: Campaign, id: CharacterI
   return Object.values(realm.lands).some(({ ownerId, governorId }) => ownerId === realm.playerId && governorId === id) ? "governor" : null;
 }
 
+export const isHouseMember = ({ families }: Pick<Campaign, "families">, id: CharacterId): boolean => Object.values(families.houses).some(({ members }) => members.includes(id));
+/** Adultes vivants des grandes maisons, prêts à servir. */
+export const houseServants = ({ dynasty, families, day }: Campaign): readonly Character[] =>
+  Object.values(families.houses).flatMap(({ members }) => members.flatMap((id) => dynasty.characters[id] ?? [])).filter((person) => isAlive(person) && isAdult(person, weekOf(day)));
+/** Personnes dont le trône négocie le mariage : elles ne se marient pas d'elles-mêmes. */
+export const promisedPeople = ({ families }: Campaign): readonly CharacterId[] => families.proposals.map(({ personId }) => personId);
+
 /** Adultes au service de la maison : famille, candidats, cour et grandes maisons. */
-export function retinueOf({ dynasty, day }: Campaign): readonly Character[] {
+export function retinueOf({ dynasty, families, day }: Campaign): readonly Character[] {
   const week = weekOf(day);
-  const known = new Set([...dynasty.candidates, ...Object.values(dynasty.court)]);
+  const known = new Set([...dynasty.candidates, ...Object.values(dynasty.court), ...Object.values(families.houses).flatMap(({ members }) => members)]);
   return everyone(dynasty).filter((person) => isAlive(person) && isAdult(person, week) && person.homeland === null && (known.has(person.id) || isRelative(dynasty, person)));
 }
 

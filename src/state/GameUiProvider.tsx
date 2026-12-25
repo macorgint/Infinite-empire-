@@ -53,6 +53,8 @@ interface UiState {
   recruiting: { landId: ProvinceId | null; unit: UnitId };
   /** Personne dont la fiche est ouverte, par-dessus la vue. */
   personId: CharacterId | null;
+  /** Personne dont l'arbre de famille part ; nulle pour le souverain. */
+  treeFocus: CharacterId | null;
   briefingOpen: boolean;
   /** Bâtiment à montrer dans le catalogue, quand un conseil y renvoie. */
   wantedBuilding: BuildingType | null;
@@ -77,6 +79,7 @@ type UiAction =
   | { type: "openEconomy"; tab: EconomyTab }
   | { type: "openDynasty"; tab: DynastyTab }
   | { type: "openPerson"; id: CharacterId | null }
+  | { type: "showInTree"; id: CharacterId | null }
   | { type: "openMilitary"; tab: MilitaryTab; landId?: ProvinceId | null; unit?: UnitId }
   | { type: "openGovernment"; tab: GovernmentTab }
   | { type: "openTrade"; tab: TradeTab }
@@ -113,6 +116,7 @@ const INITIAL_STATE: UiState = {
   marchingId: null,
   recruiting: { landId: null, unit: "infantry" },
   personId: null,
+  treeFocus: null,
   briefingOpen: false,
   wantedBuilding: null,
   forecastOpen: false,
@@ -163,6 +167,8 @@ function reduce(state: UiState, action: UiAction): UiState {
       return { ...state, mapMode: action.mode };
     case "setLens":
       return { ...state, economicLens: action.lens };
+    case "showInTree":
+      return { ...state, ...CLOSED, view: "dynasty", dynastyTab: "family", personId: null, treeFocus: action.id };
     case "openPerson":
       return { ...state, personId: action.id };
     case "showBriefing":
@@ -247,6 +253,7 @@ interface GameUi extends UiState {
   openDynasty(tab: DynastyTab): void;
   /** Ouvre la fiche d'une personne, ou la ferme. */
   openPerson(id: CharacterId | null): void;
+  showInTree(id: CharacterId | null): void;
   openMilitary(tab: MilitaryTab, options?: { landId?: ProvinceId | null; unit?: UnitId }): void;
   openGovernment(tab: GovernmentTab): void;
   /** Ouvre la fiche d'un royaume, ou revient à la liste. */
@@ -318,6 +325,7 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       openCapital: (tab, building) => dispatch({ type: "openCapital", tab, building: building ?? null }),
       openEconomy: (tab) => dispatch({ type: "openEconomy", tab }),
       openDynasty: (tab) => dispatch({ type: "openDynasty", tab }),
+      showInTree: (id) => dispatch({ type: "showInTree", id }),
       openPerson: (id) => dispatch({ type: "openPerson", id }),
       openMilitary: (tab, options) => dispatch({ type: "openMilitary", tab, ...options }),
       openGovernment: (tab) => dispatch({ type: "openGovernment", tab }),

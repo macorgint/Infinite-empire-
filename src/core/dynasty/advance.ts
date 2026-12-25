@@ -1,7 +1,7 @@
 import { WEEKS_PER_SEASON, weekOf } from "@/core/calendar";
 import { withModifier } from "@/core/economy/modifiers";
 import type { Campaign, Character, CompletionEvent, CourtRole, Dynasty, WeekReport } from "@/core/types";
-import { rememberedPeople } from "@/core/empire/duties";
+import { promisedPeople, rememberedPeople } from "@/core/empire/duties";
 import { forgetStrangers, refreshCandidates } from "./court";
 import { openDecision } from "./decisions";
 import { editCharacter, record, withDynasty } from "./edit";
@@ -36,6 +36,8 @@ function bury(dynasty: Dynasty, person: Character, week: number): Dynasty {
     suitors: next.suitors.filter((other) => other !== id),
   };
   const isRuler = reignOf(dynasty).rulerId === id;
+  // Un membre d'une grande maison sans lien avec le trône s'éteint dans l'histoire de sa seule maison.
+  if (!isRelative(dynasty, person) && !role && !dynasty.candidates.includes(id) && !next.chronicle.some(({ who }) => who.includes(id))) return next;
   return record(next, week, "death", isRuler || id === rulerOf(dynasty).spouse ? 3 : 2, [id], String(ageAt(person, week)));
 }
 
@@ -48,11 +50,11 @@ function celebrateBirthdays(dynasty: Dynasty, seed: string, week: number): Dynas
     if (!isAlive(person) || !isBirthday(person, week)) continue;
     const age = ageAt(person, week);
     const random = dynastyRandom(seed, `birthday-${week}-${id}`);
-    if (person.royal && age <= ADULT_AGE) {
+    if (age <= ADULT_AGE) {
       const parents = person.parents.map((parent) => characterOf(next, parent));
       const grown = growChild(person, age, random, parents, tutor !== null && characterOf(next, tutor).attributes.scholarship >= 6);
       next = editCharacter(next, id, grown);
-      if (age === ADULT_AGE) next = record(next, week, "majority", 2, [id]);
+      if (age === ADULT_AGE && person.royal) next = record(next, week, "majority", 2, [id]);
       continue;
     }
     const health = ageHealth(person, age, random);
@@ -95,7 +97,7 @@ function rememberWeek(dynasty: Dynasty, week: number, { report, completed }: Wee
 }
 
 /** Une saison s'achève : humeurs, légitimité, candidats et étapes du règne. */
-function turnSeason(dynasty: Dynasty, seed: string, week: number, satisfaction: number, gold: number): Dynasty {
+function turnSeason(dynasty: Dynasty, seed: string, week: number, satisfaction: number, gold: number, promised: readonly string[]): Dynasty {
   let next = driftStanding(driftOpinions(dynasty), satisfaction);
   next = gainExperience(next, EXPERIENCE.season, week);
   if (gold >= 2_500) next = addDeeds(next, { wealth: 0.5 });
@@ -103,7 +105,7 @@ function turnSeason(dynasty: Dynasty, seed: string, week: number, satisfaction: 
   const seasons = Math.floor((week - reignOf(next).startWeek) / WEEKS_PER_SEASON);
   if (REIGN_MILESTONES.includes(seasons)) next = changeStanding(gainExperience(next, EXPERIENCE.milestone, week), { prestige: 4, legitimacy: 2 });
   next = refreshCandidates(next, seed, week);
-  return marryRelatives(next, seed, week, heirOf(next)?.id ?? null);
+  return marryRelatives(next, seed, week, [heirOf(next)?.id ?? "", ...promised]);
 }
 
 /** Un régent disparu est remplacé, et une régence s'achève à la majorité du souverain. */
@@ -136,6 +138,6 @@ export function advanceDynasty(campaign: Campaign, deeds: WeekDeeds): Campaign {
     return withModifier(withDynasty(campaign, dynasty), "mourning", week + 5);
   }
   dynasty = settleRegency(dynasty, week, wasRegency);
-  if (week % WEEKS_PER_SEASON === 0) dynasty = forgetStrangers(turnSeason(dynasty, worldSeed, week, economy.satisfaction, stocks.gold), rememberedPeople(campaign));
+  if (week % WEEKS_PER_SEASON === 0) dynasty = forgetStrangers(turnSeason(dynasty, worldSeed, week, economy.satisfaction, stocks.gold, promisedPeople(campaign)), rememberedPeople(campaign));
   return openDecision(withDynasty(campaign, dynasty));
 }

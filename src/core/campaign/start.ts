@@ -2,6 +2,7 @@ import { createDynasty } from "@/core/dynasty";
 import { createEconomy } from "@/core/economy";
 import { createAtlas } from "@/core/atlas";
 import { beginExploration, unexplored } from "@/core/exploration";
+import { foundHouses } from "@/core/families/houses";
 import { EMPTY_JOURNAL } from "@/core/journal";
 import { createRealm } from "@/core/realm";
 import { UNTAUGHT } from "@/core/research/state";
@@ -49,7 +50,7 @@ export function startCampaign(world: World): Campaign {
       boons: {},
     },
     economy: createEconomy(STARTING_EMPIRE.stocks.gold),
-    dynasty: createDynasty(world.seed, 0, { population: capital.population, level: 1 }),
+    ...foundHouses(createDynasty(world.seed, 0, { population: capital.population, level: 1 }), world.seed, 0),
     research: UNTAUGHT,
     clock: NEW_CLOCK,
     atlas: createAtlas(world),

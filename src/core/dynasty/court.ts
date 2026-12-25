@@ -1,4 +1,4 @@
-import { isTravelling } from "@/core/empire/duties";
+import { houseServants, isTravelling } from "@/core/empire/duties";
 import type { AttributeId, Campaign, Character, CharacterId, CourtRole, Dynasty, OriginId, ResourceAmounts } from "@/core/types";
 import { missingFor, spend } from "@/core/economy/inventory";
 import { weekOf } from "@/core/calendar";
@@ -39,14 +39,17 @@ export function refreshCandidates(dynasty: Dynasty, seed: string, week: number):
   return next;
 }
 
-/** Qui peut servir : les candidats et les adultes de la famille qui n'ont pas encore de charge. */
-export function eligibleCourtiers(dynasty: Dynasty, week: number): readonly Character[] {
+/** Qui peut servir : les candidats, les grandes maisons et les adultes de la famille qui n'ont pas encore de charge. */
+export function eligibleCourtiers(dynasty: Dynasty, week: number, servants: readonly Character[] = []): readonly Character[] {
   const ruler = rulerOf(dynasty);
   const relatives = everyone(dynasty).filter(
     (person) => isAlive(person) && person.id !== ruler.id && person.id !== dynasty.regentId && isAdult(person, week) && !roleOf(dynasty, person.id) &&
       !hasReigned(dynasty, person.id) && isRelative(dynasty, person),
   );
-  return [...dynasty.candidates.map((id) => characterOf(dynasty, id)).filter(isAlive), ...relatives];
+  return [...dynasty.candidates.map((id) => characterOf(dynasty, id)).filter(isAlive), ...relatives,
+    // Les grandes maisons servent aussi le trône.
+    ...servants.filter((person) => !roleOf(dynasty, person.id) && person.id !== dynasty.regentId && !dynasty.candidates.includes(person.id) && !relatives.includes(person)),
+  ];
 }
 
 export type AppointmentRefusal = { reason: "occupied" } | { reason: "unavailable" } | { reason: "resources"; missing: ResourceAmounts };
@@ -54,7 +57,7 @@ export type AppointmentRefusal = { reason: "occupied" } | { reason: "unavailable
 export function checkAppointment(campaign: Campaign, role: CourtRole, id: CharacterId): AppointmentRefusal | null {
   const { dynasty, stocks, day } = campaign;
   if (dynasty.court[role]) return { reason: "occupied" };
-  if (isTravelling(campaign, id) || !eligibleCourtiers(dynasty, weekOf(day)).some((person) => person.id === id)) return { reason: "unavailable" };
+  if (isTravelling(campaign, id) || !eligibleCourtiers(dynasty, weekOf(day), houseServants(campaign)).some((person) => person.id === id)) return { reason: "unavailable" };
   const missing = missingFor(stocks, APPOINTMENT_COST);
   return missing && { reason: "resources", missing };
 }
@@ -97,6 +100,14 @@ export function forgetStrangers(dynasty: Dynasty, remembered: readonly Character
     parents.forEach((id) => kept.add(id));
     if (spouse) kept.add(spouse);
   }
-  const characters = Object.fromEntries(Object.entries(dynasty.characters).filter(([id, { royal }]) => royal || kept.has(id)));
-  return Object.keys(characters).length === Object.keys(dynasty.characters).length ? dynasty : { ...dynasty, characters };
+  const left = Object.values(dynasty.characters).filter(({ id, royal }) => royal || kept.has(id));
+  if (left.length === Object.keys(dynasty.characters).length) return dynasty;
+  // Un lien vers une personne oubliée s'efface avec elle.
+  const ids = new Set(left.map(({ id }) => id));
+  const characters = Object.fromEntries(left.map((person) => {
+    const { id, spouse, parents } = person;
+    const isWhole = (spouse === null || ids.has(spouse)) && parents.every((parent) => ids.has(parent));
+    return [id, isWhole ? person : { ...person, spouse: spouse !== null && ids.has(spouse) ? spouse : null, parents: parents.filter((parent) => ids.has(parent)) }] as const;
+  }));
+  return { ...dynasty, characters };
 }

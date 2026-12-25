@@ -40,6 +40,7 @@ export function describeUpcoming(campaign: Campaign, { kind, day, params }: Upco
     case "majority": return time.majority(String(params.name));
     case "season": return time.season(t.seasons[dateOf(day).season]);
     case "expedition": return time.expedition(String(params.name));
+    case "wedding": return time.wedding(String(params.name), String(params.partner));
     default: return time.kinds[kind];
   }
 }

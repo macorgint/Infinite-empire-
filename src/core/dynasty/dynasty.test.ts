@@ -82,7 +82,7 @@ describe("personnages", () => {
   });
 
   it("chaque trait compte quelque part, et a un revers", () => {
-    expect(TRAITS).toHaveLength(18);
+    expect(TRAITS).toHaveLength(26);
     for (const { id } of TRAITS) {
       const touches = DECISIONS.flatMap(({ choices }) => choices).filter(({ suits = [], offends = [] }) => suits.includes(id) || offends.includes(id));
       expect(touches.length, id).toBeGreaterThan(2);
@@ -178,7 +178,7 @@ describe("famille", () => {
   it("donne des enfants qui héritent de leurs parents", () => {
     for (const { campaign } of sagas) {
       const { dynasty } = campaign;
-      const children = everyone(dynasty).filter(({ parents, adopted }) => parents.length === 2 && !adopted);
+      const children = everyone(dynasty).filter(({ parents, adopted, royal }) => royal && parents.length === 2 && !adopted);
       expect(children.length).toBeGreaterThan(3);
       for (const child of children) {
         const parents = child.parents.map((id) => characterOf(dynasty, id));

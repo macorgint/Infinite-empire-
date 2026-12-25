@@ -1,4 +1,4 @@
-import { isTravelling } from "@/core/empire/duties";
+import { houseServants, isHouseMember, isTravelling } from "@/core/empire/duties";
 import { eligibleCourtiers } from "@/core/dynasty/court";
 import { record, withDynasty } from "@/core/dynasty/edit";
 import type { Army, Campaign, Character, CharacterId, KingdomId, ProvinceId, Realm, ResourceAmounts, Troops, UnitId } from "@/core/types";
@@ -114,7 +114,7 @@ export function postOf(realm: Realm, id: CharacterId): { kind: "governor"; landI
 export function eligibleOfficers(campaign: Campaign, post: "governor" | "commander"): readonly Character[] {
   const { dynasty, realm } = campaign;
   const marshal = post === "commander" && dynasty.court.commander ? dynasty.characters[dynasty.court.commander] : undefined;
-  const people = [...(marshal ? [marshal] : []), ...eligibleCourtiers(dynasty, thisWeek(campaign))].filter(({ id }) => !postOf(realm, id) && !isTravelling(campaign, id));
+  const people = [...(marshal ? [marshal] : []), ...eligibleCourtiers(dynasty, thisWeek(campaign), houseServants(campaign))].filter(({ id }) => !postOf(realm, id) && !isTravelling(campaign, id));
   const key = post === "governor" ? "administration" : "military";
   return people.sort((a, b) => b.attributes[key] - a.attributes[key]);
 }
@@ -125,7 +125,7 @@ export const POST_COST: ResourceAmounts = { influence: 6 };
 export function releaseOfficer(campaign: Campaign, id: CharacterId): Campaign {
   const { dynasty } = campaign;
   const person = dynasty.characters[id];
-  if (!person || person.deathWeek !== null || person.royal || person.spouse || Object.values(dynasty.court).includes(id) || dynasty.candidates.includes(id)) return campaign;
+  if (!person || person.deathWeek !== null || person.royal || person.spouse || Object.values(dynasty.court).includes(id) || dynasty.candidates.includes(id) || isHouseMember(campaign, id)) return campaign;
   return withDynasty(campaign, { ...dynasty, candidates: [...dynasty.candidates, id] });
 }
 

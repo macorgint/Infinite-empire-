@@ -1,3 +1,4 @@
+import { familyTexts } from "./familyTexts";
 import { explorationTexts } from "./explorationTexts";
 import type { UpcomingKind } from "@/core/simulation";
 import type { JournalTopic, Speed } from "@/core/types";
@@ -15,6 +16,7 @@ const upcoming: Record<UpcomingKind, string> = {
 /** Textes du temps continu et du registre des nouvelles. */
 export const livingTexts = {
   exploration: explorationTexts,
+  family: familyTexts,
   time: {
     label: "Time",
     play: "Let time run",
@@ -35,12 +37,13 @@ export const livingTexts = {
     expansion: (level: number) => `Memses reaches level ${level}`,
     army: (land: string) => `Your army reaches ${land}`,
     expedition: (name: string) => `${name} returns to Memses`,
+    wedding: (name: string, partner: string) => `Answer about ${name} and ${partner}`,
     majority: (name: string) => `${name} becomes an adult`,
     season: (season: string) => `${season} begins`,
     alarm: "Pause when grave news arrives",
     help: "Time stops when you pause, when a question needs your answer, and when you leave or hide this page. Nothing happens while you are away, because a browser cannot measure an absence safely. Shortcuts: space to pause, 1 to 4 for the speed.",
   },
-  refusals: { ...explorationTexts.refusals },
+  refusals: { ...explorationTexts.refusals, ...familyTexts.refusals },
   journal: {
     tabs: { registry: "News of the empire", house: "House chronicle" },
     sections: "Chronicle sections",

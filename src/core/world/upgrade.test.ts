@@ -84,7 +84,9 @@ describe("partie en cours", () => {
   it("garde tout : royaume, armées, diplomatie, dynastie, économie et ville", () => {
     expect(isUpgraded).toBe(false);
     const { exploration, ...rest } = campaign;
-    expect({ ...rest, format: before.format }).toMatchObject(before);
+    // Les grandes maisons ajoutent des personnes : seul le compteur d'identifiants avance.
+    expect(rest.dynasty.nextId).toBeGreaterThan(before.dynasty.nextId);
+    expect({ ...rest, format: before.format, dynasty: { ...rest.dynasty, nextId: before.dynasty.nextId } }).toMatchObject(before);
     expect(campaign.realm).toEqual(before.realm);
     // L'empire garde ses terres, leurs voisines et ses alliés sur la carte ; le lointain redevient à découvrir.
     for (const land of Object.values(campaign.realm.lands)) if (land.ownerId === campaign.realm.playerId) expect(exploration.surveyed).toContain(land.id);

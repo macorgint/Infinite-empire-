@@ -3,11 +3,16 @@
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { ADULT_AGE, ageAt, checkDesignation, claimOf, heirOf, isAdult, kinshipOf, successionOrder } from "@/core/dynasty";
-import { t } from "@/i18n";
+import { formatSigned, t } from "@/i18n";
 import { nameOf } from "@/i18n/describeDynasty";
 import { Explain } from "./Explain";
 import { PersonButton } from "./PersonButton";
 import { useDynasty } from "./useDynasty";
+import { Order, Pick, Price } from "@/components/realm/parts";
+import { LAW_COST, LAW_TASTES, SUCCESSION_LAWS, checkLaw, greatHouses, rivalsOf } from "@/core/families";
+import type { HouseKind, SuccessionLaw } from "@/core/types";
+import { describeLivingRefusal } from "@/i18n/describeLiving";
+import { useCampaign } from "@/state/CampaignProvider";
 
 const { succession: text } = t.dynasty;
 const SHOWN = 6;
@@ -61,7 +66,44 @@ export function SuccessionSection() {
       <section className="tablet-inset">
         <h3>{text.law}: {t.dynasty.laws[dynasty.law].name}</h3>
         <p>{t.dynasty.laws[dynasty.law].text}</p>
+        <LawChange />
       </section>
+      <Rivals />
     </>
+  );
+}
+
+const { law: words } = t.living.family;
+
+/** Une autre tradition, son prix et ce qu'en penseront les maisons. */
+function LawChange() {
+  const { campaign, dynasty } = useDynasty();
+  const { act } = useCampaign();
+  const others = SUCCESSION_LAWS.filter((law) => law !== dynasty.law);
+  const [chosen, setChosen] = useState<SuccessionLaw>(others[0]!);
+  const law = chosen === dynasty.law ? others[0]! : chosen;
+  const refusal = checkLaw(campaign, law);
+  const tastes = greatHouses(campaign.families).map(({ name, kind }) => ({ name, points: LAW_TASTES[law][kind as Exclude<HouseKind, "royal">] })).filter(({ points }) => points !== 0);
+  return (
+    <details className="disclosure">
+      <summary>{words.title}</summary>
+      <p className="note">{words.help}</p>
+      <Pick label={text.law} value={law} options={others.map((id) => [id, t.dynasty.laws[id].name] as const)} onPick={(id) => setChosen(id as SuccessionLaw)} />
+      <p>{t.dynasty.laws[law].text}</p>
+      <p className="note">{tastes.map(({ name, points }) => words.taste(name, formatSigned(points))).join(", ")}</p>
+      <Price cost={LAW_COST} />
+      <Order label={words.adopt} refusal={refusal && describeLivingRefusal(refusal)} onOrder={() => act({ kind: "changeLaw", law })} />
+    </details>
+  );
+}
+
+function Rivals() {
+  const { campaign, dynasty } = useDynasty();
+  const rivals = rivalsOf(campaign);
+  return (
+    <section>
+      <h3>{words.rivals}</h3>
+      {rivals.length === 0 ? <p className="note">{words.noRivals}</p> : <ul className="heirs">{rivals.map((person) => <li key={person.id}><PersonButton person={person}><span>{t.dynasty.kinships[kinshipOf(dynasty, person)]}</span></PersonButton></li>)}</ul>}
+    </section>
   );
 }

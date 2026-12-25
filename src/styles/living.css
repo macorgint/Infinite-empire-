@@ -36,3 +36,46 @@
 .mystery-steps li[data-done="true"]::before { content: "◆ "; }
 .mystery-steps li[aria-current] { font-weight: 700; }
 .mystery .choices button { color: var(--ink); background: var(--parchment-light); }
+
+/* Grandes maisons et affaires de famille */
+.affairs { display: grid; gap: 1rem; margin-top: 0.6rem; }
+.affair { display: grid; gap: 0.65rem; padding: 1.1rem 1.2rem; border: 1px solid var(--gold-dark); border-left: 6px solid var(--gold); background: rgb(255 248 224 / 0.7); }
+.affair[data-tone="covert"] { border-left-color: #8d2430; }
+.affair h4, .house h4 { font: 400 1.28rem/1.2 var(--display); }
+.affair-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.4rem 1rem; }
+.affair-answers, .house-orders { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 0.8rem 1.1rem; align-items: start; }
+.affair-answers > div, .house-orders > div { display: grid; gap: 0.35rem; align-content: start; }
+.choices button[aria-disabled="true"] { opacity: 0.62; }
+.choices small[data-short="true"] { color: #8d2430; font-weight: 700; }
+.houses { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(23rem, 100%), 1fr)); gap: 1.1rem; margin-top: 1.4rem; align-items: start; }
+.house { --crest: #35507e; display: grid; gap: 0.65rem; padding: 1.1rem 1.2rem; border: 1px solid var(--gold-dark); border-top: 5px solid var(--crest); background: rgb(255 248 224 / 0.62); }
+.house[data-loyal="true"] { box-shadow: 0 0 0 2px var(--turquoise); }
+.house[data-kind="noble"] { --crest: #6d3a7c; }
+.house[data-kind="merchant"] { --crest: #b0741c; }
+.house[data-kind="military"] { --crest: #8d2430; }
+.house[data-kind="religious"] { --crest: #1f7b78; }
+.house header { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.8rem; align-items: center; }
+.house header p { color: var(--ink-soft); font-size: 0.98rem; }
+.house h5 { margin-top: 0.7rem; font: 400 1.08rem/1.2 var(--display); }
+.crest-shield { fill: var(--crest, #35507e); stroke: var(--gold); stroke-width: 1.5; }
+.crest-sign { fill: none; stroke: #f3deaa; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.house-wish { padding: 0.5rem 0.7rem; border-left: 4px solid var(--turquoise); background: rgb(31 123 120 / 0.1); }
+.whisper { display: flex; gap: 0.5rem; align-items: start; padding: 0.5rem 0.7rem; background: #2b1a2c; color: #ecdcc0; }
+.person-house { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1rem; }
+.bonds { display: grid; gap: 0.5rem; }
+.bonds li { display: grid; grid-template-columns: minmax(6rem, auto) minmax(0, 1fr); gap: 0 0.9rem; padding: 0.35rem 0.7rem; border-left: 4px solid var(--gold); background: rgb(255 248 224 / 0.5); }
+.bonds li[data-tone="good"] { border-color: var(--turquoise); }
+.bonds li[data-tone="bad"] { border-color: #a3202c; }
+.bonds .disclosure { grid-column: 1 / -1; }
+.matchmaking { display: grid; gap: 0.7rem; }
+.matches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 0.5rem; max-height: 19rem; margin-block: 0.6rem; overflow-y: auto; }
+.matches button { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: 0.7rem; align-items: center; width: 100%; padding: 0.4rem; border: 1px solid var(--gold-dark); background: rgb(255 248 224 / 0.6); text-align: left; }
+.matches button[aria-pressed="true"] { border-color: var(--turquoise); box-shadow: inset 0 0 0 2px var(--turquoise); }
+.matches .person-text { display: grid; }
+[data-odds]::before { content: ""; display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.35rem; border-radius: 50%; background: #d9b13b; }
+[data-odds="likely"]::before { background: #2f8f4e; }
+[data-odds="unlikely"]::before { background: #a3202c; }
+.tree-tools .round-button { border: 1px solid var(--gold-bright); background: var(--navy-900); color: var(--gold-bright); }
+.tree-tools .round-button:disabled { opacity: 0.45; }
+.house .disclosure, .bonds .disclosure, .affair .disclosure { margin-block: 0; }
+.bonds li { align-items: baseline; }

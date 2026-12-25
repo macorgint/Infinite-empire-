@@ -10,7 +10,8 @@ export type Attributes = Readonly<Record<AttributeId, number>>;
 
 export type TraitId =
   | "ambitious" | "wise" | "ruthless" | "generous" | "paranoid" | "diplomatic" | "authoritarian" | "charismatic" | "cautious"
-  | "innovative" | "traditionalist" | "cruel" | "just" | "impulsive" | "patient" | "religious" | "pragmatic" | "extravagant";
+  | "innovative" | "traditionalist" | "cruel" | "just" | "impulsive" | "patient" | "religious" | "pragmatic" | "extravagant"
+  | "loyal" | "jealous" | "compassionate" | "intelligent" | "curious" | "manipulative" | "honourable" | "vengeful";
 
 /** D'où vient un personnage ; la biographie en tire sa première phrase. */
 export type OriginId =
