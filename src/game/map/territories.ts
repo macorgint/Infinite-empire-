@@ -1,9 +1,10 @@
 import type { Point, ProvinceId, World } from "@/core/types";
 import { NO_PROVINCE } from "@/core/world";
+import { CORNERS, HEX_RADIUS, HEX_WIDTH, TILE_COUNT, neighborOf, xOf, yOf } from "@/core/world/hex";
 import type { MapPlan } from "./mapPlan";
 
-/** Ignore les îlots trop petits pour être lisibles. */
-const MIN_OUTLINE_POINTS = 16;
+/** Part de chaque côté remplacée par un arrondi, près d'un sommet. */
+const ROUNDING = 0.3;
 
 export interface Outline {
   points: readonly Point[];
@@ -18,24 +19,11 @@ export type Outlines = ReadonlyMap<string, readonly Outline[]>;
 
 export interface Territories {
   provinces: Outlines;
-  regions: Outlines;
 }
 
-/** Contours adoucis des provinces et des régions, tirés des grilles du monde. Ceux des royaumes changent : voir `createRealmTracer`. */
-export function createTerritories(world: World): Territories {
-  const { province, region } = world.layers;
-  const isLand = (cell: number) => province[cell] !== NO_PROVINCE;
-  return {
-    provinces: new Map(
-      world.provinces.map(({ id }, index) => [id, traceOutlines(world, (cell) => province[cell] === index)]),
-    ),
-    regions: new Map(
-      world.regions.map(({ id }, index) => [
-        id,
-        traceOutlines(world, (cell) => isLand(cell) && region[cell] === index),
-      ]),
-    ),
-  };
+/** Contours des provinces, le long des côtés de leurs cases. Ceux des royaumes changent : voir `createRealmTracer`. */
+export function createTerritories({ tiles, provinces }: World): Territories {
+  return { provinces: new Map(provinces.map(({ id }, index) => [id, traceOutlines((tile) => tiles.province[tile] === index)])) };
 }
 
 /** Le plan du moment et le contour de chaque royaume. */
@@ -61,53 +49,42 @@ export function createRealmTracer(world: World): (plan: MapPlan) => LivePlan {
 }
 
 /** Contour commun de plusieurs provinces : le territoire d'un royaume, tel qu'il est aujourd'hui. */
-function traceRealm(world: World, lands: readonly ProvinceId[]): readonly Outline[] {
-  const { province } = world.layers;
+function traceRealm({ tiles, provinces }: World, lands: readonly ProvinceId[]): readonly Outline[] {
   const held = new Set(lands);
-  const isHeld = world.provinces.map(({ id }) => held.has(id));
-  return traceOutlines(world, (cell) => province[cell] !== NO_PROVINCE && isHeld[province[cell]!]!);
+  const isHeld = provinces.map(({ id }) => held.has(id));
+  return traceOutlines((tile) => tiles.province[tile] !== NO_PROVINCE && isHeld[tiles.province[tile]!]!);
 }
 
-/** Suit le bord des cellules d'un territoire, puis l'adoucit. */
-function traceOutlines(
-  { columns: COLUMNS, rows: ROWS, cellSize }: World,
-  includes: (cell: number) => boolean,
-): Outline[] {
-  const inside = (column: number, row: number) =>
-    column >= 0 && row >= 0 && column < COLUMNS && row < ROWS && includes(row * COLUMNS + column);
-  const stride = COLUMNS + 1;
-  const edges = new Map<number, number[]>();
-  const addEdge = (fromX: number, fromY: number, toX: number, toY: number) => {
-    const start = fromY * stride + fromX;
-    const targets = edges.get(start);
-    const end = toY * stride + toX;
-    if (targets) targets.push(end);
-    else edges.set(start, [end]);
-  };
-  for (let row = 0; row < ROWS; row++) {
-    for (let column = 0; column < COLUMNS; column++) {
-      if (!inside(column, row)) continue;
-      if (!inside(column, row - 1)) addEdge(column, row, column + 1, row);
-      if (!inside(column + 1, row)) addEdge(column + 1, row, column + 1, row + 1);
-      if (!inside(column, row + 1)) addEdge(column + 1, row + 1, column, row + 1);
-      if (!inside(column - 1, row)) addEdge(column, row + 1, column, row);
+/** Suit les côtés qui séparent un territoire du reste. Trois cases se touchent à chaque sommet : une boucle ne se croise jamais. */
+export function traceLoops(includes: (tile: number) => boolean): Point[][] {
+  const keyOf = (x: number, y: number) => Math.round((x * 2) / HEX_WIDTH) * 1000 + Math.round((y * 2) / HEX_RADIUS);
+  const next = new Map<number, { from: Point; to: number }>();
+  for (let tile = 0; tile < TILE_COUNT; tile++) {
+    if (!includes(tile)) continue;
+    for (let side = 0; side < 6; side++) {
+      const other = neighborOf(tile, side);
+      if (other !== -1 && includes(other)) continue;
+      const start = CORNERS[side]!;
+      const end = CORNERS[(side + 1) % 6]!;
+      const from = { x: xOf(tile) + start.x, y: yOf(tile) + start.y };
+      next.set(keyOf(from.x, from.y), { from, to: keyOf(xOf(tile) + end.x, yOf(tile) + end.y) });
     }
   }
-
-  const outlines: Outline[] = [];
-  for (const start of edges.keys()) {
-    const outline: Point[] = [];
+  const loops: Point[][] = [];
+  for (const start of [...next.keys()]) {
+    const loop: Point[] = [];
     let current = start;
-    for (;;) {
-      const next = edges.get(current)?.pop();
-      if (next === undefined) break;
-      outline.push({ x: (current % stride) * cellSize, y: Math.floor(current / stride) * cellSize });
-      current = next;
+    for (let edge = next.get(current); edge; edge = next.get(current)) {
+      loop.push(edge.from);
+      next.delete(current);
+      current = edge.to;
     }
-    if (outline.length >= MIN_OUTLINE_POINTS) outlines.push(createOutline(smoothLoop(outline)));
+    if (loop.length > 0) loops.push(loop);
   }
-  return outlines;
+  return loops;
 }
+
+const traceOutlines = (includes: (tile: number) => boolean): Outline[] => traceLoops(includes).map((loop) => createOutline(roundLoop(loop)));
 
 function createOutline(points: readonly Point[]): Outline {
   const path = new Path2D();
@@ -115,25 +92,19 @@ function createOutline(points: readonly Point[]): Outline {
   path.closePath();
   const xs = points.map(({ x }) => x);
   const ys = points.map(({ y }) => y);
-  return {
-    points,
-    path,
-    left: Math.min(...xs),
-    top: Math.min(...ys),
-    right: Math.max(...xs),
-    bottom: Math.max(...ys),
-  };
+  return { points, path, left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
 }
 
-function smoothLoop(loop: Point[]): Point[] {
-  let points = loop;
-  for (let pass = 0; pass < 4; pass++) {
-    const previous = points;
-    const at = (index: number) => previous[(index + previous.length) % previous.length]!;
-    points = previous.map((point, index) => ({
-      x: (at(index - 1).x + point.x * 2 + at(index + 1).x) / 4,
-      y: (at(index - 1).y + point.y * 2 + at(index + 1).y) / 4,
+/** Arrondit chaque sommet : la frontière reste sur les cases sans hérisser la carte. */
+export function roundLoop(loop: readonly Point[]): Point[] {
+  const at = (index: number) => loop[(index + loop.length) % loop.length]!;
+  return loop.flatMap((corner, index) => {
+    const toward = (other: Point) => ({ x: corner.x + (other.x - corner.x) * ROUNDING, y: corner.y + (other.y - corner.y) * ROUNDING });
+    const start = toward(at(index - 1));
+    const end = toward(at(index + 1));
+    return [0, 0.25, 0.5, 0.75, 1].map((t) => ({
+      x: start.x * (1 - t) ** 2 + corner.x * 2 * t * (1 - t) + end.x * t * t,
+      y: start.y * (1 - t) ** 2 + corner.y * 2 * t * (1 - t) + end.y * t * t,
     }));
-  }
-  return points;
+  });
 }

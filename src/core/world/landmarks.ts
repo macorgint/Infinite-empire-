@@ -1,17 +1,19 @@
 import type { LandmarkKind } from "@/core/types";
-import { CELLS, cellDistance, components, pickSpaced } from "./grid";
+import { BIOME, UNBUILDABLE, isWater } from "./biomes";
+import type { Climate } from "./climate";
+import { components, distanceTo, middleOf, pickSpaced } from "./graph";
+import { hexDistance } from "./hex";
 import type { ProvinceMap } from "./provinces";
+import type { Random } from "./random";
 import type { RegionMap } from "./regions";
 import type { DepositSite } from "./resources";
-import type { randomFor } from "./seed";
 import type { Relief } from "./terrain";
-import { TERRAIN } from "./terrainTypes";
 import type { Hydrology } from "./water";
 
 export interface LandmarkPlan {
   kind: LandmarkKind;
-  cell: number;
-  /** En cellules. */
+  tile: number;
+  /** Étendue approximative, en cases. */
   radius: number;
 }
 
@@ -19,96 +21,55 @@ export interface LandmarkSources {
   regions: RegionMap;
   relief: Relief;
   hydrology: Hydrology;
+  climate: Climate;
   provinces: ProvinceMap;
   deposits: readonly DepositSite[];
-  terrain: Uint8Array;
+  /** Cases des villes et des emplacements libres. */
+  settled: ReadonlySet<number>;
 }
 
-/** Ruines enfouies : surtout dans les déserts éloignés. Marque aussi leur terrain. */
-export function placeRuins(
-  { regions, relief, hydrology, provinces, terrain }: LandmarkSources,
-  random: ReturnType<typeof randomFor>,
-): LandmarkPlan[] {
-  const appeal = { golden: 0.7, highlands: 0.35, azure: 0.15, obsidian: 0.4, shattered: 0.7, verdant: 0.1, wastes: 1 };
-  const candidates: number[] = [];
-  for (let cell = 0; cell < CELLS; cell++) {
-    const open = !regions.veil[cell] && relief.range[cell]! < 0.2 && relief.canyon[cell]! < 0.1;
-    if (open && hydrology.toLake[cell]! > 4 && provinces.toBorder[cell]! > 3) candidates.push(cell);
-  }
-  const scores = new Map(
-    candidates.map((cell) => [cell, appeal[regions.kinds[regions.region[cell]!]!] + random.next()]),
-  );
-  const ruins = pickSpaced(candidates, (cell) => scores.get(cell)!, 32, random.int(11, 15));
-  return ruins.map((center) => {
-    const radius = random.range(1.6, 2.6);
-    for (const cell of candidates) {
-      if (cellDistance(cell, center) <= radius && terrain[cell] !== TERRAIN.oasis) terrain[cell] = TERRAIN.ruins;
-    }
-    return { kind: "ruins", cell: center, radius };
-  });
-}
+const extentOf = (group: readonly number[]) => Math.sqrt(group.length / 3);
 
-/** Grands repères géographiques, tirés du terrain déjà formé. */
-export function findLandmarks(
-  { relief, hydrology, provinces, deposits, terrain, regions }: LandmarkSources,
-  ruins: readonly LandmarkPlan[],
-  random: ReturnType<typeof randomFor>,
-): LandmarkPlan[] {
+/** Grands repères géographiques, tirés du terrain déjà formé ; une case n'en porte qu'un. */
+export function findLandmarks({ regions, relief, hydrology, climate, provinces, deposits, settled }: LandmarkSources, random: Random): LandmarkPlan[] {
+  const { biome } = climate;
   const massifs = (kind: LandmarkKind, type: number, minimum: number, count: number): LandmarkPlan[] =>
-    components((cell) => terrain[cell] === type)
+    components((tile) => biome[tile] === type && provinces.owner[tile] !== -1)
       .filter((group) => group.length >= minimum)
       .slice(0, count)
-      .map((group) => ({ kind, cell: middleOf(group), radius: Math.sqrt(group.length / 3) }));
-
+      .map((group) => ({ kind, tile: middleOf(group), radius: extentOf(group) }));
   const crystals = deposits
-    .filter(({ mineral }) => mineral === "crystals")
-    .sort((a, b) => b.richness - a.richness || a.cell - b.cell)
-    .slice(0, 6);
+    .filter(({ kind }) => kind === "crystals")
+    .sort((a, b) => b.richness - a.richness || a.tile - b.tile)
+    .slice(0, 5);
 
   const plans: LandmarkPlan[] = [
-    ...massifs("range", TERRAIN.mountains, 60, 10),
-    ...massifs("canyon", TERRAIN.canyon, 45, 5),
-    ...massifs("duneSea", TERRAIN.dunes, 260, 4),
-    ...hydrology.lakes.map((cells) => ({
-      kind: "lake" as const,
-      cell: middleOf(cells),
-      radius: Math.sqrt(cells.length / 3),
-    })),
-    ...relief.volcanoes.map(({ cell, radius }) => ({ kind: "volcano" as const, cell, radius })),
-    ...hydrology.oases.map(({ cell, radius }) => ({ kind: "oasis" as const, cell, radius })),
-    ...hydrology.springs.map((cell) => ({ kind: "spring" as const, cell, radius: 1.5 })),
-    ...crystals.map(({ cell }) => ({ kind: "crystalField" as const, cell, radius: 2.5 })),
-    ...ruins,
+    ...massifs("range", BIOME.mountains, 6, 10),
+    ...relief.canyons.map((path) => ({ kind: "canyon" as const, tile: path[Math.floor(path.length / 2)]!, radius: path.length / 3 })),
+    ...massifs("mesa", BIOME.highlands, 8, 4),
+    ...massifs("duneSea", BIOME.dunes, 14, 4),
+    ...relief.basins.map((group) => ({ kind: "basin" as const, tile: middleOf(group), radius: extentOf(group) })),
+    ...hydrology.lakes.map((group) => ({ kind: "lake" as const, tile: middleOf(group), radius: extentOf(group) })),
+    ...relief.volcanoes.map((tile) => ({ kind: "volcano" as const, tile, radius: 1 })),
+    ...hydrology.oases.map((tile) => ({ kind: "oasis" as const, tile, radius: 0.5 })),
+    ...hydrology.springs.map((tile) => ({ kind: "spring" as const, tile, radius: 0.4 })),
+    ...crystals.map(({ tile }) => ({ kind: "crystalField" as const, tile, radius: 0.6 })),
   ];
 
-  // Quelques monolithes d'origine inconnue, loin de tout.
-  const open: number[] = [];
-  for (let cell = 0; cell < CELLS; cell++) {
-    const calm = !regions.veil[cell] && relief.range[cell]! < 0.1 && relief.canyon[cell]! < 0.1;
-    if (calm && hydrology.water[cell]! < 0.2 && provinces.toBorder[cell]! > 4) open.push(cell);
-  }
-  const scores = new Map(open.map((cell) => [cell, random.next()]));
-  const monoliths = pickSpaced(
-    open.filter((cell) => plans.every((plan) => cellDistance(plan.cell, cell) > plan.radius + 7)),
-    (cell) => scores.get(cell)!,
-    70,
-    4,
+  const taken = new Set([...settled, ...plans.map(({ tile }) => tile), ...deposits.map(({ tile }) => tile)]);
+  const toTown = distanceTo((tile) => settled.has(tile));
+  const open = Array.from(biome.keys()).filter(
+    (tile) => provinces.owner[tile] !== -1 && !UNBUILDABLE.has(biome[tile]!) && !isWater(biome[tile]!) && !taken.has(tile) && toTown[tile]! > 1,
   );
-  return [...plans, ...monoliths.map((cell) => ({ kind: "monolith" as const, cell, radius: 2 }))];
-}
-
-/** Cellule du groupe la plus proche de son centre. */
-function middleOf(group: readonly number[]): number {
-  const sampleStep = Math.max(1, Math.floor(group.length / 60));
-  const sample = group.filter((_, index) => index % sampleStep === 0);
-  let best = group[0]!;
-  let bestTotal = Infinity;
-  for (const cell of sample) {
-    const total = sample.reduce((sum, other) => sum + cellDistance(cell, other), 0);
-    if (total < bestTotal) {
-      best = cell;
-      bestTotal = total;
-    }
-  }
-  return best;
+  const scatter = (kind: LandmarkKind, tiles: readonly number[], appeal: (tile: number) => number, spacing: number, count: number, radius: number) => {
+    const scores = new Map(tiles.map((tile) => [tile, appeal(tile) + random.next()]));
+    const free = tiles.filter((tile) => plans.every((plan) => hexDistance(plan.tile, tile) > 1));
+    for (const tile of pickSpaced(free, (other) => scores.get(other)!, spacing, count)) plans.push({ kind, tile, radius });
+  };
+  // Ruines enfouies dans les déserts éloignés, cratère d'impact, puis quelques monolithes loin de tout.
+  const lure = { golden: 0.7, highlands: 0.35, azure: 0.15, obsidian: 0.4, shattered: 0.7, verdant: 0.1, wastes: 1 };
+  scatter("ruins", open, (tile) => lure[regions.kinds[regions.region[tile]!]!] + (biome[tile] === BIOME.basin ? 0.8 : 0), 5, random.int(11, 14), 0.5);
+  scatter("crater", open.filter((tile) => biome[tile] === BIOME.rocky || biome[tile] === BIOME.deepDesert), () => 0.1, 14, random.int(1, 2), 0.6);
+  scatter("monolith", open.filter((tile) => hydrology.water[tile]! < 0.2), () => 0.1, 10, 4, 0.4);
+  return plans;
 }

@@ -23,6 +23,7 @@ import { CAPITAL_NAME } from "@/core/world";
 import { dynastyTexts } from "./dynastyTexts";
 import { economyTexts } from "./economyTexts";
 import { CURRENCY_NAME } from "./names";
+import { mapTexts, newLandmarks } from "./mapTexts";
 import { realmTexts } from "./realmTexts";
 
 const currency = CURRENCY_NAME.toLowerCase();
@@ -123,6 +124,8 @@ const strategicTraits: Record<StrategicTrait, string> = {
   frontier: "Contested frontier",
   richVeins: "Rich deposits",
   ancientRuins: "Ancient ruins",
+  mountainPass: "Mountain pass",
+  seaAccess: "Sea access",
 };
 
 const barriers: Record<NaturalBarrier, string> = { mountains: "Mountains", canyon: "Canyon" };
@@ -139,6 +142,7 @@ const landmarks: Record<LandmarkKind, { type: string; name: (proper: string) => 
   ruins: { type: "Ancient ruins", name: (proper) => `Ruins of ${proper}`, description: "Broken pylons older than any dynasty. Something under them still glows." },
   crystalField: { type: "Crystal field", name: (proper) => `${proper} Crystals`, description: "Turquoise crystals push through the ground and hum before a storm." },
   monolith: { type: "Monolith", name: (proper) => `The ${proper} Monolith`, description: "A black slab that casts light instead of shadow. Nobody knows who raised it." },
+  ...newLandmarks,
   site: { type: "Settlement site", name: (proper) => `Site of ${proper}`, description: "Unclaimed ground with water or resources within reach. A city could stand here." },
 };
 
@@ -374,7 +378,7 @@ export const en = {
     imperialProvinces: "Provinces held",
     totalSettlements: "Settlements",
     totalPopulation: "Subjects",
-    hint: "Select a province, a settlement or a named place on the map to inspect it.",
+    hint: "Select a province, a tile, a settlement or a named place on the map to inspect it.",
     level: (level: number) => `Level ${level} of 5`,
   },
   dispatches: {
@@ -472,6 +476,10 @@ export const en = {
     refused: (name: string, reason: string) => `${name}: ${reason}`,
     migrated: (seed: string) =>
       `Your world ${seed} kept its land. Its realms were redrawn for the new beginning: ${CAPITAL_NAME} is now your only province.`,
+    converted: (seed: string) =>
+      `Your world ${seed} is now divided into hexagonal tiles. Its land, provinces, kingdoms and your progress are unchanged. A copy of the old save stays in this browser.`,
+    convertedUnsaved: (seed: string) =>
+      `Your world ${seed} is now shown in hexagonal tiles. This browser has no room for a safety copy, so your old save was left as it is.`,
     renewed: `Your game has grown: living kingdoms, armies and factions now act around you. ${CAPITAL_NAME}, its buildings, your family and your stores are as you left them.`,
     week: (weeks: number, balance: string, people: string) =>
       `${weeks === 1 ? "The week is over" : `${weeks} weeks have passed`}: ${balance} ${currency}, ${people} people.`,
@@ -501,6 +509,7 @@ export const en = {
   economy: economyTexts,
   dynasty: dynastyTexts,
   realm: realmTexts,
+  atlas: mapTexts,
 };
 
 export type Messages = typeof en;

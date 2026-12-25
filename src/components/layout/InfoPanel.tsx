@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { LandmarkPanel } from "@/components/panels/LandmarkPanel";
 import { ProvincePanel } from "@/components/panels/ProvincePanel";
 import { SettlementPanel } from "@/components/panels/SettlementPanel";
+import { TilePanel } from "@/components/panels/TilePanel";
 import { ThronePanel } from "@/components/panels/ThronePanel";
 import { Icon } from "@/components/ui/Icon";
 import type { Selection } from "@/core/types";
@@ -52,6 +53,11 @@ export function InfoPanel() {
 
 function PanelContent({ selection }: { selection: Selection | null }) {
   const { index } = useWorld();
+  // Une case de mer ou d'îlot n'a pas de province, mais elle se lit quand même.
+  if (selection?.kind === "tile") {
+    const tile = index.tile(selection.id);
+    return tile ? <TilePanel tile={tile} /> : <ThronePanel />;
+  }
   const province = selection && index.provinceOf(selection);
   if (!selection || !province) return <ThronePanel />;
   if (selection.kind === "province") return <ProvincePanel province={province} />;

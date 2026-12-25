@@ -141,10 +141,9 @@ export class TileLayer {
   }
 
   private count(level: number): { columns: number; rows: number } {
-    const { columns, rows, cellSize } = this.world;
     return {
-      columns: Math.ceil((columns * cellSize) / tileSize(level)),
-      rows: Math.ceil((rows * cellSize) / tileSize(level)),
+      columns: Math.ceil(this.world.width / tileSize(level)),
+      rows: Math.ceil(this.world.height / tileSize(level)),
     };
   }
 
@@ -177,7 +176,7 @@ export class TileLayer {
 
   /** Tuiles manquantes par ordre de priorité : le fond, un aperçu à mi-finesse, puis le niveau voulu. */
   private wantedTiles(area: VisibleArea, target: number): TileId[] {
-    const world = { left: 0, top: 0, right: this.world.columns * this.world.cellSize - 1, bottom: this.world.rows * this.world.cellSize - 1 };
+    const world = { left: 0, top: 0, right: this.world.width - 1, bottom: this.world.height - 1 };
     const wanted = this.isReady ? [] : this.tilesIn(world, 0);
     const goal = this.tilesIn(area, target);
     const isMissing = ({ key }: TileId) => !this.tiles.has(key);

@@ -1,18 +1,23 @@
 import * as Phaser from "phaser";
-import type { Landmark, Point, ProvinceId, Selection, SettlementType, World } from "@/core/types";
+import type { CultureId, Landmark, Point, ProvinceId, Selection, Settlement, TileId, World } from "@/core/types";
 import { createWorldIndex, type WorldIndex } from "@/core/world";
+import { TILE_COUNT, centerOf, cornersOf, tileIndex } from "@/core/world/hex";
+import { isPass } from "@/core/world/tiles";
 import { landmarkName, regionName } from "@/i18n/worldNames";
 import { gameEvents } from "../bridge/gameEvents";
 import { powerColor } from "../config/allegiance";
 import { CAMERA, COLORS, DETAIL, DRAG_THRESHOLD } from "../config/constants";
+import type { Anchor } from "../map/ArmyToken";
 import { CameraController } from "../map/CameraController";
+import { DepositLayer } from "../map/DepositLayer";
+import { LANDMARK_REACH, paintLandmark } from "../map/landmarkArt";
 import { layoutLabels } from "../map/labelLayout";
 import { MapLabel, type LabelStyle } from "../map/MapLabel";
 import { MapPainter } from "../map/MapPainter";
-import type { MapPlan } from "../map/mapPlan";
+import type { MapPlan, RealmPlan } from "../map/mapPlan";
 import { PlanOverlay } from "../map/PlanOverlay";
 import { paintCapital, paintSettlement, paintSkiff, type CapitalLook } from "../map/settlementArt";
-import { SettlementMarker, settlementTexture } from "../map/SettlementMarker";
+import { CAPITAL_TEXTURE, SettlementMarker } from "../map/SettlementMarker";
 import { createTerritories, type Territories } from "../map/territories";
 import { TileLayer } from "../map/TileLayer";
 import { SCENE_KEYS } from "./sceneKeys";
@@ -22,15 +27,24 @@ const MAX_SKIFFS = 6;
 /** Rayon de clic autour d'un lieu remarquable, en pixels CSS. */
 const LANDMARK_TOUCH_RADIUS = 20;
 
-const MAJOR_LANDMARKS = new Set<Landmark["kind"]>(["range", "canyon", "duneSea", "lake", "volcano"]);
+const MAJOR_LANDMARKS = new Set<Landmark["kind"]>(["range", "canyon", "duneSea", "lake", "volcano", "mesa", "basin"]);
+/** Ces lieux couvrent des provinces entières : seul leur nom est cliquable. */
+const WIDE_LANDMARKS = new Set<Landmark["kind"]>(["range", "canyon", "duneSea", "mesa", "basin"]);
 /** Place laissée au dessin au-dessus du nom, en unités du monde. */
 const LABEL_BELOW: Partial<Record<Landmark["kind"], number>> = {
-  volcano: 90, oasis: 20, spring: 10, reservoir: 24, ruins: 18, crystalField: 20, monolith: 16, site: 14,
+  volcano: 90, oasis: 20, spring: 10, reservoir: 24, ruins: 18, crystalField: 20, monolith: 16, site: 14, crater: 46,
 };
+
+/** Une ville plus proche que cela du nom de la province partagerait sa place avec l'armée, en unités du monde. */
+const NEAR_TOWN = 190;
+/** Écart entre la plaque d'une ville et l'enseigne d'une armée, en pixels CSS. */
+const ARMY_GAP = 18;
 
 interface LandmarkLabel {
   landmark: Landmark;
   label: MapLabel;
+  /** Dessin du lieu, s'il n'est pas peint avec le sol. */
+  art: Phaser.GameObjects.Image | null;
 }
 
 /** Coupe un long nom en deux lignes : « Highlands / of Ressim », « The Golden / Expanse ». */
@@ -48,10 +62,16 @@ export class WorldScene extends Phaser.Scene {
   private painter!: MapPainter;
   private tiles!: TileLayer;
   private overlay!: PlanOverlay;
+  private deposits!: DepositLayer;
+  /** Lieux que le joueur n'a pas encore découverts. */
+  private hiddenLandmarks: ReadonlySet<string> = new Set();
   /** Noms des royaumes : ils suivent leur capitale et disparaissent avec eux. */
   private realmLabels = new Map<string, MapLabel>();
   private pixelRatio = 1;
   private labels: MapLabel[] = [];
+  private regionLabels: ReadonlySet<MapLabel> = new Set();
+  /** Les plans du terrain nomment les régions ; les plans politiques, les royaumes. */
+  private showsRegions = false;
   private landmarkLabels: LandmarkLabel[] = [];
   /** Zoom pour lequel les noms ont été disposés. */
   private labelZoom = 0;
@@ -62,6 +82,7 @@ export class WorldScene extends Phaser.Scene {
   private capitalLook = "";
   private selection: Selection | null = null;
   private hoveredProvince: ProvinceId | null = null;
+  private hoveredTile: TileId | null = null;
 
   constructor() {
     super(SCENE_KEYS.world);
@@ -72,8 +93,7 @@ export class WorldScene extends Phaser.Scene {
     this.index = createWorldIndex(this.world);
     const pixelRatio: number = this.registry.get("pixelRatio") ?? 1;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const { columns, rows, cellSize } = this.world;
-    const size = { width: columns * cellSize, height: rows * cellSize };
+    const { width, height } = this.world;
 
     this.territories = createTerritories(this.world);
     this.pixelRatio = pixelRatio;
@@ -81,11 +101,18 @@ export class WorldScene extends Phaser.Scene {
     this.tiles = new TileLayer(this, this.painter, this.world, pixelRatio, reducedMotion, () => gameEvents.emit("game:ready"));
     this.provinceHighlight = this.add.graphics().setDepth(3);
     this.markers = this.createMarkers(pixelRatio);
-    this.overlay = new PlanOverlay(this, { province: (id) => this.index.province(id)?.label, settlement: (id) => this.index.settlement(id)?.position }, pixelRatio);
+    const { biome } = this.world.tiles;
+    this.overlay = new PlanOverlay(this, {
+      province: (id) => this.index.province(id)?.label,
+      settlement: (id) => this.index.settlement(id)?.position,
+      camp: (id) => this.campOf(id),
+      passes: Array.from({ length: TILE_COUNT }, (_, tile) => tile).filter((tile) => this.world.provinces[this.world.tiles.province[tile]!] && isPass(biome, tile)).map(centerOf),
+    }, pixelRatio);
+    this.deposits = new DepositLayer(this, (id) => this.index.province(id)?.label, (tile) => this.index.settlementAt(tile) !== undefined);
     this.createLabels(pixelRatio);
     if (!reducedMotion) this.launchSkiffs();
 
-    this.view = new CameraController(this, size, pixelRatio, reducedMotion, (zoom) => {
+    this.view = new CameraController(this, { width, height }, pixelRatio, reducedMotion, (zoom) => {
       this.applyZoom(zoom);
       gameEvents.emit("camera:changed", { zoom });
     });
@@ -104,12 +131,17 @@ export class WorldScene extends Phaser.Scene {
     for (const marker of this.markers) marker.setColor(plan.flags[marker.settlement.provinceId] ?? "#cbbd9d");
     this.labels = this.labels.filter((label) => ![...this.realmLabels.values()].includes(label));
     this.realmLabels.forEach((label) => label.destroy());
-    this.realmLabels = new Map(plan.realms.flatMap(({ id, name, seat }) => {
-      const position = this.index.province(seat)?.label;
-      return position ? [[id, new MapLabel(this, { text: name, style: "power", position, priority: 70, minZoom: 0.2, maxZoom: DETAIL.regionMax }, this.pixelRatio)] as const] : [];
+    this.showsRegions = plan.mode === "terrain" || plan.mode === "resources" || plan.mode === "economic";
+    // Une cité libre porte déjà le nom de son royaume sur sa plaque.
+    const named = this.showsRegions ? [] : plan.realms.filter(({ status }) => status !== "independent");
+    this.realmLabels = new Map(named.flatMap((realm) => {
+      const position = this.heartOf(realm);
+      return position ? [[realm.id, new MapLabel(this, { text: splitName(realm.name), style: "power", position, priority: 90, minZoom: 0, maxZoom: DETAIL.regionMax }, this.pixelRatio)] as const] : [];
     }));
     this.labels.push(...this.realmLabels.values());
+    this.hiddenLandmarks = plan.hiddenLandmarks;
     this.overlay.show(plan, this.view.zoom);
+    this.deposits.show(plan, this.view.zoom);
     this.labelZoom = 0;
     this.applyZoom(this.view.zoom);
   }
@@ -118,26 +150,56 @@ export class WorldScene extends Phaser.Scene {
     this.tiles.update(this.view.visibleArea, this.view.zoom);
   }
 
+  /** Province où écrire le nom d'un royaume : la plus proche du milieu de ses terres, à l'écart de sa capitale si possible. */
+  private heartOf({ lands, seat }: RealmPlan): Point | undefined {
+    const places = lands.flatMap((id) => {
+      const province = this.index.province(id);
+      return province ? [{ id, label: province.label, area: province.area }] : [];
+    });
+    const total = places.reduce((sum, { area }) => sum + area, 0);
+    const middle = { x: 0, y: 0 };
+    for (const { label, area } of places) {
+      middle.x += (label.x * area) / total;
+      middle.y += (label.y * area) / total;
+    }
+    const cost = ({ id, label }: (typeof places)[number]) => Phaser.Math.Distance.BetweenPoints(label, middle) + (id === seat ? 700 : 0);
+    return places.sort((a, b) => cost(a) - cost(b))[0]?.label;
+  }
+
+  /** Une armée se pose sous le nom de sa province, ou au pied de la ville quand elle en occupe le milieu. */
+  private campOf(id: ProvinceId): Anchor | undefined {
+    const position = this.index.province(id)?.label;
+    if (!position) return undefined;
+    const town = this.markers.find(({ settlement }) => settlement.provinceId === id && Phaser.Math.Distance.BetweenPoints(settlement.position, position) < NEAR_TOWN);
+    return town ? { position: town.settlement.position, drop: (zoom) => Math.max(ARMY_GAP + 8, town.foot(zoom) + ARMY_GAP) } : { position, drop: null };
+  }
+
   private addTexture(key: string, paint: () => HTMLCanvasElement): void {
     if (!this.textures.exists(key)) this.textures.addCanvas(key, paint());
   }
 
   private createMarkers(pixelRatio: number): SettlementMarker[] {
     const { settlements, powers } = this.world;
-    const types = new Set<SettlementType>(settlements.map((settlement) => settlement.type));
-    types.forEach((type) =>
-      this.addTexture(settlementTexture(type), () =>
-        type === "capital" ? paintCapital({ level: 1, buildings: [] }) : paintSettlement(type),
-      ),
-    );
     // De loin, seuls les sièges des empires restent affichés : les cités libres viendront en approchant.
     const seats = new Set(powers.filter(({ kind }) => kind !== "local").map(({ capitalId }) => capitalId));
+    const textureOf = ({ id, type, provinceId }: Settlement): string => {
+      if (type === "capital") {
+        this.addTexture(CAPITAL_TEXTURE, () => paintCapital({ level: 1, buildings: [] }));
+        return CAPITAL_TEXTURE;
+      }
+      // Une ville garde l'architecture du peuple qui l'a bâtie, même conquise.
+      const culture: CultureId = this.index.power(this.index.province(provinceId)?.ownership.powerId ?? null)?.culture ?? "sunthrone";
+      const isSeat = seats.has(id);
+      const key = `settlement-${isSeat ? "seat" : type}-${culture}`;
+      this.addTexture(key, () => paintSettlement(type, culture, isSeat));
+      return key;
+    };
     return [...settlements]
       .sort((a, b) => a.position.y - b.position.y)
       .map((settlement) => {
         const ownership = this.index.province(settlement.provinceId)?.ownership;
         const color = powerColor(this.index.power(ownership?.powerId ?? null), ownership?.status ?? "neutral");
-        return new SettlementMarker(this, settlement, color, seats.has(settlement.id), pixelRatio);
+        return new SettlementMarker(this, settlement, textureOf(settlement), color, seats.has(settlement.id), pixelRatio);
       });
   }
 
@@ -146,9 +208,8 @@ export class WorldScene extends Phaser.Scene {
     const signature = [look.level, ...look.buildings.map(({ type, level }) => `${type}${level}`)].join();
     if (signature === this.capitalLook) return;
     this.capitalLook = signature;
-    const key = settlementTexture("capital");
-    const canvas = paintCapital(look);
-    const texture = this.textures.get(key);
+        const canvas = paintCapital(look);
+    const texture = this.textures.get(CAPITAL_TEXTURE);
     if (texture instanceof Phaser.Textures.CanvasTexture) {
       texture.context.resetTransform();
       texture.context.clearRect(0, 0, canvas.width, canvas.height);
@@ -162,13 +223,12 @@ export class WorldScene extends Phaser.Scene {
       this.labels.push(label);
       return label;
     };
-    for (const region of this.world.regions) {
-      add({ text: splitName(regionName(region)), style: "region", position: region.label, priority: 60, minZoom: 0, maxZoom: DETAIL.regionMax });
-    }
+    this.regionLabels = new Set(this.world.regions.map((region) =>
+      add({ text: splitName(regionName(region)), style: "region", position: region.label, priority: 60, minZoom: 0, maxZoom: DETAIL.regionMax })));
     for (const { id, name, label, area } of this.world.provinces) {
       // La capitale porte le même nom que sa province : une seule plaque suffit.
       if (id === this.index.capital.provinceId && name === this.index.capital.name) continue;
-      add({ text: name, style: "province", position: label, priority: 40 + area / 1000, minZoom: DETAIL.regionMax, maxZoom: Infinity });
+      add({ text: name, style: "province", position: label, priority: 40 + area / 20, minZoom: DETAIL.regionMax, maxZoom: Infinity });
     }
     this.landmarkLabels = this.world.landmarks.map((landmark) => {
       const isMajor = MAJOR_LANDMARKS.has(landmark.kind);
@@ -183,7 +243,12 @@ export class WorldScene extends Phaser.Scene {
         maxZoom: Infinity,
         below: LABEL_BELOW[landmark.kind],
       });
-      return { landmark, label };
+      const key = `landmark-${landmark.kind}`;
+      const canvas = this.textures.exists(key) ? null : paintLandmark(landmark.kind);
+      if (canvas) this.textures.addCanvas(key, canvas);
+      const { x, y } = landmark.position;
+      const art = this.textures.exists(key) ? this.add.image(x, y, key).setDisplaySize(LANDMARK_REACH * 2, LANDMARK_REACH * 2).setDepth(3.5) : null;
+      return { landmark, label, art };
     });
   }
 
@@ -191,12 +256,15 @@ export class WorldScene extends Phaser.Scene {
     this.markers.forEach((marker) => marker.setZoom(zoom));
     this.labels.forEach((label) => label.setZoom(zoom));
     this.overlay.setZoom(zoom);
+    this.deposits.setZoom(zoom);
+    for (const { landmark, art } of this.landmarkLabels) art?.setVisible(zoom >= DETAIL.majorLandmark && !this.hiddenLandmarks.has(landmark.id));
     // Redisposer les noms à chaque image ferait clignoter la carte pendant un zoom.
     if (Math.abs(zoom / (this.labelZoom || 1e-6) - 1) < 0.03) return;
     this.labelZoom = zoom;
     this.drawProvinceHighlight();
+    const secret = new Set(this.landmarkLabels.filter(({ landmark }) => this.hiddenLandmarks.has(landmark.id)).map(({ label }) => label));
     const inRange = this.labels.filter((label) => {
-      const isInRange = label.isInRange(zoom);
+      const isInRange = label.isInRange(zoom) && !secret.has(label) && (this.showsRegions || !this.regionLabels.has(label));
       if (!isInRange) label.hide();
       return isInRange;
     });
@@ -209,7 +277,8 @@ export class WorldScene extends Phaser.Scene {
         ...shownMarkers.map((marker) => ({
           boxes: [marker.labelBox(zoom)],
           priority: marker.settlement.type === "capital" ? 100 : marker.isSeat ? 80 : 50,
-          place: (choice: number) => marker.setLabelVisible(choice !== -1),
+          // Memses garde toujours son nom : c'est le repère de toute la carte.
+          place: (choice: number) => marker.setLabelVisible(choice !== -1 || marker.settlement.type === "capital"),
         })),
         ...inRange.map((label) => ({
           boxes: label.boxes(zoom),
@@ -217,7 +286,7 @@ export class WorldScene extends Phaser.Scene {
           place: (choice: number) => label.place(choice, zoom),
         })),
       ],
-      [...shownMarkers.filter((marker) => marker.isArtShown).map((marker) => marker.artBox(zoom)), ...this.overlay.obstacles(zoom)],
+      [...shownMarkers.filter((marker) => marker.isArtShown).map((marker) => marker.artBox(zoom)), ...this.overlay.obstacles(zoom), ...this.deposits.obstacles(zoom)],
     );
   }
 
@@ -291,13 +360,14 @@ export class WorldScene extends Phaser.Scene {
       if (!dragging && pointer.getDistance() < threshold) return;
       dragging = true;
       this.input.setDefaultCursor("grabbing");
+      this.setTile(null);
       this.view.panBy(pointer.x - pointer.prevPosition.x, pointer.y - pointer.prevPosition.y);
     });
 
     this.input.on(Phaser.Input.Events.POINTER_UP, (pointer: Phaser.Input.Pointer) => {
       const isClick = !dragging && pointer.downElement === canvas && pointer.leftButtonReleased();
       if (isClick || (!dragging && pointer.wasTouch && pointer.downElement === canvas)) {
-        gameEvents.emit("map:selected", { selection: this.pick(pointer) });
+        gameEvents.emit("map:selected", { selection: this.choose(pointer) });
       }
       const { pointer1, pointer2 } = this.input;
       pinchDistance = 0;
@@ -308,8 +378,12 @@ export class WorldScene extends Phaser.Scene {
       dragging = false;
       pinchDistance = 0;
       this.setHover(null);
+      this.setTile(null);
     });
-    this.input.on(Phaser.Input.Events.GAME_OUT, () => this.setHover(null));
+    this.input.on(Phaser.Input.Events.GAME_OUT, () => {
+      this.setHover(null);
+      this.setTile(null);
+    });
 
     this.input.on(
       Phaser.Input.Events.POINTER_WHEEL,
@@ -321,7 +395,15 @@ export class WorldScene extends Phaser.Scene {
     );
   }
 
-  /** La ville la plus proche du pointeur, sinon un lieu remarquable, sinon la province, sinon rien (voile). */
+  /** Un second clic sur la même case passe de la case à sa province. */
+  private choose(pointer: Point): Selection | null {
+    const target = this.pick(pointer);
+    if (target?.kind !== "tile" || this.selection?.kind !== "tile" || this.selection.id !== target.id) return target;
+    const province = this.index.provinceOf(target);
+    return province ? { kind: "province", id: province.id } : target;
+  }
+
+  /** La ville la plus proche du pointeur, sinon un gisement, un lieu, puis la case de près ou la province de loin. */
   private pick(pointer: Point): Selection | null {
     const world = this.view.toWorld(pointer);
     const camp = this.overlay.provinceOfArmy(world, this.view.zoom);
@@ -334,8 +416,14 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     if (nearest) return { kind: "settlement", id: nearest.id };
+    const deposit = this.deposits.pick(world, this.view.zoom);
+    if (deposit) return "tile" in deposit ? { kind: "tile", id: deposit.tile } : { kind: "province", id: deposit.province };
     const landmark = this.pickLandmark(world);
     if (landmark) return { kind: "landmark", id: landmark.id };
+    if (this.view.zoom >= DETAIL.tile) {
+      const tile = this.index.tileAt(world.x, world.y);
+      return tile && tile.biome !== "veil" ? { kind: "tile", id: tile.id } : null;
+    }
     const province = this.index.provinceAt(world.x, world.y);
     return province ? { kind: "province", id: province.id } : null;
   }
@@ -343,10 +431,10 @@ export class WorldScene extends Phaser.Scene {
   private pickLandmark(point: Point): Landmark | undefined {
     const { zoom } = this.view;
     return this.landmarkLabels.find(({ landmark, label }) => {
-      if (!label.isInRange(zoom)) return false;
+      if (!label.isInRange(zoom) || this.hiddenLandmarks.has(landmark.id)) return false;
       if (label.contains(point, zoom)) return true;
-      // Une chaîne ou une mer de dunes couvre des provinces : seul son nom est cliquable.
-      if (landmark.kind === "range" || landmark.kind === "canyon" || landmark.kind === "duneSea") return false;
+      // De près, un lac se lit case par case.
+      if (WIDE_LANDMARKS.has(landmark.kind) || (landmark.kind === "lake" && zoom >= DETAIL.tile)) return false;
       const reach = Math.max(LANDMARK_TOUCH_RADIUS / zoom, landmark.kind === "lake" ? landmark.radius * 0.8 : 0);
       return Phaser.Math.Distance.BetweenPoints(point, landmark.position) <= reach;
     })?.landmark;
@@ -354,6 +442,19 @@ export class WorldScene extends Phaser.Scene {
 
   private updateHover(pointer: Point): void {
     this.setHover(this.pick(pointer));
+    const { x, y } = this.view.toWorld(pointer);
+    const tile = this.view.zoom >= DETAIL.tile ? this.index.tileAt(x, y) : null;
+    this.setTile(tile && tile.biome !== "veil" ? tile.id : null, pointer);
+  }
+
+  /** Souligne la case survolée et prévient l'interface, qui en donne le résumé. */
+  private setTile(tile: TileId | null, pointer?: Point): void {
+    if (tile === null ? this.hoveredTile !== null : pointer !== undefined) {
+      gameEvents.emit("map:hovered", tile !== null && pointer ? { tile, x: pointer.x / this.pixelRatio, y: pointer.y / this.pixelRatio } : null);
+    }
+    if (tile === this.hoveredTile) return;
+    this.hoveredTile = tile;
+    this.drawProvinceHighlight();
   }
 
   private setHover(target: Selection | null): void {
@@ -389,7 +490,22 @@ export class WorldScene extends Phaser.Scene {
       this.outlineProvince(this.hoveredProvince, 0.08, 2, 0.75);
     }
     // Pour une ville ou un lieu, la province n'est que soulignée.
-    if (selected) this.outlineProvince(selected, selection?.kind === "province" ? 0.13 : 0.04, 3.5, 1);
+    if (selected) this.outlineProvince(selected, selection?.kind === "province" ? 0.13 : 0.04, selection?.kind === "tile" ? 2.2 : 3.5, selection?.kind === "tile" ? 0.7 : 1);
+    const chosen = selection?.kind === "tile" ? selection.id : null;
+    if (this.hoveredTile && this.hoveredTile !== chosen) this.outlineTile(this.hoveredTile, 0.1, 1.6);
+    if (chosen) this.outlineTile(chosen, 0.2, 3.4);
+  }
+
+  private outlineTile(id: TileId, fill: number, width: number): void {
+    const vectors = cornersOf(tileIndex(id)).map(({ x, y }) => new Phaser.Math.Vector2(x, y));
+    const unit = 1 / this.view.zoom;
+    this.provinceHighlight
+      .fillStyle(COLORS.cream, fill)
+      .fillPoints(vectors, true)
+      .lineStyle((width + 2.4) * unit, COLORS.navy, 0.75)
+      .strokePoints(vectors, true, true)
+      .lineStyle(width * unit, COLORS.cream, 1)
+      .strokePoints(vectors, true, true);
   }
 
   /** `width` est en pixels CSS : le contour garde la même épaisseur à tous les zooms. */
@@ -409,6 +525,7 @@ export class WorldScene extends Phaser.Scene {
 
   private positionOf({ kind, id }: Selection): Point | undefined {
     if (kind === "province") return this.index.province(id)?.label;
+    if (kind === "tile") return this.index.tile(id)?.center;
     return (kind === "settlement" ? this.index.settlement(id) : this.index.landmark(id))?.position;
   }
 

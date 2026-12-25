@@ -8,6 +8,7 @@ import { LandHolder, ResourceTag } from "@/components/ui/Tags";
 import { LandState } from "@/components/realm/LandAffairs";
 import { MarchCard } from "@/components/realm/March";
 import { landOf } from "@/core/realm";
+import { isKnownLandmark, surveyedLands } from "@/core/exploration";
 import { developmentOf, populationOf } from "@/core/selectors";
 import type { Province } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
@@ -24,7 +25,8 @@ export function ProvincePanel({ province }: { province: Province }) {
   const { campaign } = useCampaign();
   const region = index.region(province.regionId);
   const settlements = index.settlementsOf(province.id);
-  const landmarks = index.landmarksOf(province.id);
+  const surveyed = surveyedLands(campaign);
+  const landmarks = index.landmarksOf(province.id).filter((landmark) => isKnownLandmark(surveyed, landmark));
   const actions: PanelAction[] = [
     { label: t.info.openProvince, icon: "provinces", onSelect: () => openProvince(province.id) },
     {
@@ -51,6 +53,7 @@ export function ProvincePanel({ province }: { province: Province }) {
         items={[
           { label: t.info.ownership, value: <LandHolder landId={province.id} /> },
           { label: t.info.terrain, value: t.terrains[province.terrain] },
+          { label: t.atlas.size, value: t.atlas.tileCount(province.area) },
           { label: t.info.climate, value: t.info.degrees(province.temperature) },
           {
             label: t.info.population,

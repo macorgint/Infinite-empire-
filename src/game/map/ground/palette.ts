@@ -1,31 +1,35 @@
-import type { RegionKind, TerrainType } from "@/core/types";
+import type { BiomeId, RegionKind } from "@/core/types";
 
 export type Color = readonly [number, number, number];
 
-/** Couleur moyenne de chaque terrain, pour les petites cartes. */
-export const GROUND_COLORS: Record<TerrainType, Color> = {
-  veil: [38, 38, 66],
-  goldenSand: [224, 178, 104],
-  dunes: [235, 188, 108],
-  rockyDesert: [188, 140, 98],
-  plateau: [200, 128, 80],
-  mountains: [138, 104, 90],
-  canyon: [146, 72, 50],
-  fertile: [122, 137, 78],
-  oasis: [66, 132, 98],
-  lake: [46, 164, 166],
-  aquifer: [184, 160, 104],
-  volcanic: [66, 57, 64],
-  ruins: [210, 180, 128],
+/** Couleur de base de chaque milieu : elle suffit à le reconnaître de loin et sert aux petites cartes. */
+export const BIOME_COLORS: Readonly<Record<BiomeId, Color>> = {
+  veil: [38, 40, 72],
+  sea: [34, 98, 128],
+  lake: [44, 158, 164],
+  deepDesert: [234, 196, 126],
+  dunes: [244, 208, 132],
+  rocky: [201, 158, 114],
+  highlands: [196, 128, 84],
+  mountains: [150, 118, 102],
+  volcanic: [78, 68, 74],
+  oasis: [104, 160, 86],
+  fertile: [146, 166, 84],
+  salt: [240, 232, 218],
+  canyon: [184, 98, 66],
+  basin: [220, 190, 146],
+  coast: [240, 218, 172],
+  crystal: [158, 178, 184],
+  steppe: [200, 178, 112],
 };
 
 /** Légère dominante de chaque région, pour qu'un même désert n'ait pas partout la même teinte. */
-export const REGION_TINT: Record<RegionKind, Color> = {
-  golden: [8, 4, -6],
-  highlands: [2, -2, 0],
-  azure: [-6, 3, 9],
-  obsidian: [-16, -14, -4],
-  shattered: [7, -6, -5],
-  verdant: [-7, 6, 0],
-  wastes: [-12, -4, 12],
+export const REGION_TINT: Readonly<Record<RegionKind, Color>> = {
+  golden: [6, 2, -6],
+  highlands: [4, -4, -4],
+  azure: [-6, 2, 8],
+  obsidian: [-12, -10, -3],
+  shattered: [8, -6, -7],
+  verdant: [-6, 5, -2],
+  wastes: [-8, -4, 8],
 };

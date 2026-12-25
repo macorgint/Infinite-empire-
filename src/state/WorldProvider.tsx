@@ -13,11 +13,16 @@ interface WorldState {
   isSaved: boolean;
   /** Vrai si la sauvegarde datait d'avant Memses et vient d'être mise à jour. */
   isMigrated: boolean;
+  /**
+   * Monde d'avant les cases, converti sans changer de géographie. `saved` : l'ancienne sauvegarde
+   * est copiée puis remplacée ; `kept` : faute de place, elle reste telle quelle. Nul sinon.
+   */
+  conversion: "saved" | "kept" | null;
   /** Change à chaque nouvelle partie, même dans un monde identique. */
   session: number;
 }
 
-interface GameWorld extends WorldState {
+export interface GameWorld extends WorldState {
   index: WorldIndex;
   /** Efface la partie en cours et en commence une autre dans ce monde. */
   begin(world: World): void;
@@ -37,9 +42,13 @@ let firstWorld: Promise<WorldState> | null = null;
 function openFirstWorld(): Promise<WorldState> {
   firstWorld ??= (async () => {
     const saved = loadWorld();
-    if (saved?.kind === "world") return { world: saved.world, isSaved: true, isMigrated: false, session: 1 };
+    if (saved?.kind === "world") {
+      // Sans copie à l'abri, l'ancienne sauvegarde reste en place : la conversion redonnera le même monde.
+      const isReplaced = saved.mayReplace && saveWorld(saved.world);
+      return { world: saved.world, isSaved: true, isMigrated: false, conversion: saved.isConverted ? (isReplaced ? "saved" : "kept") : null, session: 1 };
+    }
     const world = await requestWorld(saved?.seed ?? createSeed());
-    return { world, isSaved: saveWorld(world), isMigrated: saved?.migrated ?? false, session: 1 };
+    return { world, isSaved: saveWorld(world), isMigrated: saved?.migrated ?? false, conversion: null, session: 1 };
   })();
   return firstWorld;
 }
@@ -68,7 +77,7 @@ export function WorldProvider({ children }: { children: ReactNode }) {
   const begin = useCallback((world: World) => {
     clearCampaign();
     const isSaved = saveWorld(world);
-    setState((previous) => ({ world, isSaved, isMigrated: false, session: (previous?.session ?? 0) + 1 }));
+    setState((previous) => ({ world, isSaved, isMigrated: false, conversion: null, session: (previous?.session ?? 0) + 1 }));
   }, []);
 
   const value = useMemo<GameWorld | null>(() => {

@@ -13,6 +13,12 @@ const MIN_ZOOM = { own: 0.16, enemy: 0.2, other: 0.36 } as const;
 
 const hex = (color: string) => Phaser.Display.Color.HexStringToColor(color).color;
 
+/** Point d'attache d'une armée. Au pied d'une ville, `drop` la pose sous la plaque du nom. */
+export interface Anchor {
+  position: Point;
+  drop: ((zoom: number) => number) | null;
+}
+
 /** Une armée sur la carte : une enseigne à la couleur de son royaume et le nombre d'hommes. */
 export class ArmyToken {
   private readonly box: Phaser.GameObjects.Container;
@@ -22,9 +28,10 @@ export class ArmyToken {
   constructor(
     scene: Phaser.Scene,
     readonly army: ArmyPlan,
-    private readonly position: Point,
+    private readonly anchor: Anchor,
     pixelRatio: number,
   ) {
+    const { position } = anchor;
     const { color, isOwn, isEnemy, men, weeks } = army;
     const label = scene.add
       .text(0, 0, weeks === null ? men : `${men}  ›  ${weeks}`, { fontFamily: `${MAP_FONT}, serif`, fontSize: "13px", color: isOwn ? "#fff0c4" : "#f6ead0" })
@@ -46,13 +53,18 @@ export class ArmyToken {
   }
 
   setZoom(zoom: number): void {
-    const { isOwn, isEnemy, slot } = this.army;
+    const { isOwn, isEnemy } = this.army;
     this.shown = zoom >= MIN_ZOOM[isOwn ? "own" : isEnemy ? "enemy" : "other"];
-    this.box.setVisible(this.shown).setScale(1 / zoom).setY(this.position.y + (DROP + slot * STACK) / zoom);
+    this.box.setVisible(this.shown).setScale(1 / zoom).setY(this.anchor.position.y + this.fall(zoom) / zoom);
+  }
+
+  private fall(zoom: number): number {
+    return (this.anchor.drop?.(zoom) ?? DROP) + this.army.slot * STACK;
   }
 
   labelBox(zoom: number): LabelBox {
-    return { x: this.position.x * zoom, y: this.position.y * zoom + DROP + this.army.slot * STACK, width: this.width + 6, height: HEIGHT + 4 };
+    const { x, y } = this.anchor.position;
+    return { x: x * zoom, y: y * zoom + this.fall(zoom), width: this.width + 6, height: HEIGHT + 4 };
   }
 
   contains(point: Point, zoom: number): boolean {

@@ -1,4 +1,4 @@
-import type { Building, CapitalLevel, Selection } from "@/core/types";
+import type { Building, CapitalLevel, Selection, TileId } from "@/core/types";
 import type { MapPlan } from "../map/mapPlan";
 
 /**
@@ -12,6 +12,8 @@ export interface GameEventMap {
   "game:ready": undefined;
   "game:stopped": undefined;
   "camera:changed": { zoom: number };
+  /** Case survolée de près, et la place du pointeur en pixels CSS dans la carte. */
+  "map:hovered": { tile: TileId; x: number; y: number } | null;
   "map:selected": { selection: Selection | null };
   /** Interface vers Phaser */
   "camera:zoom": { direction: 1 | -1 };

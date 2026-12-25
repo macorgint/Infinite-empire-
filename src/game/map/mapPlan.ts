@@ -1,13 +1,29 @@
 import {
-  alliesOf, allArmies, areAtWar, holderOf, kingdomOf, landOf, landsOf, menIn, relationStatus, reportsOn, standingKingdoms, vassalsOf, weeksToArrive, yieldOf,
+  alliesOf, allArmies, areAtWar, holderOf, kingdomOf, landOf, landsOf, menIn, relationStatus, reportsOn, standingKingdoms, vassalsOf, weeksToArrive,
 } from "@/core/realm";
-import type { Campaign, KingdomId, Land, ProvinceId, Realm, RelationStatus, ResourceId, SettlementId } from "@/core/types";
-import type { WorldIndex } from "@/core/world";
+import { depositState, isKnownLandmark, landsInSight, rarityOf, surveyedLands, visibilityOf } from "@/core/exploration";
+import type { Campaign, DepositId, DepositKind, DepositState, KingdomId, Land, LandmarkId, Point, ProvinceId, Rarity, Realm, RelationStatus, ResourceId, SettlementId } from "@/core/types";
+import type { TileLens, WorldIndex } from "@/core/world";
 import { describeMen, kingdomName } from "@/i18n/describeRealm";
 import { powerColor } from "../config/allegiance";
 
-export const MAP_MODES = ["political", "economic", "military", "diplomatic", "stability"] as const;
+export const MAP_MODES = ["political", "terrain", "resources", "economic", "military", "diplomatic", "stability"] as const;
 export type MapMode = (typeof MAP_MODES)[number];
+
+/** Lectures du plan économique : les trois premières par case, le développement par province. */
+export const ECONOMIC_LENSES = ["production", "fertility", "water", "development"] as const satisfies readonly (TileLens | "development")[];
+export type EconomicLens = (typeof ECONOMIC_LENSES)[number];
+
+/** Cinq teintes par lecture, de la plus pauvre à la plus riche. */
+export const LENS_COLORS: Readonly<Record<EconomicLens, readonly string[]>> = {
+  production: ["#e9dcc4", "#ecc37c", "#e39a45", "#bf6428", "#7f3414"],
+  fertility: ["#eadcc0", "#cfcf8c", "#98b45c", "#578c3e", "#25592c"],
+  water: ["#ece3d0", "#abd3d2", "#62abc6", "#2f74ab", "#1a4278"],
+  development: ["#e9e0d6", "#c9b8d6", "#a083bd", "#74539c", "#452a6c"],
+};
+/** Peu de cases dépassent 70 : l'échelle s'étire là où les écarts comptent. */
+const LENS_STEPS = [15, 32, 50, 68];
+export const lensColor = (lens: EconomicLens, value: number): string => LENS_COLORS[lens][LENS_STEPS.filter((step) => value >= step).length]!;
 
 /** Couleurs des plans, reprises par la légende. */
 export const RESOURCE_COLORS: Readonly<Record<ResourceId, string>> = {
@@ -44,6 +60,23 @@ export interface ArmyPlan {
   slot: number;
 }
 
+/** Un gisement connu du joueur, prêt à dessiner. */
+export interface DepositPlan {
+  id: DepositId;
+  kind: DepositKind;
+  landId: ProvinceId;
+  position: Point;
+  rarity: Rarity;
+  richness: number;
+  state: Exclude<DepositState, "undiscovered">;
+}
+
+/** Une province prise porte les couleurs de l'occupant ; assiégée, celles de l'assaillant ; révoltée, le rouge des révoltes. */
+export interface HatchPlan {
+  color: string;
+  kind: "occupied" | "contested" | "revolt";
+}
+
 export interface MapSign {
   landId: ProvinceId;
   kind: "siege" | "occupied" | "revolt" | "fort";
@@ -54,17 +87,24 @@ export interface MapSign {
 /** Tout ce que la carte doit montrer du royaume vivant, prêt à dessiner. */
 export interface MapPlan {
   mode: MapMode;
+  /** Lecture économique posée case par case, s'il y en a une. */
+  lens: TileLens | null;
   realms: readonly RealmPlan[];
   /** Teinte d'une province, hors plan politique. */
   washes: Readonly<Record<ProvinceId, { color: string; alpha: number }>>;
-  /** Province tenue par un autre : hachures à la couleur de l'occupant, ou de la révolte. */
-  hatches: Readonly<Record<ProvinceId, string>>;
+  hatches: Readonly<Record<ProvinceId, HatchPlan>>;
   /** Couleur de celui qui tient chaque province, pour les fanions des villes. */
   flags: Readonly<Record<ProvinceId, string>>;
   armies: readonly ArmyPlan[];
   signs: readonly MapSign[];
   /** Routes de commerce entre deux villes. */
   routes: readonly { from: SettlementId; to: SettlementId; isOpen: boolean }[];
+  deposits: readonly DepositPlan[];
+  /** Provinces jamais parcourues : des richesses rares peuvent s'y cacher. */
+  unsurveyed: readonly ProvinceId[];
+  /** Provinces dont même la géographie est inconnue. */
+  unknown: readonly ProvinceId[];
+  hiddenLandmarks: ReadonlySet<LandmarkId>;
 }
 
 export const stabilityColor = ({ stability, revoltSince, occupierId }: Land): string =>
@@ -83,13 +123,15 @@ function isSeen(campaign: Campaign, { kingdomId, landId }: { kingdomId: KingdomI
   return reportsOn(campaign, kingdomId) || holderOf(land) === playerId || land.ownerId === playerId || land.links.some(({ id }) => landOf(realm, id).ownerId === playerId);
 }
 
-export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMode): MapPlan {
+export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMode, lens: EconomicLens = "production"): MapPlan {
   const { realm } = campaign;
   const { playerId } = realm;
   const colorOf = (id: KingdomId | null) => kingdomColor(realm, index, id);
   const lands = Object.values(realm.lands);
   const kingdoms = standingKingdoms(realm);
   const friends = new Set([...alliesOf(realm, playerId), ...vassalsOf(realm, playerId)]);
+  const inSight = landsInSight(campaign);
+  const surveyed = surveyedLands(campaign);
   const relations = new Map(kingdoms.filter(({ id }) => id !== playerId).map(({ id }) => [id, relationStatus(campaign, playerId, id)]));
 
   const washOf = (land: Land): { color: string; alpha: number } | null => {
@@ -97,12 +139,15 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
     const holder = holderOf(land);
     switch (mode) {
       case "political":
+      case "terrain":
         return null;
-      case "economic": {
-        const own = ownerId === playerId ? (yieldOf(campaign, land).gold ?? 0) : 0;
-        return { color: RESOURCE_COLORS[land.mainResource], alpha: Math.min(0.62, 0.2 + land.development * 0.07 + own * 0.006) };
-      }
+      case "resources":
+        return { color: RESOURCE_COLORS[land.mainResource], alpha: 0.2 };
+      case "economic":
+        return lens === "development" ? { color: lensColor(lens, land.development * 20), alpha: 0.7 } : null;
       case "military": {
+        // Hors de vue, on ne sait que ce que disent les cartes.
+        if (!inSight.has(land.id) && holder !== playerId) return { color: "#1d1f3d", alpha: 0.36 };
         if (!holder) return null;
         const kind = holder === playerId ? "own" : areAtWar(realm, playerId, holder) ? "enemy" : friends.has(holder) ? "ally" : "other";
         return { color: MILITARY_COLORS[kind], alpha: 0.24 + land.fort * 0.06 };
@@ -129,7 +174,8 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
       };
     });
 
-  const besieged = new Set(realm.sieges.map(({ landId }) => landId));
+  const besiegers = new Map(realm.sieges.map((siege) => [siege.landId, siege.attackerId]));
+  const besieged = new Set(besiegers.keys());
   const signs = lands.flatMap((land): MapSign[] => [
     ...(besieged.has(land.id) ? [{ landId: land.id, kind: "siege" as const, level: 0 }] : []),
     ...(land.occupierId ? [{ landId: land.id, kind: "occupied" as const, level: 0 }] : []),
@@ -139,15 +185,29 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
 
   return {
     mode,
+    lens: mode === "economic" && lens !== "development" ? lens : null,
     realms: kingdoms.map(({ id, capitalId }) => ({ id, name: kingdomName(realm, id), color: colorOf(id), status: statusFor(realm, id), seat: capitalId, lands: landsOf(realm, id).map((land) => land.id) })),
     washes: Object.fromEntries(lands.flatMap((land) => {
       const wash = washOf(land);
       return wash ? [[land.id, wash]] : [];
     })),
-    hatches: Object.fromEntries(lands.flatMap((land) => (land.occupierId ? [[land.id, colorOf(land.occupierId)]] : land.revoltSince !== null ? [[land.id, STABILITY_COLORS.revolt]] : []))),
+    hatches: Object.fromEntries(lands.flatMap((land): [ProvinceId, HatchPlan][] => {
+      const besieger = besiegers.get(land.id);
+      if (land.occupierId) return [[land.id, { color: colorOf(land.occupierId), kind: "occupied" }]];
+      if (besieger) return [[land.id, { color: colorOf(besieger), kind: "contested" }]];
+      return land.revoltSince !== null ? [[land.id, { color: STABILITY_COLORS.revolt, kind: "revolt" }]] : [];
+    })),
     flags: Object.fromEntries(lands.map((land) => [land.id, colorOf(holderOf(land))])),
     armies,
     signs,
     routes: mode === "economic" ? campaign.economy.routes.map(({ from, to, status }) => ({ from, to, isOpen: status === "active" })) : [],
+    deposits: lands.flatMap(({ id: landId }) => index.depositsOf(landId).flatMap((deposit): DepositPlan[] => {
+      const { id, kind, position, richness } = deposit;
+      const state = depositState(campaign, surveyed, deposit);
+      return state === "undiscovered" ? [] : [{ id, kind, landId, position, richness, rarity: rarityOf(deposit), state }];
+    })),
+    unsurveyed: lands.filter(({ id }) => !surveyed.has(id)).map(({ id }) => id),
+    unknown: lands.filter(({ id }) => visibilityOf(campaign, inSight, id) === "unknown").map(({ id }) => id),
+    hiddenLandmarks: new Set(lands.flatMap(({ id }) => index.landmarksOf(id).filter((landmark) => !isKnownLandmark(surveyed, landmark)).map((landmark) => landmark.id))),
   };
 }

@@ -14,9 +14,15 @@ export function createCanvas(width: number, height = width): { canvas: HTMLCanva
   return { canvas, context };
 }
 
+/** Ligne souple : elle passe par le milieu de chaque segment et arrondit les angles de la grille. */
 export function trace(context: Context, points: readonly Point[]): void {
   context.beginPath();
-  points.forEach(({ x, y }, index) => (index === 0 ? context.moveTo(x, y) : context.lineTo(x, y)));
+  points.forEach((point, index) => {
+    const next = points[index + 1];
+    if (index === 0) context.moveTo(point.x, point.y);
+    else if (next) context.quadraticCurveTo(point.x, point.y, (point.x + next.x) / 2, (point.y + next.y) / 2);
+    else context.lineTo(point.x, point.y);
+  });
 }
 
 /** Polygone plein ; les points sont donnés par rapport à `x`, `y`, multipliés par `size`. */

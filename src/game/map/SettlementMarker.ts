@@ -7,7 +7,8 @@ const SIZE: Partial<Record<Settlement["type"], number>> = { capital: 190, city: 
 const DEFAULT_SIZE = 72;
 const MIN_TOUCH_RADIUS = 26;
 
-export const settlementTexture = (type: Settlement["type"]) => `settlement-${type}`;
+export const CAPITAL_TEXTURE = "settlement-capital";
+const SEAT_SIZE = 118;
 
 /** Au-delà de la vue d'ensemble, l'illustration d'une petite ville serait illisible. */
 const ART_MIN_ZOOM = 0.2;
@@ -30,6 +31,7 @@ export class SettlementMarker {
   constructor(
     scene: Phaser.Scene,
     readonly settlement: Settlement,
+    texture: string,
     /** Couleur de la puissance qui tient la ville ; elle suit les conquêtes. */
     private color: string,
     /** Le siège d'une puissance reste visible à tous les zooms. */
@@ -38,10 +40,10 @@ export class SettlementMarker {
   ) {
     const { x, y } = settlement.position;
     const isCapital = settlement.type === "capital";
-    this.size = SIZE[settlement.type] ?? DEFAULT_SIZE;
+    this.size = isSeat && !isCapital ? SEAT_SIZE : (SIZE[settlement.type] ?? DEFAULT_SIZE);
 
     this.ring = scene.add.graphics({ x, y: y + this.size * 0.3 }).setDepth(4);
-    this.art = scene.add.image(x, y, settlementTexture(settlement.type)).setDepth(5);
+    this.art = scene.add.image(x, y, texture).setDepth(5);
 
     const text = scene.add
       .text(0, 0, settlement.name, {
@@ -90,6 +92,11 @@ export class SettlementMarker {
       width: this.plateWidth + 6,
       height: this.plateHeight + 4,
     };
+  }
+
+  /** Distance entre la ville et le bas de sa plaque, en pixels CSS. */
+  foot(zoom: number): number {
+    return this.shown ? this.size * 0.4 * this.artScale(zoom) * zoom + this.plateHeight + 2 : 0;
   }
 
   /** Emprise de l'illustration à l'écran. */

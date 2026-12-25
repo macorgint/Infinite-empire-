@@ -1,4 +1,4 @@
-import type { Building, BuildingType, CapitalLevel, SettlementType } from "@/core/types";
+import type { Building, BuildingType, CapitalLevel, CultureId, SettlementType } from "@/core/types";
 
 /** Illustrations provisoires, dessinées dans un carré de 100 × 100 posé sur y = 80. */
 export const ART_SIZE = 256;
@@ -7,11 +7,28 @@ type Context = CanvasRenderingContext2D;
 type Pair = readonly [number, number];
 
 const INK = "#3f2a18";
-const LIGHT = "#f7e8c3";
-const MID = "#e0c48d";
-const SHADE = "#a8804f";
 const GOLD = "#e2ac3c";
-const TEAL = "#2c9a95";
+
+/** Pierre d'un peuple : face claire, dessus, face à l'ombre, puis la couleur de ses toits. */
+type Masonry = readonly [light: string, mid: string, shade: string, accent: string];
+const MASONRY: Readonly<Record<CultureId, Masonry>> = {
+  sunthrone: ["#f7e8c3", "#e0c48d", "#a8804f", "#2c9a95"],
+  duneborn: ["#f8dca6", "#e6b56c", "#a86f3a", "#c4552f"],
+  terracers: ["#f0c49c", "#d39367", "#8f4f35", "#7c3f2c"],
+  lakekeepers: ["#f3f5f0", "#cdd9d8", "#7f9ba4", "#1f7fa0"],
+  ashforged: ["#9d909c", "#6d6170", "#3b3242", "#d8582a"],
+  riftclans: ["#e8b48e", "#bf7a58", "#7c4335", "#b98a2e"],
+  grovetenders: ["#f1ecd0", "#cfd0a0", "#8a9062", "#4f8a4a"],
+  stormwalkers: ["#dcd8e6", "#aea8c4", "#67617f", "#5b4b9a"],
+};
+let [LIGHT, MID, SHADE, TEAL] = MASONRY.sunthrone;
+
+/** Dessine avec la pierre d'un peuple, puis revient à celle de Memses. */
+function withMasonry(culture: CultureId, paint: () => void): void {
+  [LIGHT, MID, SHADE, TEAL] = MASONRY[culture];
+  paint();
+  [LIGHT, MID, SHADE, TEAL] = MASONRY.sunthrone;
+}
 const NAVY = "#1d3a63";
 const DOOR = "#33241a";
 
@@ -168,6 +185,110 @@ const PAINTERS: Record<Exclude<SettlementType, "capital">, (context: Context) =>
     energy(context, [[58, 54], [58, 44]], 1.8);
   },
 };
+
+/** Le monument de chaque peuple, au cœur de sa ville royale : aucune ne ressemble à une autre. */
+const MONUMENTS: Readonly<Record<CultureId, (context: Context) => void>> = {
+  sunthrone(context) {
+    citadel(context, 50, 72, 20, 48);
+    sunRing(context, 50, 15, 6);
+  },
+  duneborn(context) {
+    // Trois voiles géantes, tendues comme celles des glisseurs.
+    for (const [x, base, height] of [[30, 70, 40], [68, 70, 44], [49, 76, 62]] as const) {
+      shape(context, SHADE, [[x - 1.5, base], [x + 1.5, base], [x + 1, base - height], [x - 1, base - height]]);
+      shape(context, TEAL, [[x + 1, base - height], [x + 17, base - height * 0.34], [x + 1, base - height * 0.2]]);
+      shape(context, LIGHT, [[x - 1, base - height * 0.92], [x - 14, base - height * 0.3], [x - 1, base - height * 0.2]]);
+    }
+  },
+  terracers(context) {
+    for (let tier = 0; tier < 5; tier++) {
+      const half = 32 - tier * 6;
+      block(context, 50 - half, 76 - tier * 10, half * 2 - 5, 11, 5);
+      for (let gap = -half + 6; gap < half - 6; gap += 9) door(context, 50 + gap, 76 - tier * 10, 3.5, 6);
+    }
+  },
+  lakekeepers(context) {
+    shape(context, SHADE, [[12, 72], [28, 62], [72, 62], [88, 72], [72, 82], [28, 82]]);
+    shape(context, "#2fa9bd", [[18, 72], [31, 64], [69, 64], [82, 72], [69, 80], [31, 80]]);
+    citadel(context, 50, 73, 12, 42);
+    for (const [x, y] of [[28, 68], [72, 68]] as const) {
+      shape(context, LIGHT, [[x - 4, y], [x + 4, y], [x + 3, y - 24], [x - 3, y - 24]]);
+      disc(context, TEAL, x, y - 27, 4.5);
+    }
+  },
+  ashforged(context) {
+    // Des fourneaux d'obsidienne qui ne s'éteignent jamais.
+    for (const [x, base, half, height] of [[29, 72, 9, 34], [71, 72, 9, 38], [50, 78, 14, 62]] as const) {
+      shape(context, LIGHT, [[x - half, base], [x, base + 2], [x - 1, base - height], [x - half * 0.36, base - height * 0.94]]);
+      shape(context, SHADE, [[x, base + 2], [x + half, base], [x + half * 0.36, base - height * 0.92], [x - 1, base - height]]);
+      shape(context, TEAL, [[x - 1.6, base - 3], [x + 1.4, base - 3], [x + 0.6, base - height * 0.72], [x - 1, base - height * 0.72]]);
+      disc(context, "#ffb35a", x - 0.5, base - height - 2, half * 0.22 + 1);
+    }
+  },
+  riftclans(context) {
+    // Deux tours sur deux falaises, liées par des ponts.
+    shape(context, SHADE, [[12, 84], [16, 60], [38, 58], [42, 84]]);
+    shape(context, SHADE, [[58, 84], [62, 56], [84, 60], [88, 84]]);
+    block(context, 19, 62, 14, 36);
+    block(context, 65, 60, 14, 42);
+    for (const [y, sag] of [[34, 5], [50, 6]] as const) {
+      context.beginPath();
+      context.moveTo(38, y);
+      context.quadraticCurveTo(52, y + sag * 2, 66, y);
+      context.lineWidth = 3.4;
+      context.stroke();
+      context.lineWidth = 1.3;
+    }
+    shape(context, TEAL, [[17, 26], [41, 24], [29, 12]]);
+    shape(context, TEAL, [[63, 18], [87, 16], [75, 4]]);
+  },
+  grovetenders(context) {
+    // Une pyramide de jardins suspendus.
+    for (let tier = 0; tier < 4; tier++) {
+      const half = 31 - tier * 7.5;
+      const base = 77 - tier * 13;
+      block(context, 50 - half, base, half * 2 - 5, 12, 5);
+      for (let x = 50 - half + 3; x < 50 + half - 4; x += 8) disc(context, tier % 2 ? "#6fa257" : TEAL, x, base - 12, 4);
+    }
+    sailTree(context, 50, 27, 20);
+  },
+  stormwalkers(context) {
+    // Des mâts à vent autour d'un œil de tempête.
+    block(context, 28, 76, 38, 14);
+    for (const [x, base, height] of [[20, 76, 42], [80, 76, 46], [36, 66, 54], [65, 66, 58]] as const) {
+      shape(context, SHADE, [[x - 1.4, base], [x + 1.4, base], [x + 0.6, base - height], [x - 0.6, base - height]]);
+      for (const y of [0.55, 0.78, 1]) shape(context, y === 1 ? TEAL : LIGHT, [[x, base - height * y], [x + 10, base - height * y + 4], [x, base - height * y + 7]]);
+    }
+    context.save();
+    for (const [color, width] of [[INK, 5.4], [TEAL, 3.2]] as const) {
+      context.strokeStyle = color;
+      context.lineWidth = width;
+      context.beginPath();
+      context.arc(50, 44, 11, 0.5, Math.PI * 1.7);
+      context.stroke();
+    }
+    context.restore();
+    disc(context, "#d8ccff", 50, 44, 4);
+  },
+};
+
+/** Ville royale : une enceinte basse, des quartiers, et le monument de son peuple. */
+function paintSeat(context: Context, culture: CultureId): void {
+  context.beginPath();
+  context.ellipse(50, 78, 42, 15, 0, 0, Math.PI * 2);
+  context.fillStyle = SHADE;
+  context.fill();
+  context.stroke();
+  context.beginPath();
+  context.ellipse(50, 76, 42, 15, 0, 0, Math.PI * 2);
+  context.fillStyle = MID;
+  context.fill();
+  context.stroke();
+  for (const [x, base] of [[14, 72], [72, 71]] as const) block(context, x, base, 11, 11);
+  MONUMENTS[culture](context);
+  for (const [x, base] of [[14, 86], [70, 87], [30, 91], [54, 92]] as const) block(context, x, base, 13, 9);
+  door(context, 58, 92, 5, 6);
+}
 
 /** Petits bâtiments de la capitale, posés à l'avant ou autour de la citadelle. */
 const QUARTERS: Record<Exclude<BuildingType, "palace" | "walls" | "roads">, { at: readonly Pair[]; paint: (context: Context, x: number, y: number) => void }> = {
@@ -359,9 +480,10 @@ function wallArc(context: Context, front: boolean, level: number): void {
   }
 }
 
-export function paintSettlement(type: Exclude<SettlementType, "capital">): HTMLCanvasElement {
+/** Une ville dans la pierre de son peuple. `isSeat` : la capitale d'un royaume, avec son monument. */
+export function paintSettlement(type: Exclude<SettlementType, "capital">, culture: CultureId, isSeat: boolean): HTMLCanvasElement {
   const { canvas, context } = createArt(ART_SIZE);
-  PAINTERS[type](context);
+  withMasonry(culture, () => (isSeat ? paintSeat(context, culture) : PAINTERS[type](context)));
   return canvas;
 }
 

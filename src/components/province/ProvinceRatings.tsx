@@ -2,14 +2,19 @@
 
 import { Facts, type Fact } from "@/components/ui/Facts";
 import { Meter } from "@/components/ui/Meter";
+import { isKnownDeposit, surveyedLands } from "@/core/exploration";
 import type { NaturalBarrier, Province } from "@/core/types";
 import type { WorldIndex } from "@/core/world";
 import { t } from "@/i18n";
+import { useCampaign } from "@/state/CampaignProvider";
 import { useWorld } from "@/state/WorldProvider";
 
 /** Terres, minerais et position stratégique : communs au panneau et à la fiche complète. */
 export function ProvinceRatings({ province }: { province: Province }) {
   const { index } = useWorld();
+  const { campaign } = useCampaign();
+  const surveyed = surveyedLands(campaign);
+  const known = province.minerals.filter(({ id }) => isKnownDeposit(campaign, surveyed, { kind: id, provinceId: province.id }));
   return (
     <>
       <section className="panel-section ratings">
@@ -21,10 +26,11 @@ export function ProvinceRatings({ province }: { province: Province }) {
 
       <section className="panel-section ratings">
         <h3>{t.info.minerals}</h3>
-        {province.minerals.length === 0 && <p className="note">{t.info.noMinerals}</p>}
-        {province.minerals.map(({ id, richness }) => (
+        {known.length === 0 && <p className="note">{t.info.noMinerals}</p>}
+        {known.map(({ id, richness }) => (
           <Meter key={id} label={t.minerals[id]} value={richness} max={100} tone="gold" />
         ))}
+        {!surveyed.has(province.id) && <p className="note">{t.atlas.hiddenMinerals}</p>}
       </section>
 
       <section className="panel-section ratings">

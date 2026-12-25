@@ -13,7 +13,7 @@ import type { DynastyTab } from "@/core/dynasty";
 import type { AdviceTarget } from "@/core/realm";
 import type { BuildingType, CharacterId, KingdomId, ProvinceId, Selection, UnitId, ViewId } from "@/core/types";
 import { gameEvents } from "@/game/bridge/gameEvents";
-import type { MapMode } from "@/game/map/mapPlan";
+import type { EconomicLens, MapMode } from "@/game/map/mapPlan";
 
 export const CAPITAL_TABS = ["city", "build", "growth"] as const;
 export type CapitalTab = (typeof CAPITAL_TABS)[number];
@@ -35,6 +35,8 @@ interface UiState {
   militaryTab: MilitaryTab;
   governmentTab: GovernmentTab;
   mapMode: MapMode;
+  /** Lecture choisie dans le plan économique. */
+  economicLens: EconomicLens;
   /** Royaume étranger dont la fiche est ouverte dans la vue Diplomatie. */
   openKingdomId: KingdomId | null;
   /** Royaume contre lequel le joueur prépare une guerre. */
@@ -76,6 +78,7 @@ type UiAction =
   | { type: "openBattle"; id: string | null }
   | { type: "march"; armyId: string | null }
   | { type: "setMapMode"; mode: MapMode }
+  | { type: "setLens"; lens: EconomicLens }
   | { type: "showBriefing"; open: boolean }
   | { type: "showForecast"; open: boolean }
   | { type: "postponeEvent"; week: number | null }
@@ -94,6 +97,7 @@ const INITIAL_STATE: UiState = {
   militaryTab: "armies",
   governmentTab: "factions",
   mapMode: "political",
+  economicLens: "production",
   openKingdomId: null,
   warTargetId: null,
   battleId: null,
@@ -143,6 +147,8 @@ function reduce(state: UiState, action: UiAction): UiState {
       return action.armyId === null ? { ...state, marchingId: null } : { ...state, ...CLOSED, view: "map", marchingId: action.armyId };
     case "setMapMode":
       return { ...state, mapMode: action.mode };
+    case "setLens":
+      return { ...state, economicLens: action.lens };
     case "openPerson":
       return { ...state, personId: action.id };
     case "showBriefing":
@@ -220,6 +226,7 @@ interface GameUi extends UiState {
   /** Demande une destination pour une armée, sur la carte. */
   march(armyId: string | null): void;
   setMapMode(mode: MapMode): void;
+  setLens(lens: EconomicLens): void;
   showBriefing(open: boolean): void;
   /** Ouvre l'écran où un conseil peut être suivi. */
   followRemedy(remedy: Remedy): void;
@@ -283,6 +290,7 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       openBattle: (id) => dispatch({ type: "openBattle", id }),
       march: (armyId) => dispatch({ type: "march", armyId }),
       setMapMode: (mode) => dispatch({ type: "setMapMode", mode }),
+      setLens: (lens) => dispatch({ type: "setLens", lens }),
       showBriefing: (open) => dispatch({ type: "showBriefing", open }),
       followRemedy: (remedy) => dispatch(destinationOf(remedy)),
       showForecast: (open) => dispatch({ type: "showForecast", open }),

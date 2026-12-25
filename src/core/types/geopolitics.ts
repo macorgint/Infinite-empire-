@@ -324,7 +324,7 @@ export type NewsKind =
   | "warDeclared" | "warJoined" | "peace" | "battleWon" | "battleLost" | "battleAbroad" | "siegeBegun" | "siegeLifted" | "landTaken" | "landLost" | "landTakenAbroad"
   | "landAnnexed" | "landAnnexedAbroad" | "treatySigned" | "treatyAbroad" | "treatyBroken" | "treatyEnded" | "offer" | "newRuler" | "successionCrisis" | "crisisOver"
   | "kingdomFell" | "vassalFreed" | "unrest" | "revolt" | "revoltCrushed" | "landSeceded" | "landIntegrated" | "governorNamed" | "governorPlot" | "factionWarning" | "factionCrisis"
-  | "factionCalm" | "factionDemand" | "troopsReady" | "armyArrived" | "armyStarving" | "workDone" | "reform" | "sacked" | "event" | "threatened";
+  | "factionCalm" | "factionDemand" | "troopsReady" | "armyArrived" | "armyStarving" | "workDone" | "reform" | "sacked" | "event" | "threatened" | "surveyed";
 
 export interface NewsItem {
   id: string;
