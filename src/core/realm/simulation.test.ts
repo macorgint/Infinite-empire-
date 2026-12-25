@@ -151,7 +151,7 @@ describe(`${WEEKS} semaines dans trois mondes, avec quatre joueurs différents`,
   it("relisent leur sauvegarde à l'identique, en pleine guerre comme en paix", () => {
     for (const { campaign, seed } of sagas) {
       const text = encodeCampaign(campaign);
-      expect(decodeCampaign(text, worlds.get(seed)!)).toEqual({ campaign, isUpgraded: false });
+      expect(decodeCampaign(text, worlds.get(seed)!)).toEqual({ campaign, isUpgraded: false, isAwakened: false });
       expect(text.length).toBeLessThan(400_000);
     }
   });

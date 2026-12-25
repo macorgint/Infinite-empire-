@@ -236,7 +236,7 @@ describe("anciennes sauvegardes", () => {
     expect(raised.economy.history).toEqual(economy.history);
     expect(raised.realm.week).toBe(40);
     expect(Object.values(raised.realm.lands).filter(({ ownerId }) => ownerId === ME).map(({ id }) => id)).toEqual([SEAT]);
-    expect(decodeCampaign(encodeCampaign(raised), world)).toEqual({ campaign: raised, isUpgraded: false });
+    expect(decodeCampaign(encodeCampaign(raised), world)).toEqual({ campaign: raised, isUpgraded: false, isAwakened: false });
     let next = raised;
     for (let week = 0; week < 20; week++) next = advanceWeek(ignoring(next)).campaign;
     expect(next.realm.week).toBe(60);

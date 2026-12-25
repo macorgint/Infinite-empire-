@@ -5,8 +5,9 @@ import {
   HISTORY_WEEKS, createReport, drawEvent, emptyBook, listAlerts, nextStreak, planWeek, reopenMarket, summarizeWeek,
 } from "@/core/economy";
 import { advanceExploration } from "@/core/exploration";
+import { gather, notesSince } from "@/core/journal";
 import { advanceRealm } from "@/core/realm";
-import type { Campaign, ChronicleEntry, CompletionEvent, NewsItem, ObjectiveId, ResourceId, Stocks, WeekReport } from "@/core/types";
+import type { Campaign, ChronicleEntry, CompletionEvent, JournalEntry, NewsItem, ObjectiveId, ResourceId, Stocks, WeekReport } from "@/core/types";
 import { claimProgress } from "./progress";
 
 /** Ce qui s'est passé pendant une ou plusieurs semaines. */
@@ -19,31 +20,58 @@ export interface WeekOutcome {
   chronicle: readonly ChronicleEntry[];
   /** Nouvelles des provinces et des royaumes, de la plus ancienne à la plus récente. */
   news: readonly NewsItem[];
+  /** Ce que le registre central vient de noter. */
+  notes: readonly JournalEntry[];
 }
 
-const unchanged = (campaign: Campaign): WeekOutcome => ({ campaign, reports: [], completed: [], objectives: [], chronicle: [], news: [] });
+const unchanged = (campaign: Campaign): WeekOutcome => ({ campaign, reports: [], completed: [], objectives: [], chronicle: [], news: [], notes: [] });
 
 /** Le temps attend tant que le trône doit une réponse. */
 export const isWaiting = ({ economy, dynasty, realm }: Campaign): boolean =>
   economy.event !== null || dynasty.decision !== null || dynasty.succession !== null || realm.event !== null;
 
-/**
- * Clôt une semaine : seul endroit où le temps passe. La production, les chantiers, le
- * marché et les événements y avancent ensemble, dans cet ordre, une seule fois.
- *
- * `week` est la semaine que l'appelant croit clore. Si elle l'est déjà (double appui, message
- * reçu deux fois), rien ne change. Un événement, une décision ou une succession sans réponse bloque aussi le passage.
- */
-export function advanceWeek(campaign: Campaign, week = weekOf(campaign.day)): WeekOutcome {
-  if (week !== weekOf(campaign.day) || isWaiting(campaign)) return unchanged(campaign);
+/** Une nouvelle grave qui touche le joueur : elle peut arrêter le temps. */
+export const isAlarming = ({ campaign: { realm }, chronicle, news, notes }: WeekOutcome): boolean =>
+  news.some(({ weight, tone, kingdoms }) => weight === 3 && tone === "bad" && kingdoms.includes(realm.playerId)) ||
+  notes.some(({ kind, weight, tone }) => weight === 3 && tone === "bad" && kind !== "news" && kind !== "chronicle") ||
+  chronicle.some(({ kind, weight }) => weight === 3 && kind === "death");
 
+/**
+ * Fait passer un jour : seul endroit où le temps avance. Les chantiers, les expéditions, la recherche
+ * et les caravanes progressent chaque jour ; le dixième jour clôt la semaine.
+ *
+ * `day` est le jour que l'appelant croit finir. S'il l'est déjà (battement reçu deux fois, deux écrans
+ * ouverts), rien ne change. Un événement, une décision ou une succession sans réponse arrête aussi le temps.
+ */
+export function advanceDay(campaign: Campaign, day = campaign.day): WeekOutcome {
+  if (day !== campaign.day || isWaiting(campaign)) return unchanged(campaign);
+  const tomorrow = day + 1;
+  const closes = tomorrow % DAYS_PER_WEEK === 0;
+  const lived = liveDay({ ...campaign, day: tomorrow });
+  if (closes) return closeWeek(lived, campaign);
+  // Un chantier fini en cours de semaine sert aussitôt ; le bilan de la semaine le citera.
+  const { capital, events } = completeProjects(lived.capital, tomorrow);
+  if (events.length === 0) return { ...unchanged(lived), notes: notesSince(campaign.journal, lived.journal) };
+  const { economy } = lived;
+  const next = { ...lived, capital, economy: { ...economy, finished: [...economy.finished, ...events] } };
+  return { ...unchanged(next), completed: events, notes: notesSince(campaign.journal, next.journal) };
+}
+
+/** Ce qui avance chaque jour. L'ordre est fixe, et chaque système ne passe qu'une fois. */
+const liveDay = (campaign: Campaign): Campaign => campaign;
+
+/** Clôt la semaine : la production, le marché, la dynastie et les royaumes y avancent ensemble, dans cet ordre. */
+function closeWeek(lived: Campaign, before: Campaign): WeekOutcome {
+  const { day } = lived;
+  const week = weekOf(day) - 1;
+  const campaign = { ...lived, day: week * DAYS_PER_WEEK };
   const plan = planWeek(campaign);
   const { flows, population } = plan;
   const { economy } = campaign;
-  const day = campaign.day + DAYS_PER_WEEK;
 
   // Les chantiers finis cette semaine produiront à partir de la suivante.
-  const { capital, events: completed } = completeProjects(campaign.capital, day);
+  const { capital, events } = completeProjects(campaign.capital, day);
+  const completed = [...economy.finished, ...events];
   const report = createReport(plan, economy.book, completed);
 
   let next: Campaign = {
@@ -62,6 +90,7 @@ export function advanceWeek(campaign: Campaign, week = weekOf(campaign.day)): We
       modifiers: economy.modifiers.filter(({ until }) => until === null || until > week + 1),
       counters: { ...economy.counters, surplusWeeks: flows.gold.net > 0 ? economy.counters.surplusWeeks + 1 : 0 },
       book: emptyBook(flows.gold.after),
+      finished: [],
       report,
       history: [...economy.history, summarizeWeek(report)].slice(-HISTORY_WEEKS),
     },
@@ -75,11 +104,27 @@ export function advanceWeek(campaign: Campaign, week = weekOf(campaign.day)): We
   // Le reste du monde vient après Memses : ses armées et ses provinces ont déjà été payées par le bilan.
   next = advanceExploration(advanceRealm(next));
   const claimed = claimProgress(next);
-  const known = campaign.dynasty.chronicle.length;
-  return {
-    campaign: claimed.campaign, reports: [report], completed, objectives: claimed.reached, chronicle: claimed.campaign.dynasty.chronicle.slice(known),
-    news: claimed.campaign.realm.news.filter((item) => item.week === week + 1),
-  };
+  const known = new Set(before.dynasty.chronicle.map(({ id }) => id));
+  const chronicle = claimed.campaign.dynasty.chronicle.filter(({ id }) => !known.has(id));
+  const news = claimed.campaign.realm.news.filter((item) => item.week === week + 1);
+  const told = gather(claimed.campaign, chronicle, news);
+  return { campaign: told, reports: [report], completed: events, objectives: claimed.reached, chronicle, news, notes: notesSince(before.journal, told.journal) };
+}
+
+const join = (a: WeekOutcome, b: WeekOutcome): WeekOutcome => ({
+  campaign: b.campaign, reports: [...a.reports, ...b.reports], completed: [...a.completed, ...b.completed], objectives: [...a.objectives, ...b.objectives],
+  chronicle: [...a.chronicle, ...b.chronicle], news: [...a.news, ...b.news], notes: [...a.notes, ...b.notes],
+});
+
+/** Fait passer, jour après jour, le reste de la semaine en cours. Une question arrivée en route l'arrête. */
+export function advanceWeek(campaign: Campaign, week = weekOf(campaign.day)): WeekOutcome {
+  let outcome = unchanged(campaign);
+  while (weekOf(outcome.campaign.day) === week) {
+    const next = advanceDay(outcome.campaign);
+    if (next.campaign === outcome.campaign) break;
+    outcome = join(outcome, next);
+  }
+  return outcome;
 }
 
 export const MAX_SKIP = 6;
@@ -97,17 +142,19 @@ export function advanceUntilDecision(start: Campaign, week = weekOf(start.day), 
   const reports: WeekReport[] = [];
   const chronicle: ChronicleEntry[] = [];
   const news: NewsItem[] = [];
+  const notes: JournalEntry[] = [];
   for (let passed = 0; passed < limit; passed++) {
     const outcome = advanceWeek(campaign);
     reports.push(...outcome.reports);
     chronicle.push(...outcome.chronicle);
     news.push(...outcome.news);
+    notes.push(...outcome.notes);
     campaign = outcome.campaign;
     const isCalm =
       outcome.reports.length > 0 && outcome.completed.length === 0 && outcome.objectives.length === 0 && !isWaiting(campaign) && outcome.chronicle.every(({ weight }) => weight < 3) &&
-      outcome.news.every(({ weight }) => weight < 3) &&
+      outcome.news.every(({ weight }) => weight < 3) && outcome.notes.every(({ weight }) => weight < 3) &&
       [...dangers(campaign)].every((danger) => known.has(danger));
-    if (!isCalm) return { campaign, reports, completed: outcome.completed, objectives: outcome.objectives, chronicle, news };
+    if (!isCalm) return { campaign, reports, completed: outcome.completed, objectives: outcome.objectives, chronicle, news, notes };
   }
-  return { campaign, reports, completed: [], objectives: [], chronicle, news };
+  return { campaign, reports, completed: [], objectives: [], chronicle, news, notes };
 }

@@ -14,6 +14,7 @@ export const createEconomy = (gold: number): Economy => ({
   market: createMarket(),
   routes: [],
   book: emptyBook(gold),
+  finished: [],
   event: null,
   eventLog: [],
   completed: [],

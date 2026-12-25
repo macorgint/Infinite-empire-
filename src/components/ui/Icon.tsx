@@ -19,13 +19,61 @@ export type IconName =
   | "forward"
   | "terrain"
   | "stability"
-  | "tile";
+  | "tile"
+  | "play"
+  | "pause"
+  | "covert"
+  | "calendar"
+  | "scroll"
+  | "heart"
+  | "mind";
 
 const soft = { fill: "currentColor", fillOpacity: 0.28 };
 const solid = { fill: "currentColor", stroke: "none" };
 
 /** Pictogrammes provisoires, tracés dans un carré de 24 × 24. */
 const PATHS: Record<IconName, ReactNode> = {
+  exploration: (
+    <>
+      <circle cx="12" cy="12" r="9" {...soft} />
+      <path d="m15.8 8.200-2.300 5.300-5.300 2.300 2.300-5.300Z" fill="currentColor" stroke="none" />
+      <path d="M12 3v2.200M12 18.800V21M3 12h2.200M18.800 12H21" />
+    </>
+  ),
+  technology: (
+    <>
+      <path d="M12 3 5 7v10l7 4 7-4V7Z" {...soft} />
+      <circle cx="12" cy="12" r="2.600" {...solid} />
+      <path d="M12 3v6.400M5 7l4.800 3.500M19 7l-4.800 3.500M5 17l4.800-3.500M19 17l-4.800-3.500M12 21v-6.400" />
+    </>
+  ),
+  play: <path d="M7 4.500v15l12-7.500Z" {...solid} />,
+  pause: <path d="M7 5h3.500v14H7ZM13.500 5H17v14h-3.500Z" {...solid} />,
+  covert: (
+    <>
+      <path d="M3 9.500c3-1.500 6-2 9-2s6 .5 9 2c0 5-2.500 8-5.500 8-2 0-2.500-2-3.500-2s-1.500 2-3.500 2C5.500 17.500 3 14.500 3 9.500Z" {...soft} />
+      <path d="M6.500 11.500c1.300-.6 2.600-.4 3.700.6M17.500 11.500c-1.300-.6-2.600-.4-3.700.6" />
+    </>
+  ),
+  calendar: (
+    <>
+      <path d="M4 6h16v14H4Z" {...soft} />
+      <path d="M4 10.500h16M8 3.500V8M16 3.500V8M8 14h2M14 14h2M8 17h2" />
+    </>
+  ),
+  scroll: (
+    <>
+      <path d="M6 3.500h12v17H6Z" {...soft} />
+      <path d="M9 8h6M9 12h6M9 16h3.500" />
+    </>
+  ),
+  heart: <path d="M12 20c-5-3.800-8-6.800-8-10.500C4 7 5.800 5 8.200 5c1.600 0 3 .9 3.800 2.300C12.800 5.900 14.200 5 15.800 5 18.200 5 20 7 20 9.500c0 3.700-3 6.700-8 10.500Z" {...soft} />,
+  mind: (
+    <>
+      <path d="M12 3a7 7 0 0 0-4 12.700V18h8v-2.300A7 7 0 0 0 12 3Z" {...soft} />
+      <path d="M9.500 21h5M12 8v4M10 10h4" />
+    </>
+  ),
   gold: (
     <>
       <circle cx="12" cy="12" r="9" {...soft} />

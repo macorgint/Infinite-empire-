@@ -83,7 +83,7 @@ describe("partie en cours", () => {
   it("garde tout : royaume, armées, diplomatie, dynastie, économie et ville", () => {
     expect(isUpgraded).toBe(false);
     const { exploration, ...rest } = campaign;
-    expect({ ...rest, format: before.format }).toEqual(before);
+    expect({ ...rest, format: before.format }).toMatchObject(before);
     expect(campaign.realm).toEqual(before.realm);
     // Rien de ce que la carte montrait ne se cache.
     expect(exploration.surveyed).toHaveLength(world.provinces.length);

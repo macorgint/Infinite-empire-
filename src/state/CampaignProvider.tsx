@@ -1,18 +1,20 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
 import { dateOf, weekOf, type GameDate } from "@/core/calendar";
 import { listStocks, reportOf, startCampaign } from "@/core/campaign";
 import type { CapitalReport } from "@/core/capital";
 import { listAlerts, planWeek, statusOfEconomy, type Alert, type EconomicStatus, type Trade } from "@/core/economy";
 import type {
-  BuildingType, Campaign, DecreeId, DynastyGuideStep, EconomicEventId, GuideStep, RealmGuideStep, ResourceStock, TaxPolicy, WeekPlan,
+  BuildingType, Campaign, Clock, DecreeId, DynastyGuideStep, EconomicEventId, GuideStep, RealmGuideStep, ResourceStock, TaxPolicy, WeekPlan,
 } from "@/core/types";
 import { gameEvents } from "@/game/bridge/gameEvents";
-import { loadCampaign, saveCampaign } from "@/services/campaignStorage";
+import { loadCampaign } from "@/services/campaignStorage";
 import { reduceCampaign, type CampaignState, type Notice, type NoticeContent } from "./campaignReducer";
 import type { RoyalAct } from "./royalActs";
 import type { StateAct } from "./stateActs";
+import { useAutosave } from "./useAutosave";
+import { useGameClock } from "./useGameClock";
 import { useWorld, type GameWorld } from "./WorldProvider";
 
 interface GameCampaign {
@@ -25,6 +27,10 @@ interface GameCampaign {
   stocks: readonly ResourceStock[];
   date: GameDate;
   notices: readonly Notice[];
+  /** Met le temps en marche, en pause, ou change son allure. */
+  setClock(change: Partial<Clock>): void;
+  readJournal(): void;
+  /** Passe d'un coup le reste de la semaine. */
   endWeek(): void;
   /** Enchaîne les semaines calmes, jusqu'à la prochaine décision. */
   skipWeeks(): void;
@@ -62,27 +68,27 @@ function openCampaign({ world, isMigrated, conversion }: GameWorld): CampaignSta
   if (isMigrated) contents.push({ kind: "migrated", seed: world.seed });
   if (conversion) contents.push({ kind: "converted", seed: world.seed, isSaved: conversion === "saved" });
   if (saved?.isUpgraded) contents.push({ kind: "renewed" });
+  if (saved?.isAwakened) contents.push({ kind: "awakened" });
+  else if (saved) contents.push({ kind: "stood" });
+  // Rien ne se passe pendant l'absence du joueur, et rien ne repart sans lui.
+  const campaign = saved?.campaign ?? startCampaign(world);
   return {
-    campaign: saved?.campaign ?? startCampaign(world),
+    campaign: { ...campaign, clock: { ...campaign.clock, paused: true } },
     notices: contents.map((content, id) => ({ id, content })),
     nextNotice: contents.length,
   };
 }
 
-/** Partie en cours : exécute les ordres, clôt les semaines et sauvegarde. Le temps n'avance que sur ordre du joueur. */
+/** Partie en cours : exécute les ordres, fait passer les jours et sauvegarde. */
 export function CampaignProvider({ children }: { children: ReactNode }) {
   const opened = useWorld();
   const [state, dispatch] = useReducer(reduceCampaign, null, () => openCampaign(opened));
   const { campaign, notices } = state;
-  const saveFailed = useRef(false);
   // Stable d'un rendu à l'autre : une nouvelle décision ne prolonge pas les messages.
   const dismissNotice = useCallback((id: number) => dispatch({ type: "dismiss", id }), []);
 
-  useEffect(() => {
-    if (saveCampaign(campaign) || saveFailed.current) return;
-    saveFailed.current = true;
-    dispatch({ type: "notify", content: { kind: "notSaved" } });
-  }, [campaign]);
+  useAutosave(campaign, useCallback(() => dispatch({ type: "notify", content: { kind: "notSaved" } }), []));
+  useGameClock(campaign, dispatch);
 
   // La carte ne redessine Memses que si un bâtiment ou un niveau change.
   const { capital } = campaign;
@@ -105,6 +111,8 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
       status: statusOfEconomy(campaign, plan, alerts),
       stocks: listStocks(campaign, plan),
       date: dateOf(campaign.day),
+      setClock: (change) => dispatch({ type: "clock", change }),
+      readJournal: () => dispatch({ type: "readJournal" }),
       endWeek: () => dispatch({ type: "endWeek", week }),
       skipWeeks: () => dispatch({ type: "skip", week }),
       construct: (type) => dispatch({ type: "order", order: { kind: "construct", provinceId: campaign.capital.provinceId, type } }),

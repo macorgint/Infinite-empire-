@@ -198,6 +198,8 @@ export interface Economy {
   market: MarketState;
   routes: readonly TradeRoute[];
   book: WeekBook;
+  /** Chantiers achevés depuis le début de la semaine, pour son bilan. */
+  finished: readonly CompletionEvent[];
   /** Événement qui attend une réponse. */
   event: EconomicEventId | null;
   eventLog: readonly { id: EconomicEventId; week: number }[];

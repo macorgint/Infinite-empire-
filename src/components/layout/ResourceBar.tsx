@@ -9,7 +9,7 @@ import { formatAmount, formatChange, t } from "@/i18n";
 import { useCampaign } from "@/state/CampaignProvider";
 
 export function ResourceBar() {
-  const { stocks, date } = useCampaign();
+  const { stocks } = useCampaign();
   const [openId, setOpenId] = useState<ResourceId | null>(null);
 
   // Au doigt, l'info-bulle s'ouvre d'un appui et se ferme au suivant.
@@ -38,11 +38,6 @@ export function ResourceBar() {
           />
         ))}
       </ul>
-      <p className="date">
-        <strong>{t.date(date.year)}</strong>
-        <span>{t.seasons[date.season]}</span>
-        <span>{t.week(date.week)}</span>
-      </p>
     </header>
   );
 }

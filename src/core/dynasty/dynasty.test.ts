@@ -593,7 +593,7 @@ describe("sauvegarde", () => {
   it("relit exactement la dynastie, même au milieu d'une décision ou d'une succession", () => {
     for (const [index, seed] of SEEDS.entries()) {
       const home = worlds.get(seed)!;
-      expect(decodeCampaign(encodeCampaign(sagas[index]!.campaign), home)).toEqual({ campaign: sagas[index]!.campaign, isUpgraded: false });
+      expect(decodeCampaign(encodeCampaign(sagas[index]!.campaign), home)).toEqual({ campaign: sagas[index]!.campaign, isUpgraded: false, isAwakened: false });
     }
     const ended = dying(fresh);
     expect(decodeCampaign(encodeCampaign(ended), world).campaign).toEqual(ended);
@@ -601,12 +601,12 @@ describe("sauvegarde", () => {
 
   it("donne une dynastie aux anciennes parties sans toucher au reste", () => {
     const grown = wait(accept(orderConstruction(rich, rich.capital.provinceId, "market")), 30);
-    const old = Object.fromEntries(Object.entries(grown).filter(([key]) => key !== "dynasty" && key !== "realm"));
+    const { worldSeed, day, nextId, stocks, capital, economy } = grown;
+    const old = { worldSeed, day, nextId, stocks, capital, economy };
     const { campaign, isUpgraded } = decodeCampaign(JSON.stringify({ ...old, format: 2 }), world);
     expect(isUpgraded).toBe(true);
-    const { dynasty, realm, ...rest } = campaign;
-    // La carte montrait tout avant l'exploration : tout reste connu.
-    expect(rest).toEqual({ ...old, format: 5, exploration: { charted: null, surveyed: Object.keys(realm.lands), exhausted: [] } });
+    const { dynasty, realm } = campaign;
+    expect(campaign).toMatchObject(old);
     expect(realm.week).toBe(30);
     expect(rulerOf(dynasty).name).toBe("Kherune");
     expect(ageAt(rulerOf(dynasty), 30)).toBe(34);

@@ -1,0 +1,37 @@
+import { DAYS_PER_SEASON, DAYS_PER_WEEK, weekOf } from "@/core/calendar";
+import { ADULT_AGE, WEEKS_PER_LIFE_YEAR, ageAt } from "@/core/dynasty";
+import { armiesOf, weeksToArrive } from "@/core/realm";
+import type { Campaign, JournalLink } from "@/core/types";
+
+export type UpcomingKind = "building" | "expansion" | "army" | "majority" | "season" | "expedition" | "tech" | "caravan" | "contract" | "smuggling" | "wedding";
+
+/** Un moment déjà prévu : la barre du temps l'annonce avant qu'il n'arrive. */
+export interface Upcoming {
+  id: string;
+  kind: UpcomingKind;
+  day: number;
+  params: Readonly<Record<string, string | number>>;
+  link: JournalLink | null;
+}
+
+const closeOf = (campaign: Campaign, weeks: number) => (weekOf(campaign.day) + weeks) * DAYS_PER_WEEK;
+
+/** Moments à venir, du plus proche au plus lointain. Rien d'incertain n'y figure : ni mort, ni guerre, ni hasard. */
+export function listUpcoming(campaign: Campaign): readonly Upcoming[] {
+  const { capital, realm, dynasty, day } = campaign;
+  const week = weekOf(day);
+  const list: Upcoming[] = [];
+  for (const { id, type, project } of capital.buildings) if (project) list.push({ id, kind: "building", day: project.endDay, params: { type, level: project.targetLevel }, link: null });
+  if (capital.expansion) list.push({ id: "expansion", kind: "expansion", day: capital.expansion.endDay, params: { level: capital.expansion.targetLevel }, link: null });
+  for (const army of armiesOf(realm, realm.playerId)) {
+    if (army.route.length === 0) continue;
+    const landId = army.route.at(-1)!;
+    list.push({ id: army.id, kind: "army", day: closeOf(campaign, weeksToArrive(realm, army)), params: { landId }, link: { to: "land", id: landId } });
+  }
+  for (const person of Object.values(dynasty.characters)) {
+    if (!person.royal || person.deathWeek !== null || ageAt(person, week) !== ADULT_AGE - 1) continue;
+    list.push({ id: person.id, kind: "majority", day: (person.birthWeek + ADULT_AGE * WEEKS_PER_LIFE_YEAR) * DAYS_PER_WEEK, params: { name: person.name }, link: { to: "person", id: person.id } });
+  }
+  list.push({ id: "season", kind: "season", day: (Math.floor(day / DAYS_PER_SEASON) + 1) * DAYS_PER_SEASON, params: {}, link: null });
+  return list.filter((item) => item.day > day).toSorted((a, b) => a.day - b.day || a.id.localeCompare(b.id));
+}

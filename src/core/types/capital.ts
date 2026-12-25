@@ -2,7 +2,9 @@ import type { Dynasty } from "./dynasty";
 import type { Economy } from "./economy";
 import type { Exploration } from "./exploration";
 import type { Realm } from "./geopolitics";
+import type { Journal } from "./journal";
 import type { ResourceAmounts, ResourceId, Stocks } from "./resources";
+import type { Clock } from "./simulation";
 import type { DevelopmentLevel, MineralStock, ProvinceId, TerrainType, WaterSource } from "./world";
 
 export type BuildingCategory = "economic" | "infrastructure" | "royal" | "military";
@@ -130,4 +132,7 @@ export interface Campaign {
   dynasty: Dynasty;
   realm: Realm;
   exploration: Exploration;
+  /** Allure du temps. Le temps lui-même n'est écrit que dans `day`. */
+  clock: Clock;
+  journal: Journal;
 }

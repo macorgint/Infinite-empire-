@@ -24,6 +24,7 @@ import { dynastyTexts } from "./dynastyTexts";
 import { economyTexts } from "./economyTexts";
 import { CURRENCY_NAME } from "./names";
 import { mapTexts, newLandmarks } from "./mapTexts";
+import { livingTexts } from "./livingTexts";
 import { realmTexts } from "./realmTexts";
 
 const currency = CURRENCY_NAME.toLowerCase();
@@ -43,6 +44,9 @@ const views: Record<ViewId, { label: string; title: string; subtitle: string }> 
   provinces: { label: "Provinces", title: "Provinces", subtitle: "Lands known to the crown" },
   economy: { label: "Economy", title: "Imperial Economy", subtitle: "Stores, people, accounts and trade" },
   dynasty: { label: "Dynasty", title: "House Akhemar", subtitle: "Rulers, family, court and heirs" },
+  exploration: { label: "Exploration", title: "Exploration", subtitle: "Expeditions, discoveries and unknown lands" },
+  technology: { label: "Technology", title: "Halls of Knowledge", subtitle: "Research, scholars and ancient science" },
+  trade: { label: "Trade", title: "Trade Routes", subtitle: "Caravans, contracts, markets and quieter business" },
   military: { label: "Military", title: "Armies of Nephar", subtitle: "Hosts, commanders and recruits" },
   war: { label: "War", title: "War Room", subtitle: "Wars, sieges and terms of peace" },
   diplomacy: { label: "Diplomacy", title: "Foreign Courts", subtitle: "Oaths, rivals and trading partners" },
@@ -488,6 +492,9 @@ export const en = {
     sold: (quantity: string, name: string, total: string) => `You sold ${quantity} ${name} for ${total} ${currency}.`,
     decreed: (name: string, duration: string) => `${name} is in force for ${duration}.`,
     answered: (title: string, effects: string) => `${title}: ${effects}.`,
+    awakened: "Time now flows day by day. Press play in the bar below to begin, and pause whenever you want. Your city, family, realm and stores are exactly as you left them.",
+    stood: "Time stood still while you were away. Press play when you are ready.",
+    halted: "Time has stopped so that you can read this.",
     notSaved: "This browser refused to save your progress.",
   },
   provinces: {
@@ -510,6 +517,7 @@ export const en = {
   dynasty: dynastyTexts,
   realm: realmTexts,
   atlas: mapTexts,
+  living: livingTexts,
 };
 
 export type Messages = typeof en;

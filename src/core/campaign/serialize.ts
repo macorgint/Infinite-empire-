@@ -3,28 +3,56 @@ import { buildingDefinition, BUILDING_TYPES, CAPITAL_STAGES } from "@/core/capit
 import { createDynasty, isSoundDynasty } from "@/core/dynasty";
 import { MODIFIERS, OBJECTIVES, RESOURCE_IDS, capacitiesOf, createEconomy, eventDefinition, heritageFor } from "@/core/economy";
 import { UNEXPLORED, fullExploration, isSoundExploration } from "@/core/exploration";
+import { EMPTY_JOURNAL, isSoundJournal } from "@/core/journal";
 import { createRealm, isSoundRealm } from "@/core/realm";
+import { NEW_CLOCK, isSoundClock } from "@/core/simulation/clock";
 import type { Campaign, World } from "@/core/types";
 import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
 
+export interface DecodedCampaign {
+  campaign: Campaign;
+  /** Partie d'avant les royaumes vivants : le joueur doit apprendre ce qui a changé. */
+  isUpgraded: boolean;
+  /** Partie d'avant le temps continu : rien ne s'y perd, mais le jeu ne se joue plus pareil. */
+  isAwakened: boolean;
+}
+
+const FORMATS = [1, 2, 3, 4, 5, CAMPAIGN_FORMAT];
+
 /** Relit une partie sauvegardée ; lève une erreur si elle est abîmée ou d'un autre monde. */
-export function decodeCampaign(text: string, world: World): { campaign: Campaign; isUpgraded: boolean } {
+export function decodeCampaign(text: string, world: World): DecodedCampaign {
   const saved = JSON.parse(text) as Campaign;
   const format = saved?.format;
-  if (![1, 2, 3, 4, CAMPAIGN_FORMAT].includes(format)) throw new Error(`Format de partie inconnu : ${format}`);
+  if (!FORMATS.includes(format)) throw new Error(`Format de partie inconnu : ${format}`);
   if (saved.worldSeed !== world.seed) throw new Error("Cette partie appartient à un autre monde");
-  if (!isSound(saved, format === 1) || (format >= 3 && !isSoundDynasty(saved.dynasty)) || (format >= 4 && !isSoundRealm(saved.realm, saved)) || (format === CAMPAIGN_FORMAT && !isSoundExploration(saved.exploration, saved))) throw new Error("La partie sauvegardée est abîmée");
-  if (format === CAMPAIGN_FORMAT) return { campaign: saved, isUpgraded: false };
-  // Avant l'exploration, la carte montrait tout : rien de ce que le joueur connaissait ne se cache.
-  // Seule la connaissance de la carte s'ajoute : rien de neuf à annoncer dans la partie elle-même.
-  if (format === 4) return { campaign: fullExploration({ ...saved, format: CAMPAIGN_FORMAT }), isUpgraded: false };
-  const ruled = format === 3 ? saved : addDynasty(saved);
-  return { campaign: fullExploration(addRealm(format === 1 ? addEconomy(ruled, world) : ruled, world)), isUpgraded: true };
+  const isSoundSave =
+    isSound(saved, format === 1) && (format < 3 || isSoundDynasty(saved.dynasty)) && (format < 4 || isSoundRealm(saved.realm, saved)) &&
+    (format < 5 || isSoundExploration(saved.exploration, saved)) && (format < 6 || isSoundLiving(saved));
+  if (!isSoundSave) throw new Error("La partie sauvegardée est abîmée");
+  if (format === CAMPAIGN_FORMAT) return { campaign: saved, isUpgraded: false, isAwakened: false };
+  return { campaign: awaken(upgrade(saved, world)), isUpgraded: format < 4, isAwakened: true };
 }
+
+/** Mène une ancienne partie jusqu'au format 5, sans rien lui retirer. */
+function upgrade(saved: Campaign, world: World): Campaign {
+  const { format } = saved;
+  if (format === 5) return saved;
+  // Avant l'exploration, la carte montrait tout : rien de ce que le joueur connaissait ne se cache.
+  if (format === 4) return fullExploration(saved);
+  const ruled = format === 3 ? saved : addDynasty(saved);
+  return fullExploration(addRealm(format === 1 ? addEconomy(ruled, world) : ruled, world));
+}
+
+/** Ajoute le temps continu à une partie du format 5. Elle s'ouvre en pause, au jour où elle s'était arrêtée. */
+const awaken = (campaign: Campaign): Campaign => ({
+  ...campaign, format: CAMPAIGN_FORMAT, clock: NEW_CLOCK, journal: EMPTY_JOURNAL, economy: { ...campaign.economy, finished: [] },
+});
+
+const isSoundLiving = ({ clock, journal, economy }: Campaign): boolean => isSoundClock(clock) && isSoundJournal(journal) && Array.isArray(economy.finished);
 
 const isAmount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
 
-function isSound({ capital, stocks, day, nextId, economy }: Campaign, isOld: boolean): boolean {
+function isSound({ format, capital, stocks, day, nextId, economy }: Campaign, isOld: boolean): boolean {
   const resources = isOld ? RESOURCE_IDS.filter((id) => id !== "water") : RESOURCE_IDS;
   const numbers = [day, nextId, capital.population, capital.land.fertility, ...resources.map((id) => stocks[id])];
   const isCitySound =
@@ -36,7 +64,8 @@ function isSound({ capital, stocks, day, nextId, economy }: Campaign, isOld: boo
   if (!isCitySound || isOld) return isCitySound;
   const known = OBJECTIVES.map(({ id }) => id);
   return (
-    day % DAYS_PER_WEEK === 0 &&
+    // Avant le temps continu, une partie s'arrêtait toujours entre deux semaines.
+    (format >= 6 ? Number.isInteger(day) : day % DAYS_PER_WEEK === 0) &&
     isAmount(capital.land.water.availability) &&
     isAmount(economy.satisfaction) &&
     Object.values(economy.streaks).every(isAmount) &&

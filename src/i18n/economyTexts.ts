@@ -312,8 +312,8 @@ const guide: Record<GuideStep, { title: string; text: string; show: string }> = 
     show: "Visit the market",
   },
   cycle: {
-    title: "Time waits for you",
-    text: "Nothing happens until you end the week. Look at the forecast first, then press End week.",
+    title: "Time runs, and you hold it",
+    text: "Press play to let the days pass, or the space bar. Pause whenever you like: you can still build, order and inspect everything. The stores are counted every tenth day.",
     show: "Open the forecast",
   },
 };
@@ -343,10 +343,10 @@ export const economyTexts = {
   week: {
     label: "Week",
     status: "State of the empire",
-    end: "End week",
-    ending: (season: string, week: number) => `End week ${week}, ${season}`,
+    end: "Finish week",
+    ending: (season: string, week: number) => `Pass the rest of week ${week}, ${season}`,
     skip: "Skip ahead",
-    skipHelp: "Ends up to six weeks and stops as soon as something needs you.",
+    skipHelp: "Passes up to six weeks at once and stops as soon as something needs you.",
     answer: "Answer the dispatch",
     decide: "Answer the court",
     counsel: "Answer the council",
@@ -495,7 +495,7 @@ export const economyTexts = {
   decreeRefusals,
   report: {
     title: (season: string, week: number) => `${season}, week ${week}`,
-    none: "No week has ended yet. The scribes will write the first report when you end this one.",
+    none: "No week has ended yet. The scribes write the first report on the tenth day.",
     opening: "Before",
     closing: "After",
     lost: (amount: string) => `${amount} lost, stores full`,

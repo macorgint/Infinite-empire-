@@ -1,4 +1,4 @@
-import { decodeCampaign, encodeCampaign } from "@/core/campaign";
+import { decodeCampaign, encodeCampaign, type DecodedCampaign } from "@/core/campaign";
 import type { Campaign, World } from "@/core/types";
 
 /** La partie est légère et change souvent : elle est rangée à part du monde, qui ne change pas. */
@@ -15,7 +15,7 @@ export function saveCampaign(campaign: Campaign): boolean {
 }
 
 /** Partie en cours dans ce monde, mise à jour si elle est ancienne, ou `null` s'il faut en commencer une. */
-export function loadCampaign(world: World): { campaign: Campaign; isUpgraded: boolean } | null {
+export function loadCampaign(world: World): DecodedCampaign | null {
   let text: string | null = null;
   try {
     text = localStorage.getItem(KEY);
