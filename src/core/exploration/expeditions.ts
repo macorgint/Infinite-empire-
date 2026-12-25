@@ -10,6 +10,7 @@ import { editKingdom } from "@/core/realm/edit";
 import { landOf } from "@/core/realm/query";
 import { relationStatus, remember } from "@/core/realm/relations";
 import { gainInsight } from "@/core/research/insight";
+import { heldOf, moveGood } from "@/core/trade/goods";
 import type {
   Campaign, CharacterId, EscortId, Expedition, ExpeditionGoal, ExpeditionReport, ExplorerRole, ResourceAmounts, RiskLevel, Site, SupplyId, TroubleId,
 } from "@/core/types";
@@ -19,6 +20,7 @@ import { availableExplorers, explorerSkills } from "./explorers";
 import { chart, isKnownTile, shareKnown, shoreOf, sightOf } from "./fog";
 import { advanceMystery, mysteryAt, nextRumour } from "./mysteries";
 import { canStudy, discoveryOf, siteValue } from "./sites";
+import { relicsOf } from "./spoils";
 
 /* ---------- Réglages ---------- */
 
@@ -29,7 +31,9 @@ export const ESCORTS: Readonly<Record<EscortId, { cost: ResourceAmounts; safety:
   none: { cost: {}, safety: 0, pace: 0.95 }, guides: { cost: { gold: 60 }, safety: 9, pace: 0.95 },
   guards: { cost: { gold: 140, food: 40 }, safety: 17, pace: 1 }, company: { cost: { gold: 280, food: 100 }, safety: 27, pace: 1.12 },
 };
-export const SUPPLIES: Readonly<Record<SupplyId, { share: number; safety: number }>> = { light: { share: 0.55, safety: -10 }, standard: { share: 1, safety: 0 }, ample: { share: 1.6, safety: 9 } };
+export const SUPPLIES: Readonly<Record<SupplyId, { share: number; safety: number }>> = { light: { share: 0.55, safety: -10 }, standard: { share: 1, safety: 0 }, ample: { share: 1.6, safety: 9 }, equipped: { share: 1.6, safety: 18 } };
+/** Équipement des ateliers qu'une expédition équipée emporte pour de bon. */
+export const FIELD_KIT = 4;
 const HOSTILITY = { friendly: 0, cooperative: 0, neutral: 2, suspicious: 9, hostile: 20, atWar: 34 } as const;
 export const maxExpeditions = ({ capital }: Campaign): number => (capital.level >= 3 ? 3 : 2);
 const KEPT = 14;
@@ -49,7 +53,7 @@ export interface ExpeditionOrder {
 }
 
 export type ExpeditionRefusal =
-  | { reason: "leader" } | { reason: "route" } | { reason: "site" } | { reason: "limit"; max: number } | { reason: "tooClose" } | { reason: "resources"; missing: ResourceAmounts };
+  | { reason: "leader" } | { reason: "route" } | { reason: "site" } | { reason: "limit"; max: number } | { reason: "tooClose" } | { reason: "kit"; needed: number } | { reason: "resources"; missing: ResourceAmounts };
 
 export interface ExpeditionPlan {
   route: Route;
@@ -116,6 +120,7 @@ export function checkExpedition(campaign: Campaign, order: ExpeditionOrder, plan
   if ((order.goal === "study" || order.goal === "recover") && !plan.site) return { reason: "site" };
   const max = maxExpeditions(campaign);
   if (activeExpeditions(campaign).length >= max) return { reason: "limit", max };
+  if (order.supplies === "equipped" && heldOf(campaign, "equipment") < FIELD_KIT) return { reason: "kit", needed: FIELD_KIT };
   const missing = missingFor(campaign.stocks, plan.cost);
   return missing && { reason: "resources", missing };
 }
@@ -133,7 +138,7 @@ export function launchExpedition(campaign: Campaign, order: ExpeditionOrder): { 
     workUntil: day + plan.outbound + plan.work, returnDay: day + plan.outbound + plan.work + plan.back, stage: "outbound", risk: plan.risk,
     troubles: 0, charted: 0, found: [], gains: {}, prestige: 0, insight: 0, reports: [{ day, tile: plan.route.tiles[0]!, kind: "left", detail: null }],
   };
-  const paid = spend(campaign, plan.cost, "realm");
+  const paid = spend(order.supplies === "equipped" ? moveGood(campaign, "equipment", -FIELD_KIT) : campaign, plan.cost, "realm");
   const next = { ...paid, exploration: { ...exploration, nextId: exploration.nextId + 1, expeditions: [...exploration.expeditions, expedition] } };
   return { ok: true, campaign: note(next, "expeditionLeft", { params: { name: nameOf(campaign, order.leaderId), goal: order.goal, days: plan.outbound + plan.work + plan.back }, link: { to: "view", view: "exploration" } }) };
 }
@@ -218,7 +223,7 @@ function meetTrouble(campaign: Campaign, start: Expedition, tile: number): { cam
   if (trouble === "lostTrail") delay = random.int(3, 6);
   if (trouble === "thirst") {
     delay = 2;
-    next = hurt(next, start.leaderId, start.supplies === "ample" ? 3 : 9);
+    next = hurt(next, start.leaderId, start.supplies === "ample" || start.supplies === "equipped" ? 3 : 9);
   }
   if (trouble === "illness") {
     delay = 2;
@@ -299,14 +304,15 @@ function comeHome(campaign: Campaign, start: Expedition): Campaign {
   const insight = start.insight + Math.round(start.charted / 12);
   const expedition = reportOn({ ...start, stage: "back", gains, prestige, insight, returnDay: day }, { day, tile: start.path[0]!, kind: "back", detail: null });
   let next = withExpedition(campaign, expedition);
-  next = gainInsight(receive(next, gains, "fortune"), insight);
+  const relics = relicsOf(campaign, start);
+  next = gainInsight(receive(moveGood(next, "relics", relics), gains, "fortune"), insight);
   let { dynasty } = next;
   const leader = dynasty.characters[leaderId];
   if (leader && isAlive(leader)) dynasty = changeOpinion(dynasty, leaderId, 6);
   dynasty = addDeeds(changeStanding(dynasty, { prestige, reputation: prestige >= 8 ? 1 : 0 }), { learning: insight >= 40 ? 1 : 0 });
   const { exploration } = next;
   next = { ...next, dynasty, exploration: { ...exploration, journeys: { ...exploration.journeys, [leaderId]: (exploration.journeys[leaderId] ?? 0) + 1 }, expeditions: trim(exploration.expeditions) } };
-  next = note(next, "expeditionBack", { params: { name: nameOf(next, leaderId), tiles: start.charted, sites: start.found.length, prestige, insight }, tone: "good", weight: 2, link: { to: "view", view: "exploration" } });
+  next = note(next, "expeditionBack", { params: { name: nameOf(next, leaderId), tiles: start.charted, sites: start.found.length, prestige, insight, relics }, tone: "good", weight: 2, link: { to: "view", view: "exploration" } });
   // Un voyage fait parler : quand plus aucune piste ne reste ouverte, une nouvelle rumeur arrive.
   if (next.exploration.mysteries.some(({ stage }) => stage === "rumoured" || stage === "located" || stage === "investigated")) return next;
   const rumour = nextRumour(next);

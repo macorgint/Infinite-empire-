@@ -116,7 +116,7 @@ export interface Plot {
   searched: number | null;
 }
 
-export type MatterKind = "siblingRivalry" | "coldMarriage" | "giftedChild" | "unsuitableLove" | "houseFeud" | "privilegeRequest" | "elderCounsel" | "disputedThrone" | "foreignClaim";
+export type MatterKind = "siblingRivalry" | "coldMarriage" | "giftedChild" | "unsuitableLove" | "houseFeud" | "privilegeRequest" | "merchantPower" | "elderCounsel" | "disputedThrone" | "foreignClaim";
 /** Situation née de la famille réelle, qui attend une réponse jusqu'à `until`. */
 export interface FamilyMatter {
   id: string;

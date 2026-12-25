@@ -1,3 +1,4 @@
+import { aimTexts } from "./aimTexts";
 import { familyTexts } from "./familyTexts";
 import { explorationTexts } from "./explorationTexts";
 import { covertTexts } from "./covertTexts";
@@ -18,6 +19,7 @@ const upcoming: Record<UpcomingKind, string> = {
 
 /** Textes du temps continu et du registre des nouvelles. */
 export const livingTexts = {
+  aims: aimTexts,
   exploration: explorationTexts,
   family: familyTexts,
   technology: technologyTexts,

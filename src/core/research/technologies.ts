@@ -85,8 +85,8 @@ export const technology = (id: TechId): Technology => byId.get(id)!;
 export const isTechId = (id: string): id is TechId => byId.has(id as TechId);
 
 /** Coût en points de savoir, et durée la plus courte : une équipe immense ne fait pas tout en un jour. */
-const COST: Readonly<Record<TechTier, number>> = { 1: 60, 2: 140, 3: 280, 4: 480, 5: 780 };
-const LEAST_DAYS: Readonly<Record<TechTier, number>> = { 1: 12, 2: 22, 3: 36, 4: 52, 5: 75 };
+const COST: Readonly<Record<TechTier, number>> = { 1: 60, 2: 200, 3: 480, 4: 950, 5: 1_600 };
+const LEAST_DAYS: Readonly<Record<TechTier, number>> = { 1: 12, 2: 24, 3: 42, 4: 65, 5: 95 };
 export const costOfTech = (id: TechId): number => COST[technology(id).tier];
 export const leastDays = (id: TechId): number => LEAST_DAYS[technology(id).tier];
 

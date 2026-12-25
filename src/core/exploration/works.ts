@@ -4,9 +4,10 @@ import { note } from "@/core/journal";
 import { addMark } from "@/core/realm/edit";
 import { holderOf, landOf } from "@/core/realm/query";
 import { gainInsight } from "@/core/research/insight";
-import type { Campaign, DepositId, DepositKind, MysteryChoice, MysteryId, ResourceAmounts, ResourceId } from "@/core/types";
+import type { Campaign, DepositId, DepositKind, MysteryChoice, MysteryId, ResourceAmounts, ResourceId, Site } from "@/core/types";
 import { discoveryOf } from "./sites";
 import { advanceMystery, mysteryDefinition } from "./mysteries";
+import { mineralYield } from "./spoils";
 
 /* ---------- Décider du sort d'un mystère ---------- */
 
@@ -68,13 +69,18 @@ export function openMine(campaign: Campaign, id: DepositId): { ok: true; campaig
 
 /** Production hebdomadaire des gisements ouverts ; une terre perdue ne rend plus rien. */
 export function mineIncome({ exploration, realm, atlas }: Campaign, resource: ResourceId): number {
-  let total = 0;
-  for (const { depositId } of exploration.mines) {
+  return workingMines({ exploration, realm, atlas }).reduce((total, { type, richness }) => {
+    const [id, amount] = mineYield(type as DepositKind, richness);
+    return id === resource ? total + amount : total;
+  }, 0);
+}
+/** Minéraux rares que ces mêmes gisements envoient à l'entrepôt chaque semaine. */
+export const mineralIncome = (campaign: Pick<Campaign, "exploration" | "realm" | "atlas">): number =>
+  Math.round(workingMines(campaign).reduce((sum, { type, richness }) => sum + mineralYield(type as DepositKind, richness), 0) * 10) / 10;
+
+const workingMines = ({ exploration, realm, atlas }: Pick<Campaign, "exploration" | "realm" | "atlas">): readonly Site[] =>
+  exploration.mines.flatMap(({ depositId }) => {
     const site = atlas.sites[depositId]!;
     const land = landOf(realm, site.provinceId);
-    if (land.ownerId !== realm.playerId || holderOf(land) !== realm.playerId || land.revoltSince !== null || exploration.exhausted.includes(depositId)) continue;
-    const [id, amount] = mineYield(site.type as DepositKind, site.richness);
-    if (id === resource) total += amount;
-  }
-  return total;
-}
+    return land.ownerId !== realm.playerId || holderOf(land) !== realm.playerId || land.revoltSince !== null || exploration.exhausted.includes(depositId) ? [] : [site];
+  });

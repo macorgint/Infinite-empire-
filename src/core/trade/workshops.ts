@@ -1,3 +1,4 @@
+import { mineralIncome } from "@/core/exploration/works";
 import type { AdvancedGood, Campaign, ResourceId } from "@/core/types";
 import { RECIPES, canCraft, moveGood } from "./goods";
 
@@ -39,10 +40,11 @@ const working = (campaign: Workplace) => (campaign.trade.lines.some(Boolean) ? r
 export const lineNeeds = (campaign: Workplace, resource: ResourceId): number => working(campaign).reduce((sum, { good }) => sum + (RECIPES[good!]!.input[resource] ?? 0), 0);
 
 /** Range à l'entrepôt ce que les ateliers ont fait. `before` est la partie d'avant le bilan, qui a déjà payé les matières. */
-export function storeOutput(campaign: Campaign, before: Workplace): Campaign {
+export function storeOutput(campaign: Campaign, before: Campaign): Campaign {
   let next = campaign;
   for (const { good } of working(before)) next = moveGood(next, good!, RECIPES[good!]!.output);
-  return next;
+  const minerals = Math.min(mineralIncome(before), Math.max(0, storeRoom(before) - (next.trade.goods.rareMinerals ?? 0)));
+  return minerals > 0 ? moveGood(next, "rareMinerals", minerals) : next;
 }
 
 /** Donne un nouvel ouvrage à un atelier, ou le laisse au repos. */

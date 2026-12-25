@@ -11,6 +11,7 @@ export * from "./explorers";
 export * from "./fog";
 export * from "./mysteries";
 export * from "./sites";
+export * from "./spoils";
 export * from "./targets";
 export * from "./works";
 

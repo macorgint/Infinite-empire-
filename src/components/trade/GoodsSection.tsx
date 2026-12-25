@@ -6,6 +6,7 @@ import {
   ADVANCED_GOODS, CATALOGUE, CRAFTED, GOOD_IDS, RECIPES, accessTo, canCraft, homeValue, knownMarkets, marketOwner, priceAt, readLines, storeRoom, techNeeded,
 } from "@/core/trade";
 import { banOf } from "@/core/covert";
+import { RELIC_INSIGHT } from "@/core/research";
 import type { AdvancedGood, GoodId } from "@/core/types";
 import { formatNumber, formatPrice, formatSigned, formatTenth, t } from "@/i18n";
 import { describeAmounts } from "@/i18n/capitalTexts";
@@ -59,6 +60,7 @@ export function GoodsSection() {
                 <small>{t.living.technology.goods[good].text}</small>
                 <div className="army-orders">
                   {[...new Set([half, amount])].filter((count) => count <= amount).map((count) => <button key={count} type="button" className="text-button" onClick={() => act({ kind: "sellAtHome", good, quantity: count })}>{words.sell(formatTenth(count), formatNumber(homeValue(campaign, good, count)))}</button>)}
+                  {good === "relics" && amount >= 1 && <button type="button" className="text-button" onClick={() => act({ kind: "studyRelic" })}>{words.study(RELIC_INSIGHT)}</button>}
                 </div>
               </li>
             );

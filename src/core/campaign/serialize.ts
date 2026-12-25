@@ -10,6 +10,7 @@ import { createRealm, isSoundRealm } from "@/core/realm";
 import { UNTAUGHT, isSoundResearch } from "@/core/research/state";
 import { techsForLevel } from "@/core/research/technologies";
 import { NO_COVERT, isSoundCovert } from "@/core/covert/state";
+import { NO_AIMS, isSoundAims } from "@/core/aims/state";
 import { NO_TRADE, isSoundTrade } from "@/core/trade/state";
 import { NEW_CLOCK, isSoundClock } from "@/core/simulation/clock";
 import type { Campaign, World } from "@/core/types";
@@ -53,15 +54,15 @@ function upgrade(saved: Campaign, world: World): Campaign {
 
 /** Sections que les anciennes parties n'avaient pas et que les calculs de l'économie lisent. */
 const withLivingParts = (saved: Campaign): Campaign => ({
-  ...saved, capital: { ...saved.capital, boons: {} }, research: UNTAUGHT, trade: NO_TRADE, covert: NO_COVERT, exploration: { ...saved.exploration, exhausted: saved.exploration?.exhausted ?? [], mines: [], discoveries: [], mysteries: [], expeditions: [] },
+  ...saved, capital: { ...saved.capital, boons: {} }, research: UNTAUGHT, trade: NO_TRADE, covert: NO_COVERT, aims: NO_AIMS, exploration: { ...saved.exploration, exhausted: saved.exploration?.exhausted ?? [], mines: [], discoveries: [], mysteries: [], expeditions: [] },
 });
 
 /** Ajoute le temps continu et les systèmes vivants à une partie du format 5. Elle s'ouvre en pause, au jour où elle s'était arrêtée. */
 const awaken = (campaign: Campaign): Campaign =>
   shroudWorld({ ...campaign, ...foundHouses(campaign.dynasty, campaign.worldSeed, weekOf(campaign.day)), format: CAMPAIGN_FORMAT, clock: NEW_CLOCK, journal: EMPTY_JOURNAL, economy: { ...campaign.economy, finished: [] } });
 
-const isSoundLiving = ({ clock, journal, economy, families, dynasty, realm, research, trade, covert }: Campaign): boolean =>
-  isSoundTrade(trade, { dynasty, realm }) && isSoundCovert(covert, { dynasty, realm }) &&
+const isSoundLiving = ({ clock, journal, economy, families, dynasty, realm, research, trade, covert, aims }: Campaign): boolean =>
+  isSoundAims(aims) && isSoundTrade(trade, { dynasty, realm }) && isSoundCovert(covert, { dynasty, realm }) &&
   isSoundResearch(research, dynasty.characters) && isSoundFamilies(families, { dynasty, realm }) && isSoundClock(clock) && isSoundJournal(journal) && Array.isArray(economy.finished);
 
 const isAmount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;

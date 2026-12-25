@@ -1,3 +1,4 @@
+export * from "./relics";
 export * from "./effects";
 export * from "./foreign";
 export * from "./insight";

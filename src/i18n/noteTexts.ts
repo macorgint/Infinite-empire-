@@ -1,4 +1,5 @@
-import type { Campaign, ForeignReaction, GoodId, IncidentOutcome, JournalKind, MysteryId, MysteryStage, SuccessionLaw, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
+import type { AimId, Campaign, ForeignReaction, GoodId, IncidentOutcome, JournalKind, MysteryId, MysteryStage, SuccessionLaw, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
+import { aimSubject, aimTexts as a } from "./aimTexts";
 import { dynastyTexts } from "./dynastyTexts";
 import { explorationTexts as x } from "./explorationTexts";
 import { familyTexts as f } from "./familyTexts";
@@ -28,7 +29,7 @@ const signed = (value: string | number | undefined) => formatSigned(Number(value
 export const NOTE_TEXTS: Partial<Record<JournalKind, Teller>> = {
   expeditionLeft: ({ name, goal, days }) => `${name} leaves Memses to ${x.goals[goal as keyof typeof x.goals].name.toLowerCase()}. Return expected in ${days} days.`,
   expeditionFound: ({ name, site }, campaign) => `${name} has found ${siteNameOf(campaign, String(site))}.`,
-  expeditionBack: ({ name, tiles, sites, prestige, insight }) => `${name} is back in Memses. ${x.summary(Number(tiles), Number(sites), Number(prestige), Number(insight))}`,
+  expeditionBack: ({ name, tiles, sites, prestige, insight, relics }) => `${name} is back in Memses. ${x.summary(Number(tiles), Number(sites), Number(prestige), Number(insight))}${Number(relics) > 0 ? x.relicsFound(Number(relics)) : ""}`,
   expeditionTrouble: ({ name, trouble, days }) => `The expedition of ${name} met ${x.troubles[trouble as TroubleId]}${Number(days) > 0 ? ` and lost ${x.days(Number(days))}` : ""}.`,
   landsCharted: ({ tiles }) => `Patrols and envoys have added ${tiles} tiles to the map.`,
   mysteryLocated: ({ name, mystery }) => `${name} has located ${x.mysteries[mystery as MysteryId].name}. ${x.mysteries[mystery as MysteryId].located}`,
@@ -79,5 +80,6 @@ export const NOTE_TEXTS: Partial<Record<JournalKind, Teller>> = {
   embargoLifted: ({ kingdom, by }) => cv.notes.embargoLifted(String(kingdom), String(by)),
   affairClosed: ({ kingdom, outcome }) => cv.notes.affairClosed(String(kingdom), cv.outcomes[outcome as IncidentOutcome]),
   tolerated: ({ good, kingdom }) => cv.notes.tolerated(G(good), String(kingdom)),
+  goalMet: ({ aim, prestige, subject }, campaign) => a.notes.met(a.kinds[aim as AimId].title, aimSubject(campaign, aim as AimId, String(subject) || null), Number(prestige)),
   mysterySolved: ({ mystery, choice, prestige, insight }) => `${x.mysteries[mystery as MysteryId].settled[choice as "study"]} ${prestige} prestige and ${insight} insight gained.`,
 };

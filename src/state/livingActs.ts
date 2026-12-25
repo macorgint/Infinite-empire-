@@ -1,10 +1,11 @@
+import { chooseStyle, dropAim } from "@/core/aims";
 import {
   launchExpedition, openMine, recallExpedition, settleMystery, type ExpeditionOrder, type ExpeditionRefusal, type MineRefusal,
 } from "@/core/exploration";
 import {
   answerMarriage, answerMatter, answerPlot, changeLaw, educate, honourHouse, investigateHouse, proposeMarriage, type EducationRefusal, type HonourRefusal, type LawRefusal, type MatchRefusal, type MatterRefusal, type PlotAnswer, type PlotRefusal,
 } from "@/core/families";
-import { assignScholar, fundResearch, queueResearch, startResearch, type TeamRefusal, type TechRefusal } from "@/core/research";
+import { assignScholar, fundResearch, queueResearch, startResearch, studyRelic, type TeamRefusal, type TechRefusal } from "@/core/research";
 import { answerIncident, isBanned, launchOperation, recallOperation, type AnswerRefusal, type CovertOrder, type CovertRefusal } from "@/core/covert";
 import { refreshBoons } from "@/core/empire/boons";
 import {
@@ -12,7 +13,7 @@ import {
   type ContractRefusal, type LeverageRefusal, type PostRefusal, type Proposal, type RouteOrder, type RouteRefusal, type SaleRefusal,
 } from "@/core/trade";
 import type { AdvancedGood, CustomsPolicy, IncidentAnswer, KingdomId, SettlementId } from "@/core/types";
-import type { Campaign, CharacterId, DepositId, EducationPath, Funding, HouseId, MysteryChoice, MysteryId, OfferId, SuccessionLaw, TechId } from "@/core/types";
+import type { Campaign, CharacterId, DepositId, EducationPath, Funding, HouseId, MysteryChoice, MysteryId, OfferId, Playstyle, SuccessionLaw, TechId } from "@/core/types";
 
 /** Tout ce que le joueur ordonne aux systèmes vivants : exploration, recherche, commerce et familles. */
 export type LivingAct =
@@ -32,6 +33,9 @@ export type LivingAct =
   | { kind: "queueTech"; id: TechId }
   | { kind: "fund"; funding: Funding }
   | { kind: "scholar"; id: CharacterId }
+  | { kind: "studyRelic" }
+  | { kind: "style"; style: Playstyle }
+  | { kind: "dropAim"; id: string }
   | { kind: "openRoute"; order: RouteOrder }
   | { kind: "pauseRoute"; id: string }
   | { kind: "closeRoute"; id: string }
@@ -94,6 +98,12 @@ function perform(campaign: Campaign, act: LivingAct): LivingResult {
       return done(fundResearch(campaign, act.funding));
     case "scholar":
       return assignScholar(campaign, act.id);
+    case "style":
+      return done(chooseStyle(campaign, act.style));
+    case "dropAim":
+      return done(dropAim(campaign, act.id));
+    case "studyRelic":
+      return done(studyRelic(campaign));
     case "openRoute":
       return openRoute(campaign, act.order, (good) => isBanned(campaign, marketOwner(campaign, act.order.siteId), good));
     case "pauseRoute":

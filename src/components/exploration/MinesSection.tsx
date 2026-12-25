@@ -2,10 +2,10 @@
 
 import { Order, Price } from "@/components/realm/parts";
 import { DepositIcon } from "@/components/ui/DepositIcon";
-import { checkMine, knowsDeposit, mineCost, mineYield, rarityOf } from "@/core/exploration";
+import { checkMine, knowsDeposit, mineCost, mineYield, mineralYield, rarityOf } from "@/core/exploration";
 import { landOf } from "@/core/realm";
 import type { DepositKind } from "@/core/types";
-import { formatAmount, t } from "@/i18n";
+import { formatAmount, formatTenth, t } from "@/i18n";
 import { describeLivingRefusal } from "@/i18n/describeLiving";
 import { landName } from "@/i18n/describeRealm";
 import { useCampaign } from "@/state/CampaignProvider";
@@ -35,7 +35,7 @@ export function MinesSection() {
               <article className="dealing">
                 <div className="deposit-card">
                   <DepositIcon kind={kind} rarity={rarityOf(deposit)} richness={richness} state={isOpen(id) ? "active" : "discovered"} size={52} />
-                  <p><strong>{t.atlas.deposits[kind].name}</strong><span>{landName(realm, provinceId)}</span><span>{text.mineYield(`${formatAmount(resource, amount)} ${t.resources[resource].name.toLowerCase()}`)}</span></p>
+                  <p><strong>{t.atlas.deposits[kind].name}</strong><span>{landName(realm, provinceId)}</span><span>{text.mineYield(`${formatAmount(resource, amount)} ${t.resources[resource].name.toLowerCase()}`)}{mineralYield(kind, richness) > 0 && ` ${text.minerals(formatTenth(mineralYield(kind, richness)))}`}</span></p>
                 </div>
                 {isOpen(id) ? <p className="effect">{text.mineOpen}</p> : <><Price cost={mineCost(campaign)} /><Order label={text.openMine} refusal={refusal && describeLivingRefusal(refusal)} onOrder={() => act({ kind: "openMine", id })} /></>}
               </article>

@@ -1,4 +1,5 @@
 import { DAYS_PER_WEEK, weekOf } from "@/core/calendar";
+import { advanceAims } from "@/core/aims";
 import { completeProjects } from "@/core/capital";
 import { advanceDynasty } from "@/core/dynasty";
 import {
@@ -110,7 +111,7 @@ function closeWeek(lived: Campaign, before: Campaign): WeekOutcome {
   next = advanceFamilies(advanceExploration(advanceRealm(next)));
   // Le commerce passe en dernier : il voit les frontières, les guerres et les maisons de la semaine nouvelle.
   next = advanceCovertWeek(advanceTradeWeek(next, campaign, (kingdomId, good) => isBanned(next, kingdomId, good)));
-  const claimed = claimProgress(next);
+  const claimed = claimProgress(advanceAims(next));
   const known = new Set(before.dynasty.chronicle.map(({ id }) => id));
   const chronicle = claimed.campaign.dynasty.chronicle.filter(({ id }) => !known.has(id));
   const news = claimed.campaign.realm.news.filter((item) => item.week === week + 1);

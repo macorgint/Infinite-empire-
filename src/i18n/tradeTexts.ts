@@ -56,7 +56,7 @@ export const tradeTexts = {
   },
   goods: {
     workshops: "Workshops", workshopsNote: "Craftsmen turn raw resources into goods worth trading. Each workshop level opens one bench, each foundry level two.", bench: (rank: number) => `Bench ${rank}`, rest: "Leave it idle", makes: (count: string, name: string) => `Makes ${count} ${name.toLowerCase()} a week from`,
-    store: "Warehouse", storeNote: (room: number) => `Room for ${room} of each good. Raise the Royal Market to store more.`, held: "In store", nothing: "The warehouse is empty.", sell: (count: string, gold: string) => `Sell ${count} for ${gold}`, sellNote: "Merchants of Memses pay less than foreign towns, without any journey.",
+    study: (insight: number) => `Give one to the scholars (+${insight} insight)`, store: "Warehouse", storeNote: (room: number) => `Room for ${room} of each good. Raise the Royal Market to store more.`, held: "In store", nothing: "The warehouse is empty.", sell: (count: string, gold: string) => `Sell ${count} for ${gold}`, sellNote: "Merchants of Memses pay less than foreign towns, without any journey.",
     prices: "Prices abroad", choose: "Good", town: "Town", price: "Price", usual: (price: string) => `Usual value ${price}`, trend: "Compared with the usual value", basicNote: "Food, water, stone and crystals can also be traded every week at the Royal Market.", toMarket: "Open the Royal Market", needs: (tech: string) => `needs ${tech}`,
   },
   contracts: {

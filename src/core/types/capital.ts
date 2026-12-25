@@ -1,3 +1,4 @@
+import type { Aims } from "./aims";
 import type { Atlas } from "./atlas";
 import type { Dynasty } from "./dynasty";
 import type { Economy } from "./economy";
@@ -151,6 +152,8 @@ export interface Campaign {
   research: Research;
   trade: Trade;
   covert: Covert;
+  /** Desseins à long terme, tirés de ce que la partie permet vraiment. */
+  aims: Aims;
   /** Allure du temps. Le temps lui-même n'est écrit que dans `day`. */
   clock: Clock;
   /** Géographie du monde, gardée en mémoire seulement. */

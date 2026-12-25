@@ -32,7 +32,7 @@ const goals: Record<ExpeditionGoal, Named> = {
   recover: { name: "Recover a secret", text: "Bring back what an investigated mystery still holds." },
 };
 const escorts: Record<EscortId, string> = { none: "Leader alone", guides: "Desert guides", guards: "Palace guards", company: "Armed company" };
-const supplies: Record<SupplyId, string> = { light: "Light", standard: "Standard", ample: "Ample" };
+const supplies: Record<SupplyId, string> = { light: "Light", standard: "Standard", ample: "Ample", equipped: "Ample, with field equipment" };
 const risks: Record<RiskLevel, string> = { low: "Low", moderate: "Moderate", high: "High", extreme: "Extreme" };
 const troubles: Record<TroubleId, string> = {
   storm: "a sandstorm", thirst: "a shortage of water", raiders: "raiders", illness: "illness in the camp", trespass: "border guards who asked for papers", lostTrail: "a lost trail",
@@ -156,6 +156,8 @@ export const explorationTexts = {
   journal: "Travel report",
   past: "Past expeditions",
   noPast: "No expedition has returned yet.",
+  kitNote: (needed: number, held: string) => `Field equipment takes ${needed} advanced equipment from the warehouse (${held} in store). It makes remote and dangerous land much safer.`,
+  relicsFound: (count: number) => ` ${count} ancient ${count === 1 ? "relic goes" : "relics go"} to the warehouse, to sell or to study.`, minerals: (amount: string) => `and ${amount} rare minerals a week for the warehouse`,
   summary: (tiles: number, sites: number, prestige: number, insight: number) => `${tiles} tiles charted, ${sites} ${sites === 1 ? "place" : "places"} found, ${prestige} prestige, ${insight} insight.`,
   reports: {
     left: "The expedition leaves Memses.", back: "The expedition enters Memses.", turned: "Too many losses. The expedition turns back.",
@@ -178,7 +180,7 @@ export const explorationTexts = {
   uncharted: { title: "Uncharted land", lead: "No map of the empire shows this place. What lies here is unknown.", send: "Send an expedition", distance: "Distance from Memses", tip: "Uncharted land" },
   knowledge: "Knowledge", state: "State", knownHow: "Source", since: (day: number) => `day ${day}`,
   refusals: {
-    leader: "This person cannot travel now.", route: "No road leads there.", site: "There is nothing left to do at this place.", limit: "Every expedition team is already travelling.", tooClose: "This place is at the gates of Memses. Your patrols already watch it.",
+    kit: "The warehouse needs 4 advanced equipment for a field kit.", leader: "This person cannot travel now.", route: "No road leads there.", site: "There is nothing left to do at this place.", limit: "Every expedition team is already travelling.", tooClose: "This place is at the gates of Memses. Your patrols already watch it.",
     open: "This deposit is already open.", unknown: "This deposit has not been found yet.", foreign: "This land does not belong to you.",
   },
   insight: "insight", prestige: "prestige",

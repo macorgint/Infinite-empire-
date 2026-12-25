@@ -103,6 +103,11 @@ const matters: Record<MatterKind, MatterText> = {
     text: ({ head, house1 }) => `${head} reminds you, politely and at length, of everything House ${house1} has done for Memses. The list ends with a request.`,
     choices: { grant: { name: "Grant it", text: "A generous gift that others will call weakness." }, bargain: { name: "Bargain", text: "A smaller privilege, paid for." }, refuse: { name: "Refuse", text: "The law is the same for all." }, ignore: { name: "Leave it unanswered", text: "Silence is also an answer." } },
   },
+  merchantPower: {
+    title: ({ house1 }) => `The fortune of House ${house1}`,
+    text: ({ merchant, house1, house2 }) => `The caravans have made House ${house1} rich, and ${merchant} has started buying things that used to be inherited. House ${house2} calls it an insult. Several people have asked for a loan.`,
+    choices: { partner: { name: "Become their partner", text: "The throne shares the profits. Old families notice." }, tax: { name: "Tax the fortune", text: "The law applies to full purses first." }, balance: { name: "Balance the houses", text: "Offices for the old names, contracts for the new ones." }, ignore: { name: "Let money talk", text: "It will. Others will answer." } },
+  },
   elderCounsel: {
     title: ({ elder }) => `${elder} asks for an hour of your time`,
     text: ({ elder }) => `${elder} has seen more reigns than most walls and would like to tell you about two mistakes, preferably before you make them.`,

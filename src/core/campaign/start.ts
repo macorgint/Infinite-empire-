@@ -7,6 +7,7 @@ import { EMPTY_JOURNAL } from "@/core/journal";
 import { createRealm } from "@/core/realm";
 import { UNTAUGHT } from "@/core/research/state";
 import { NO_COVERT } from "@/core/covert/state";
+import { NO_AIMS } from "@/core/aims/state";
 import { NO_TRADE } from "@/core/trade/state";
 import { NEW_CLOCK } from "@/core/simulation/clock";
 import type { Building, BuildingType, Campaign, CapitalLand, ProvinceId, Stocks, World } from "@/core/types";
@@ -56,6 +57,7 @@ export function startCampaign(world: World): Campaign {
     research: UNTAUGHT,
     trade: NO_TRADE,
     covert: NO_COVERT,
+    aims: NO_AIMS,
     clock: NEW_CLOCK,
     atlas: createAtlas(world),
     journal: EMPTY_JOURNAL,

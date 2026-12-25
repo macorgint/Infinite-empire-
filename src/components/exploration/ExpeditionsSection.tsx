@@ -7,12 +7,12 @@ import { Choices, Order, Pick, Price } from "@/components/realm/parts";
 import { Facts } from "@/components/ui/Facts";
 import { Meter } from "@/components/ui/Meter";
 import {
-  ESCORTS, EXPLORER_ROLES, GOALS, SUPPLIES, activeExpeditions, availableExplorers, bestRole, checkExpedition, directionTo, explorerSkills, fitnessFor, listTargets, maxExpeditions, planExpedition, riskLevel,
+  ESCORTS, EXPLORER_ROLES, FIELD_KIT, GOALS, SUPPLIES, activeExpeditions, availableExplorers, bestRole, checkExpedition, directionTo, explorerSkills, fitnessFor, listTargets, maxExpeditions, planExpedition, riskLevel,
   type ExpeditionOrder, type Target,
 } from "@/core/exploration";
 import type { EscortId, Expedition, ExpeditionGoal, ExpeditionReport, ExplorerRole, MysteryId, MysteryStage, SupplyId, TroubleId } from "@/core/types";
 import { hexDistance, tileId } from "@/core/world/hex";
-import { t } from "@/i18n";
+import { formatTenth, t } from "@/i18n";
 import { describeLivingRefusal, siteName, siteNameOf } from "@/i18n/describeLiving";
 import { landName } from "@/i18n/describeRealm";
 import { useCampaign } from "@/state/CampaignProvider";
@@ -150,6 +150,7 @@ function Preparation() {
               <p className="note">{text.roles[role].text}</p>
               <Pick label={text.escort} value={escort} options={ESCORT_IDS.map((id) => [id, text.escorts[id]] as const)} onPick={(id) => setEscort(id as EscortId)} />
               <Pick label={text.supply} value={supplies} options={SUPPLY_IDS.map((id) => [id, text.supplies[id]] as const)} onPick={(id) => setSupplies(id as SupplyId)} />
+              {supplies === "equipped" && <p className="note">{text.kitNote(FIELD_KIT, formatTenth(campaign.trade.goods.equipment ?? 0))}</p>}
             </div>
             <div className="stack">
               <PersonButton person={leader}><small>{text.roles[role].name}</small></PersonButton>

@@ -1,3 +1,4 @@
+export type * from "./aims";
 export type * from "./atlas";
 export type * from "./dynasty";
 export type * from "./empire";

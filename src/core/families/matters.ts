@@ -22,6 +22,8 @@ import { availableMentors } from "./mentors";
 
 export const MAX_MATTERS = 2;
 const MATTER_WEEKS = 9;
+/** Fortune à partir de laquelle une maison marchande inquiète la cour. */
+export const RICH_HOUSE = 1_100;
 const MATTER_REST = 5 * WEEKS_PER_SEASON;
 
 /**
@@ -62,6 +64,12 @@ export const MATTER_CHOICES: Readonly<Record<MatterKind, readonly (MatterOutcome
     { id: "bargain", cost: { influence: 10 }, stances: [6], gain: { gold: 120 } },
     { id: "refuse", stances: [-12], legitimacy: 2 },
     { id: "ignore", stances: [-9] },
+  ],
+  merchantPower: [
+    { id: "partner", gain: { gold: 420 }, stances: [12, -14], legitimacy: -2 },
+    { id: "tax", gain: { gold: 260 }, stances: [-18, 8], legitimacy: 2 },
+    { id: "balance", cost: { influence: 18 }, stances: [-4, 10], peace: 14 },
+    { id: "ignore", stances: [4, -12], peace: -14, legitimacy: -2 },
   ],
   elderCounsel: [
     { id: "listen", opinions: { elder: 14 }, gain: { influence: 10 } },
@@ -122,6 +130,12 @@ const FINDERS: Readonly<Record<MatterKind, (campaign: Campaign, week: number) =>
     const house = greatHouses(families).find(({ influence, stance, headId }) => influence >= 34 && stance > -30 && stance < 40 && dynasty.characters[headId]?.deathWeek === null);
     return house ? { cast: { head: house.headId }, houses: [house.id] } : null;
   },
+  // Une fortune faite sur les routes finit par peser plus que les titres : la maison la moins amie s'en plaint.
+  merchantPower: ({ families, dynasty }) => {
+    const rich = greatHouses(families).find(({ kind, wealth, headId }) => kind === "merchant" && wealth >= RICH_HOUSE && dynasty.characters[headId]?.deathWeek === null);
+    const rival = rich && greatHouses(families).filter(({ id, kind }) => id !== rich.id && kind !== "merchant").toSorted((a, b) => (rich.relations[a.id] ?? 0) - (rich.relations[b.id] ?? 0) || a.id.localeCompare(b.id))[0];
+    return rich && rival && dynasty.characters[rival.headId]?.deathWeek === null ? { cast: { merchant: rich.headId, rival: rival.headId }, houses: [rich.id, rival.id] } : null;
+  },
   elderCounsel: ({ dynasty }, week) => {
     const elder = everyone(dynasty).find((person) => isAlive(person) && person.id !== rulerOf(dynasty).id && ageAt(person, week) >= 60 && person.opinion > -10 && isRelative(dynasty, person));
     return elder ? { cast: { elder: elder.id } } : null;
@@ -142,8 +156,8 @@ const FINDERS: Readonly<Record<MatterKind, (campaign: Campaign, week: number) =>
     return null;
   },
 };
-const ORDER: readonly MatterKind[] = ["disputedThrone", "foreignClaim", "siblingRivalry", "houseFeud", "coldMarriage", "unsuitableLove", "giftedChild", "privilegeRequest", "elderCounsel"];
-const RARITY: Readonly<Partial<Record<MatterKind, number>>> = { giftedChild: 0.25, privilegeRequest: 0.08, elderCounsel: 0.06, unsuitableLove: 0.12, siblingRivalry: 0.3, coldMarriage: 0.2, houseFeud: 0.2 };
+const ORDER: readonly MatterKind[] = ["disputedThrone", "foreignClaim", "siblingRivalry", "houseFeud", "coldMarriage", "unsuitableLove", "giftedChild", "merchantPower", "privilegeRequest", "elderCounsel"];
+const RARITY: Readonly<Partial<Record<MatterKind, number>>> = { giftedChild: 0.25, privilegeRequest: 0.08, merchantPower: 0.15, elderCounsel: 0.06, unsuitableLove: 0.12, siblingRivalry: 0.3, coldMarriage: 0.2, houseFeud: 0.2 };
 
 const headline = (campaign: Campaign, { cast, houses, kingdomId }: Draft): Record<string, string> => ({
   ...Object.fromEntries(Object.entries(cast).map(([role, id]) => [role, campaign.dynasty.characters[id]?.name ?? ""])),

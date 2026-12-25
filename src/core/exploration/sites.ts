@@ -40,6 +40,7 @@ export function siteValue({ kind, type }: Pick<Site, "kind" | "type">): SiteValu
   return LANDMARKS[type as LandmarkKind] ?? value("geographical", 3, 0, {});
 }
 
+export const discoveryKindOf = (site: Pick<Site, "kind" | "type">): DiscoveryKind => siteValue(site).kind;
 export const canStudy = (site: Pick<Site, "kind" | "type">): boolean => siteValue(site).studied !== null;
 export const discoveryOf = ({ exploration }: Campaign, siteId: string) => exploration.discoveries.find((discovery) => discovery.siteId === siteId);
 export const discoveryKindOrder: readonly DiscoveryKind[] = ["historical", "scientific", "strategic", "geographical"];

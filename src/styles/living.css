@@ -217,3 +217,6 @@
 .benches select { width: 100%; min-width: 0; }
 .pick { min-width: 0; }
 .pick select { width: 100%; min-width: 0; }
+.current-aims { display: grid; gap: 0.7rem; justify-items: stretch; }
+.current-aims .text-button { justify-self: start; }
+.aims { margin-top: 1rem; }

@@ -1,5 +1,6 @@
 import { availablePeople, dutyOf } from "@/core/empire/duties";
 import { isAlive } from "@/core/dynasty/query";
+import { editHouse, houseOfPerson } from "@/core/families/houses";
 import { hasReached } from "@/core/exploration/mysteries";
 import { note } from "@/core/journal";
 import type { Campaign, Character, CharacterId, Funding, MysteryId, Research, TechId } from "@/core/types";
@@ -121,6 +122,17 @@ export function advanceResearch(campaign: Campaign): Campaign {
   return points < costOfTech(current) ? worked : completeTech(worked, current);
 }
 
+/** Une découverte fait la renommée des savants : leur maison y gagne du poids à la cour. */
+function honourTeam(campaign: Campaign): Campaign {
+  const { team } = campaign.research;
+  let { families } = campaign;
+  for (const id of new Set(team.map((member) => houseOfPerson(campaign, member)?.id))) {
+    const house = id ? families.houses[id] : undefined;
+    if (house && house.kind !== "royal") families = editHouse(families, house.id, { influence: Math.min(100, house.influence + 2), prestige: house.prestige + 3, stance: Math.min(100, house.stance + 2) });
+  }
+  return families === campaign.families ? campaign : { ...campaign, families };
+}
+
 /** Acquiert une technique. Une technique déjà connue ne s'acquiert pas une seconde fois. */
 export function completeTech(campaign: Campaign, id: TechId): Campaign {
   const { research, day } = campaign;
@@ -135,6 +147,7 @@ export function completeTech(campaign: Campaign, id: TechId): Campaign {
   if (TECHNOLOGIES.every((other) => other.branch !== branch || knows(next.research, other.id))) {
     next = note(gainInsight(next, 60), "branchDone", { params: { branch }, tone: "good", weight: 3, link: { to: "view", view: "technology" } });
   }
+  next = honourTeam(next);
   if (next.research.current) return next;
   const [first, ...queue] = soundQueue(next, next.research.queue);
   if (first) return withResearch(next, { current: first, queue, progress: { ...progress, [first]: (progress[first] ?? 0) + surplus } });

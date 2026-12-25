@@ -19,7 +19,7 @@ export type ExplorerRole = "royalExplorer" | "cartographer" | "desertScout" | "a
 /** Dresser une carte, chercher des gisements, étudier un lieu, observer un royaume, ou rapporter ce qu'un mystère garde. */
 export type ExpeditionGoal = "chart" | "prospect" | "study" | "scout" | "recover";
 export type EscortId = "none" | "guides" | "guards" | "company";
-export type SupplyId = "light" | "standard" | "ample";
+export type SupplyId = "light" | "standard" | "ample" | "equipped";
 export type RiskLevel = "low" | "moderate" | "high" | "extreme";
 export type TroubleId = "storm" | "thirst" | "raiders" | "illness" | "trespass" | "lostTrail";
 
