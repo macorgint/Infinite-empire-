@@ -1,3 +1,4 @@
+import { isTravelling } from "@/core/empire/duties";
 import type { AttributeId, Campaign, Character, CharacterId, CourtRole, Dynasty, OriginId, ResourceAmounts } from "@/core/types";
 import { missingFor, spend } from "@/core/economy/inventory";
 import { weekOf } from "@/core/calendar";
@@ -50,9 +51,10 @@ export function eligibleCourtiers(dynasty: Dynasty, week: number): readonly Char
 
 export type AppointmentRefusal = { reason: "occupied" } | { reason: "unavailable" } | { reason: "resources"; missing: ResourceAmounts };
 
-export function checkAppointment({ dynasty, stocks, day }: Campaign, role: CourtRole, id: CharacterId): AppointmentRefusal | null {
+export function checkAppointment(campaign: Campaign, role: CourtRole, id: CharacterId): AppointmentRefusal | null {
+  const { dynasty, stocks, day } = campaign;
   if (dynasty.court[role]) return { reason: "occupied" };
-  if (!eligibleCourtiers(dynasty, weekOf(day)).some((person) => person.id === id)) return { reason: "unavailable" };
+  if (isTravelling(campaign, id) || !eligibleCourtiers(dynasty, weekOf(day)).some((person) => person.id === id)) return { reason: "unavailable" };
   const missing = missingFor(stocks, APPOINTMENT_COST);
   return missing && { reason: "resources", missing };
 }
@@ -82,8 +84,9 @@ export function dismiss(campaign: Campaign, role: CourtRole): Campaign {
  * Oublie les inconnus que rien ne rattache plus à l'histoire. La famille, la cour et toute
  * personne citée dans la chronique restent.
  */
-export function forgetStrangers(dynasty: Dynasty): Dynasty {
+export function forgetStrangers(dynasty: Dynasty, remembered: readonly CharacterId[] = []): Dynasty {
   const kept = new Set<CharacterId>([
+    ...remembered,
     ...COURT_ROLES.flatMap((role) => dynasty.court[role] ?? []), ...dynasty.candidates, ...dynasty.suitors, ...(dynasty.regentId ? [dynasty.regentId] : []),
     ...Object.values(dynasty.decision?.cast ?? {}), ...dynasty.followUps.flatMap(({ cast }) => Object.values(cast)),
     ...dynasty.chronicle.flatMap(({ who }) => who), ...dynasty.reigns.map(({ rulerId }) => rulerId),

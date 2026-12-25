@@ -67,6 +67,8 @@ interface UiState {
   focus: { selection: Selection } | null;
   /** Province dont la fiche complète est ouverte dans la vue Provinces. */
   openProvinceId: ProvinceId | null;
+  /** Case choisie sur la carte pour la prochaine expédition. */
+  expeditionTile: number | null;
 }
 
 type UiAction =
@@ -92,6 +94,7 @@ type UiAction =
   | { type: "openProvince"; id: ProvinceId | null }
   | { type: "showThrone" }
   | { type: "closeInfo" }
+  | { type: "planExpedition"; tile: number | null }
   | { type: "dismissDispatch"; id: string };
 
 const INITIAL_STATE: UiState = {
@@ -119,6 +122,7 @@ const INITIAL_STATE: UiState = {
   dismissedDispatches: [],
   focus: null,
   openProvinceId: null,
+  expeditionTile: null,
 };
 
 /** Ce qui se referme quand on change d'écran. */
@@ -145,6 +149,8 @@ function reduce(state: UiState, action: UiAction): UiState {
       return { ...state, ...CLOSED, view: "government", governmentTab: action.tab };
     case "openTrade":
       return { ...state, ...CLOSED, view: "trade", tradeTab: action.tab };
+    case "planExpedition":
+      return { ...state, ...CLOSED, view: "exploration", expeditionTile: action.tile };
     case "openKingdom":
       return { ...state, ...CLOSED, view: "diplomacy", openKingdomId: action.id };
     case "prepareWar":
@@ -266,6 +272,8 @@ interface GameUi extends UiState {
   follow(target: AdviceTarget): void;
   openLink(link: JournalLink): void;
   openTrade(tab: TradeTab): void;
+  /** Prépare une expédition vers une case, ou oublie la destination. */
+  planExpedition(tile: number | null): void;
 }
 
 const GameUiContext = createContext<GameUi | null>(null);
@@ -288,6 +296,8 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       ),
     [],
   );
+
+  useEffect(() => gameEvents.on("map:opened", ({ link }) => dispatch(linkAction(link))), []);
 
   useEffect(() => {
     const send = () => gameEvents.emit("selection:changed", { selection });
@@ -329,6 +339,7 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       dismissDispatch: (id) => dispatch({ type: "dismissDispatch", id }),
       openLink: (link) => dispatch(linkAction(link)),
       openTrade: (tab) => dispatch({ type: "openTrade", tab }),
+      planExpedition: (tile) => dispatch({ type: "planExpedition", tile }),
       follow: (target) => dispatch(adviceAction(target)),
     }),
     [state],

@@ -1,3 +1,4 @@
+import { landsInSight } from "@/core/exploration";
 import { readFileSync } from "node:fs";
 import { brotliDecompressSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -85,9 +86,10 @@ describe("partie en cours", () => {
     const { exploration, ...rest } = campaign;
     expect({ ...rest, format: before.format }).toMatchObject(before);
     expect(campaign.realm).toEqual(before.realm);
-    // Rien de ce que la carte montrait ne se cache.
-    expect(exploration.surveyed).toHaveLength(world.provinces.length);
-    expect(exploration.charted).toBeNull();
+    // L'empire garde ses terres, leurs voisines et ses alliés sur la carte ; le lointain redevient à découvrir.
+    for (const land of Object.values(campaign.realm.lands)) if (land.ownerId === campaign.realm.playerId) expect(exploration.surveyed).toContain(land.id);
+    expect(exploration.surveyed.length).toBeGreaterThan(landsInSight(campaign).size);
+    expect(exploration.mysteries).toHaveLength(6);
   });
 
   it("continue après une sauvegarde", () => {

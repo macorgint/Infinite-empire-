@@ -11,6 +11,7 @@ import type {
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { loadCampaign } from "@/services/campaignStorage";
 import { reduceCampaign, type CampaignState, type Notice, type NoticeContent } from "./campaignReducer";
+import type { LivingAct } from "./livingActs";
 import type { RoyalAct } from "./royalActs";
 import type { StateAct } from "./stateActs";
 import { useAutosave } from "./useAutosave";
@@ -51,6 +52,8 @@ interface GameCampaign {
   order(act: StateAct): void;
   markRealmGuide(step: RealmGuideStep): void;
   stopRealmGuide(): void;
+  /** Donne un ordre aux systèmes vivants : exploration, recherche, commerce et familles. */
+  act(act: LivingAct): void;
   dismissNotice(id: number): void;
 }
 
@@ -128,6 +131,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
       markDynastyGuide: (seen) => dispatch({ type: "dynastyGuide", seen }),
       stopDynastyGuide: () => dispatch({ type: "stopDynastyGuide" }),
       order: (act) => dispatch({ type: "state", act }),
+      act: (act) => dispatch({ type: "living", act }),
       markRealmGuide: (seen) => dispatch({ type: "realmGuide", seen }),
       stopRealmGuide: () => dispatch({ type: "stopRealmGuide" }),
     };

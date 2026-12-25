@@ -1,8 +1,11 @@
+import type { Atlas } from "./atlas";
 import type { Dynasty } from "./dynasty";
 import type { Economy } from "./economy";
+import type { Boons } from "./empire";
 import type { Exploration } from "./exploration";
 import type { Realm } from "./geopolitics";
 import type { Journal } from "./journal";
+import type { Research } from "./research";
 import type { ResourceAmounts, ResourceId, Stocks } from "./resources";
 import type { Clock } from "./simulation";
 import type { DevelopmentLevel, MineralStock, ProvinceId, TerrainType, WaterSource } from "./world";
@@ -115,6 +118,8 @@ export interface Capital {
   buildings: readonly Building[];
   /** Agrandissement de la ville elle-même. */
   expansion: Project | null;
+  /** Effets durables des découvertes et des techniques, réunis en un seul endroit. */
+  boons: Boons;
 }
 
 /** Partie en cours : tout ce qui change après la création du monde. JSON simple, prêt à sauvegarder. */
@@ -132,7 +137,10 @@ export interface Campaign {
   dynasty: Dynasty;
   realm: Realm;
   exploration: Exploration;
+  research: Research;
   /** Allure du temps. Le temps lui-même n'est écrit que dans `day`. */
   clock: Clock;
+  /** Géographie du monde, gardée en mémoire seulement. */
+  atlas: Atlas;
   journal: Journal;
 }

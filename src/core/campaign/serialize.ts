@@ -2,9 +2,11 @@ import { DAYS_PER_WEEK, weekOf } from "@/core/calendar";
 import { buildingDefinition, BUILDING_TYPES, CAPITAL_STAGES } from "@/core/capital";
 import { createDynasty, isSoundDynasty } from "@/core/dynasty";
 import { MODIFIERS, OBJECTIVES, RESOURCE_IDS, capacitiesOf, createEconomy, eventDefinition, heritageFor } from "@/core/economy";
-import { UNEXPLORED, fullExploration, isSoundExploration } from "@/core/exploration";
+import { createAtlas } from "@/core/atlas";
+import { isSoundExploration, shroudWorld } from "@/core/exploration";
 import { EMPTY_JOURNAL, isSoundJournal } from "@/core/journal";
 import { createRealm, isSoundRealm } from "@/core/realm";
+import { UNTAUGHT } from "@/core/research/state";
 import { NEW_CLOCK, isSoundClock } from "@/core/simulation/clock";
 import type { Campaign, World } from "@/core/types";
 import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
@@ -27,26 +29,32 @@ export function decodeCampaign(text: string, world: World): DecodedCampaign {
   if (saved.worldSeed !== world.seed) throw new Error("Cette partie appartient à un autre monde");
   const isSoundSave =
     isSound(saved, format === 1) && (format < 3 || isSoundDynasty(saved.dynasty)) && (format < 4 || isSoundRealm(saved.realm, saved)) &&
-    (format < 5 || isSoundExploration(saved.exploration, saved)) && (format < 6 || isSoundLiving(saved));
+    (format < 5 || isSoundExploration(saved.exploration, saved, format)) && (format < 6 || isSoundLiving(saved));
   if (!isSoundSave) throw new Error("La partie sauvegardée est abîmée");
-  if (format === CAMPAIGN_FORMAT) return { campaign: saved, isUpgraded: false, isAwakened: false };
-  return { campaign: awaken(upgrade(saved, world)), isUpgraded: format < 4, isAwakened: true };
+  const atlas = createAtlas(world);
+  if (format === CAMPAIGN_FORMAT) return { campaign: { ...saved, atlas }, isUpgraded: false, isAwakened: false };
+  return { campaign: awaken({ ...upgrade(withLivingParts(saved), world), atlas }), isUpgraded: format < 4, isAwakened: true };
 }
 
 /** Mène une ancienne partie jusqu'au format 5, sans rien lui retirer. */
 function upgrade(saved: Campaign, world: World): Campaign {
   const { format } = saved;
   if (format === 5) return saved;
-  // Avant l'exploration, la carte montrait tout : rien de ce que le joueur connaissait ne se cache.
-  if (format === 4) return fullExploration(saved);
+  // Avant l'exploration, la carte montrait tout : le monde entier compte comme parcouru.
+  const charted = (campaign: Campaign): Campaign => ({ ...campaign, exploration: { ...campaign.exploration, surveyed: Object.keys(campaign.realm.lands), exhausted: [] } });
+  if (format === 4) return charted(saved);
   const ruled = format === 3 ? saved : addDynasty(saved);
-  return fullExploration(addRealm(format === 1 ? addEconomy(ruled, world) : ruled, world));
+  return charted(addRealm(format === 1 ? addEconomy(ruled, world) : ruled, world));
 }
 
-/** Ajoute le temps continu à une partie du format 5. Elle s'ouvre en pause, au jour où elle s'était arrêtée. */
-const awaken = (campaign: Campaign): Campaign => ({
-  ...campaign, format: CAMPAIGN_FORMAT, clock: NEW_CLOCK, journal: EMPTY_JOURNAL, economy: { ...campaign.economy, finished: [] },
+/** Sections que les anciennes parties n'avaient pas et que les calculs de l'économie lisent. */
+const withLivingParts = (saved: Campaign): Campaign => ({
+  ...saved, capital: { ...saved.capital, boons: {} }, research: UNTAUGHT, exploration: { ...saved.exploration, exhausted: saved.exploration?.exhausted ?? [], mines: [], discoveries: [], mysteries: [], expeditions: [] },
 });
+
+/** Ajoute le temps continu et les systèmes vivants à une partie du format 5. Elle s'ouvre en pause, au jour où elle s'était arrêtée. */
+const awaken = (campaign: Campaign): Campaign =>
+  shroudWorld({ ...campaign, format: CAMPAIGN_FORMAT, clock: NEW_CLOCK, journal: EMPTY_JOURNAL, economy: { ...campaign.economy, finished: [] } });
 
 const isSoundLiving = ({ clock, journal, economy }: Campaign): boolean => isSoundClock(clock) && isSoundJournal(journal) && Array.isArray(economy.finished);
 
@@ -87,7 +95,6 @@ function addRealm(old: Omit<Campaign, "realm">, world: World): Campaign {
   const campaign = {
     ...old,
     format: CAMPAIGN_FORMAT,
-    exploration: UNEXPLORED,
     economy: { ...economy, book: { ...economy.book, realm: 0 }, report: report && { ...report, book: { ...report.book, realm: 0 } } },
   };
   return { ...campaign, realm: createRealm(world, campaign, weekOf(campaign.day)) };
@@ -123,5 +130,6 @@ function addEconomy(old: Campaign, world: World): Campaign {
   return { ...campaign, economy: { ...campaign.economy, heritage: heritageFor(campaign) } };
 }
 
-export const encodeCampaign = (campaign: Campaign): string => JSON.stringify(campaign);
+/** La géographie vient du monde : elle ne se sauvegarde pas une seconde fois. */
+export const encodeCampaign = (campaign: Campaign): string => JSON.stringify({ ...campaign, atlas: undefined });
 

@@ -1,8 +1,10 @@
 import { createDynasty } from "@/core/dynasty";
 import { createEconomy } from "@/core/economy";
-import { UNEXPLORED, beginExploration } from "@/core/exploration";
+import { createAtlas } from "@/core/atlas";
+import { beginExploration, unexplored } from "@/core/exploration";
 import { EMPTY_JOURNAL } from "@/core/journal";
 import { createRealm } from "@/core/realm";
+import { UNTAUGHT } from "@/core/research/state";
 import { NEW_CLOCK } from "@/core/simulation/clock";
 import type { Building, BuildingType, Campaign, CapitalLand, ProvinceId, Stocks, World } from "@/core/types";
 import { createWorldIndex } from "@/core/world";
@@ -31,7 +33,7 @@ export function startCampaign(world: World): Campaign {
   const buildings = STARTING_EMPIRE.buildings.map<Building>((type, slot) => ({
     id: `building-${slot + 1}`, type, level: 1, slot, project: null,
   }));
-  const campaign: Omit<Campaign, "realm"> = {
+  const base = {
     format: CAMPAIGN_FORMAT,
     worldSeed: world.seed,
     day: 0,
@@ -44,12 +46,15 @@ export function startCampaign(world: World): Campaign {
       land: landOf(world, capital.provinceId),
       buildings,
       expansion: null,
+      boons: {},
     },
     economy: createEconomy(STARTING_EMPIRE.stocks.gold),
     dynasty: createDynasty(world.seed, 0, { population: capital.population, level: 1 }),
-    exploration: UNEXPLORED,
+    research: UNTAUGHT,
     clock: NEW_CLOCK,
+    atlas: createAtlas(world),
     journal: EMPTY_JOURNAL,
-  };
+  } satisfies Omit<Campaign, "realm" | "exploration">;
+  const campaign: Omit<Campaign, "realm"> = { ...base, exploration: unexplored(base) };
   return beginExploration({ ...campaign, realm: createRealm(world, campaign, 0) });
 }

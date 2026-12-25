@@ -25,6 +25,8 @@ export class SettlementMarker {
   private readonly plateHeight: number;
   /** Faux quand la ville est trop petite pour le zoom courant. */
   shown = true;
+  /** Une ville que personne n'a encore vue ne se montre pas. */
+  hidden = false;
   private selected = false;
   private hovered = false;
 
@@ -72,7 +74,7 @@ export class SettlementMarker {
 
   /** Garde les noms à taille constante ; les villes grandissent moins vite que le terrain. */
   setZoom(zoom: number): void {
-    this.shown = this.isSeat || zoom >= DETAIL.settlement;
+    this.shown = !this.hidden && (this.isSeat || zoom >= DETAIL.settlement);
     this.art.setVisible(this.shown && (zoom >= ART_MIN_ZOOM || this.settlement.type === "capital"));
     this.ring.setVisible(this.shown);
     const artScale = this.artScale(zoom);

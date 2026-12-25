@@ -4,9 +4,10 @@ import { answerEvent, orderDecree, setTax, trade, type DecreeRefusal, type Trade
 import type {
   BuildingType, Campaign, ChronicleEntry, Clock, CompletionEvent, DecreeId, DynastyGuideStep, EconomicEventId, GuideStep, JournalEntry, NewsItem, ObjectiveId, ProvinceId, RealmGuideStep, ResourceAmounts, TaxPolicy, WeekReport,
 } from "@/core/types";
-import { markRead } from "@/core/journal";
+import { markRead, notesSince } from "@/core/journal";
 import type { DiplomaticOutcome } from "@/core/realm";
 import { execute as executeRoyal, type RoyalAct, type RoyalRefusal } from "./royalActs";
+import { executeLiving, type LivingAct, type LivingRefusal } from "./livingActs";
 import { executeState, type StateAct, type StateRefusal } from "./stateActs";
 
 export type Order =
@@ -38,6 +39,7 @@ export type NoticeContent =
   | { kind: "realmNews"; campaign: Campaign; item: NewsItem }
   | { kind: "state"; act: StateAct; before: Campaign; outcome: DiplomaticOutcome | null }
   | { kind: "stateRefused"; campaign: Campaign; refusal: StateRefusal }
+  | { kind: "livingRefused"; refusal: LivingRefusal }
   /** Nouvelle d'un des systèmes vivants : exploration, familles, recherche, commerce. */
   | { kind: "note"; campaign: Campaign; entry: JournalEntry }
   /** Le temps s'est arrêté seul devant une nouvelle grave. */
@@ -79,6 +81,7 @@ export type CampaignAction =
   | { type: "dynastyGuide"; seen: DynastyGuideStep }
   | { type: "stopDynastyGuide" }
   | { type: "state"; act: StateAct }
+  | { type: "living"; act: LivingAct }
   | { type: "realmGuide"; seen: RealmGuideStep }
   | { type: "stopRealmGuide" }
   | { type: "notify"; content: NoticeContent }
@@ -249,6 +252,14 @@ export function reduceCampaign(state: CampaignState, action: CampaignAction): Ca
       if (!result.ok) return announce(state, [{ kind: "stateRefused", campaign, refusal: result.refusal }]);
       if (result.campaign === campaign) return state;
       return settle(state, result.campaign, [{ kind: "state", act, before: campaign, outcome: result.outcome ?? null }]);
+    }
+    case "living": {
+      const result = executeLiving(campaign, action.act);
+      if (!result.ok) return announce(state, [{ kind: "livingRefused", refusal: result.refusal }]);
+      if (result.campaign === campaign) return state;
+      // Ce que l'ordre a inscrit au registre s'annonce tout de suite, quel que soit son poids.
+      const said = notesSince(campaign.journal, result.campaign.journal).filter(({ kind }) => kind !== "chronicle" && kind !== "news").slice(-MAX_NOTES);
+      return settle(state, result.campaign, said.map((entry) => ({ kind: "note", campaign: result.campaign, entry }) as const));
     }
     case "realmGuide": {
       const { seen } = campaign.realm.guide;

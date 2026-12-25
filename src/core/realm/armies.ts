@@ -1,3 +1,4 @@
+import { isTravelling } from "@/core/empire/duties";
 import { eligibleCourtiers } from "@/core/dynasty/court";
 import { record, withDynasty } from "@/core/dynasty/edit";
 import type { Army, Campaign, Character, CharacterId, KingdomId, ProvinceId, Realm, ResourceAmounts, Troops, UnitId } from "@/core/types";
@@ -113,7 +114,7 @@ export function postOf(realm: Realm, id: CharacterId): { kind: "governor"; landI
 export function eligibleOfficers(campaign: Campaign, post: "governor" | "commander"): readonly Character[] {
   const { dynasty, realm } = campaign;
   const marshal = post === "commander" && dynasty.court.commander ? dynasty.characters[dynasty.court.commander] : undefined;
-  const people = [...(marshal ? [marshal] : []), ...eligibleCourtiers(dynasty, thisWeek(campaign))].filter(({ id }) => !postOf(realm, id));
+  const people = [...(marshal ? [marshal] : []), ...eligibleCourtiers(dynasty, thisWeek(campaign))].filter(({ id }) => !postOf(realm, id) && !isTravelling(campaign, id));
   const key = post === "governor" ? "administration" : "military";
   return people.sort((a, b) => b.attributes[key] - a.attributes[key]);
 }

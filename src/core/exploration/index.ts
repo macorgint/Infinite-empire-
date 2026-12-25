@@ -1,13 +1,23 @@
+import { note } from "@/core/journal";
 import { editRealm, report } from "@/core/realm/edit";
-import { armiesOf, holderOf, landOf, thisWeek } from "@/core/realm/query";
-import type { Campaign, Deposit, DepositKind, DepositState, Exploration, Landmark, LandmarkKind, MineralId, ProvinceId, Rarity, ResourceId, Visibility } from "@/core/types";
+import { activeTreaties, kingdomOf, landOf, otherParty, thisWeek } from "@/core/realm/query";
+import type { Campaign, Deposit, DepositId, DepositKind, DepositState, Exploration, Landmark, LandmarkKind, MineralId, ProvinceId, Rarity, ResourceId } from "@/core/types";
+import { TILE_COUNT } from "@/core/world/hex";
+import { BLANK_MAP, chart, landsInSight, shoreOf } from "./fog";
+import { placeMysteries } from "./mysteries";
+
+export * from "./expeditions";
+export * from "./explorers";
+export * from "./fog";
+export * from "./mysteries";
+export * from "./sites";
+export * from "./targets";
+export * from "./works";
 
 /*
  * Ce que le joueur sait du monde. Le relief, l'eau et les frontières sont connus de tous ;
  * les richesses rares et les lieux cachés d'une province apparaissent quand elle est parcourue.
  */
-
-export const UNEXPLORED: Exploration = { charted: null, surveyed: [], exhausted: [] };
 
 /** Richesses que l'on ne voit pas depuis une route. */
 const HIDDEN_DEPOSITS: ReadonlySet<DepositKind> = new Set(["crystals", "obsidian", "sanctum"]);
@@ -18,56 +28,67 @@ export const RESOURCE_OF: Readonly<Record<DepositKind, ResourceId>> = {
   sandstone: "stone", obsidian: "stone", gold: "gold", salt: "gold", crystals: "crystals", grain: "food", water: "water", sanctum: "influence",
 };
 
-const ownLands = ({ realm }: Campaign) => Object.values(realm.lands).filter((land) => land.ownerId === realm.playerId || holderOf(land) === realm.playerId);
-
-/** Provinces que les hommes du joueur parcourent en ce moment : les siennes, leurs voisines, celles de ses armées. */
-export function landsInSight(campaign: Campaign): ReadonlySet<ProvinceId> {
-  const { realm } = campaign;
-  const seen = new Set<ProvinceId>();
-  for (const { id, links } of ownLands(campaign)) {
-    seen.add(id);
-    for (const link of links) seen.add(link.id);
-  }
-  for (const { landId, troops } of armiesOf(realm, realm.playerId)) {
-    seen.add(landId);
-    // Des éclaireurs regardent aussi par-delà la frontière.
-    if ((troops.scouts ?? 0) > 0) for (const link of landOf(realm, landId).links) seen.add(link.id);
-  }
-  return seen;
-}
-
 /** Tout ce qui a été parcouru un jour, armées du moment comprises. */
 export const surveyedLands = (campaign: Campaign): ReadonlySet<ProvinceId> => new Set([...campaign.exploration.surveyed, ...landsInSight(campaign)]);
 
-export function visibilityOf({ exploration }: Campaign, inSight: ReadonlySet<ProvinceId>, id: ProvinceId): Visibility {
-  if (inSight.has(id)) return "visible";
-  return exploration.charted === null || exploration.charted.includes(id) ? "discovered" : "unknown";
-}
+/** Une ambassade ou un accord ouvre la route d'une capitale étrangère. */
+const visitedSeats = ({ realm }: Campaign): readonly ProvinceId[] =>
+  activeTreaties(realm, realm.playerId).filter(({ kind }) => kind !== "truce" && kind !== "reparations").map((treaty) => kingdomOf(realm, otherParty(treaty, realm.playerId)).capitalId);
 
 /** Note les provinces parcourues cette semaine. Une découverte ne se perd plus. */
 export function advanceExploration(campaign: Campaign): Campaign {
-  const { exploration, realm } = campaign;
-  const known = new Set(exploration.surveyed);
-  const found = [...landsInSight(campaign)].filter((id) => !known.has(id));
-  if (found.length === 0) return campaign;
-  const { charted } = exploration;
-  const next: Campaign = {
-    ...campaign,
-    exploration: { ...exploration, surveyed: [...exploration.surveyed, ...found], charted: charted && [...new Set([...charted, ...found])] },
-  };
+  const { realm, day, atlas } = campaign;
+  const inSight = landsInSight(campaign);
+  const surveyed = new Set(campaign.exploration.surveyed);
+  const found = [...inSight].filter((id) => !surveyed.has(id));
+  const watched = chart(campaign.exploration, [...inSight].flatMap((id) => shoreOf(atlas, id)), day, null, "patrol");
+  const visited = chart(watched.exploration, visitedSeats(campaign).flatMap((id) => shoreOf(atlas, id)), day, null, "envoy");
+  const { exploration } = visited;
+  let next = exploration === campaign.exploration ? campaign : { ...campaign, exploration };
+  if (visited.charted > 0) next = note(next, "landsCharted", { params: { tiles: visited.charted }, tone: "good" });
+  if (found.length === 0) return next;
+  next = { ...next, exploration: { ...exploration, surveyed: [...exploration.surveyed, ...found] } };
   return editRealm(next, report(realm, thisWeek(campaign), "surveyed", "events", { tone: "good", landId: found[0]!, detail: String(found.length) }));
 }
 
+const blank = (campaign: Omit<Campaign, "realm">, surveyed: readonly ProvinceId[], exhausted: readonly DepositId[] = []): Exploration => ({
+  nextId: 1, tiles: BLANK_MAP, records: [], surveyed, exhausted, expeditions: [], discoveries: [], mines: [], mysteries: placeMysteries(campaign.atlas, campaign.worldSeed), journeys: {},
+});
+
+/** Avant le premier regard : une carte blanche. */
+export const unexplored = (campaign: Omit<Campaign, "realm" | "exploration">): Exploration => blank(campaign as Omit<Campaign, "realm">, []);
+
 /** Première connaissance : Memses et ce que l'on voit de ses murs. */
-export const beginExploration = (campaign: Campaign): Campaign => ({ ...campaign, exploration: { ...campaign.exploration, surveyed: [...landsInSight(campaign)] } });
+export function beginExploration(campaign: Campaign): Campaign {
+  const lands = [...landsInSight(campaign)];
+  const { exploration } = chart(campaign.exploration, lands.flatMap((id) => shoreOf(campaign.atlas, id)), campaign.day, null, "home");
+  return { ...campaign, exploration: { ...exploration, surveyed: lands } };
+}
 
-/** Une partie d'avant l'exploration garde tout ce que la carte montrait déjà. */
-export const fullExploration = (campaign: Campaign): Campaign => ({ ...campaign, exploration: { ...UNEXPLORED, surveyed: Object.keys(campaign.realm.lands) } });
+/**
+ * Partie d'avant le brouillard. Tout ce que l'empire tient, a parcouru, côtoie ou visite reste connu ;
+ * si l'ancienne carte montrait le monde entier, seules les terres lointaines redeviennent à découvrir.
+ */
+export function shroudWorld(campaign: Campaign): Campaign {
+  const { realm, atlas, day } = campaign;
+  const old = campaign.exploration as Pick<Exploration, "surveyed" | "exhausted">;
+  const total = Object.keys(realm.lands).length;
+  const sight = [...landsInSight(campaign)];
+  const near = [...new Set([...sight, ...sight.flatMap((id) => landOf(realm, id).links.map((link) => link.id)), ...visitedSeats(campaign)])];
+  const surveyed = old.surveyed.length < total * 0.9 ? [...new Set([...old.surveyed, ...sight])] : near;
+  const { exploration } = chart(blank(campaign, surveyed, old.exhausted), [...new Set([...near, ...surveyed])].flatMap((id) => shoreOf(atlas, id)), day, null, "archive");
+  return { ...campaign, exploration };
+}
 
-export function isSoundExploration(exploration: Exploration | undefined, { realm }: Pick<Campaign, "realm">): boolean {
+export function isSoundExploration(exploration: Exploration | undefined, { realm }: Pick<Campaign, "realm">, format = 6): boolean {
   if (!exploration || !Array.isArray(exploration.surveyed) || !Array.isArray(exploration.exhausted)) return false;
-  const isLand = (id: ProvinceId) => id in realm.lands;
-  return exploration.surveyed.every(isLand) && (exploration.charted === null || (Array.isArray(exploration.charted) && exploration.charted.every(isLand)));
+  if (!exploration.surveyed.every((id) => id in realm.lands)) return false;
+  if (format < 6) return true;
+  const { tiles, records, expeditions, discoveries, mines, mysteries } = exploration;
+  return (
+    [records, expeditions, discoveries, mines, mysteries].every(Array.isArray) && Array.isArray(tiles) && tiles.length === TILE_COUNT && tiles.every((rank) => Number.isInteger(rank) && rank >= 0 && rank <= records.length) &&
+    expeditions.every(({ path, arrivals, step }) => path.length > 0 && path.length === arrivals.length && step < path.length)
+  );
 }
 
 /** Un gisement qui fait vivre toute une province est connu de tous. */

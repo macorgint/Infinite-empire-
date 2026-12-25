@@ -15,6 +15,7 @@ export type BaseSource =
   | "ruler" | "court" | "salaries"
   | "people" | "farms" | "industry" | "scribes" | "spoilage" | "evaporation"
   | "provinces" | "provinceCosts" | "armyPay" | "rations" | "tribute" | "reparations" | "merchants" | "nobles"
+  | "mines" | "research" | "caravans" | "envoys"
   | ModifierId;
 
 export type LineSource = BuildingType | BaseSource;

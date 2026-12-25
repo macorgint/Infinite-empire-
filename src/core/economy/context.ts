@@ -1,6 +1,7 @@
 import { dateOf, type SeasonId } from "@/core/calendar";
 import { reportCapital, totalEffects, type CapitalReport } from "@/core/capital/effects";
 import { courtBonus, rulerBonus } from "@/core/dynasty/effects";
+import { livingLines } from "@/core/empire/ledger";
 import { realmLines } from "@/core/realm/ledger";
 import type { BuildingType, Campaign, EffectId, LedgerLine, LineGroup, LineSource, RealmBonus, ResourceAmounts, ResourceId } from "@/core/types";
 import { activeModifiers, type ModifierEffects } from "./modifiers";
@@ -96,7 +97,7 @@ export const crownPercents = ({ ruler, court }: EconomyContext, id: "food" | "cr
 
 /** Ce que les provinces, les armées et les traités ajoutent ou coûtent. */
 export function addRealmLines(book: LineBook, { campaign }: EconomyContext): LineBook {
-  for (const [source, group, amount] of realmLines(campaign, book.resource)) book.add(source, group, amount);
+  for (const [source, group, amount] of [...realmLines(campaign, book.resource), ...livingLines(campaign, book.resource)]) book.add(source, group, amount);
   return book;
 }
 

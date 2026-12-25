@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import type { CultureId, Landmark, Point, ProvinceId, Selection, Settlement, TileId, World } from "@/core/types";
 import { createWorldIndex, type WorldIndex } from "@/core/world";
-import { TILE_COUNT, centerOf, cornersOf, tileIndex } from "@/core/world/hex";
+import { TILE_COUNT, centerOf, cornersOf, tileAt, tileId, tileIndex } from "@/core/world/hex";
 import { isPass } from "@/core/world/tiles";
 import { landmarkName, regionName } from "@/i18n/worldNames";
 import { gameEvents } from "../bridge/gameEvents";
@@ -9,6 +9,9 @@ import { powerColor } from "../config/allegiance";
 import { CAMERA, COLORS, DETAIL, DRAG_THRESHOLD } from "../config/constants";
 import type { Anchor } from "../map/ArmyToken";
 import { CameraController } from "../map/CameraController";
+import { FogLayer } from "../map/FogLayer";
+import type { LivePlan } from "../map/livePlan";
+import { TravellerLayer } from "../map/TravellerLayer";
 import { DepositLayer } from "../map/DepositLayer";
 import { LANDMARK_REACH, paintLandmark } from "../map/landmarkArt";
 import { layoutLabels } from "../map/labelLayout";
@@ -67,6 +70,10 @@ export class WorldScene extends Phaser.Scene {
   private hiddenLandmarks: ReadonlySet<string> = new Set();
   /** Noms des royaumes : ils suivent leur capitale et disparaissent avec eux. */
   private realmLabels = new Map<string, MapLabel>();
+  private fog!: FogLayer;
+  private travellers!: TravellerLayer;
+  private live: LivePlan | null = null;
+  private provinceLabels = new Map<MapLabel, ProvinceId>();
   private pixelRatio = 1;
   private labels: MapLabel[] = [];
   private regionLabels: ReadonlySet<MapLabel> = new Set();
@@ -109,6 +116,8 @@ export class WorldScene extends Phaser.Scene {
       passes: Array.from({ length: TILE_COUNT }, (_, tile) => tile).filter((tile) => this.world.provinces[this.world.tiles.province[tile]!] && isPass(biome, tile)).map(centerOf),
     }, pixelRatio);
     this.deposits = new DepositLayer(this, (id) => this.index.province(id)?.label, (tile) => this.index.settlementAt(tile) !== undefined);
+    this.fog = new FogLayer(this, this.world, reducedMotion);
+    this.travellers = new TravellerLayer(this, pixelRatio, reducedMotion);
     this.createLabels(pixelRatio);
     if (!reducedMotion) this.launchSkiffs();
 
@@ -146,6 +155,23 @@ export class WorldScene extends Phaser.Scene {
     this.applyZoom(this.view.zoom);
   }
 
+  /** Brouillard et voyageurs du jour. Les noms ne se redisposent que si une terre sort de l'ombre. */
+  private showLive(plan: LivePlan): void {
+    const before = this.live;
+    this.live = plan;
+    this.fog.show(plan.sight);
+    this.travellers.show(plan.travellers, plan.places);
+    const isSame = before !== null && before.hiddenTowns.size === plan.hiddenTowns.size && before.hiddenLands.size === plan.hiddenLands.size && before.sight.every((state, tile) => (state === "unknown") === (plan.sight[tile] === "unknown"));
+    if (isSame) return;
+    for (const marker of this.markers) marker.hidden = plan.hiddenTowns.has(marker.settlement.id);
+    this.labelZoom = 0;
+    this.applyZoom(this.view.zoom);
+  }
+
+  private isUnknownAt(point: Point): boolean {
+    return this.live?.sight[tileAt(point.x, point.y)] === "unknown";
+  }
+
   override update(): void {
     this.tiles.update(this.view.visibleArea, this.view.zoom);
   }
@@ -153,7 +179,7 @@ export class WorldScene extends Phaser.Scene {
   /** Province où écrire le nom d'un royaume : la plus proche du milieu de ses terres, à l'écart de sa capitale si possible. */
   private heartOf({ lands, seat }: RealmPlan): Point | undefined {
     const places = lands.flatMap((id) => {
-      const province = this.index.province(id);
+      const province = this.live?.hiddenLands.has(id) ? undefined : this.index.province(id);
       return province ? [{ id, label: province.label, area: province.area }] : [];
     });
     const total = places.reduce((sum, { area }) => sum + area, 0);
@@ -228,7 +254,8 @@ export class WorldScene extends Phaser.Scene {
     for (const { id, name, label, area } of this.world.provinces) {
       // La capitale porte le même nom que sa province : une seule plaque suffit.
       if (id === this.index.capital.provinceId && name === this.index.capital.name) continue;
-      add({ text: name, style: "province", position: label, priority: 40 + area / 20, minZoom: DETAIL.regionMax, maxZoom: Infinity });
+      const added = add({ text: name, style: "province", position: label, priority: 40 + area / 20, minZoom: DETAIL.regionMax, maxZoom: Infinity });
+      this.provinceLabels.set(added, id);
     }
     this.landmarkLabels = this.world.landmarks.map((landmark) => {
       const isMajor = MAJOR_LANDMARKS.has(landmark.kind);
@@ -257,12 +284,14 @@ export class WorldScene extends Phaser.Scene {
     this.labels.forEach((label) => label.setZoom(zoom));
     this.overlay.setZoom(zoom);
     this.deposits.setZoom(zoom);
-    for (const { landmark, art } of this.landmarkLabels) art?.setVisible(zoom >= DETAIL.majorLandmark && !this.hiddenLandmarks.has(landmark.id));
+    this.travellers.setZoom(zoom);
+    for (const { landmark, art } of this.landmarkLabels) art?.setVisible(zoom >= DETAIL.majorLandmark && !this.isSecret(landmark));
     // Redisposer les noms à chaque image ferait clignoter la carte pendant un zoom.
     if (Math.abs(zoom / (this.labelZoom || 1e-6) - 1) < 0.03) return;
     this.labelZoom = zoom;
     this.drawProvinceHighlight();
-    const secret = new Set(this.landmarkLabels.filter(({ landmark }) => this.hiddenLandmarks.has(landmark.id)).map(({ label }) => label));
+    const secret = new Set(this.landmarkLabels.filter(({ landmark }) => this.isSecret(landmark)).map(({ label }) => label));
+    for (const [label, id] of this.provinceLabels) if (this.live?.hiddenLands.has(id)) secret.add(label);
     const inRange = this.labels.filter((label) => {
       const isInRange = label.isInRange(zoom) && !secret.has(label) && (this.showsRegions || !this.regionLabels.has(label));
       if (!isInRange) label.hide();
@@ -288,6 +317,10 @@ export class WorldScene extends Phaser.Scene {
       ],
       [...shownMarkers.filter((marker) => marker.isArtShown).map((marker) => marker.artBox(zoom)), ...this.overlay.obstacles(zoom), ...this.deposits.obstacles(zoom)],
     );
+  }
+
+  private isSecret(landmark: Landmark): boolean {
+    return this.hiddenLandmarks.has(landmark.id) || this.isUnknownAt(landmark.position);
   }
 
   /** Glisseurs qui suivent les routes de caravanes les plus proches de la capitale. */
@@ -367,7 +400,9 @@ export class WorldScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_UP, (pointer: Phaser.Input.Pointer) => {
       const isClick = !dragging && pointer.downElement === canvas && pointer.leftButtonReleased();
       if (isClick || (!dragging && pointer.wasTouch && pointer.downElement === canvas)) {
-        gameEvents.emit("map:selected", { selection: this.choose(pointer) });
+        const link = this.travellers.pick(this.view.toWorld(pointer));
+        if (link) gameEvents.emit("map:opened", { link });
+        else gameEvents.emit("map:selected", { selection: this.choose(pointer) });
       }
       const { pointer1, pointer2 } = this.input;
       pinchDistance = 0;
@@ -398,6 +433,7 @@ export class WorldScene extends Phaser.Scene {
   /** Un second clic sur la même case passe de la case à sa province. */
   private choose(pointer: Point): Selection | null {
     const target = this.pick(pointer);
+    if (target?.kind === "tile" && this.isUnknownAt(this.view.toWorld(pointer))) return target;
     if (target?.kind !== "tile" || this.selection?.kind !== "tile" || this.selection.id !== target.id) return target;
     const province = this.index.provinceOf(target);
     return province ? { kind: "province", id: province.id } : target;
@@ -416,6 +452,8 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     if (nearest) return { kind: "settlement", id: nearest.id };
+    // Sous le brouillard, une case ne dit que sa place.
+    if (this.isUnknownAt(world)) return { kind: "tile", id: tileId(tileAt(world.x, world.y)) };
     const deposit = this.deposits.pick(world, this.view.zoom);
     if (deposit) return "tile" in deposit ? { kind: "tile", id: deposit.tile } : { kind: "province", id: deposit.province };
     const landmark = this.pickLandmark(world);
@@ -431,7 +469,7 @@ export class WorldScene extends Phaser.Scene {
   private pickLandmark(point: Point): Landmark | undefined {
     const { zoom } = this.view;
     return this.landmarkLabels.find(({ landmark, label }) => {
-      if (!label.isInRange(zoom) || this.hiddenLandmarks.has(landmark.id)) return false;
+      if (!label.isInRange(zoom) || this.isSecret(landmark)) return false;
       if (label.contains(point, zoom)) return true;
       // De près, un lac se lit case par case.
       if (WIDE_LANDMARKS.has(landmark.kind) || (landmark.kind === "lake" && zoom >= DETAIL.tile)) return false;
@@ -444,7 +482,7 @@ export class WorldScene extends Phaser.Scene {
     this.setHover(this.pick(pointer));
     const { x, y } = this.view.toWorld(pointer);
     const tile = this.view.zoom >= DETAIL.tile ? this.index.tileAt(x, y) : null;
-    this.setTile(tile && tile.biome !== "veil" ? tile.id : null, pointer);
+    this.setTile(tile && (tile.biome !== "veil" || this.isUnknownAt({ x, y })) ? tile.id : null, pointer);
   }
 
   /** Souligne la case survolée et prévient l'interface, qui en donne le résumé. */
@@ -484,7 +522,11 @@ export class WorldScene extends Phaser.Scene {
 
   private drawProvinceHighlight(): void {
     const { selection } = this;
-    const selected = selection ? (this.index.provinceOf(selection)?.id ?? null) : null;
+    // Au-dessus du brouillard quand la case visée est encore cachée.
+    const focused = selection?.kind === "tile" ? selection.id : this.hoveredTile;
+    this.provinceHighlight.setDepth(focused && this.live?.sight[tileIndex(focused)] === "unknown" ? 5.6 : 3);
+    const place = selection ? (this.index.provinceOf(selection)?.id ?? null) : null;
+    const selected = place && this.live?.hiddenLands.has(place) ? null : place;
     this.provinceHighlight.clear();
     if (this.hoveredProvince && this.hoveredProvince !== selected) {
       this.outlineProvince(this.hoveredProvince, 0.08, 2, 0.75);
@@ -546,6 +588,7 @@ export class WorldScene extends Phaser.Scene {
       gameEvents.on("selection:changed", ({ selection }) => this.showSelection(selection)),
       gameEvents.on("map:inset", ({ right }) => this.view.setInset(right)),
       gameEvents.on("plan:changed", ({ plan }) => this.showPlan(plan)),
+      gameEvents.on("live:changed", ({ plan }) => this.showLive(plan)),
       gameEvents.on("capital:changed", (look) => this.updateCapital(look)),
       gameEvents.on("map:focus", ({ selection }) => this.focusOn(selection)),
     ];

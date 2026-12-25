@@ -1,6 +1,7 @@
 import { WEEKS_PER_SEASON, weekOf } from "@/core/calendar";
 import { withModifier } from "@/core/economy/modifiers";
 import type { Campaign, Character, CompletionEvent, CourtRole, Dynasty, WeekReport } from "@/core/types";
+import { rememberedPeople } from "@/core/empire/duties";
 import { forgetStrangers, refreshCandidates } from "./court";
 import { openDecision } from "./decisions";
 import { editCharacter, record, withDynasty } from "./edit";
@@ -135,6 +136,6 @@ export function advanceDynasty(campaign: Campaign, deeds: WeekDeeds): Campaign {
     return withModifier(withDynasty(campaign, dynasty), "mourning", week + 5);
   }
   dynasty = settleRegency(dynasty, week, wasRegency);
-  if (week % WEEKS_PER_SEASON === 0) dynasty = forgetStrangers(turnSeason(dynasty, worldSeed, week, economy.satisfaction, stocks.gold));
+  if (week % WEEKS_PER_SEASON === 0) dynasty = forgetStrangers(turnSeason(dynasty, worldSeed, week, economy.satisfaction, stocks.gold), rememberedPeople(campaign));
   return openDecision(withDynasty(campaign, dynasty));
 }

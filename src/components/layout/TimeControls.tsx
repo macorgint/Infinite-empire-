@@ -13,8 +13,7 @@ import { useGameUi } from "@/state/GameUiProvider";
 const { time: text } = t.living;
 
 /** Une touche ne commande le temps que si le joueur n'écrit pas et qu'aucune fenêtre n'attend. */
-const isBusy = (target: EventTarget | null) =>
-  document.querySelector("dialog[open]") !== null || (target instanceof HTMLElement && target.closest("input, select, textarea, button, summary, [contenteditable]") !== null);
+const isBusy = (target: EventTarget | null) => target instanceof HTMLElement && (target.closest("input, select, textarea, [contenteditable]") !== null || document.querySelector("dialog[open]") !== null);
 
 /** Commandes du temps, visibles sur tous les écrans : date, pause, allure et moments à venir. */
 export function TimeControls() {
@@ -30,6 +29,8 @@ export function TimeControls() {
       if (event.ctrlKey || event.metaKey || event.altKey || isBusy(event.target)) return;
       const chosen = SPEEDS[Number(event.key) - 1];
       if (event.key === " ") {
+        // Sur un bouton, la barre d'espace garde son rôle.
+        if (event.target instanceof HTMLElement && event.target.closest("button, a, summary, [role=tab]")) return;
         event.preventDefault();
         setClock({ paused: !paused });
       } else if (chosen) setClock({ speed: chosen, paused: false });

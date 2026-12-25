@@ -10,7 +10,7 @@ import { formatAmount, formatChange, formatNumber, formatSigned, t } from "@/i18
 import { describeAmounts, describeRefusal } from "@/i18n/capitalTexts";
 import { describeChoice, describeDecreeRefusal } from "@/i18n/describeEconomy";
 import { describeEntry } from "@/i18n/describeDynasty";
-import { describeNote } from "@/i18n/describeLiving";
+import { describeLivingRefusal, describeNote } from "@/i18n/describeLiving";
 import { describeNews } from "@/i18n/describeRealm";
 import { describeRoyalAct, describeRoyalRefusal } from "@/i18n/describeRoyalActs";
 import { describeStateAct, describeStateRefusal } from "@/i18n/describeStateActs";
@@ -168,6 +168,8 @@ function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; ico
     }
     case "stateRefused":
       return { tone: "bad", icon: "alert", text: describeStateRefusal(content.campaign, content.refusal) };
+    case "livingRefused":
+      return { tone: "bad", icon: "alert", text: describeLivingRefusal(content.refusal) };
     case "note": {
       const { entry, campaign } = content;
       return { tone: entry.tone, icon: NOTE_ICONS[entry.topic], text: describeNote(campaign, entry) ?? "" };

@@ -3,9 +3,18 @@ import type { Upcoming } from "@/core/simulation";
 import type { BuildingType, Campaign, JournalEntry } from "@/core/types";
 import { t } from ".";
 import { describeEntry } from "./describeDynasty";
+import type { LivingRefusal } from "@/state/livingActs";
+import { describeAmounts } from "./capitalTexts";
 import { describeNews, landName } from "./describeRealm";
+import { NOTE_TEXTS } from "./noteTexts";
+
+export { siteName, siteNameOf } from "./siteNames";
 
 const text = t.living;
+
+/** Pourquoi un ordre des systèmes vivants est refusé. */
+export const describeLivingRefusal = (refusal: LivingRefusal): string =>
+  refusal.reason === "resources" ? t.refusals.missing(describeAmounts(refusal.missing)) : text.refusals[refusal.reason];
 
 /** Une nouvelle du registre, en toutes lettres. Nul si la chronique dont elle parlait n'existe plus. */
 export function describeNote(campaign: Campaign, entry: JournalEntry): string | null {
@@ -19,7 +28,7 @@ export function describeNote(campaign: Campaign, entry: JournalEntry): string | 
     const item = campaign.realm.news.find(({ id }) => id === entry.ref);
     return item ? describeNews(campaign, item) : null;
   }
-  return null;
+  return NOTE_TEXTS[entry.kind]?.(entry.params, campaign) ?? null;
 }
 
 export function describeUpcoming(campaign: Campaign, { kind, day, params }: Upcoming): string {
@@ -30,6 +39,7 @@ export function describeUpcoming(campaign: Campaign, { kind, day, params }: Upco
     case "army": return time.army(landName(campaign.realm, String(params.landId)));
     case "majority": return time.majority(String(params.name));
     case "season": return time.season(t.seasons[dateOf(day).season]);
+    case "expedition": return time.expedition(String(params.name));
     default: return time.kinds[kind];
   }
 }

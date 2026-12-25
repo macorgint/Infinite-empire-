@@ -7,7 +7,7 @@ import type { Deposit } from "@/core/types";
 import { createWorldIndex, traitsOf, tileValue, BIOME } from "@/core/world";
 import { TILE_COUNT, neighborsOf, tileId, tileIndex } from "@/core/world/hex";
 import {
-  RESOURCE_OF, depositState, extractionPotential, isKnownLandmark, landsInSight, rarityOf, surveyShare, surveyedLands, visibilityOf,
+  RESOURCE_OF, depositState, extractionPotential, isKnownLandmark, landsInSight, rarityOf, surveyShare, surveyedLands, tilesOfProvinces, visibilityOf, chart,
 } from ".";
 
 const index = createWorldIndex(world);
@@ -42,12 +42,12 @@ describe("découverte", () => {
     expect(depositState(spent, surveyedLands(spent), mine)).toBe("exhausted");
   });
 
-  it("sait décrire un monde dont la géographie serait inconnue", () => {
-    const foggy = { ...fresh, exploration: { ...fresh.exploration, charted: [SEAT] } };
-    const inSight = landsInSight(foggy);
-    expect(visibilityOf(foggy, inSight, SEAT)).toBe("visible");
-    expect(visibilityOf(foggy, inSight, far)).toBe("unknown");
-    expect(visibilityOf(fresh, landsInSight(fresh), far)).toBe("discovered");
+  it("sait décrire un monde dont la géographie est inconnue", () => {
+    const inSight = landsInSight(fresh);
+    expect(visibilityOf(fresh, inSight, SEAT)).toBe("visible");
+    expect(visibilityOf(fresh, inSight, far)).toBe("unknown");
+    const { exploration } = chart(fresh.exploration, tilesOfProvinces(fresh.atlas).get(far)!, 3, null, "envoy");
+    expect(visibilityOf({ ...fresh, exploration }, inSight, far)).toBe("discovered");
   });
 
   it("cache les ruines d'une terre jamais parcourue", () => {

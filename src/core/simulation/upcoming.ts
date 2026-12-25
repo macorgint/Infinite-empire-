@@ -32,6 +32,7 @@ export function listUpcoming(campaign: Campaign): readonly Upcoming[] {
     if (!person.royal || person.deathWeek !== null || ageAt(person, week) !== ADULT_AGE - 1) continue;
     list.push({ id: person.id, kind: "majority", day: (person.birthWeek + ADULT_AGE * WEEKS_PER_LIFE_YEAR) * DAYS_PER_WEEK, params: { name: person.name }, link: { to: "person", id: person.id } });
   }
+  for (const { id, stage, returnDay, leaderId } of campaign.exploration.expeditions) if (stage !== "back") list.push({ id, kind: "expedition", day: returnDay, params: { name: dynasty.characters[leaderId]?.name ?? "" }, link: { to: "view", view: "exploration" } });
   list.push({ id: "season", kind: "season", day: (Math.floor(day / DAYS_PER_SEASON) + 1) * DAYS_PER_SEASON, params: {}, link: null });
   return list.filter((item) => item.day > day).toSorted((a, b) => a.day - b.day || a.id.localeCompare(b.id));
 }
