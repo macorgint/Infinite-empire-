@@ -10,6 +10,7 @@ import { describeSettlement } from "@/i18n/worldNames";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { Actions, type PanelAction } from "./Actions";
+import { LandContext } from "./LandContext";
 import { PanelHeading } from "./PanelHeading";
 
 interface SettlementPanelProps {
@@ -59,6 +60,7 @@ export function SettlementPanel({ settlement, province }: SettlementPanelProps) 
           ...(culture ? [{ label: t.info.culture, value: <>{t.cultures[culture].name}<small>{t.cultures[culture].description}</small></> }] : []),
         ]}
       />
+      <LandContext landId={province.id} />
       <Actions actions={actions} />
     </>
   );

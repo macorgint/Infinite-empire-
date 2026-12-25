@@ -48,7 +48,7 @@ export function RouteDraftPanel({ draft }: { draft: RouteDraft }) {
   const { draftRoute } = useGameUi();
   const [problem, setProblem] = useState<string | null>(null);
   const { originId, siteId, picking } = draft;
-  const { atlas, realm } = campaign;
+  const { atlas } = campaign;
   const capital = siteAtCapital(campaign);
   const markets = knownMarkets(campaign);
   const homes = [{ id: capital, name: atlas.sites[capital]!.name }, ...homeTowns(campaign)];

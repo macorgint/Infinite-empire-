@@ -13,7 +13,7 @@ import { t } from "@/i18n";
 import { describeEntry } from "@/i18n/describeDynasty";
 import { describeAdvice, describeNews, describeOffer, describeRealmChoice, describeRealmEvent, describeTermFor, describeTreaty, sovereignName, unitRequirements } from "@/i18n/describeRealm";
 import { describeStateAct, describeStateRefusal } from "@/i18n/describeStateActs";
-import { reduceCampaign, type CampaignState } from "./campaignReducer";
+import { isMinor, reduceCampaign, type CampaignState } from "./campaignReducer";
 import type { StateAct } from "./stateActs";
 
 const [near] = neighbours as [KingdomId];
@@ -255,5 +255,61 @@ describe("anciennes sauvegardes", () => {
       { ...realm, factions: {} },
     ];
     for (const entry of broken) expect(() => decodeCampaign(JSON.stringify({ ...fresh, realm: entry }), world)).toThrow("abîmée");
+  });
+});
+
+describe("ordres de la version 10", () => {
+  const { campaign: bordered, theirs } = borderWith(rich, near);
+  const [army] = armiesOf(rich.realm, ME);
+  const [second] = neighbours.slice(1) as [KingdomId];
+  const [foreign] = armiesOf(rich.realm, near);
+
+  it("nomment une armée, choisissent sa façon de combattre et renvoient une partie de ses hommes", () => {
+    const named = press(stateOf(rich), { kind: "renameArmy", armyId: army!.id, name: "  Lions   of Memses " });
+    expect(named.campaign.realm.armies[army!.id]!.name).toBe("Lions of Memses");
+    const ready = press(named, { kind: "battleApproach", armyId: army!.id, approach: "flank" });
+    expect(ready.campaign.realm.armies[army!.id]!.approach).toBe("flank");
+    const fewer = press(ready, { kind: "disbandUnits", armyId: army!.id, troops: { infantry: 100 } });
+    expect(menOf(fewer.campaign.realm, ME)).toBe(menOf(rich.realm, ME) - 100);
+    readNotices(fewer);
+    const acts: readonly StateAct[] = [
+      { kind: "renameArmy", armyId: foreign!.id, name: "Ours" }, { kind: "battleApproach", armyId: foreign!.id, approach: "withdraw" }, { kind: "disbandUnits", armyId: foreign!.id, troops: { infantry: 100 } },
+    ];
+    for (const act of acts) expect(press(stateOf(rich), act).campaign, act.kind).toBe(rich);
+  });
+
+  it("appellent à l'aide et envoient du secours, une fois payé", () => {
+    const war = press(stateOf(bordered), { kind: "war", on: near, objective: "conquest", landId: theirs });
+    const act: StateAct = { kind: "askHelp", warId: war.campaign.realm.wars.at(-1)!.id, friend: second };
+    const asked = press(war, act);
+    expect(asked.campaign.stocks.influence).toBeLessThan(war.campaign.stocks.influence);
+    readNotices(asked);
+    expect(press(asked, act).campaign).toBe(asked.campaign);
+    const useless = press(stateOf(rich), { kind: "sendAid", to: second });
+    expect(useless.campaign).toBe(rich);
+    readNotices(useless);
+  });
+
+  it("portent une plainte, la réunion d'un sommet et leurs refus, toujours en clair", () => {
+    for (const act of [{ kind: "complaint", on: near, measure: "sanctions" }, { kind: "summit", topic: "peace" }, { kind: "stance", caseId: "?", stance: "for" }] as unknown as StateAct[]) readNotices(press(stateOf(rich), act));
+  });
+});
+
+describe("annonces", () => {
+  it("les petites nouvelles se rangent à part et ne chassent jamais les grandes", () => {
+    let state = stateOf(fresh);
+    for (let week = 0; week < 12; week++) {
+      state = reduceCampaign({ ...state, campaign: ignoring(state.campaign) }, { type: "endWeek", week: Math.floor(state.campaign.day / 10) });
+      expect(state.notices.filter(({ content }) => !isMinor(content)).length).toBeLessThanOrEqual(4);
+      expect(state.notices.filter(({ content }) => isMinor(content)).length).toBeLessThanOrEqual(12);
+    }
+    expect(state.notices.length).toBeGreaterThan(0);
+  });
+
+  it("le guide peut recommencer depuis le début", () => {
+    const stopped = reduceCampaign(stateOf(fresh), { type: "stopRealmGuide" });
+    expect(stopped.campaign!.realm.guide.hidden).toBe(true);
+    const again = reduceCampaign(stopped, { type: "restartGuides" });
+    expect(again.campaign!.realm.guide).toEqual({ seen: [], hidden: false });
   });
 });

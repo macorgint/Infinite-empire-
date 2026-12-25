@@ -8,7 +8,6 @@ import { Icon } from "@/components/ui/Icon";
 import { LandHolder, ResourceTag } from "@/components/ui/Tags";
 import { LandState } from "@/components/realm/LandAffairs";
 import { MarchCard } from "@/components/realm/March";
-import { landOf } from "@/core/realm";
 import { isKnownLandmark, surveyedLands } from "@/core/exploration";
 import { developmentOf, populationOf } from "@/core/selectors";
 import type { Province } from "@/core/types";
@@ -18,8 +17,7 @@ import { describeProvince, landmarkName, regionName } from "@/i18n/worldNames";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { useWorld } from "@/state/WorldProvider";
-import { CountryCard } from "./CountryCard";
-import { LandActions } from "./LandActions";
+import { LandContext } from "./LandContext";
 import { PanelHeading } from "./PanelHeading";
 
 export function ProvincePanel({ province }: { province: Province }) {
@@ -30,17 +28,14 @@ export function ProvincePanel({ province }: { province: Province }) {
   const settlements = index.settlementsOf(province.id);
   const surveyed = surveyedLands(campaign);
   const landmarks = index.landmarksOf(province.id).filter((landmark) => isKnownLandmark(surveyed, landmark));
-  const { ownerId } = landOf(campaign.realm, province.id);
-  const isForeign = ownerId !== null && ownerId !== campaign.realm.playerId;
 
   return (
     <>
       <PanelHeading title={province.name} subtitle={region && regionName(region)} />
       <MarchCard landId={province.id} />
       <ManagementNotice landId={province.id} />
-      {isForeign && <CountryCard id={ownerId} />}
       {province.id === campaign.capital.provinceId && <button type="button" className="action" onClick={() => navigate("capital")}><Icon name="capital" size={20} />{t.info.openCapital}</button>}
-      <LandActions key={province.id} landId={province.id} />
+      <LandContext landId={province.id} />
       <Facts
         items={[
           { label: t.info.ownership, value: <LandHolder landId={province.id} /> },

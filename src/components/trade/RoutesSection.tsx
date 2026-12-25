@@ -11,6 +11,7 @@ import { kingdomName } from "@/i18n/describeRealm";
 import { goodName } from "@/i18n/goodNames";
 import { grandTexts } from "@/i18n/grandTexts";
 import { stageTexts } from "@/i18n/stageTexts";
+import { newDraft } from "@/components/trade/newDraft";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { LoadText, RiskBadge } from "./routeParts";
@@ -31,7 +32,7 @@ export function RoutesSection() {
       <section className="tablet-inset">
         <div className="inset-title"><h3>{words.create}</h3><span className="note">{text.routes.slots(maxRoutes(campaign) - freeRoutes(campaign), maxRoutes(campaign))}</span></div>
         <p>{words.createText}</p>
-        <button type="button" className="action" onClick={() => draftRoute({ originId: null, siteId: null, picking: "origin" })}><Icon name="map" size={20} />{words.create}</button>
+        <button type="button" className="action" onClick={() => draftRoute(newDraft(campaign))}><Icon name="map" size={20} />{words.create}</button>
       </section>
       {proposals.length > 0 && (
         <section className="tablet-inset">

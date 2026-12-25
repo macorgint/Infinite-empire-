@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { newDraft } from "@/components/trade/newDraft";
 import { activeTreaties, armiesOf, foreignKingdoms, haveContact, hopsIn, landOf } from "@/core/realm";
-import { siteAtCapital } from "@/core/trade";
 import type { Campaign, RealmGuideStep } from "@/core/types";
 import { t } from "@/i18n";
 import { courtTexts } from "@/i18n/courtTexts";
@@ -37,7 +37,7 @@ const LESSONS: Readonly<Record<GrandStep, GrandLesson>> = {
   },
   contact: { show: (campaign, ui) => ui.openKingdom(nearestCourt(campaign)?.id ?? null), measure: ({ realm }) => foreignKingdoms(realm).filter(({ id }) => haveContact(realm, realm.playerId, id)).length + realm.embassies.filter(({ from }) => from === realm.playerId).length },
   agreement: { show: (campaign, ui) => ui.openKingdom(nearestCourt(campaign)?.id ?? null), measure: ({ realm }) => activeTreaties(realm, realm.playerId).length },
-  firstRoute: { show: (campaign, ui) => ui.draftRoute({ originId: siteAtCapital(campaign), siteId: null, picking: "destination" }), measure: ({ trade }) => trade.routes.length },
+  firstRoute: { show: (campaign, ui) => ui.draftRoute(newDraft(campaign)), measure: ({ trade }) => trade.routes.length },
   recruits: { show: (_, ui) => ui.openMilitary("recruit"), measure: men },
   army: { show: (_, ui) => ui.openMilitary("armies"), measure: ({ realm }) => armiesOf(realm, realm.playerId).length },
   commander: { show: (_, ui) => ui.openMilitary("commanders"), measure: ({ realm }) => armiesOf(realm, realm.playerId).filter(({ commanderId }) => commanderId !== null).length },

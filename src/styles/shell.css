@@ -5,7 +5,7 @@
     "nav stage" minmax(0, 1fr) / 6rem minmax(0, 1fr);
   height: 100dvh;
   color: var(--cream);
-  overflow: hidden;
+  overflow: clip;
 }
 
 /* Bandeau des ressources */

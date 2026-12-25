@@ -64,7 +64,7 @@ export function CommandersSection() {
       <section>
         <h3>{text.leading}</h3>
         {leading.length === 0 ? <p className="note">{text.nobody}</p> : (
-          <ul className="hosts">
+          <ul className="commander-list">
             {leading.map(({ army, person }) => (
               <li key={army.id} className="stack">
                 <PersonButton person={person}><span>{t.dynasty.age(ageAt(person, week))}. {armyName(realm, army)}</span></PersonButton>
@@ -78,7 +78,7 @@ export function CommandersSection() {
       <section>
         <h3>{text.waiting}</h3>
         {waiting.length === 0 && <p className="note">{t.realm.land.noCandidate}</p>}
-        <ul className="hosts">
+        <ul className="commander-list">
           {waiting.slice(0, all ? undefined : SHOWN).map((person) => (
             <li key={person.id} className="stack">
               <PersonButton person={person}><span>{t.dynasty.age(ageAt(person, week))}</span></PersonButton>

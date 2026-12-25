@@ -57,9 +57,11 @@ export function LandActions({ landId }: { landId: ProvinceId }) {
       // Un accord déjà signé ne se propose plus.
       if (refusal?.reason === "already") return [];
       const verdict = verdictFor(campaign, playerId, ownerId, action);
+      // Une demande perdue d'avance se présente avec ce qui l'empêche, plutôt que comme un choix.
+      const hopeless = verdict && chanceFrom(verdict) === 0 ? verdict.factors.toSorted((a, b) => a.points - b.points)[0] : undefined;
       const price = describeAmounts(DIPLOMATIC_ACTIONS[action].cost);
       return [{
-        id: action, label, icon: "diplomacy", refusal: refusal && describeDiplomaticRefusal(refusal), detail: [verdict ? t.realm.kingdom.chance(chanceFrom(verdict)) : null, price].filter(Boolean).join(", "),
+        id: action, label, icon: "diplomacy", refusal: refusal ? describeDiplomaticRefusal(refusal) : hopeless ? text.hopeless(t.realm.verdicts[hopeless.id]) : null, detail: [verdict ? t.realm.kingdom.chance(chanceFrom(verdict)) : null, price].filter(Boolean).join(", "),
         onSelect: () => order({ kind: "negotiate", to: ownerId, action, landId: null, treatyId: null }),
       }];
     }) : []),

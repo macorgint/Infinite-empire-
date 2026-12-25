@@ -17,6 +17,7 @@ import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { useWorld } from "@/state/WorldProvider";
 import { Actions, type PanelAction } from "./Actions";
+import { LandContext } from "./LandContext";
 import { PanelHeading } from "./PanelHeading";
 
 const text = t.atlas.tile;
@@ -64,7 +65,8 @@ export function TilePanel({ tile }: { tile: Tile }) {
       <PanelHeading title={biome.name} subtitle={province ? `${text.label}, ${province.name}` : text.label} />
       <p className="lead">{[biome.description, ...paths].join(" ")}</p>
       {province && <MarchCard landId={province.id} />}
-      <Facts items={facts} />
+      {province && <LandContext landId={province.id} />}
+      <section className="panel-section"><h3>{text.label}</h3><Facts items={facts} /></section>
 
       {!isWater && (
         <section className="panel-section ratings">

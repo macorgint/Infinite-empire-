@@ -1,5 +1,6 @@
 "use client";
 
+import { newDraft } from "@/components/trade/newDraft";
 import type { CSSProperties, ReactNode } from "react";
 import { useRealm } from "@/components/realm/useRealm";
 import { DepositIcon } from "@/components/ui/DepositIcon";
@@ -95,7 +96,7 @@ function TradeLegend() {
   return (
     <>
       <p>{legend.routeCount(campaign.trade.routes.length, knownLanes(campaign).length)}</p>
-      {!routeDraft && <button type="button" className="legend-action" onClick={() => draftRoute({ originId: null, siteId: null, picking: "origin" })}><Icon name="plus" size={16} />{legend.newRoute}</button>}
+      {!routeDraft && <button type="button" className="legend-action" onClick={() => draftRoute(newDraft(campaign))}><Icon name="plus" size={16} />{legend.newRoute}</button>}
       <Fold icon="trade" title={legend.routesTitle}><Lines items={(Object.keys(ROUTE_COLORS) as (keyof typeof ROUTE_COLORS)[]).map((id) => ({ kind: `route-${id}`, color: ROUTE_COLORS[id], label: legend.routes[id] }))} /></Fold>
       <Fold icon="economy" title={legend.marketsTitle}><Samples items={samplesOf(ACCESS_COLORS, legend.access)} /></Fold>
     </>

@@ -87,8 +87,7 @@ button:disabled {
 .stage,
 .info-scroll,
 .sheet,
-.sidenav,
-.dispatches ul {
+.sidenav {
   scrollbar-width: thin;
   scrollbar-color: var(--gold) transparent;
 }

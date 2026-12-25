@@ -8,7 +8,6 @@ import { useRealm } from "@/components/realm/useRealm";
 import { ageAt } from "@/core/dynasty";
 import { activeTreaties, involves, kingdomOf, opinionsOf, relationStatus, rulerOfKingdom, scoreBetween } from "@/core/realm";
 import type { KingdomId } from "@/core/types";
-
 import { describeTreaty, kingdomName, sovereignTitle } from "@/i18n/describeRealm";
 import { stageTexts } from "@/i18n/stageTexts";
 

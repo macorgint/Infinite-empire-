@@ -549,6 +549,9 @@ export class WorldScene extends Phaser.Scene {
     return (kind === "settlement" ? this.index.settlement(id) : this.index.landmark(id))?.position;
   }
 
+  /** Bouts de la route déjà cadrée : changer sa cargaison ne déplace pas la carte. */
+  private framed: string | null = null;
+
   private focusOn(selection: Selection): void {
     const target = this.positionOf(selection);
     if (!target) return;
@@ -570,6 +573,9 @@ export class WorldScene extends Phaser.Scene {
       gameEvents.on("preview:changed", ({ march, route }) => {
         this.overlay.preview(march, this.view.zoom);
         this.routes.preview(route);
+        const ends = route && `${route[0]?.x},${route[0]?.y},${route.at(-1)?.x},${route.at(-1)?.y}`;
+        if (route && ends !== this.framed) this.view.frame(route);
+        this.framed = ends;
       }),
       gameEvents.on("live:changed", ({ plan }) => this.showLive(plan)),
       gameEvents.on("capital:changed", (look) => this.updateCapital(look)),

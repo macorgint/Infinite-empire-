@@ -58,6 +58,7 @@ export const stageTexts = {
   },
   land: {
     options: "What you can do here", more: "More options", country: "Country", opinionRuler: "Opinion of your ruler", opinionState: "Opinion of your empire", openCourt: "Open the court", draft: "Open a trade route", sendArmy: "Send an army", expedition: "Launch an expedition", inspect: "Study the province", war: "Declare war", access: "Ask for passage", alliance: "Propose an alliance", agreement: "Propose a trade agreement", relations: "Establish relations",
+    hopeless: (cause: string) => `They would refuse today. Main reason: ${cause.toLowerCase()}.`,
     complaint: "Complain to the Council", treaties: "Between you", noTreaty: "No agreement yet",
     noArmy: "You have no army.", noTown: "No market is known here.", surveyed: "This land is already surveyed.", available: "Available now", unavailable: "Not possible now",
   },

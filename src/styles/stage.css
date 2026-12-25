@@ -55,6 +55,12 @@
 .digest li .icon { margin-top: 0.1rem; color: var(--turquoise-bright); }
 .digest li[data-tone="bad"] .icon { color: #f0957a; }
 
+/* Le conseil se pose en bas à gauche, sans couvrir le centre de l'écran. */
+@media (min-width: 961px) {
+  .stage-messages .guide { position: absolute; bottom: 0; left: 1rem; width: 21rem; }
+  .sheet { padding-bottom: 13rem; }
+}
+
 /* Le panneau ouvert repousse ce qui est posé sur la carte. */
 @media (min-width: 961px) {
   .stage[data-info="true"] :is(.map-controls, .world-button) { right: 24.1rem; }
