@@ -9,17 +9,22 @@ import { foreignKingdoms } from "@/core/realm";
 import type { BiomeId, DepositKind, Rarity, RelationStatus } from "@/core/types";
 import { OWNERSHIP_COLORS } from "@/game/config/allegiance";
 import { BIOME_COLORS } from "@/game/map/ground/palette";
-import { ECONOMIC_LENSES, LENS_COLORS, MAP_MODES, MILITARY_COLORS, RELATION_COLORS, STABILITY_COLORS, type EconomicLens, type MapMode } from "@/game/map/mapPlan";
+import {
+  ACCESS_COLORS, CLAIM_COLORS, HIDDEN_COLOR, KNOWLEDGE_COLORS, LENS_COLORS, MAP_FILTERS, MAP_MODES, MILITARY_COLORS, RELATION_COLORS, SCALE_COLORS, STABILITY_COLORS, TREATY_COLORS, type EconomicLens, type MapFilter, type MapMode,
+} from "@/game/map/mapPlan";
 import { RARITY_COLORS } from "@/game/map/resourceIcons";
+import { ROUTE_COLORS, knownLanes } from "@/game/map/routePlan";
 import { t } from "@/i18n";
 import { kingdomName } from "@/i18n/describeRealm";
+import { stageTexts } from "@/i18n/stageTexts";
 import { useGameUi } from "@/state/GameUiProvider";
 
 const text = t.atlas;
+const { legend } = stageTexts;
 const { scale } = t.realm.modes;
 
-const MODE_ICONS: Readonly<Record<MapMode, IconName>> = {
-  political: "court", terrain: "terrain", resources: "crystals", economic: "economy", military: "military", diplomatic: "diplomacy", stability: "stability",
+export const MODE_ICONS: Readonly<Record<MapMode, IconName>> = {
+  political: "court", diplomatic: "diplomacy", military: "military", trade: "trade", economic: "economy", technology: "technology", terrain: "terrain", exploration: "exploration",
 };
 const DEPOSIT_KINDS: readonly DepositKind[] = ["gold", "grain", "sandstone", "water", "sanctum", "crystals", "obsidian", "salt"];
 const LAND_BIOMES: readonly BiomeId[] = ["deepDesert", "dunes", "rocky", "highlands", "mountains", "volcanic", "fertile", "oasis", "steppe", "salt", "canyon", "basin", "coast", "crystal", "lake", "sea"];
@@ -29,6 +34,8 @@ interface Sample { color: string; label: string }
 function Samples({ items, shape = "dot" }: { items: readonly Sample[]; shape?: "dot" | "tile" }) {
   return <ul data-shape={shape}>{items.map(({ color, label }) => <li key={label}><i style={{ background: color }} />{label}</li>)}</ul>;
 }
+/** Une couleur et un nom par clé, dans l'ordre de la table des couleurs. */
+const samplesOf = <Id extends string>(colors: Readonly<Record<Id, string>>, names: Readonly<Record<Id, string>>): readonly Sample[] => (Object.keys(colors) as Id[]).map((id) => ({ color: colors[id], label: names[id] }));
 
 function Lines({ items }: { items: readonly { kind: string; color?: string; label: string }[] }) {
   return <ul>{items.map(({ kind, color, label }) => <li key={label}><i data-line={kind} style={{ "--line": color } as CSSProperties} />{label}</li>)}</ul>;
@@ -39,7 +46,12 @@ function Fold({ icon, title, children }: { icon: IconName; title: string; childr
   return <details className="legend-fold"><summary><Icon name={icon} size={16} />{title}</summary>{children}</details>;
 }
 
-function PoliticalLegend() {
+/** Cinq teintes entre deux extrêmes. */
+function Scale({ colors, low, high }: { colors: readonly string[]; low: string; high: string }) {
+  return <div className="lens-scale"><span>{low}</span>{colors.map((color) => <i key={color} style={{ background: color }} />)}<span>{high}</span></div>;
+}
+
+function PowersLegend() {
   const { realm, colorOf } = useRealm();
   // Les empires ont chacun leur couleur ; les cités indépendantes la partagent.
   return (
@@ -60,7 +72,7 @@ function PoliticalLegend() {
   );
 }
 
-function ResourceLegend() {
+function DepositLegend() {
   const { campaign } = useRealm();
   return (
     <>
@@ -77,57 +89,56 @@ function ResourceLegend() {
   );
 }
 
-function EconomicLegend({ lens, onChoose }: { lens: EconomicLens; onChoose: (lens: EconomicLens) => void }) {
+function TradeLegend() {
+  const { campaign } = useRealm();
+  const { draftRoute, routeDraft } = useGameUi();
   return (
     <>
-      <div className="lens-buttons" role="group" aria-label={text.lensLabel}>
-        {ECONOMIC_LENSES.map((id) => <button key={id} type="button" aria-pressed={id === lens} onClick={() => onChoose(id)}>{text.lenses[id].name}</button>)}
-      </div>
-      <p>{text.lenses[lens].help}</p>
-      <div className="lens-scale">
-        <span>{text.poor}</span>
-        {LENS_COLORS[lens].map((color) => <i key={color} style={{ background: color }} />)}
-        <span>{text.rich}</span>
-      </div>
+      <p>{legend.routeCount(campaign.trade.routes.length, knownLanes(campaign).length)}</p>
+      {!routeDraft && <button type="button" className="legend-action" onClick={() => draftRoute({ originId: null, siteId: null, picking: "origin" })}><Icon name="plus" size={16} />{legend.newRoute}</button>}
+      <Fold icon="trade" title={legend.routesTitle}><Lines items={(Object.keys(ROUTE_COLORS) as (keyof typeof ROUTE_COLORS)[]).map((id) => ({ kind: `route-${id}`, color: ROUTE_COLORS[id], label: legend.routes[id] }))} /></Fold>
+      <Fold icon="economy" title={legend.marketsTitle}><Samples items={samplesOf(ACCESS_COLORS, legend.access)} /></Fold>
     </>
   );
 }
 
-function legendOf(mode: MapMode, lens: EconomicLens, onChoose: (lens: EconomicLens) => void): ReactNode {
-  switch (mode) {
-    case "political":
-      return <PoliticalLegend />;
-    case "terrain":
-      return <Samples shape="tile" items={LAND_BIOMES.map((id) => ({ color: `rgb(${BIOME_COLORS[id].join()})`, label: text.biomes[id].name }))} />;
-    case "resources":
-      return <ResourceLegend />;
-    case "economic":
-      return <EconomicLegend lens={lens} onChoose={onChoose} />;
-    case "military":
+function Details({ filter }: { filter: MapFilter }): ReactNode {
+  switch (filter) {
+    case "powers": return <PowersLegend />;
+    case "claims": return <Samples items={samplesOf(CLAIM_COLORS, legend.claims)} />;
+    case "relations": return <Samples items={[{ color: MILITARY_COLORS.own, label: scale.yours }, ...samplesOf<RelationStatus>(RELATION_COLORS, t.realm.relations)]} />;
+    case "treaties": return <Samples items={samplesOf(TREATY_COLORS, legend.treaties)} />;
+    case "trust": return <Scale colors={SCALE_COLORS.trust} low={legend.low} high={legend.high} />;
+    case "control":
       return (
         <>
           <Samples items={[
-            { color: MILITARY_COLORS.own, label: scale.yours }, { color: MILITARY_COLORS.ally, label: t.realm.kingdom.allies }, { color: MILITARY_COLORS.enemy, label: scale.enemy },
-            { color: MILITARY_COLORS.other, label: scale.others }, { color: "#34375c", label: text.military.hidden },
+            { color: MILITARY_COLORS.own, label: scale.yours }, { color: MILITARY_COLORS.ally, label: t.realm.kingdom.allies }, { color: MILITARY_COLORS.enemy, label: scale.enemy }, { color: MILITARY_COLORS.other, label: scale.others }, { color: HIDDEN_COLOR, label: text.military.hidden },
           ]} />
-          <p>{text.military.pass}</p>
+          <Fold icon="military" title={legend.signs}><p>{text.military.pass} {legend.fortSign}</p></Fold>
         </>
       );
-    case "diplomatic":
-      return <Samples items={[{ color: MILITARY_COLORS.own, label: scale.yours }, ...(Object.entries(RELATION_COLORS) as [RelationStatus, string][]).map(([id, color]) => ({ color, label: t.realm.relations[id] }))]} />;
-    case "stability":
-      return <Samples items={(["calm", "uneasy", "restless", "revolt"] as const).map((id) => ({ color: STABILITY_COLORS[id], label: scale[id] }))} />;
+    case "walls": return <Scale colors={SCALE_COLORS.walls} low={legend.walls} high={legend.fortress} />;
+    case "all": case "own": case "foreign": return <TradeLegend />;
+    case "resources": case "deposits": return <DepositLegend />;
+    case "stability": return <Samples items={samplesOf<keyof typeof STABILITY_COLORS>(STABILITY_COLORS, scale)} />;
+    case "level": case "arms": return <><Scale colors={SCALE_COLORS[filter === "arms" ? "arms" : "science"]} low={legend.low} high={legend.high} /><Samples items={[{ color: HIDDEN_COLOR, label: legend.noScience }]} /></>;
+    case "land": return <Samples shape="tile" items={LAND_BIOMES.map((id) => ({ color: `rgb(${BIOME_COLORS[id].join()})`, label: text.biomes[id].name }))} />;
+    case "knowledge": return <Samples items={samplesOf(KNOWLEDGE_COLORS, legend.knowledge)} />;
+    case "production": case "fertility": case "water": case "development": return <Scale colors={LENS_COLORS[filter satisfies EconomicLens]} low={text.poor} high={text.rich} />;
   }
 }
 
-/** Sur téléphone, la légende attend qu'on l'ouvre : elle cacherait la moitié de la carte. */
-const foldOnPhone = (legend: HTMLDetailsElement | null) => {
-  if (legend && window.matchMedia("(max-width: 640px)").matches) legend.open = false;
+/** Une légende longue attend qu'on l'ouvre sur un petit écran : elle cacherait la moitié de la carte. */
+const foldWhenSmall = (element: HTMLDetailsElement | null) => {
+  if (element && window.matchMedia("(max-width: 640px), (max-height: 640px)").matches) element.open = false;
 };
 
-/** Plans de la carte, et la légende de celui qui est ouvert. */
+/** Plans de la carte, leurs filtres, et la légende de celui qui est ouvert. */
 export function MapModes() {
-  const { mapMode, economicLens, setMapMode, setLens } = useGameUi();
+  const { mapMode, filters, setMapMode, setFilter } = useGameUi();
+  const filter = filters[mapMode];
+  const choices: readonly MapFilter[] = MAP_FILTERS[mapMode];
   return (
     <div className="map-modes">
       <div className="mode-buttons" role="group" aria-label={text.modeLabel}>
@@ -138,9 +149,15 @@ export function MapModes() {
           </button>
         ))}
       </div>
-      <details className="map-legend" open ref={foldOnPhone}>
+      <details className="map-legend" open ref={foldWhenSmall}>
         <summary><Icon name={MODE_ICONS[mapMode]} size={16} />{text.modes[mapMode].help}</summary>
-        {legendOf(mapMode, economicLens, setLens)}
+        {choices.length > 1 && (
+          <div className="lens-buttons" role="group" aria-label={text.filterLabel}>
+            {choices.map((id) => <button key={id} type="button" aria-pressed={id === filter} onClick={() => setFilter(mapMode, id)}>{text.filters[id].name}</button>)}
+          </div>
+        )}
+        {filter !== "powers" && <p>{text.filters[filter].help}</p>}
+        <Details filter={filter} />
         <Fold icon="tile" title={text.tiles.title}><p>{text.tiles.text}</p></Fold>
       </details>
     </div>

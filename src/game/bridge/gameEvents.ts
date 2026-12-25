@@ -1,6 +1,7 @@
-import type { Building, CapitalLevel, JournalLink, Selection, TileId } from "@/core/types";
+import type { Building, CapitalLevel, JournalLink, Point, ProvinceId, Selection, TileId } from "@/core/types";
 import type { LivePlan } from "../map/livePlan";
 import type { MapPlan } from "../map/mapPlan";
+import type { RouteLine } from "../map/routePlan";
 
 /**
  * Seul point de contact entre l'interface React et les scènes Phaser.
@@ -29,6 +30,10 @@ export interface GameEventMap {
   "plan:changed": { plan: MapPlan };
   /** Brouillard, expéditions et caravanes : ce qui change d'un jour à l'autre. */
   "live:changed": { plan: LivePlan };
+  /** Routes commerciales et leur état ; `isBold` sur le plan du commerce. */
+  "routes:changed": { lines: readonly RouteLine[]; isBold: boolean };
+  /** Ordre que le joueur étudie avant de le donner : une marche ou une route. */
+  "preview:changed": { march: readonly ProvinceId[] | null; route: readonly Point[] | null };
   "capital:changed": { level: CapitalLevel; buildings: readonly Building[] };
 }
 

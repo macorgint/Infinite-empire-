@@ -1,15 +1,29 @@
 import {
-  alliesOf, allArmies, areAtWar, holderOf, kingdomOf, landOf, landsOf, marchBoost, menIn, relationStatus, reportsOn, standingKingdoms, vassalsOf, weeksToArrive,
+  activeTreaties, alliesOf, allArmies, areAtWar, haveContact, holderOf, involves, kingdomOf, landOf, landsOf, marchBoost, menIn, relationStatus, reportsOn, standingKingdoms, techsOf, trustBetween, vassalsOf, weeksToArrive,
 } from "@/core/realm";
-import { isKnownTile, depositState, isKnownLandmark, landsInSight, rarityOf, surveyedLands } from "@/core/exploration";
-import type { Campaign, DepositId, DepositKind, DepositState, KingdomId, Land, LandmarkId, Point, ProvinceId, Rarity, Realm, RelationStatus, ResourceId, SettlementId } from "@/core/types";
+import { isKnownTile, depositState, isKnownLandmark, landsInSight, rarityOf, shareKnown, surveyedLands } from "@/core/exploration";
+import { technology } from "@/core/research";
+import { accessTo } from "@/core/trade";
+import type { Campaign, DepositId, DepositKind, DepositState, KingdomId, Land, LandmarkId, MarketAccess, Point, ProvinceId, Rarity, Realm, RelationStatus, ResourceId, TreatyKind } from "@/core/types";
 import type { TileLens, WorldIndex } from "@/core/world";
 import { describeMen, kingdomName } from "@/i18n/describeRealm";
 import { tileAt } from "@/core/world/hex";
 import { powerColor } from "../config/allegiance";
 
-export const MAP_MODES = ["political", "terrain", "resources", "economic", "military", "diplomatic", "stability"] as const;
+export const MAP_MODES = ["political", "diplomatic", "military", "trade", "economic", "technology", "terrain", "exploration"] as const;
 export type MapMode = (typeof MAP_MODES)[number];
+/** Lectures d'un même plan. La première est celle qui s'ouvre. */
+export const MAP_FILTERS = {
+  political: ["powers", "claims"],
+  diplomatic: ["relations", "treaties", "trust"],
+  military: ["control", "walls"],
+  trade: ["all", "own", "foreign"],
+  economic: ["production", "fertility", "water", "development", "resources", "stability"],
+  technology: ["level", "arms"],
+  terrain: ["land", "deposits"],
+  exploration: ["knowledge"],
+} as const satisfies Readonly<Record<MapMode, readonly string[]>>;
+export type MapFilter = { [Mode in MapMode]: (typeof MAP_FILTERS)[Mode][number] }[MapMode];
 
 /** Lectures du plan économique : les trois premières par case, le développement par province. */
 export const ECONOMIC_LENSES = ["production", "fertility", "water", "development"] as const satisfies readonly (TileLens | "development")[];
@@ -34,6 +48,32 @@ export const RELATION_COLORS: Readonly<Record<RelationStatus, string>> = {
   allied: "#1f7a8c", friendly: "#2f8f4e", cordial: "#7cb342", neutral: "#b9ad94", wary: "#e08a2c", hostile: "#c0392b", atWar: "#6d1420",
 };
 export const STABILITY_COLORS = { calm: "#2f8f4e", uneasy: "#d9b13b", restless: "#dd7426", revolt: "#a3202c" } as const;
+/** Une teinte par engagement, du plus fort au plus léger. */
+export const TREATY_COLORS = { alliance: "#1f7a8c", vassalage: "#e0a93a", nonAggression: "#2f8f4e", trade: "#4b77c9", science: "#8a5cc2", truce: "#e08a2c", none: "#a59b86" } as const;
+export type TreatyTone = keyof typeof TREATY_COLORS;
+export const ACCESS_COLORS: Readonly<Record<MarketAccess, string>> = { home: "#e0a93a", open: "#2f9b8f", limited: "#dd8a2c", closed: "#a3202c" };
+export const CLAIM_COLORS = { yours: "#e0a93a", against: "#b3392a", others: "#8a7fb8" } as const;
+export const KNOWLEDGE_COLORS = { surveyed: "#2f8f74", glimpsed: "#d9a03b", unknown: "#24264a" } as const;
+export const SCALE_COLORS = { walls: ["#cdbd9b", "#d7a35a", "#b9713a", "#8c4327", "#5a2018"], trust: ["#8f2a22", "#cf7a3a", "#cbbd97", "#79a77a", "#23775f"], science: ["#ded4ee", "#b7a4dd", "#8a71c4", "#5d47a3", "#35237a"], arms: ["#ecd3c6", "#dda183", "#c46a4a", "#96392a", "#5f1a1a"] } as const;
+export const HIDDEN_COLOR = "#34375c";
+const SCIENCE_STEPS = [5, 11, 19, 30];
+const ARMS_STEPS = [2, 4, 7, 12];
+const TRUST_STEPS = [25, 42, 58, 75];
+const stepOf = (steps: readonly number[], value: number) => steps.filter((step) => value >= step).length;
+const TONE_OF: Readonly<Partial<Record<TreatyKind, TreatyTone>>> = { alliance: "alliance", defensivePact: "alliance", vassalage: "vassalage", nonAggression: "nonAggression", marriage: "nonAggression", militaryAccess: "nonAggression", passage: "nonAggression", trade: "trade", science: "science", truce: "truce" };
+/** Engagement le plus fort entre deux royaumes. */
+export function treatyTone({ realm }: Pick<Campaign, "realm">, id: KingdomId): TreatyTone {
+  const held = new Set(activeTreaties(realm, realm.playerId).filter((treaty) => involves(treaty, id)).map(({ kind }) => TONE_OF[kind]));
+  return (Object.keys(TREATY_COLORS) as TreatyTone[]).find((tone) => held.has(tone)) ?? "none";
+}
+const ARMS_BRANCHES = new Set(["military", "arms", "armoured"]);
+/** Ce que l'on sait du savoir d'un royaume ; nul sans relations ni informateurs. */
+export function knownScience(campaign: Campaign, id: KingdomId): { total: number; arms: number } | null {
+  const { realm } = campaign;
+  if (id !== realm.playerId && !reportsOn(campaign, id) && !haveContact(realm, realm.playerId, id)) return null;
+  const techs = techsOf(campaign, id);
+  return { total: techs.length, arms: techs.filter((tech) => ARMS_BRANCHES.has(technology(tech).branch)).length };
+}
 export const MILITARY_COLORS = { own: "#e0a93a", ally: "#1fa39b", enemy: "#b3392a", other: "#6f7690" } as const;
 
 export interface RealmPlan {
@@ -88,6 +128,9 @@ export interface MapSign {
 /** Tout ce que la carte doit montrer du royaume vivant, prêt à dessiner. */
 export interface MapPlan {
   mode: MapMode;
+  filter: MapFilter;
+  /** Les gisements tiennent la vedette : symboles entiers et noms écartés. */
+  showsDeposits: boolean;
   /** Lecture économique posée case par case, s'il y en a une. */
   lens: TileLens | null;
   realms: readonly RealmPlan[];
@@ -98,8 +141,6 @@ export interface MapPlan {
   flags: Readonly<Record<ProvinceId, string>>;
   armies: readonly ArmyPlan[];
   signs: readonly MapSign[];
-  /** Routes de commerce entre deux villes. */
-  routes: readonly { from: SettlementId; to: SettlementId; isOpen: boolean }[];
   deposits: readonly DepositPlan[];
   /** Provinces jamais parcourues : des richesses rares peuvent s'y cacher. */
   unsurveyed: readonly ProvinceId[];
@@ -122,7 +163,7 @@ function isSeen(campaign: Campaign, { kingdomId, landId }: { kingdomId: KingdomI
   return reportsOn(campaign, kingdomId) || holderOf(land) === playerId || land.ownerId === playerId || land.links.some(({ id }) => landOf(realm, id).ownerId === playerId);
 }
 
-export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMode, lens: EconomicLens = "production"): MapPlan {
+export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMode, filter: MapFilter = MAP_FILTERS[mode][0]): MapPlan {
   const { realm } = campaign;
   const { playerId } = realm;
   const colorOf = (id: KingdomId | null) => kingdomColor(realm, index, id);
@@ -131,30 +172,47 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
   const friends = new Set([...alliesOf(realm, playerId), ...vassalsOf(realm, playerId)]);
   const inSight = landsInSight(campaign);
   const surveyed = surveyedLands(campaign);
+  const science = new Map(mode === "technology" ? kingdoms.map(({ id }) => [id, knownScience(campaign, id)] as const) : []);
   const relations = new Map(kingdoms.filter(({ id }) => id !== playerId).map(({ id }) => [id, relationStatus(campaign, playerId, id)]));
 
   const washOf = (land: Land): { color: string; alpha: number } | null => {
     const { ownerId } = land;
     const holder = holderOf(land);
     switch (mode) {
-      case "political":
+      case "political": {
+        if (filter !== "claims" || land.claims.length === 0) return null;
+        const isMine = ownerId === playerId;
+        return { color: CLAIM_COLORS[isMine ? "against" : land.claims.includes(playerId) ? "yours" : "others"], alpha: 0.5 };
+      }
       case "terrain":
         return null;
-      case "resources":
-        return { color: RESOURCE_COLORS[land.mainResource], alpha: 0.2 };
+      case "trade":
+        return ownerId === null ? null : { color: ACCESS_COLORS[accessTo(campaign, ownerId)], alpha: ownerId === playerId ? 0.3 : 0.22 };
+      case "exploration":
+        return surveyed.has(land.id) ? { color: KNOWLEDGE_COLORS.surveyed, alpha: 0.32 } : { color: KNOWLEDGE_COLORS[shareKnown(campaign, land.id) > 0 ? "glimpsed" : "unknown"], alpha: 0.36 };
+      case "technology": {
+        if (ownerId === null) return null;
+        const known = science.get(ownerId);
+        if (!known) return { color: HIDDEN_COLOR, alpha: 0.42 };
+        return filter === "arms" ? { color: SCALE_COLORS.arms[stepOf(ARMS_STEPS, known.arms)]!, alpha: 0.6 } : { color: SCALE_COLORS.science[stepOf(SCIENCE_STEPS, known.total)]!, alpha: 0.6 };
+      }
       case "economic":
-        return lens === "development" ? { color: lensColor(lens, land.development * 20), alpha: 0.7 } : null;
+        if (filter === "resources") return { color: RESOURCE_COLORS[land.mainResource], alpha: 0.2 };
+        if (filter === "stability") return ownerId === null ? null : { color: stabilityColor(land), alpha: ownerId === playerId ? 0.5 : 0.3 };
+        return filter === "development" ? { color: lensColor("development", land.development * 20), alpha: 0.7 } : null;
       case "military": {
         // Hors de vue, on ne sait que ce que disent les cartes.
         if (!inSight.has(land.id) && holder !== playerId) return { color: "#1d1f3d", alpha: 0.36 };
+        if (filter === "walls") return holder === null && land.fort === 0 ? null : { color: SCALE_COLORS.walls[Math.min(4, land.fort)]!, alpha: 0.55 };
         if (!holder) return null;
         const kind = holder === playerId ? "own" : areAtWar(realm, playerId, holder) ? "enemy" : friends.has(holder) ? "ally" : "other";
         return { color: MILITARY_COLORS[kind], alpha: 0.24 + land.fort * 0.06 };
       }
       case "diplomatic":
-        return ownerId === null ? null : ownerId === playerId ? { color: MILITARY_COLORS.own, alpha: 0.4 } : { color: RELATION_COLORS[relations.get(ownerId)!], alpha: 0.46 };
-      case "stability":
-        return ownerId === null ? null : { color: stabilityColor(land), alpha: ownerId === playerId ? 0.5 : 0.3 };
+        if (ownerId === null) return null;
+        if (ownerId === playerId) return { color: MILITARY_COLORS.own, alpha: 0.4 };
+        if (filter === "treaties") return { color: TREATY_COLORS[treatyTone(campaign, ownerId)], alpha: 0.48 };
+        return filter === "trust" ? { color: SCALE_COLORS.trust[stepOf(TRUST_STEPS, trustBetween(realm, playerId, ownerId))]!, alpha: 0.55 } : { color: RELATION_COLORS[relations.get(ownerId)!], alpha: 0.46 };
     }
   };
 
@@ -178,13 +236,15 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
   const signs = lands.flatMap((land): MapSign[] => [
     ...(besieged.has(land.id) ? [{ landId: land.id, kind: "siege" as const, level: 0 }] : []),
     ...(land.occupierId ? [{ landId: land.id, kind: "occupied" as const, level: 0 }] : []),
-    ...(land.revoltSince !== null && (land.ownerId === playerId || mode === "stability") ? [{ landId: land.id, kind: "revolt" as const, level: 0 }] : []),
+    ...(land.revoltSince !== null && (land.ownerId === playerId || filter === "stability") ? [{ landId: land.id, kind: "revolt" as const, level: 0 }] : []),
     ...(mode === "military" && land.fort > 0 && !besieged.has(land.id) ? [{ landId: land.id, kind: "fort" as const, level: land.fort }] : []),
   ]);
 
   return {
     mode,
-    lens: mode === "economic" && lens !== "development" ? lens : null,
+    filter,
+    showsDeposits: filter === "resources" || filter === "deposits",
+    lens: mode === "economic" && (filter === "production" || filter === "fertility" || filter === "water") ? filter : null,
     realms: kingdoms.map(({ id, capitalId }) => ({ id, name: kingdomName(realm, id), color: colorOf(id), status: statusFor(realm, id), seat: capitalId, lands: landsOf(realm, id).map((land) => land.id) })),
     washes: Object.fromEntries(lands.flatMap((land) => {
       const wash = washOf(land);
@@ -199,7 +259,6 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
     flags: Object.fromEntries(lands.map((land) => [land.id, colorOf(holderOf(land))])),
     armies,
     signs,
-    routes: mode === "economic" ? campaign.economy.routes.map(({ from, to, status }) => ({ from, to, isOpen: status === "active" })) : [],
     deposits: lands.flatMap(({ id: landId }) => index.depositsOf(landId).flatMap((deposit): DepositPlan[] => {
       const { id, kind, position, richness } = deposit;
       const state = depositState(campaign, surveyed, deposit);

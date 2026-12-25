@@ -20,6 +20,7 @@ import { formatNumber, t } from "@/i18n";
 import { describeSeason } from "@/i18n/describeDynasty";
 import { compareStrength, describeDiplomaticRefusal, describeMen, describeNews, describeTreaty, kingdomName, landName, sovereignTitle, weeksText } from "@/i18n/describeRealm";
 import { useGameUi } from "@/state/GameUiProvider";
+import { CourtDecisions, CourtMood } from "./CourtMood";
 import { RelationTag } from "./LandAffairs";
 import { Balance, Banner, KingdomLinks, Order, Pick, Price, Reasons, Why } from "./parts";
 import { TreatyList } from "./Treaties";
@@ -124,6 +125,7 @@ function Relations({ kingdom: { id } }: { kingdom: Kingdom }) {
           <Balance label={t.realm.diplomacy.relation} value={scoreBetween(campaign, playerId, id)} />
           <p className="note">{text.relationHelp}</p>
         </section>
+        <CourtMood id={id} />
         <section>
           <h4>{text.reasons}</h4>
           <Reasons items={relationFactors(campaign, playerId, id).map((factor) => ({ id: factor.id, label: t.realm.relationCauses[factor.id], points: factor.points }))} />
@@ -134,6 +136,7 @@ function Relations({ kingdom: { id } }: { kingdom: Kingdom }) {
           <h4>{t.realm.diplomacy.treatyHistory}</h4>
           <TreatyList treaties={activeTreaties(realm, playerId).filter((treaty) => involves(treaty, id))} />
         </section>
+        <CourtDecisions id={id} />
         <section>
           <h4>{text.history}</h4>
           {news.length === 0 ? <p className="note">{text.nothing}</p> : <ul className="moments">{news.map((item) => <li key={item.id}><small>{describeSeason(item.week)}</small><strong>{describeNews(campaign, item)}</strong></li>)}</ul>}

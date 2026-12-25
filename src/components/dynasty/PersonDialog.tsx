@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/ui/Icon";
+import { CareerCard } from "@/components/realm/Commanders";
 import { Why } from "@/components/realm/parts";
 import { Meter } from "@/components/ui/Meter";
 import {
@@ -8,11 +9,14 @@ import {
   isRelative, kinshipOf, loyaltyOf, opinionFactors, relationshipFor, roleOf, settledOpinion, successionOrder,
 } from "@/core/dynasty";
 import { backersOf, foreignClaims } from "@/core/families";
+import { careerOf } from "@/core/realm";
 import type { Character, CharacterId } from "@/core/types";
 import { formatSigned, t } from "@/i18n";
 import { describeAmounts } from "@/i18n/capitalTexts";
 import { describeEntry, describeOrigin, describeSeason, nameOf } from "@/i18n/describeDynasty";
 import { kingdomName } from "@/i18n/describeRealm";
+import { stageTexts } from "@/i18n/stageTexts";
+import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { AttributeList } from "./AttributeList";
 import { CharacterPortrait } from "./CharacterPortrait";
@@ -42,6 +46,7 @@ export function PersonDialog() {
 
 function Record({ person, onClose }: { person: Character; onClose: () => void }) {
   const { dynasty, week, ruler } = useDynasty();
+  const { campaign } = useCampaign();
   const { id, traits, attributes, aptitudes, deathWeek } = person;
   const name = nameOf(dynasty, person);
   const age = ageAt(person, week);
@@ -52,6 +57,8 @@ function Record({ person, onClose }: { person: Character; onClose: () => void })
   const reign = dynasty.reigns.find(({ rulerId }) => rulerId === id);
   const children = childrenOf(dynasty, id);
   const spouse = person.spouse ?? Object.values(dynasty.characters).find((other) => other.spouse === id)?.id ?? null;
+  // Une carrière se lit chez qui commande, a combattu ou a été formé à la guerre.
+  const isOfficer = Object.values(campaign.realm.armies).some(({ commanderId }) => commanderId === id) || careerOf(person).battles > 0 || (!isStranger && attributes.military >= 5);
   const moments = dynasty.chronicle.filter(({ who, weight }) => who.includes(id) && weight >= 2);
   return (
     <div className="event-body">
@@ -94,6 +101,7 @@ function Record({ person, onClose }: { person: Character; onClose: () => void })
         <h3>{t.dynasty.ruler.traits}</h3>
         {traits.length > 0 ? <TraitList traits={traits} /> : <p className="note">{text.childTraits}</p>}
       </section>
+      {isLiving && adult && isOfficer && <section><h3>{stageTexts.commanders.title}</h3><CareerCard person={person} /></section>}
       {moments.length > 0 && (
         <section>
           <h3>{text.timeline}</h3>

@@ -5,15 +5,16 @@ import { useDynasty } from "@/components/dynasty/useDynasty";
 import { ageAt } from "@/core/dynasty";
 import { t } from "@/i18n";
 import { nameOf } from "@/i18n/describeDynasty";
+import { stageTexts } from "@/i18n/stageTexts";
 import { useGameUi } from "@/state/GameUiProvider";
 
-/** Identité impériale : ouvre l'écran de la dynastie. */
+/** Identité impériale : ouvre le panneau du trône. */
 export function RulerBadge() {
-  const { openDynasty } = useGameUi();
+  const { showThrone } = useGameUi();
   const { dynasty, week, ruler, reign } = useDynasty();
   const name = nameOf(dynasty, ruler);
   return (
-    <button type="button" className="ruler-badge" onClick={() => openDynasty("ruler")} title={`${t.dynasty.open(name)} ${t.dynasty.gender(ruler.gender)}`}>
+    <button type="button" className="ruler-badge" onClick={showThrone} title={`${stageTexts.top.throne(name)} ${t.dynasty.gender(ruler.gender)}`}>
       <span className="naos">
         <CharacterPortrait dynasty={dynasty} person={ruler} week={week} />
       </span>

@@ -1,6 +1,8 @@
 "use client";
 
 import { ArmyCard } from "@/components/realm/ArmyCard";
+import { CommandersSection } from "@/components/realm/Commanders";
+import { MilitaryOverview } from "@/components/realm/MilitaryOverview";
 import { BattleList } from "@/components/realm/Battles";
 import { ForcesSummary, RecruitSection } from "@/components/realm/RecruitSection";
 import { useRealm } from "@/components/realm/useRealm";
@@ -12,10 +14,10 @@ import { MILITARY_TABS, useGameUi } from "@/state/GameUiProvider";
 
 const text = t.realm.military;
 
-/** Armées, recrutement et rapports de bataille. */
+/** Vue d'ensemble, armées, chefs, recrutement et rapports de bataille. */
 export function MilitaryView() {
   const { militaryTab, openMilitary } = useGameUi();
-  const Section = { armies: Armies, recruit: RecruitSection, reports: Reports }[militaryTab];
+  const Section = { overview: MilitaryOverview, commanders: CommandersSection, armies: Armies, recruit: RecruitSection, reports: Reports }[militaryTab];
   return (
     <ViewSheet view="military">
       <Tabs name="military" label={text.sections} tabs={MILITARY_TABS} labels={text.tabs} current={militaryTab} onChange={(tab) => openMilitary(tab)}>

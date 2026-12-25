@@ -314,7 +314,11 @@ export interface World {
   roads: readonly WorldPath[];
 }
 
+/** Ce que l'on peut choisir sur la carte : un lieu, une armée, une route de l'empire ou une route étrangère. */
 export type Selection =
+  | { kind: "army"; id: string }
+  | { kind: "route"; id: string }
+  | { kind: "lane"; id: string }
   | { kind: "tile"; id: TileId }
   | { kind: "province"; id: ProvinceId }
   | { kind: "settlement"; id: SettlementId }

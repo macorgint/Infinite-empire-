@@ -65,6 +65,12 @@ export class TravellerLayer {
     this.drawPaths();
   }
 
+  /** Appui sur une caravane : sa route s'ouvre sur place. */
+  pickRoute(point: Point): string | null {
+    for (const { box, plan } of this.tokens.values()) if (plan.kind === "caravan" && box.visible && Math.hypot(point.x - box.x, point.y - box.y) * this.zoom <= RADIUS + 6) return plan.id;
+    return null;
+  }
+
   pick(point: Point): JournalLink | null {
     for (const { box, plan } of this.tokens.values()) if (box.visible && Math.hypot(point.x - box.x, point.y - box.y) * this.zoom <= RADIUS + 6) return plan.link;
     return null;
@@ -75,6 +81,8 @@ export class TravellerLayer {
     this.lines.clear();
     if (this.zoom < MIN_ZOOM.traveller) return;
     for (const { plan: { path, travelled, kind, isReturning } } of this.tokens.values()) {
+      // Une caravane suit le tracé de sa route, déjà dessiné avec son état.
+      if (kind === "caravan") continue;
       const color = COLOR[kind];
       path.slice(1).forEach((to, rank) => {
         const from = path[rank]!;

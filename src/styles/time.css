@@ -15,7 +15,7 @@
 .time[data-state="running"] .time-play { border-color: var(--turquoise-bright); background: linear-gradient(#8fdcd3, var(--turquoise-bright)); }
 .time[data-state="waiting"] .time-play { opacity: 0.55; }
 
-.time-date { display: grid; min-width: 12.5rem; min-height: 2.9rem; align-content: center; padding: 0.1rem 0.5rem; border-radius: 3px; text-align: left; line-height: 1.2; }
+.time-date { display: grid; min-width: 11rem; min-height: 2.9rem; align-content: center; padding: 0.1rem 0.5rem; border-radius: 3px; text-align: left; line-height: 1.2; }
 .time-date:hover, .time-date[aria-expanded="true"] { background: rgb(255 255 255 / 0.08); }
 .time-date strong { font: 400 1.1rem/1.2 var(--display); white-space: nowrap; }
 .time-date span { color: var(--cream-soft); font-size: 0.95rem; }
@@ -34,7 +34,7 @@
 
 .time-coming {
   position: absolute;
-  bottom: calc(100% + 0.9rem);
+  top: calc(100% + 0.9rem);
   left: 0;
   z-index: 5;
   display: grid;
@@ -70,17 +70,4 @@
 .registry small { display: block; color: var(--ink-soft); font-weight: 400; }
 .registry .text-button { min-height: 1.8rem; margin-left: 0.5rem; }
 
-@media (max-width: 1700px) { .time-speeds small { display: none; } .time-speeds button { min-width: 2.2rem; } }
-@media (max-width: 1560px) { .finish-button span { display: none; } }
-@media (max-width: 1240px) { .weekbar .status-reason { display: none; } .status { flex-basis: 8rem; } .nav-count { position: absolute; margin: -0.2rem 0 0 3rem; } }
-@media (max-width: 960px) { .weekbar { flex-wrap: wrap; } .time { flex: 1 0 100%; } .time-date { flex: 1; } }
-@media (max-width: 640px) { .time { gap: 0.35rem; } .time-date { min-width: 0; padding-inline: 0.25rem; } .time-date strong { overflow: hidden; font-size: 1rem; text-overflow: ellipsis; } .time-speeds button { min-width: 2.5rem; padding: 0 0.25rem; } .time-speeds span i { border-width: 4px 0 4px 5px; } }
-
-@media (max-width: 1900px) { .weekbar-goal { display: none; } }
-@media (max-width: 1700px) and (min-width: 961px) { .forecast-button span, .briefing-button span { display: none; } }
-@media (max-width: 1700px) {
-  .weekbar .status { min-width: 0; overflow: hidden; }
-  .weekbar .status-text { min-width: 0; }
-  .weekbar .status-text strong { white-space: nowrap; }
-  .weekbar .status-reason { display: none; }
-}
+@media (max-width: 1800px) { .time-speeds small { display: none; } .time-speeds button { min-width: 2.1rem; padding: 0 0.3rem; } }

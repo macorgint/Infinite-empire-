@@ -62,7 +62,7 @@ button:disabled {
   outline-offset: 2px;
 }
 
-:is(.topbar, .sidenav, .dispatches, .map-controls) :focus-visible {
+:is(.topbar, .sidenav, .map-controls) :focus-visible {
   outline-color: var(--gold-bright);
 }
 

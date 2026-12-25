@@ -4,6 +4,7 @@ import {
 import type {
   Army, Campaign, Character, CouncilActId, FactionId, GoodId, Kingdom, KingdomId, LandWorkId, NewsItem, Offer, PeaceTerm, ProvinceId, Realm, RealmEvent, SummitTopic, Treaty, TreatyKind, Troops, UnitId,
 } from "@/core/types";
+import { techForUnit } from "@/core/research";
 import { CAPITAL_NAME } from "@/core/world";
 import { describeAmounts, list } from "./capitalTexts";
 import { fill, nameById } from "./describeDynasty";
@@ -11,6 +12,7 @@ import { councilNews } from "./describeGrand";
 import { goodName } from "./goodNames";
 import { grandTexts } from "./grandTexts";
 import { formatNumber, formatSigned, t } from "./index";
+import { technologyTexts } from "./technologyTexts";
 
 /* ---------- Noms ---------- */
 
@@ -201,6 +203,8 @@ export function compareStrength(own: number, theirs: number): string {
 
 export const unitRequirements = (id: UnitId): string => {
   const { requires } = unitDefinition(id);
-  return requires.length > 0 ? list.format(requires.map(({ type, level }) => t.requirements.building(t.buildings[type].name, level))) : t.realm.none;
+  const tech = techForUnit(id);
+  const needs = [...requires.map(({ type, level }) => t.requirements.building(t.buildings[type].name, level)), ...(tech ? [technologyTexts.technologies[tech].name] : [])];
+  return needs.length > 0 ? list.format(needs) : t.realm.none;
 };
 

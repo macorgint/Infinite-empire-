@@ -121,7 +121,7 @@ describe("plans de la carte", () => {
     const { washes } = plan(fresh, "diplomatic");
     expect(Object.keys(washes)).toHaveLength(Object.values(fresh.realm.lands).filter(({ ownerId }) => ownerId !== null).length);
     expect(plan(fresh, "military").washes[SEAT]).toBeDefined();
-    expect(plan(fresh, "stability").washes[SEAT]).toBeDefined();
+    expect(plan(fresh, "economic", "stability").washes[SEAT]).toBeDefined();
   });
 });
 
@@ -192,7 +192,7 @@ describe("peinture du sol", () => {
     // Une tuile d'écran prend environ un quart de seconde ; la marge couvre une machine chargée.
     expect(performance.now() - start).toBeLessThan(3_000);
     const mark = performance.now();
-    for (let run = 0; run < 20; run++) plan(fresh, "resources");
+    for (let run = 0; run < 20; run++) plan(fresh, "economic", "resources");
     expect((performance.now() - mark) / 20).toBeLessThan(60);
   });
 });

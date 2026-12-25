@@ -545,24 +545,3 @@ function createArt(size: number): { canvas: HTMLCanvasElement; context: Context 
   context.restore();
   return { canvas, context };
 }
-
-/** Glisseur des caravanes : une coque en lévitation sous une voile solaire. */
-export function paintSkiff(): HTMLCanvasElement {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 64;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas 2D indisponible");
-  context.fillStyle = "rgba(40, 20, 16, 0.35)";
-  context.beginPath();
-  context.ellipse(32, 58, 22, 4, 0, 0, Math.PI * 2);
-  context.fill();
-  context.strokeStyle = INK;
-  context.lineWidth = 2;
-  context.lineJoin = "round";
-  energy(context, [[17, 50], [47, 50]], 2.5);
-  shape(context, "#8a5636", [[4, 38], [58, 38], [48, 47], [16, 47]]);
-  shape(context, GOLD, [[4, 38], [58, 38], [62, 33], [2, 34]]);
-  shape(context, TEAL, [[30, 6], [34, 33], [54, 30]]);
-  shape(context, LIGHT, [[30, 6], [30, 33], [12, 31]]);
-  return canvas;
-}

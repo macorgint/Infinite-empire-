@@ -8,7 +8,10 @@ import { nameById } from "./describeDynasty";
 import {
   armyName, describeDiplomaticRefusal, describeRealmChoice, describeRealmEvent, describeRecruitRefusal, kingdomName, landName, weeksText,
 } from "./describeRealm";
+import { describeCouncilRefusal } from "./describeGrand";
 import { formatNumber, formatSigned, t } from "./index";
+import { grandTexts } from "./grandTexts";
+import { stageTexts } from "./stageTexts";
 
 export interface StateNotice {
   tone: "good" | "bad" | "plain";
@@ -19,6 +22,7 @@ export interface StateNotice {
 export function describeStateAct(before: Campaign, act: StateAct, outcome: DiplomaticOutcome | null): StateNotice | null {
   const { realm, dynasty } = before;
   const { notices } = t.realm;
+  const { acts: said } = stageTexts;
   const plain = (text: string): StateNotice => ({ tone: "plain", text });
   const good = (text: string): StateNotice => ({ tone: "good", text });
   switch (act.kind) {
@@ -63,6 +67,22 @@ export function describeStateAct(before: Campaign, act: StateAct, outcome: Diplo
     }
     case "council":
       return plain(notices.council(t.realm.acts[act.id].name));
+    case "askHelp":
+      return { tone: outcome?.success ? "good" : "bad", text: (outcome?.success ? said.joined : said.notJoined)(kingdomName(realm, act.friend)) };
+    case "sendAid":
+      return good(said.aid(kingdomName(realm, act.to)));
+    case "complaint":
+      return plain(said.complaint(kingdomName(realm, act.on), grandTexts.council.measures[act.measure].name));
+    case "stance":
+      return plain(said.stance(grandTexts.council.stances[act.stance]));
+    case "lobby":
+      return good(said.lobby(kingdomName(realm, act.target)));
+    case "reply":
+      return plain(said.reply(grandTexts.council.replies[act.reply].name));
+    case "summit":
+      return good(said.summit(grandTexts.council.topics[act.topic].name));
+    case "disbandUnits":
+      return plain(said.disbanded);
     case "event": {
       const { event } = realm;
       if (!event) return null;
@@ -102,6 +122,10 @@ export function describeStateRefusal(campaign: Campaign, state: StateRefusal): s
       return state.refusal.reason === "resources" ? t.realm.missing(describeAmounts(state.refusal.missing)) : t.realm.wait(weeksText(state.refusal.weeks));
     case "war":
       return describeWarRefusal(state.refusal);
+    case "help":
+      return state.refusal.reason === "resources" ? t.realm.missing(describeAmounts(state.refusal.missing)) : stageTexts.help.refusals[state.refusal.reason];
+    case "thrones":
+      return describeCouncilRefusal(state.refusal);
     case "relief":
       return t.realm.wait(weeksText(state.weeks));
     case "surrender":

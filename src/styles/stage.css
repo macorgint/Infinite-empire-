@@ -1,0 +1,73 @@
+/* La carte au centre : barre du haut, affaires de l'État, sous-menus et messages. */
+
+/* ---------- Affaires ---------- */
+.affairs { position: relative; }
+.affairs-button { position: relative; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.9rem; padding: 0 0.9rem; border: 1px solid rgb(185 149 80 / 0.6); border-radius: 3px; font: 400 1.05rem/1 var(--display); }
+.affairs-button:hover, .affairs-button[aria-expanded="true"] { background: rgb(255 255 255 / 0.1); }
+.affairs-button em { min-width: 1.5rem; padding: 0 0.35rem; border-radius: 1rem; background: var(--turquoise-dark); color: #fff; font: 700 0.9rem/1.5rem var(--body); text-align: center; }
+.affairs-button[data-urgent="true"] { border-color: #f0957a; }
+.affairs-button[data-urgent="true"] .icon { color: #f0957a; }
+.affairs-button[data-urgent="true"] em { background: var(--carnelian); }
+
+.affairs-panel {
+  position: absolute; top: calc(100% + 0.9rem); right: 0; z-index: 5; display: grid; gap: 0.9rem; width: min(27rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 8rem); padding: 0.9rem 1.1rem 1.1rem; border: 1px solid var(--gold);
+  background: var(--parchment-light); box-shadow: 0 14px 34px rgb(8 14 28 / 0.55); color: var(--ink); overflow-y: auto; animation: unroll 0.18s ease-out;
+}
+.affairs-panel > header { display: flex; align-items: center; justify-content: space-between; }
+.affairs-panel h2 { font-size: 1.35rem; }
+.affairs-panel h3 { margin-bottom: 0.3rem; font-size: 1.12rem; }
+.affairs-panel section[data-level="urgent"] h3 { color: var(--carnelian-dark); }
+.affairs-status { --state: #4a7136; display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 0.8rem; border-left: 5px solid var(--state); background: rgb(125 92 34 / 0.1); text-align: left; line-height: 1.25; }
+.affairs-status:hover { background: rgb(125 92 34 / 0.18); }
+.affairs-status[data-tone="warning"] { --state: #c98a1e; }
+.affairs-status[data-tone="critical"] { --state: var(--carnelian); }
+.affairs-status .icon { flex: none; color: var(--state); }
+.affairs-status strong { display: block; font: 400 1.1rem/1.2 var(--display); }
+.affair-list { display: grid; }
+.affair-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-top: 1px solid rgb(125 92 34 / 0.3); }
+.affair-open { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.7rem; min-height: 3rem; padding-block: 0.4rem; text-align: left; line-height: 1.25; }
+.affair-open .icon { color: var(--turquoise-dark); }
+.affair-open:hover strong { color: var(--turquoise-dark); }
+.affair-open strong { display: block; font: 400 1.08rem/1.2 var(--display); }
+.affair-open span { color: var(--ink-soft); }
+.affair-open strong { color: var(--ink); }
+.affairs-panel footer { padding-top: 0.7rem; border-top: 3px double var(--gold-dark); }
+.affairs-tools { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.affairs-tools .bar-button { color: var(--ink); }
+.affairs-tools .bar-button:hover { background: rgb(125 92 34 / 0.16); }
+.affairs-tools .bar-button:disabled { opacity: 0.45; }
+
+/* ---------- Écrans d'une même section ---------- */
+.subnav { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: -0.4rem; }
+.subnav button { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--gold-dark); border-radius: 1.4rem; font: 400 1.02rem/1 var(--display); }
+.subnav button:hover { background: var(--parchment-light); }
+.subnav button[aria-current] { background: var(--navy-700); color: var(--gold-bright); }
+
+/* ---------- Messages posés sur la carte ---------- */
+.stage-question { flex: none; pointer-events: auto; border-color: var(--turquoise-bright); background: linear-gradient(#8fdcd3, var(--turquoise-bright)); box-shadow: 0 10px 28px rgb(8 14 28 / 0.55); }
+.guide[data-success="true"] { border-top-color: var(--gold-bright); }
+.guide strong[role="status"] { display: flex; align-items: center; gap: 0.5rem; color: var(--gold-bright); }
+.digest { align-items: start; }
+.digest > .icon { margin-top: 0.3rem; }
+.digest .notice-link { margin: 0; min-height: 1.8rem; text-align: left; }
+.digest ul { display: grid; gap: 0.35rem; max-height: 14rem; margin-top: 0.3rem; overflow-y: auto; }
+.digest li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; line-height: 1.25; }
+.digest li .icon { margin-top: 0.1rem; color: var(--turquoise-bright); }
+.digest li[data-tone="bad"] .icon { color: #f0957a; }
+
+/* Le panneau ouvert repousse ce qui est posé sur la carte. */
+@media (min-width: 961px) {
+  .stage[data-info="true"] :is(.map-controls, .world-button) { right: 24.1rem; }
+  .stage[data-info="true"] .stage-messages { right: 23rem; }
+  .stage[data-info="true"] .map-modes { max-width: calc(100% - 25.5rem); }
+  .stage[data-info="true"] .march-banner { left: calc((100% - 23rem) / 2); max-width: calc(100% - 30rem); }
+  .map-controls, .world-button { transition: right 0.22s ease-out; }
+}
+
+/* Légende des routes : la même ligne que sur la carte. */
+.map-legend i[data-line^="route-"] { height: 0; border-top: 3px solid var(--line); }
+.map-legend i:is([data-line="route-construction"], [data-line="route-proposed"], [data-line="route-disrupted"], [data-line="route-dangerous"]) { border-top-style: dashed; }
+.map-legend i:is([data-line="route-suspended"], [data-line="route-foreign"]) { border-top-style: dotted; }
+.map-legend i[data-line="route-blockaded"] { border-top-style: double; border-top-width: 5px; }
+.legend-action { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.5rem; margin-block: 0.3rem 0.4rem; padding: 0 0.9rem; border: 1px solid var(--gold-bright); border-radius: 1.2rem; background: linear-gradient(var(--gold-bright), #cda553); color: var(--navy-900); font: 400 1rem/1 var(--display); }
+.legend-action:hover { background: #f4d995; }

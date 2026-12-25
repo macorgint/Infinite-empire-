@@ -2,27 +2,12 @@
 
 import { Icon } from "@/components/ui/Icon";
 import { unreadCount } from "@/core/journal";
-import type { ViewId } from "@/core/types";
+import { stageTexts } from "@/i18n/stageTexts";
 import { t } from "@/i18n";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
+import { NAV_GROUPS } from "./navigation";
 import { RulerBadge } from "./RulerBadge";
-
-const SECTIONS: readonly ViewId[] = [
-  "map",
-  "exploration",
-  "capital",
-  "provinces",
-  "economy",
-  "trade",
-  "technology",
-  "dynasty",
-  "government",
-  "diplomacy",
-  "military",
-  "war",
-  "chronicle",
-];
 
 export function SideNav() {
   const { view, navigate } = useGameUi();
@@ -32,17 +17,17 @@ export function SideNav() {
       <RulerBadge />
       <nav aria-label={t.nav.label}>
         <ul>
-          {SECTIONS.map((section) => (
-            <li key={section}>
+          {NAV_GROUPS.map(({ id, views }) => (
+            <li key={id}>
               <button
                 type="button"
                 className="nav-button"
-                aria-current={section === view ? "page" : undefined}
-                onClick={() => navigate(section)}
+                aria-current={views.includes(view) ? "page" : undefined}
+                onClick={() => navigate(views[0])}
               >
-                <Icon name={section} size={25} />
-                <span>{t.views[section].label}</span>
-                {section === "chronicle" && unread > 0 && <em className="nav-count" aria-label={t.living.journal.unread(unread)}>{unread}</em>}
+                <Icon name={views[0]} size={25} />
+                <span>{stageTexts.nav.groups[id]}</span>
+                {id === "chronicle" && unread > 0 && <em className="nav-count" aria-label={t.living.journal.unread(unread)}>{unread}</em>}
               </button>
             </li>
           ))}

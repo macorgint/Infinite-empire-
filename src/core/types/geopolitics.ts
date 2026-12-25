@@ -441,7 +441,10 @@ export interface Mission {
   until: number;
 }
 
-export type RealmGuideStep = "lands" | "diplomacy" | "armies" | "war" | "government";
+/** Les cinq premiers conseils se lisent sur leur écran ; les suivants forment les leçons de grande stratégie. */
+export type RealmGuideStep =
+  | "lands" | "diplomacy" | "armies" | "war" | "government"
+  | "diploMap" | "neighbour" | "contact" | "agreement" | "firstRoute" | "recruits" | "army" | "commander" | "marchOrder" | "terrain" | "battle" | "arms" | "complaints";
 
 export interface Realm {
   playerId: KingdomId;

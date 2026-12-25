@@ -52,6 +52,8 @@ interface GameCampaign {
   order(act: StateAct): void;
   markRealmGuide(step: RealmGuideStep): void;
   stopRealmGuide(): void;
+  /** Reprend tous les conseils depuis le premier. */
+  restartGuides(): void;
   /** Donne un ordre aux systèmes vivants : exploration, recherche, commerce et familles. */
   act(act: LivingAct): void;
   dismissNotice(id: number): void;
@@ -70,6 +72,7 @@ function openCampaign({ world, isMigrated, conversion }: GameWorld): CampaignSta
   const contents: NoticeContent[] = [];
   if (isMigrated) contents.push({ kind: "migrated", seed: world.seed });
   if (conversion) contents.push({ kind: "converted", seed: world.seed, isSaved: conversion === "saved" });
+  if (saved?.isEnlarged) contents.push({ kind: "enlarged" });
   if (saved?.isUpgraded) contents.push({ kind: "renewed" });
   if (saved?.isAwakened) contents.push({ kind: "awakened" });
   else if (saved) contents.push({ kind: "stood" });
@@ -134,6 +137,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
       act: (act) => dispatch({ type: "living", act }),
       markRealmGuide: (seen) => dispatch({ type: "realmGuide", seen }),
       stopRealmGuide: () => dispatch({ type: "stopRealmGuide" }),
+      restartGuides: () => dispatch({ type: "restartGuides" }),
     };
   }, [campaign]);
 

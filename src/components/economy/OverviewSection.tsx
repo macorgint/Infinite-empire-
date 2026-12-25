@@ -1,6 +1,6 @@
 "use client";
 
-import { STATUS_TONE } from "@/components/layout/WeekBar";
+import { STATUS_TONE } from "./statusTone";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import { weekOf } from "@/core/calendar";

@@ -2,8 +2,12 @@
 
 import { Dialog } from "@/components/dynasty/Dialog";
 import { Icon } from "@/components/ui/Icon";
+import { unitsOf } from "@/core/realm";
 import type { Battle, BattleSide } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
+import { describeAmounts } from "@/i18n/capitalTexts";
+import { grandTexts } from "@/i18n/grandTexts";
+import { stageTexts } from "@/i18n/stageTexts";
 import { describeDatedWeek } from "@/i18n/describeEconomy";
 import { describeTroops, kingdomName, kingdomNames, landName } from "@/i18n/describeRealm";
 import { useGameUi } from "@/state/GameUiProvider";
@@ -11,6 +15,8 @@ import { Banner } from "./parts";
 import { useRealm } from "./useRealm";
 
 const text = t.realm.battle;
+const { army: words } = grandTexts;
+const { reports: more } = stageTexts.battle;
 
 const isIn = ({ kingdomId, allies }: BattleSide, id: string) => kingdomId === id || allies.includes(id);
 
@@ -57,7 +63,7 @@ function BattleReport({ battle }: { battle: Battle }) {
   const { realm, playerId } = useRealm();
   const { openBattle } = useGameUi();
   const nameOf = useSideName(battle);
-  const { attacker, defender, factors, winner, kind, landId, week } = battle;
+  const { attacker, defender, factors, winner, kind, landId, week, phases, captured, consequences } = battle;
   const result = resultOf(battle, playerId);
   const close = () => openBattle(null);
   return (
@@ -79,10 +85,36 @@ function BattleReport({ battle }: { battle: Battle }) {
                   [text.morale, `${Math.round(force.moraleBefore)} → ${Math.round(force.moraleAfter)}`],
                 ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
               </dl>
+              <p><strong>{more.plan}:</strong> {words.approaches[force.approach].name}</p>
+              {force.commanderTraits.length > 0 && <p><strong>{more.traits}:</strong> {force.commanderTraits.map((id) => words.traits[id].name).join(", ")}</p>}
+              {unitsOf(force.lost).length > 0 && <p><strong>{more.lostUnits}:</strong> {unitsOf(force.lost).map(([unit, men]) => `${formatNumber(men)} ${t.realm.units[unit].name}${men >= (force.troops[unit] ?? 0) ? ` (${more.destroyed})` : ""}`).join(", ")}</p>}
               <p className="note">{describeTroops(force.troops)}{force.garrison > 0 && `. ${text.garrison}: ${formatNumber(force.garrison)}`}</p>
             </section>
           ))}
         </div>
+        {phases.length > 0 && (
+          <section>
+            <h3>{more.phases}</h3>
+            <ol className="battle-phases">
+              {phases.map(({ id, lead, cause, losses }) => (
+                <li key={id} data-side={lead}>
+                  <strong>{words.phases[id]}</strong>
+                  <span>{lead === "even" ? more.even : more.lead(nameOf(lead === "attacker" ? attacker : defender))}. {more.decided}: {t.realm.battleFactors[cause].toLowerCase()}.</span>
+                  <small>{text.losses}: {nameOf(attacker)} {formatNumber(losses.attacker)}, {nameOf(defender)} {formatNumber(losses.defender)}</small>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        {(consequences.length > 0 || captured.gold + captured.food > 0) && (
+          <section>
+            <h3>{more.consequences}</h3>
+            <ul className="plain-list">
+              {consequences.map((id) => <li key={id}>{words.consequences[id]}</li>)}
+              {captured.gold + captured.food > 0 && <li>{more.captured}: {describeAmounts(captured)}</li>}
+            </ul>
+          </section>
+        )}
         <section>
           <h3>{text.key}</h3>
           <ul className="battle-factors">

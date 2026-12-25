@@ -19,14 +19,13 @@ import { MapLabel, type LabelStyle } from "../map/MapLabel";
 import { MapPainter } from "../map/MapPainter";
 import type { MapPlan, RealmPlan } from "../map/mapPlan";
 import { PlanOverlay } from "../map/PlanOverlay";
-import { paintCapital, paintSettlement, paintSkiff, type CapitalLook } from "../map/settlementArt";
+import { RouteLayer } from "../map/RouteLayer";
+import { paintCapital, paintSettlement, type CapitalLook } from "../map/settlementArt";
 import { CAPITAL_TEXTURE, SettlementMarker } from "../map/SettlementMarker";
 import { createTerritories, type Territories } from "../map/territories";
 import { TileLayer } from "../map/TileLayer";
 import { SCENE_KEYS } from "./sceneKeys";
 
-const SKIFF_TEXTURE = "skiff";
-const MAX_SKIFFS = 6;
 /** Rayon de clic autour d'un lieu remarquable, en pixels CSS. */
 const LANDMARK_TOUCH_RADIUS = 20;
 
@@ -65,6 +64,7 @@ export class WorldScene extends Phaser.Scene {
   private painter!: MapPainter;
   private tiles!: TileLayer;
   private overlay!: PlanOverlay;
+  private routes!: RouteLayer;
   private deposits!: DepositLayer;
   /** Lieux que le joueur n'a pas encore découverts. */
   private hiddenLandmarks: ReadonlySet<string> = new Set();
@@ -111,15 +111,14 @@ export class WorldScene extends Phaser.Scene {
     const { biome } = this.world.tiles;
     this.overlay = new PlanOverlay(this, {
       province: (id) => this.index.province(id)?.label,
-      settlement: (id) => this.index.settlement(id)?.position,
       camp: (id) => this.campOf(id),
       passes: Array.from({ length: TILE_COUNT }, (_, tile) => tile).filter((tile) => this.world.provinces[this.world.tiles.province[tile]!] && isPass(biome, tile)).map(centerOf),
     }, pixelRatio);
+    this.routes = new RouteLayer(this);
     this.deposits = new DepositLayer(this, (id) => this.index.province(id)?.label, (tile) => this.index.settlementAt(tile) !== undefined);
     this.fog = new FogLayer(this, this.world, reducedMotion);
     this.travellers = new TravellerLayer(this, pixelRatio, reducedMotion);
     this.createLabels(pixelRatio);
-    if (!reducedMotion) this.launchSkiffs();
 
     this.view = new CameraController(this, { width, height }, pixelRatio, reducedMotion, (zoom) => {
       this.applyZoom(zoom);
@@ -140,7 +139,7 @@ export class WorldScene extends Phaser.Scene {
     for (const marker of this.markers) marker.setColor(plan.flags[marker.settlement.provinceId] ?? "#cbbd9d");
     this.labels = this.labels.filter((label) => ![...this.realmLabels.values()].includes(label));
     this.realmLabels.forEach((label) => label.destroy());
-    this.showsRegions = plan.mode === "terrain" || plan.mode === "resources" || plan.mode === "economic";
+    this.showsRegions = plan.mode === "terrain" || plan.mode === "exploration" || plan.mode === "economic";
     // Une cité libre porte déjà le nom de son royaume sur sa plaque.
     const named = this.showsRegions ? [] : plan.realms.filter(({ status }) => status !== "independent");
     this.realmLabels = new Map(named.flatMap((realm) => {
@@ -283,6 +282,7 @@ export class WorldScene extends Phaser.Scene {
     this.markers.forEach((marker) => marker.setZoom(zoom));
     this.labels.forEach((label) => label.setZoom(zoom));
     this.overlay.setZoom(zoom);
+    this.routes.setZoom(zoom);
     this.deposits.setZoom(zoom);
     this.travellers.setZoom(zoom);
     for (const { landmark, art } of this.landmarkLabels) art?.setVisible(zoom >= DETAIL.majorLandmark && !this.isSecret(landmark));
@@ -321,37 +321,6 @@ export class WorldScene extends Phaser.Scene {
 
   private isSecret(landmark: Landmark): boolean {
     return this.hiddenLandmarks.has(landmark.id) || this.isUnknownAt(landmark.position);
-  }
-
-  /** Glisseurs qui suivent les routes de caravanes les plus proches de la capitale. */
-  private launchSkiffs(): void {
-    this.addTexture(SKIFF_TEXTURE, paintSkiff);
-    const home = this.index.capital.position;
-    const remoteness = (route: readonly Point[]) =>
-      Math.min(...route.map(({ x, y }) => Phaser.Math.Distance.Between(x, y, home.x, home.y)));
-    const routes = [...this.world.roads]
-      .filter((route) => route.length > 3)
-      .sort((a, b) => remoteness(a) - remoteness(b))
-      .slice(0, MAX_SKIFFS);
-    routes.forEach((route) => {
-      const spline = new Phaser.Curves.Spline(route.flatMap(({ x, y }) => [x, y]));
-      const skiff = this.add.image(0, 0, SKIFF_TEXTURE).setScale(0.42).setDepth(4);
-      let previousX = route[0]?.x ?? 0;
-      this.tweens.addCounter({
-        from: 0,
-        to: 1,
-        duration: spline.getLength() * 70,
-        ease: "Sine.easeInOut",
-        yoyo: true,
-        repeat: -1,
-        onUpdate: (tween) => {
-          const { x, y } = spline.getPoint(tween.getValue() ?? 0);
-          if (Math.abs(x - previousX) > 0.02) skiff.setFlipX(x < previousX);
-          skiff.setPosition(x, y - 8).setVisible(this.view.zoom >= DETAIL.majorLandmark);
-          previousX = x;
-        },
-      });
-    });
   }
 
   private setupInput(pixelRatio: number): void {
@@ -400,8 +369,11 @@ export class WorldScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_UP, (pointer: Phaser.Input.Pointer) => {
       const isClick = !dragging && pointer.downElement === canvas && pointer.leftButtonReleased();
       if (isClick || (!dragging && pointer.wasTouch && pointer.downElement === canvas)) {
-        const link = this.travellers.pick(this.view.toWorld(pointer));
-        if (link) gameEvents.emit("map:opened", { link });
+        const point = this.view.toWorld(pointer);
+        const caravan = this.travellers.pickRoute(point);
+        const link = caravan ? null : this.travellers.pick(point);
+        if (caravan) gameEvents.emit("map:selected", { selection: { kind: "route", id: caravan } });
+        else if (link) gameEvents.emit("map:opened", { link });
         else gameEvents.emit("map:selected", { selection: this.choose(pointer) });
       }
       const { pointer1, pointer2 } = this.input;
@@ -442,8 +414,8 @@ export class WorldScene extends Phaser.Scene {
   /** La ville la plus proche du pointeur, sinon un gisement, un lieu, puis la case de près ou la province de loin. */
   private pick(pointer: Point): Selection | null {
     const world = this.view.toWorld(pointer);
-    const camp = this.overlay.provinceOfArmy(world, this.view.zoom);
-    if (camp) return { kind: "province", id: camp };
+    const army = this.overlay.armyAt(world, this.view.zoom);
+    if (army) return { kind: "army", id: army };
     let nearest: { id: string; distance: number } | null = null;
     for (const marker of this.markers) {
       const distance = marker.hitDistance(world, this.view.zoom);
@@ -452,6 +424,8 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     if (nearest) return { kind: "settlement", id: nearest.id };
+    const route = this.routes.pick(world);
+    if (route) return route;
     // Sous le brouillard, une case ne dit que sa place.
     if (this.isUnknownAt(world)) return { kind: "tile", id: tileId(tileAt(world.x, world.y)) };
     const deposit = this.deposits.pick(world, this.view.zoom);
@@ -514,6 +488,8 @@ export class WorldScene extends Phaser.Scene {
       }),
     );
     this.drawProvinceHighlight();
+    this.overlay.select(selection?.kind === "army" ? selection.id : null, this.view.zoom);
+    this.routes.select(selection);
     if (selection && selection.kind !== "province") {
       const position = this.positionOf(selection);
       if (position) this.view.reveal(position);
@@ -566,6 +542,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private positionOf({ kind, id }: Selection): Point | undefined {
+    if (kind === "army") return this.overlay.positionOfArmy(id);
+    if (kind === "route" || kind === "lane") return this.routes.middleOf(id);
     if (kind === "province") return this.index.province(id)?.label;
     if (kind === "tile") return this.index.tile(id)?.center;
     return (kind === "settlement" ? this.index.settlement(id) : this.index.landmark(id))?.position;
@@ -588,6 +566,11 @@ export class WorldScene extends Phaser.Scene {
       gameEvents.on("selection:changed", ({ selection }) => this.showSelection(selection)),
       gameEvents.on("map:inset", ({ right }) => this.view.setInset(right)),
       gameEvents.on("plan:changed", ({ plan }) => this.showPlan(plan)),
+      gameEvents.on("routes:changed", ({ lines, isBold }) => this.routes.show(lines, isBold)),
+      gameEvents.on("preview:changed", ({ march, route }) => {
+        this.overlay.preview(march, this.view.zoom);
+        this.routes.preview(route);
+      }),
       gameEvents.on("live:changed", ({ plan }) => this.showLive(plan)),
       gameEvents.on("capital:changed", (look) => this.updateCapital(look)),
       gameEvents.on("map:focus", ({ selection }) => this.focusOn(selection)),

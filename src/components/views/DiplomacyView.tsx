@@ -1,17 +1,21 @@
 "use client";
 
 import { useState } from "react";
+import { CouncilSection } from "@/components/realm/CouncilSection";
 import { KingdomSheet } from "@/components/realm/KingdomSheet";
 import { RelationTag } from "@/components/realm/LandAffairs";
 import { Banner } from "@/components/realm/parts";
 import { OfferCard, TreatyList } from "@/components/realm/Treaties";
+import { WorldDecisions } from "@/components/realm/WorldDecisions";
 import { useRealm } from "@/components/realm/useRealm";
+import { Tabs } from "@/components/ui/Tabs";
 import { ViewSheet } from "@/components/ui/ViewSheet";
 import { activeTreaties, foreignKingdoms, hopsIn, landsOf, openWars, relationStatus, scoreBetween, strengthOf } from "@/core/realm";
 import type { Kingdom } from "@/core/types";
 import { t } from "@/i18n";
+import { courtTexts } from "@/i18n/courtTexts";
 import { compareStrength, kingdomName, sovereignName } from "@/i18n/describeRealm";
-import { useGameUi } from "@/state/GameUiProvider";
+import { DIPLOMACY_TABS, useGameUi } from "@/state/GameUiProvider";
 
 const text = t.realm.diplomacy;
 const SORTS = ["nearest", "relation", "strength"] as const;
@@ -19,12 +23,15 @@ type Sort = (typeof SORTS)[number];
 
 export function DiplomacyView() {
   const { realm } = useRealm();
-  const { openKingdomId } = useGameUi();
+  const { openKingdomId, diplomacyTab, openDiplomacy } = useGameUi();
+  const Section = { courts: Courts, council: CouncilSection, world: WorldDecisions }[diplomacyTab];
   const opened = openKingdomId === null ? undefined : realm.kingdoms[openKingdomId];
   return (
     // La clé ramène le défilement en haut d'un royaume à l'autre.
     <ViewSheet key={opened?.id ?? "courts"} view="diplomacy">
-      {opened && opened.id !== realm.playerId ? <KingdomSheet kingdom={opened} /> : <Courts />}
+      {opened && opened.id !== realm.playerId ? <KingdomSheet kingdom={opened} /> : (
+        <Tabs name="diplomacy" label={courtTexts.sections} tabs={DIPLOMACY_TABS} labels={courtTexts.tabs} current={diplomacyTab} onChange={openDiplomacy}><Section key={diplomacyTab} /></Tabs>
+      )}
     </ViewSheet>
   );
 }

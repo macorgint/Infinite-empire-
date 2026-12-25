@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { weeksFor } from "@/core/calendar";
 import { daysOfLevel, stageOf } from "@/core/capital";
@@ -9,13 +9,14 @@ import type { CapitalLevel, JournalTopic } from "@/core/types";
 import { formatAmount, formatChange, formatNumber, formatSigned, t } from "@/i18n";
 import { describeAmounts, describeRefusal } from "@/i18n/capitalTexts";
 import { describeChoice, describeDecreeRefusal } from "@/i18n/describeEconomy";
+import { courtTexts } from "@/i18n/courtTexts";
 import { describeEntry } from "@/i18n/describeDynasty";
 import { describeLivingRefusal, describeNote } from "@/i18n/describeLiving";
 import { describeNews } from "@/i18n/describeRealm";
 import { describeRoyalAct, describeRoyalRefusal } from "@/i18n/describeRoyalActs";
 import { describeStateAct, describeStateRefusal } from "@/i18n/describeStateActs";
 import { useCampaign } from "@/state/CampaignProvider";
-import { LASTING_NOTICES, type Notice, type NoticeContent } from "@/state/campaignReducer";
+import { LASTING_NOTICES, isMinor, type Notice, type NoticeContent } from "@/state/campaignReducer";
 import { useGameUi } from "@/state/GameUiProvider";
 
 const VISIBLE_FOR = 6_500;
@@ -25,15 +26,33 @@ export function Notices() {
   const { notices, dismissNotice } = useCampaign();
   return (
     <section className="notices" aria-label={t.notices.label} aria-live="polite">
-      {notices.map((notice) => (
-        <NoticeCard key={notice.id} notice={notice} onDismiss={dismissNotice} />
-      ))}
+      <Digest notices={notices.filter(({ content }) => isMinor(content))} onDismiss={dismissNotice} />
+      {notices.filter(({ content }) => !isMinor(content)).map((notice) => <NoticeCard key={notice.id} notice={notice} onDismiss={dismissNotice} />)}
     </section>
   );
 }
 
+/** Nouvelles mineures réunies dans un seul rapport, que le joueur déplie s'il le souhaite. */
+function Digest({ notices, onDismiss }: { notices: readonly Notice[]; onDismiss: (id: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const { digest } = courtTexts;
+  const lines = notices.flatMap(({ id, content }) => { const said = describe(content); return said?.text ? [{ id, ...said }] : []; }).toReversed();
+  if (lines.length === 0) return null;
+  const clear = () => { setOpen(false); notices.forEach(({ id }) => onDismiss(id)); };
+  return (
+    <div className="notice digest" data-tone="plain">
+      <Icon name="chronicle" size={20} />
+      <div>
+        <button type="button" className="notice-link" aria-expanded={open} onClick={() => setOpen(!open)}>{digest.title(lines.length)}. {open ? digest.close : digest.open}</button>
+        {open && <ul>{lines.map(({ id, tone, icon, text }) => <li key={id} data-tone={tone}><Icon name={icon} size={16} />{text}</li>)}</ul>}
+      </div>
+      <button type="button" className="notice-dismiss" aria-label={digest.clear} onClick={clear}><Icon name="close" size={16} /></button>
+    </div>
+  );
+}
+
 function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; onDismiss: (id: number) => void }) {
-  const { openEconomy, openDynasty, showBriefing, openLink } = useGameUi();
+  const { openDynasty, showBriefing, openLink } = useGameUi();
   const isLasting = LASTING_NOTICES.has(content.kind);
   useEffect(() => {
     if (isLasting) return;
@@ -49,11 +68,6 @@ function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; on
       <Icon name={icon} size={20} />
       <p>
         {text}
-        {content.kind === "week" && (
-          <button type="button" className="notice-link" onClick={() => openEconomy("report")}>
-            {t.economy.tabs.report}
-          </button>
-        )}
         {content.kind === "note" && content.entry.link && (
           <button type="button" className="notice-link" onClick={() => openLink(content.entry.link!)}>
             {t.living.journal.open}
@@ -174,6 +188,8 @@ function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; ico
       const { entry, campaign } = content;
       return { tone: entry.tone, icon: NOTE_ICONS[entry.topic], text: describeNote(campaign, entry) ?? "" };
     }
+    case "enlarged":
+      return { tone: "plain", icon: "map", text: courtTexts.enlarged };
     case "awakened":
       return { tone: "plain", icon: "hourglass", text: t.notices.awakened };
     case "stood":

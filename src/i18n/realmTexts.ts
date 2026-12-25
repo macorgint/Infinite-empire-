@@ -3,7 +3,7 @@ import type {
 } from "@/core/realm";
 import type {
   BattleFactorId, BehaviourId, ChronicleEntry, CouncilActId, DiplomaticActionId, FactionCause, FactionDemandId, FactionId, GovernmentId, IntegrationApproach, LandStatus, LandWorkId,
-  NewsKind, PriorityId, ProvincePolicy, RealmAmbitionId, RealmEventId, RealmGuideStep, RelationCause, RelationStatus, SiegeDefence, SiegeTactic, TreatyKind, UnitId, WarObjective, WearinessCause,
+  NewsKind, PriorityId, ProvincePolicy, RealmAmbitionId, RealmEventId, RelationCause, RelationStatus, SiegeDefence, SiegeTactic, TreatyKind, UnitId, WarObjective, WearinessCause,
 } from "@/core/types";
 import { CAPITAL_NAME } from "@/core/world";
 import { CURRENCY_NAME } from "./names";
@@ -317,10 +317,8 @@ const advice: Record<AdviceId, { title: string; text: string }> = {
   vassalReady: { title: "{k} is a loyal vassal", text: "Its lands could one day join yours peacefully." },
 };
 
-const guide: Record<RealmGuideStep, { title: string; text: string; show: string }> = {
+const guide: Record<"lands" | "war" | "government", { title: string; text: string; show: string }> = {
   lands: { title: "A realm of one city", text: `You start with ${CAPITAL_NAME} alone. Free lands on your border can join you: open a neighbouring province and send a mission.`, show: "Show the provinces" },
-  diplomacy: { title: "Other thrones", text: "Every kingdom has a ruler, a character and its own problems. Before you ask for a treaty, you see what they think and why.", show: "Open diplomacy" },
-  armies: { title: "Soldiers cost bread", text: "Troops take weeks to train and are paid every week. Far from home, an army lives on its supplies.", show: "Open the army" },
   war: { title: "War has a price", text: "Nobody attacks you in the first years without warning. If you start a war, you see its consequences first. No war has to be fought to the end.", show: "Open the war room" },
   government: { title: "Five voices", text: "Nobles, priests, soldiers, merchants and people judge your reign. Their anger builds slowly and always gives a warning.", show: "Open the government" },
 };
@@ -384,10 +382,10 @@ export const realmTexts = {
     reasons: "Why they think so", history: "Their recent history", nothing: "Nothing notable yet.", relationHelp: "The score runs from -100 to 100. Old memories fade with time.", lands: "Its provinces",
   },
   military: {
-    tabs: { armies: "Armies", recruit: "Recruitment", reports: "Battle reports" }, sections: "Military sections", total: "Soldiers under arms", manpower: "Available recruits", manpowerHelp: "Grows with the population of the city and its integrated provinces.", upkeep: "Weekly upkeep", noArmies: "You have no army.",
+    tabs: { overview: "Overview", commanders: "Commanders", armies: "Armies", recruit: "Recruitment", reports: "Battle reports" }, sections: "Military sections", total: "Soldiers under arms", manpower: "Available recruits", manpowerHelp: "Grows with the population of the city and its integrated provinces.", upkeep: "Weekly upkeep", noArmies: "You have no army.",
     commander: "Commander", noCommander: "No commander", chooseCommander: "Choose a commander", dismiss: "Relieve the commander", location: "Location", morale: "Morale", supply: "Supply", supplyChange: (value: string) => `${value} per week`, experience: "Experience", strength: "Strength", mobility: "Speed", composition: "Composition",
     march: "Move", go: "March here", choose: "Choose a province on the map.", assaultOnArrival: "Assault the walls on arrival", marchTo: "Destination", marching: (land: string, weeks: string) => `Marching to ${land}, arrives in ${weeks}`, halt: "Stop here", resting: "At rest", rallying: (weeks: string) => `Regrouping for ${weeks}`, besieging: "Besieging", split: "Split in two", merge: (name: string) => `Merge with ${name}`, disband: "Disband", disbandText: "Most soldiers go home and can be recruited again. Their experience is lost.", keep: "Keep the army",
-    seize: "Seize the province on arrival", route: (weeks: string, lands: string) => `${weeks} through ${lands}`, routeShort: (weeks: string) => weeks, danger: "Enemy land", foreign: "Needs a pact or a war", near: "Nearby", unit: "Unit", men: "Soldiers", where: "Raised in", order: "Recruit", cost: "Cost", weeks: "Training", attack: "Attack", defence: "Defence", speed: "Speed", siege: "Siege", capacity: "Limit per army", requirement: "Requires",
+    seize: "Seize the province on arrival", route: (weeks: string, lands: string) => `${weeks} through ${lands}`, routeShort: (weeks: string) => weeks, danger: "Enemy land", foreign: "Needs a pact or a war", near: "Nearby", unit: "Unit", men: "Soldiers", where: "Raised in", order: "Recruit", cost: "Cost", weeks: "Training", attack: "Attack", defence: "Defence", speed: "Speed", range: "Range", discipline: "Discipline", hunger: "Food per soldier", siege: "Siege", capacity: "Limit per army", requirement: "Requires",
     training: "In training", ready: (weeks: string) => `Ready in ${weeks}`, noTraining: "No troops in training.", slots: (used: number, total: number) => `${used} of ${total} groups in training`, noReports: "No battle has been fought yet.", supplyWhy: "Supply this week", hungry: "The army is losing men to hunger.", low: "Supplies are low.", ground: (terrain: string, percent: string) => `${terrain} ${percent}`, beats: (unit: string) => `Strong against ${unit.toLowerCase()}`,
     overCapacity: "More of them than an army can use well.",
     refusals: { queue: "The training grounds are full.", land: "This province cannot raise troops now.", manpower: (count: string) => `Only ${count} recruits are available.` },

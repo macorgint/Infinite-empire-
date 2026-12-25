@@ -41,9 +41,11 @@ export type NoticeContent =
   | { kind: "stateRefused"; campaign: Campaign; refusal: StateRefusal }
   | { kind: "livingRefused"; refusal: LivingRefusal }
   /** Nouvelle d'un des systèmes vivants : exploration, familles, recherche, commerce. */
-  | { kind: "note"; campaign: Campaign; entry: JournalEntry }
+  | { kind: "note"; campaign: Campaign; entry: JournalEntry; /** Suite immédiate d'un ordre du joueur. */ isAnswer?: true }
   /** Le temps s'est arrêté seul devant une nouvelle grave. */
   | { kind: "halted" }
+  /** Partie d'avant la grande stratégie : armées, Concile et routes sur la carte. */
+  | { kind: "enlarged" }
   /** Partie d'avant le temps continu. */
   | { kind: "awakened" }
   /** Le temps n'a pas passé pendant l'absence du joueur. */
@@ -84,14 +86,19 @@ export type CampaignAction =
   | { type: "living"; act: LivingAct }
   | { type: "realmGuide"; seen: RealmGuideStep }
   | { type: "stopRealmGuide" }
+  | { type: "restartGuides" }
   | { type: "notify"; content: NoticeContent }
   | { type: "dismiss"; id: number };
 
 /** Messages qui restent affichés jusqu'à ce que le joueur les ait lus. */
-export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "converted", "awakened", "renewed", "notSaved"]);
+export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "converted", "enlarged", "awakened", "renewed", "notSaved"]);
 
 /** Au-delà, les messages les plus anciens laissent la place. */
-const MAX_NOTICES = 5;
+const MAX_NOTICES = 4;
+const MAX_MINOR = 12;
+
+/** Nouvelle que le joueur peut lire plus tard : elle attend dans un rapport groupé, et reste dans la chronique. */
+export const isMinor = (content: NoticeContent): boolean => (content.kind === "note" && content.entry.weight < 3 && !content.isAnswer) || (content.kind === "realmNews" && content.item.weight < 3) || content.kind === "week";
 
 function announce(state: CampaignState, contents: readonly NoticeContent[]): CampaignState {
   if (contents.length === 0) return state;
@@ -99,7 +106,10 @@ function announce(state: CampaignState, contents: readonly NoticeContent[]): Cam
   const isNewWeek = contents.some(({ kind }) => kind === "week");
   const kept = isNewWeek ? state.notices.filter(({ content }) => LASTING_NOTICES.has(content.kind)) : state.notices;
   const added = contents.map((content, index) => ({ id: state.nextNotice + index, content }));
-  return { ...state, notices: [...kept, ...added].slice(-MAX_NOTICES), nextNotice: state.nextNotice + added.length };
+  const all = [...kept, ...added];
+  // Les nouvelles mineures se lisent réunies : elles ne chassent jamais une annonce importante.
+  const [minor, major] = [all.filter(({ content }) => isMinor(content)).slice(-MAX_MINOR), all.filter(({ content }) => !isMinor(content)).slice(-MAX_NOTICES)];
+  return { ...state, notices: [...major, ...minor].sort((a, b) => a.id - b.id), nextNotice: state.nextNotice + added.length };
 }
 
 /** Moments que le joueur doit apprendre tout de suite ; les autres attendent dans la chronique. */
@@ -259,7 +269,7 @@ export function reduceCampaign(state: CampaignState, action: CampaignAction): Ca
       if (result.campaign === campaign) return state;
       // Ce que l'ordre a inscrit au registre s'annonce tout de suite, quel que soit son poids.
       const said = notesSince(campaign.journal, result.campaign.journal).filter(({ kind }) => kind !== "chronicle" && kind !== "news").slice(-MAX_NOTES);
-      return settle(state, result.campaign, said.map((entry) => ({ kind: "note", campaign: result.campaign, entry }) as const));
+      return settle(state, result.campaign, said.map((entry) => ({ kind: "note", campaign: result.campaign, entry, isAnswer: true }) as const));
     }
     case "realmGuide": {
       const { seen } = campaign.realm.guide;
@@ -267,6 +277,10 @@ export function reduceCampaign(state: CampaignState, action: CampaignAction): Ca
     }
     case "stopRealmGuide":
       return withRealmGuide(state, { hidden: true });
+    case "restartGuides": {
+      const fresh = { seen: [], hidden: false };
+      return withRealmGuide(withDynastyGuide(withGuide(state, fresh), fresh), fresh);
+    }
     case "notify":
       return announce(state, [action.content]);
     case "dismiss":
