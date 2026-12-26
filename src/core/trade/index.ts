@@ -1,6 +1,7 @@
 export * from "./advance";
 export * from "./caravans";
 export * from "./contracts";
+export * from "./fleet";
 export * from "./goods";
 export * from "./homeMarket";
 export * from "./influence";

@@ -2,7 +2,7 @@ import type { CharacterId } from "./dynasty";
 import type { KingdomId } from "./geopolitics";
 import type { ProvinceId, TileId } from "./world";
 
-export type JournalTopic = "exploration" | "family" | "technology" | "trade" | "covert" | "dynasty" | "realm";
+export type JournalTopic = "exploration" | "family" | "technology" | "trade" | "covert" | "dynasty" | "realm" | "city" | "industry";
 
 /** Écran où une nouvelle se lit en détail. */
 export type JournalLink =
@@ -23,6 +23,10 @@ export type JournalKind =
   | "caravanIn" | "routeOpened" | "routeStopped" | "routeBuilding" | "routeEvent" | "routeProposal" | "caravanRobbed" | "contractSigned" | "contractEnded" | "contractBroken" | "marketMoved" | "contractOffer" | "postOpened" | "merchantRenowned" | "leverageUsed"
   // Contrebande
   | "smuggled" | "smugglersCaught" | "denounced" | "sanctioned" | "embargoed" | "embargoLifted" | "affairClosed" | "tolerated"
+  // Villes, routes et caravanes
+  | "cityFounded" | "citySettled" | "cityChartered" | "cityGrown" | "cityTroubled" | "workDone" | "roadDamaged" | "caravanLost"
+  // Summat
+  | "summatLaw" | "summatPolicy" | "summatDelegation" | "summatAffair"
   // Suivi
   | "goalMet"
   // Nouvelles déjà racontées par la chronique de la maison ou par le royaume : `ref` en garde l'identifiant.

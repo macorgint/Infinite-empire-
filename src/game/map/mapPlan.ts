@@ -3,8 +3,9 @@ import {
 } from "@/core/realm";
 import { isKnownTile, depositState, isKnownLandmark, landsInSight, rarityOf, shareKnown, surveyedLands } from "@/core/exploration";
 import { technology } from "@/core/research";
+import { lawOf } from "@/core/summat";
 import { accessTo } from "@/core/trade";
-import type { Campaign, DepositId, DepositKind, DepositState, KingdomId, Land, LandmarkId, MarketAccess, Point, ProvinceId, Rarity, Realm, RelationStatus, ResourceId, TreatyKind } from "@/core/types";
+import type { Campaign, DepositId, DepositKind, DepositState, KingdomId, Land, LandmarkId, MarketAccess, Point, ProvinceId, Rarity, Realm, RelationStatus, ResourceId, SummatLaw, TreatyKind } from "@/core/types";
 import type { TileLens, WorldIndex } from "@/core/world";
 import { describeMen, kingdomName } from "@/i18n/describeRealm";
 import { tileAt } from "@/core/world/hex";
@@ -17,8 +18,8 @@ export const MAP_FILTERS = {
   political: ["powers", "claims"],
   diplomatic: ["relations", "treaties", "trust"],
   military: ["control", "walls"],
-  trade: ["all", "own", "foreign"],
-  economic: ["production", "fertility", "water", "development", "resources", "stability"],
+  trade: ["all", "own", "foreign", "summat"],
+  economic: ["production", "fertility", "water", "development", "resources", "stability", "summ"],
   technology: ["level", "arms"],
   terrain: ["land", "deposits"],
   exploration: ["knowledge"],
@@ -52,6 +53,7 @@ export const STABILITY_COLORS = { calm: "#2f8f4e", uneasy: "#d9b13b", restless: 
 export const TREATY_COLORS = { alliance: "#1f7a8c", vassalage: "#e0a93a", nonAggression: "#2f8f4e", trade: "#4b77c9", science: "#8a5cc2", truce: "#e08a2c", none: "#a59b86" } as const;
 export type TreatyTone = keyof typeof TREATY_COLORS;
 export const ACCESS_COLORS: Readonly<Record<MarketAccess, string>> = { home: "#e0a93a", open: "#2f9b8f", limited: "#dd8a2c", closed: "#a3202c" };
+export const LAW_COLORS: Readonly<Record<SummatLaw, string>> = { legal: "#2f9b6f", restricted: "#a5b84a", controlled: "#e0a93a", illegal: "#cf5a35", prohibited: "#8a1f2c" };
 export const CLAIM_COLORS = { yours: "#e0a93a", against: "#b3392a", others: "#8a7fb8" } as const;
 export const KNOWLEDGE_COLORS = { surveyed: "#2f8f74", glimpsed: "#d9a03b", unknown: "#24264a" } as const;
 export const SCALE_COLORS = { walls: ["#cdbd9b", "#d7a35a", "#b9713a", "#8c4327", "#5a2018"], trust: ["#8f2a22", "#cf7a3a", "#cbbd97", "#79a77a", "#23775f"], science: ["#ded4ee", "#b7a4dd", "#8a71c4", "#5d47a3", "#35237a"], arms: ["#ecd3c6", "#dda183", "#c46a4a", "#96392a", "#5f1a1a"] } as const;
@@ -187,6 +189,8 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
       case "terrain":
         return null;
       case "trade":
+        // Le plan du Summat dit d'abord où la loi le laisse entrer.
+        if (filter === "summat") return ownerId === null ? null : ownerId === playerId ? { color: ACCESS_COLORS.home, alpha: 0.24 } : { color: LAW_COLORS[lawOf(campaign, ownerId)], alpha: 0.46 };
         return ownerId === null ? null : { color: ACCESS_COLORS[accessTo(campaign, ownerId)], alpha: ownerId === playerId ? 0.3 : 0.22 };
       case "exploration":
         return surveyed.has(land.id) ? { color: KNOWLEDGE_COLORS.surveyed, alpha: 0.32 } : { color: KNOWLEDGE_COLORS[shareKnown(campaign, land.id) > 0 ? "glimpsed" : "unknown"], alpha: 0.36 };
@@ -243,7 +247,7 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
   return {
     mode,
     filter,
-    showsDeposits: filter === "resources" || filter === "deposits",
+    showsDeposits: filter === "resources" || filter === "deposits" || filter === "summ",
     lens: mode === "economic" && (filter === "production" || filter === "fertility" || filter === "water") ? filter : null,
     realms: kingdoms.map(({ id, capitalId }) => ({ id, name: kingdomName(realm, id), color: colorOf(id), status: statusFor(realm, id), seat: capitalId, lands: landsOf(realm, id).map((land) => land.id) })),
     washes: Object.fromEntries(lands.flatMap((land) => {
@@ -262,9 +266,9 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
     deposits: lands.flatMap(({ id: landId }) => index.depositsOf(landId).flatMap((deposit): DepositPlan[] => {
       const { id, kind, position, richness } = deposit;
       const state = depositState(campaign, surveyed, deposit);
-      return state === "undiscovered" || !isKnownTile(campaign.exploration, tileAt(position.x, position.y)) ? [] : [{ id, kind, landId, position, richness, rarity: rarityOf(deposit), state }];
+      return state === "undiscovered" || (filter === "summ" && kind !== "crystals") || !isKnownTile(campaign.exploration, tileAt(position.x, position.y)) ? [] : [{ id, kind, landId, position, richness, rarity: rarityOf(deposit), state }];
     })),
-    unsurveyed: lands.filter(({ id }) => !surveyed.has(id)).map(({ id }) => id),
+    unsurveyed: filter === "summ" ? [] : lands.filter(({ id }) => !surveyed.has(id)).map(({ id }) => id),
     hiddenLandmarks: new Set(lands.flatMap(({ id }) => index.landmarksOf(id).filter((landmark) => !isKnownLandmark(surveyed, landmark)).map((landmark) => landmark.id))),
   };
 }

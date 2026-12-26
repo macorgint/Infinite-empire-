@@ -8,7 +8,7 @@ import { t } from "@/i18n";
 /** Un convoi ou une expédition en route, prêt à dessiner. */
 export interface TravellerPlan {
   id: string;
-  kind: "expedition" | "caravan" | "covert";
+  kind: "expedition" | "covert";
   name: string;
   path: readonly Point[];
   position: Point;
@@ -35,10 +35,10 @@ export interface LivePlan {
   places: readonly PlacePlan[];
 }
 
-/** Une caravane ou un convoi : il suit son vrai chemin, case par case. */
-function convoyPlan(convoy: Pick<CaravanRoute, "id" | "path" | "days" | "start"> & { stage: string }, kind: "caravan" | "covert", name: string, day: number): TravellerPlan {
+/** Un convoi secret : il suit son vrai chemin, case par case. */
+function convoyPlan(convoy: Pick<CaravanRoute, "id" | "path" | "days" | "start"> & { stage: string }, name: string, day: number): TravellerPlan {
   const { tile, step } = placeOf(convoy, day);
-  return { id: convoy.id, kind, name, path: convoy.path.map(centerOf), position: centerOf(tile), travelled: step, isReturning: convoy.stage === "inbound", link: { to: "view", view: kind === "covert" ? "covert" : "trade" } };
+  return { id: convoy.id, kind: "covert", name, path: convoy.path.map(centerOf), position: centerOf(tile), travelled: step, isReturning: convoy.stage === "inbound", link: { to: "view", view: "covert" } };
 }
 
 export function createLivePlan(campaign: Campaign): LivePlan {
@@ -56,8 +56,7 @@ export function createLivePlan(campaign: Campaign): LivePlan {
     travellers: [...exploration.expeditions.filter(({ stage }) => stage !== "back").map((expedition): TravellerPlan => ({
       id: expedition.id, kind: "expedition", name: dynasty.characters[expedition.leaderId]?.name ?? t.living.exploration.expedition, path: expedition.path.map(centerOf), position: centerOf(positionOf(expedition, day)),
       travelled: expedition.step, isReturning: expedition.stage === "returning", link: { to: "view", view: "exploration" },
-    })), ...trade.routes.filter(({ stage }) => stage === "outbound" || stage === "inbound").map((route): TravellerPlan => convoyPlan(route, "caravan", atlas.sites[route.siteId]!.name, day)),
-    ...covert.operations.map((run): TravellerPlan => convoyPlan(run, "covert", t.living.covert.convoy, day))],
+    })), ...covert.operations.map((run): TravellerPlan => convoyPlan(run, t.living.covert.convoy, day))],
     places: [
       ...trade.posts.map(({ siteId }): PlacePlan => ({ id: `post-${siteId}`, kind: "post", name: t.living.trade.partners.post, position: centerOf(atlas.sites[siteId]!.tile) })),
       ...mysteries.map(({ id, siteId }): PlacePlan => ({ id, kind: "mystery", name: t.living.exploration.mysteries[id].name, position: centerOf(atlas.sites[siteId]!.tile) })),

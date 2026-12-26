@@ -20,7 +20,10 @@ export const siteAtCapital = ({ atlas }: Pick<Campaign, "atlas">): SettlementId 
 /** Villes connues où une caravane peut se rendre. */
 export function knownMarkets(campaign: Campaign): readonly Site[] {
   const { atlas, realm } = campaign;
+  // Une ville encore en chantier n'a pas de marché.
+  const rising = new Set(campaign.cities.list.filter(({ ready }) => ready > campaign.day).map(({ id }) => id));
   return Object.values(atlas.sites).filter((site) => {
+    if (rising.has(site.id)) return false;
     if (site.kind !== "settlement" || site.tile === atlas.capitalTile || !isKnownPlace(campaign, site.id)) return false;
     const owner = marketOwner(campaign, site.id);
     return owner === null || owner === realm.playerId || hasMet(campaign, owner);

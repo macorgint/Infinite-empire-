@@ -7,6 +7,7 @@ import { judgeCustoms } from "./influence";
 import { calmMarkets } from "./markets";
 import { fadeReputation } from "./reputation";
 import { EMPTY_WEEK, TRADE_HISTORY } from "./state";
+import { restFleet } from "./fleet";
 import { drawRouteEvents } from "./routeEvents";
 import { drawProposals } from "./proposals";
 import { storeOutput } from "./workshops";
@@ -21,7 +22,7 @@ const FLOW_KEPT = 0.93;
 
 /** Clôt la semaine marchande : ateliers, marchés, sanctions échues, offres et comptes. */
 export function advanceTradeWeek(campaign: Campaign, before: Campaign, isBanned: (kingdomId: KingdomId, good: GoodId) => boolean): Campaign {
-  let next = fadeReputation(calmMarkets(storeOutput(campaign, before)));
+  let next = restFleet(fadeReputation(calmMarkets(storeOutput(campaign, before))));
   const { trade } = next;
   const flows = Object.fromEntries(Object.entries(trade.flows).map(([id, value]) => [id, Math.round(value * FLOW_KEPT)] as const).filter(([, value]) => value > 4));
   const ended = trade.sanctions.filter(({ until }) => until <= next.day);

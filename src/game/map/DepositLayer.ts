@@ -43,7 +43,7 @@ export class DepositLayer {
 
   show(plan: MapPlan, zoom: number): void {
     this.plan = plan;
-    const signature = [plan.mode, plan.showsDeposits, plan.unsurveyed.join(), ...plan.deposits.map(({ id, state }) => `${id}${state}`)].join("|");
+    const signature = [plan.mode, plan.showsDeposits, plan.unsurveyed.join(), ...plan.deposits.map(({ id, state, position }) => `${id}${state}${Number(this.isSettled(tileId(tileAt(position.x, position.y))))}`)].join("|");
     if (signature !== this.signature) {
       this.signature = signature;
       for (const { image } of [...this.near, ...this.far]) image.destroy();
@@ -52,6 +52,11 @@ export class DepositLayer {
       this.far = isResources ? this.summaries(plan) : [];
     }
     this.setZoom(zoom);
+  }
+
+  /** Un ouvrage vient de prendre une case : le symbole de son gisement se range à côté. */
+  refresh(zoom: number): void {
+    if (this.plan) this.show(this.plan, zoom);
   }
 
   setZoom(zoom: number): void {

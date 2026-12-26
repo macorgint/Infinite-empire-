@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { LawNotice } from "@/components/civic/LawBadge";
+import { roadTitle } from "@/components/civic/RoadPanel";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
 import { PersonButton } from "@/components/dynasty/PersonButton";
 import { KingdomLinks, Order, Pick, Price, Why } from "@/components/realm/parts";
@@ -11,9 +13,10 @@ import { Facts } from "@/components/ui/Facts";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import { dateOf } from "@/core/calendar";
+import { roadById, roadKind, roadState, roadUnder } from "@/core/roads";
 import { isBanned } from "@/core/covert";
 import {
-  GOOD_IDS, GUARD_IDS, checkRoute, cycleDays, heldOf, isDangerous, loadOf, marketOwner, mostOf, orderOfProposal, planRoute, riskOf, routeCost, routeStatus, routeUpkeep, securityOf, siteAtCapital, tollOf,
+  GOOD_IDS, GUARD_IDS, capacityOf, caravanStatus, checkRoute, convoyOf, cycleDays, fitting, heldOf, isDangerous, marketOwner, openingCost, orderOfProposal, planRoute, riskOf, routeCapacity, routeStatus, routeUpkeep, securityOf, siteAtCapital, tollOf,
 } from "@/core/trade";
 import type { CaravanRoute, GoodId, GuardId, KingdomId, Load, RouteProposal, TradeLane } from "@/core/types";
 import { formatNumber, formatSigned, t } from "@/i18n";
@@ -26,6 +29,7 @@ import { stageTexts } from "@/i18n/stageTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { PanelHeading } from "./PanelHeading";
+import { inText } from "@/i18n/inText";
 
 const { route: text } = stageTexts;
 const trade = t.living.trade;
@@ -77,13 +81,15 @@ function OwnRoute({ route }: { route: CaravanRoute }) {
           { label: text.security, value: <>{securityOf(campaign, route)}%<small><RiskBadge risk={risk} /></small></> },
         ]}
       />
+      <LawNotice kingdomId={owner} goods={[exports?.good, imports?.good]} />
+      <Convoy route={route} />
       <details className="disclosure">
         <summary>{stageTexts.land.more}</summary>
         <Facts
           items={[
             { label: text.countries, value: <KingdomLinks ids={crossed(campaign, route.path)} /> },
             { label: text.transport, value: t.living.technology.transports[transport].name },
-            { label: text.capacity, value: text.load(formatNumber(loadOf(campaign, transport))) },
+            { label: text.capacity, value: text.load(formatNumber(routeCapacity(campaign, route))) },
             { label: text.frequency, value: text.every(cycleDays(days)) },
             { label: text.revenue, value: last ? <>{formatSigned(last.revenue)}<small>{t.living.trade.plan.profit}: {formatSigned(last.revenue - last.costs)}</small></> : "–" },
             { label: text.upkeep, value: text.perWeek(formatNumber(routeUpkeep({ trade: { ...campaign.trade, routes: [route], posts: [] } }))) },
@@ -122,6 +128,26 @@ function OwnRoute({ route }: { route: CaravanRoute }) {
   );
 }
 
+/** Les caravanes qui servent cette route, et la route qu'elles suivent. */
+function Convoy({ route }: { route: CaravanRoute }) {
+  const { campaign } = useCampaign();
+  const { select, openTrade } = useGameUi();
+  const { fleet, roads } = t.living.cities;
+  const convoy = convoyOf(campaign, route.id);
+  const road = roadUnder(campaign, route.path);
+  return (
+    <section className="panel-section">
+      <h3>{fleet.title}</h3>
+      {convoy.length === 0 && <p className="warning"><Icon name="alert" size={18} />{trade.waits.caravan}</p>}
+      <ul className="link-list">
+        {convoy.map((caravan) => <li key={caravan.id}><button type="button" onClick={() => select({ kind: "caravan", id: caravan.id })}><strong>{fleet.name(caravan.ordinal)}</strong><span>{fleet.statuses[caravanStatus(campaign, caravan)]}, {fleet.capacity.toLowerCase()} {formatNumber(capacityOf(campaign, caravan))}</span></button></li>)}
+        {road && <li><button type="button" onClick={() => select({ kind: "road", id: road.id })}><strong>{roads.kinds[roadKind(road)].name}</strong><span>{roads.states[roadState(campaign, road)].name}, {roads.condition.toLowerCase()} {Math.round(road.condition)}%</span></button></li>}
+      </ul>
+      <button type="button" className="text-button" onClick={() => openTrade("caravans")}>{fleet.assign}</button>
+    </section>
+  );
+}
+
 function TownLink({ id }: { id: string }) {
   const { campaign } = useCampaign();
   const { select } = useGameUi();
@@ -152,7 +178,7 @@ function Adjust({ route }: { route: CaravanRoute }) {
   const [merchantId, setMerchant] = useState(route.merchantId ?? "");
   const owner = marketOwner(campaign, route.siteId);
   const optionsOf = (ids: readonly GoodId[]) => ids.map((id) => [id, `${goodName(id)}${isBanned(campaign, owner, id) ? ` (${trade.plan.banned})` : ""}`] as const);
-  const most = (good: GoodId) => mostOf(campaign, route.transport, good);
+  const most = (good: GoodId) => fitting(routeCapacity(campaign, route), good);
   const start = (good: GoodId | null): Load | null => (good ? { good, quantity: Math.max(1, Math.round(most(good) * 0.5)) } : null);
   const own = GOOD_IDS.filter((good) => heldOf(campaign, good) >= 1 || good === route.exports?.good);
   const merchants = merchantOptions(campaign);
@@ -182,12 +208,13 @@ function Proposal({ proposal }: { proposal: RouteProposal }) {
   return (
     <>
       <PanelHeading title={campaign.atlas.sites[siteId]!.name} subtitle={<StatusBadge status="proposed" />} />
-      <p className="lead">{grandTexts.proposals.note(kingdomName(campaign.realm, kingdomId), campaign.atlas.sites[siteId]!.name, goodName((exports ?? imports)!.good).toLowerCase(), grandTexts.proposals.reasons[reason])}</p>
+      <p className="lead">{grandTexts.proposals.note(kingdomName(campaign.realm, kingdomId), campaign.atlas.sites[siteId]!.name, inText(goodName((exports ?? imports)!.good)), grandTexts.proposals.reasons[reason])}</p>
       <Facts items={[{ label: text.goods, value: <><span className="stacked">{text.out}: <LoadText load={exports} /></span><span className="stacked">{text.back}: <LoadText load={imports} /></span></> }, { label: text.countries, value: <KingdomLinks ids={plan ? crossed(campaign, plan.path) : [kingdomId]} /> }]} />
       {plan && <RouteEstimate plan={plan} order={order} />}
       <section className="tablet-inset">
         <h3>{text.costs}</h3>
-        <Price cost={routeCost(order.transport)} />
+        <LawNotice kingdomId={kingdomId} goods={[exports?.good, imports?.good]} />
+        <Price cost={openingCost(campaign, order)} />
         <p className="note">{text.until(Math.max(1, until - campaign.day))}</p>
         <Order label={text.accept} refusal={refusal && describeLivingRefusal(refusal)} onOrder={() => { act({ kind: "acceptProposal", id }); if (!refusal) select(null); }} />
         <button type="button" className="text-button" onClick={() => { act({ kind: "declineProposal", id }); select(null); }}>{text.decline}</button>
@@ -198,7 +225,9 @@ function Proposal({ proposal }: { proposal: RouteProposal }) {
 
 function Lane({ lane }: { lane: TradeLane }) {
   const { campaign } = useCampaign();
+  const { select } = useGameUi();
   const { from, to, good, reason, status, weekly, opened } = lane;
+  const road = roadById(campaign, `road-${lane.id}`);
   return (
     <>
       <PanelHeading title={text.foreign} subtitle={<span className="route-status" data-status={status}>{grandTexts.routes.laneStatuses[status]}</span>} />
@@ -213,6 +242,7 @@ function Lane({ lane }: { lane: TradeLane }) {
         ]}
       />
       <p className="note">{text.foreignNote}</p>
+      {road && <button type="button" className="action" onClick={() => select({ kind: "road", id: road.id })}><Icon name="trade" size={20} />{roadTitle(campaign, road)}</button>}
     </>
   );
 }

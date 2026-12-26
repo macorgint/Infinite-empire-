@@ -418,7 +418,7 @@ export type NewsKind =
   | "warDeclared" | "warJoined" | "peace" | "battleWon" | "battleLost" | "battleAbroad" | "siegeBegun" | "siegeLifted" | "landTaken" | "landLost" | "landTakenAbroad"
   | "landAnnexed" | "landAnnexedAbroad" | "treatySigned" | "treatyAbroad" | "treatyBroken" | "treatyEnded" | "offer" | "newRuler" | "successionCrisis" | "crisisOver"
   | "kingdomFell" | "vassalFreed" | "unrest" | "revolt" | "revoltCrushed" | "landSeceded" | "landIntegrated" | "governorNamed" | "governorPlot" | "factionWarning" | "factionCrisis"
-  | "factionCalm" | "factionDemand" | "troopsReady" | "relationsOpened" | "embassyOpened" | "embassyClosed" | "rivalryDeclared" | "laneOpened" | "councilCase" | "councilVerdict" | "summit" | "aidSent" | "siegeEnded" | "commanderFamed" | "claimInherited" | "routeProposed" | "armyArrived" | "armyStarving" | "workDone" | "reform" | "sacked" | "event" | "threatened" | "surveyed";
+  | "factionCalm" | "factionDemand" | "troopsReady" | "relationsOpened" | "embassyOpened" | "embassyClosed" | "rivalryDeclared" | "laneOpened" | "councilCase" | "councilVerdict" | "summit" | "aidSent" | "siegeEnded" | "commanderFamed" | "claimInherited" | "routeProposed" | "armyArrived" | "armyStarving" | "workDone" | "reform" | "sacked" | "event" | "threatened" | "surveyed" | "cityFoundedAbroad";
 
 export interface NewsItem {
   id: string;
@@ -444,7 +444,9 @@ export interface Mission {
 /** Les cinq premiers conseils se lisent sur leur écran ; les suivants forment les leçons de grande stratégie. */
 export type RealmGuideStep =
   | "lands" | "diplomacy" | "armies" | "war" | "government"
-  | "diploMap" | "neighbour" | "contact" | "agreement" | "firstRoute" | "recruits" | "army" | "commander" | "marchOrder" | "terrain" | "battle" | "arms" | "complaints";
+  | "diploMap" | "neighbour" | "contact" | "agreement" | "firstRoute" | "recruits" | "army" | "commander" | "marchOrder" | "terrain" | "battle" | "arms" | "complaints"
+  /** Version 11 : villes et industrie. */
+  | "foundCity" | "cityWork" | "summField" | "summatPlant";
 
 export interface Realm {
   playerId: KingdomId;

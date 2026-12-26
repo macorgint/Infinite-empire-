@@ -2,6 +2,7 @@ import { dateOf } from "@/core/calendar";
 import type { Upcoming } from "@/core/simulation";
 import type { BuildingType, Campaign, GoodId, JournalEntry, TechId } from "@/core/types";
 import { t } from ".";
+import { describeCivic } from "./describeCivic";
 import { describeEntry } from "./describeDynasty";
 import type { LivingRefusal } from "@/state/livingActs";
 import { describeAmounts, list } from "./capitalTexts";
@@ -19,6 +20,7 @@ export const describeLivingRefusal = (refusal: LivingRefusal): string => {
   switch (refusal.reason) {
     case "resources": return t.refusals.missing(describeAmounts(refusal.missing));
     case "techs": return text.technology.refusals.techs(techNames(refusal.missing));
+    case "civic": return describeCivic(refusal, describeLivingRefusal);
     case "mystery": return text.technology.refusals.mystery(text.exploration.mysteries[refusal.mystery].name);
     default: return text.refusals[refusal.reason];
   }

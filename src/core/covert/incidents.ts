@@ -13,7 +13,10 @@ import { CATALOGUE } from "@/core/trade/goods";
 import { dependenceOf } from "@/core/trade/markets";
 import { commerceSkill, creditMerchant } from "@/core/trade/merchants";
 import { commercialReputation, markTrade, sanction } from "@/core/trade/reputation";
-import type { Campaign, CharacterId, CovertOperation, ForeignReaction, Incident, IncidentAnswer, IncidentOutcome, IncidentSeverity, KingdomId, ResourceAmounts } from "@/core/types";
+import { accusationWeight, accuse, answersInSummat, isSummatAnswer, tracesOf, viewSummatAnswer, type Accusation } from "@/core/summat/accusations";
+import { enactPolicy, setStance, swayHouses } from "@/core/summat/policy";
+import { isSummGood } from "@/core/summat/state";
+import type { Campaign, CharacterId, CovertOperation, ForeignReaction, Incident, IncidentAnswer, IncidentOutcome, IncidentSeverity, KingdomId, ResourceAmounts, SummatOrigin } from "@/core/types";
 import { randomFor } from "@/core/world/seed";
 
 const ANSWER_DAYS = 12;
@@ -24,10 +27,10 @@ const COVERT = { to: "view", view: "covert" } as const;
 /* ---------- La découverte ---------- */
 
 /** Gravité : la valeur, la nature de la marchandise, les affaires passées et la guerre. */
-export function severityOf(campaign: Campaign, { kingdomId, good, quantity }: Pick<CovertOperation, "kingdomId" | "good" | "quantity">): IncidentSeverity {
+export function severityOf(campaign: Campaign, { kingdomId, good, quantity }: Pick<CovertOperation, "kingdomId" | "good" | "quantity">, extra = 0): IncidentSeverity {
   const { covert, realm, day } = campaign;
   const past = covert.incidents.filter((incident) => incident.kingdomId === kingdomId && day - incident.day < RECENT_DAYS).length;
-  const points = (CATALOGUE[good].value * quantity) / 220 + (CATALOGUE[good].class === "restricted" ? 1.1 : 0) + past * 1.1 + (areAtWar(realm, realm.playerId, kingdomId) ? 1 : 0);
+  const points = (CATALOGUE[good].value * quantity) / 220 + (CATALOGUE[good].class === "restricted" ? 1.1 : 0) + past * 1.1 + (areAtWar(realm, realm.playerId, kingdomId) ? 1 : 0) + extra;
   return points < 1.8 ? "minor" : points < 3.6 ? "serious" : "grave";
 }
 
@@ -63,17 +66,19 @@ const DETAINED: Readonly<Record<IncidentSeverity, number>> = { minor: 0, serious
 const FINE: Readonly<Record<IncidentSeverity, number>> = { minor: 0.35, serious: 0.7, grave: 1.1 };
 
 /** La cargaison est saisie. Selon la gravité, l'agent est arrêté ; puis le royaume choisit sa réaction. */
-export function openIncident(campaign: Campaign, operation: CovertOperation): Campaign {
+export function openIncident(campaign: Campaign, operation: CovertOperation, origin: SummatOrigin = "state"): Campaign {
   const { kingdomId, good, quantity, agentId, siteId, spent } = operation;
   const { covert, realm, day } = campaign;
   const id = `incident-${covert.nextId}`;
-  const severity = severityOf(campaign, operation);
+  // Une cargaison de Summat ouvre une seconde question : qui l'a envoyée ?
+  const accusation: Accusation | null = isSummGood(good) ? accuse(campaign, id, kingdomId, origin, tracesOf(operation)) : null;
+  const severity = severityOf(campaign, operation, accusation ? accusationWeight(campaign, kingdomId, accusation.claim) : 0);
   const reaction = chooseReaction(campaign, id, kingdomId, severity);
   const kingdom = kingdomOf(realm, kingdomId).name;
   const told = reaction === "denounce" ? foreignKingdoms(realm).filter((other) => other.id !== kingdomId).map((other) => other.id) : reaction === "coalition" ? alliesOf(realm, kingdomId).filter((other) => other !== realm.playerId) : [];
   const fine = Math.max(30, Math.round((CATALOGUE[good].value * quantity * FINE[severity] * (reaction === "exploit" ? 1.5 : 1)) / 10) * 10);
   const isTolerated = reaction === "tolerate";
-  const incident: Incident = { id, day, kingdomId, siteId, good, quantity, agentId, severity, reaction, fine, told, answerBy: isTolerated ? null : day + ANSWER_DAYS, answer: null, outcome: isTolerated ? "tolerated" : null };
+  const incident: Incident = { id, day, kingdomId, siteId, good, quantity, agentId, severity, reaction, fine, told, answerBy: isTolerated ? null : day + ANSWER_DAYS, answer: null, outcome: isTolerated ? "tolerated" : null, ...accusation };
   const incidents = [...covert.incidents, incident];
   const kept = incidents.length > INCIDENTS_KEPT ? incidents.filter((other, rank) => other.answerBy !== null || rank >= incidents.length - INCIDENTS_KEPT) : incidents;
   let next: Campaign = { ...campaign, covert: { ...covert, nextId: covert.nextId + 1, incidents: kept, profit: covert.profit - spent, suspicion: { ...covert.suspicion, [kingdomId]: clamp((covert.suspicion[kingdomId] ?? 0) + { minor: 14, serious: 24, grave: 34 }[severity], 0, 100) } } };
@@ -87,7 +92,7 @@ export function openIncident(campaign: Campaign, operation: CovertOperation): Ca
   next = applyReaction(next, incident);
   // Un tort grave laisse une trace entre les deux cours, et peut finir devant le Concile.
   next = denounceSmuggling(next, kingdomId, id, severity, reaction === "denounce" || reaction === "coalition" || (reaction === "complain" && severity !== "minor"));
-  return note(next, "smugglersCaught", { weight: severity === "minor" ? 2 : 3, tone: "bad", params: { good, quantity, kingdom, reaction, days: ANSWER_DAYS }, link: COVERT });
+  return note(next, "smugglersCaught", { weight: severity === "minor" ? 2 : 3, tone: "bad", params: { good, quantity, kingdom, reaction, days: ANSWER_DAYS, claim: accusation?.claim ?? "" }, link: COVERT });
 }
 
 /** Ce que le royaume fait sans attendre de réponse. */
@@ -116,10 +121,13 @@ export interface AnswerView {
   chance: number;
   cost: ResourceAmounts;
   refusal: "noAgent" | "notPlausible" | "resources" | null;
-  factors: readonly { id: "relation" | "ruler" | "proof" | "reputation" | "past" | "agent" | "severity" | "need"; points: number }[];
+  factors: readonly { id: "relation" | "ruler" | "proof" | "reputation" | "past" | "agent" | "severity" | "need" | "control"; points: number }[];
 }
 
 const pastWith = ({ covert, day }: Campaign, { kingdomId, id }: Incident): number => covert.incidents.filter((other) => other.kingdomId === kingdomId && other.id !== id && day - other.day < RECENT_DAYS).length;
+
+/** Réponses ouvertes dans cette affaire : une affaire de Summat en offre d'autres. */
+export const answersFor = ({ good }: Pick<Incident, "good">): readonly IncidentAnswer[] => [...ANSWERS, ...answersInSummat(good)];
 
 /** Ce que chaque réponse coûte et ce qu'elle a de chances de réussir. Nier ou négocier n'est jamais sûr. */
 export function viewAnswer(campaign: Campaign, incident: Incident, id: IncidentAnswer): AnswerView {
@@ -130,12 +138,16 @@ export function viewAnswer(campaign: Campaign, incident: Incident, id: IncidentA
   const relation = scoreBetween(campaign, realm.playerId, kingdomId);
   const envoy = rulerOf(dynasty).attributes.diplomacy;
   const past = pastWith(campaign, incident);
-  const cost: ResourceAmounts = id === "admit" ? { gold: Math.round(fine * 0.5) } : id === "compensate" ? { gold: fine } : id === "negotiate" ? { gold: Math.round(fine * 0.3), influence: 6 + heavy * 4 } : {};
+  const summat = isSummatAnswer(id) ? viewSummatAnswer(campaign, incident, id, { diplomacy: envoy, past }) : null;
+  // Des preuves solides rendent tout démenti plus difficile.
+  const proof = incident.evidence === undefined ? 0 : Math.round((50 - incident.evidence) * 0.4);
+  const cost: ResourceAmounts = summat ? summat.cost : id === "admit" ? { gold: Math.round(fine * 0.5) } : id === "compensate" ? { gold: fine } : id === "negotiate" ? { gold: Math.round(fine * 0.3), influence: 6 + heavy * 4 } : {};
   const factors = ((): AnswerView["factors"] => {
+    if (summat) return summat.factors;
     switch (id) {
-      case "deny": return [{ id: "proof", points: 42 - heavy * 14 }, { id: "ruler", points: (envoy - 5) * 3 }, { id: "reputation", points: (commercialReputation(campaign) - 50) * 0.4 }, { id: "past", points: -past * 18 }, { id: "agent", points: agent && loyaltyOf(dynasty, agent) >= 60 ? 6 : -6 }];
+      case "deny": return [{ id: "proof", points: 42 - heavy * 14 + proof }, { id: "ruler", points: (envoy - 5) * 3 }, { id: "reputation", points: (commercialReputation(campaign) - 50) * 0.4 }, { id: "past", points: -past * 18 }, { id: "agent", points: agent && loyaltyOf(dynasty, agent) >= 60 ? 6 : -6 }];
       case "negotiate": return [{ id: "severity", points: 58 - heavy * 14 }, { id: "relation", points: relation * 0.35 }, { id: "ruler", points: (envoy - 5) * 4 }, { id: "need", points: dependenceOf(campaign, kingdomId) * 0.25 }, { id: "past", points: -past * 10 }];
-      case "blame": return [{ id: "proof", points: agent ? 40 : 62 }, { id: "severity", points: -heavy * 10 }, { id: "agent", points: agent ? (commerceSkill(campaign, agent) - 5) * -2 : 0 }, { id: "past", points: -past * 16 }];
+      case "blame": return [{ id: "proof", points: (agent ? 40 : 62) + (incident.claim === "state" ? Math.min(0, proof) : 0) }, { id: "severity", points: -heavy * 10 }, { id: "agent", points: agent ? (commerceSkill(campaign, agent) - 5) * -2 : 0 }, { id: "past", points: -past * 16 }];
       case "admit": return [{ id: "severity", points: 82 - heavy * 14 }, { id: "relation", points: relation * 0.2 }, { id: "past", points: -past * 8 }];
       default: return [];
     }
@@ -175,6 +187,13 @@ function conclude(campaign: Campaign, incident: Incident, answer: IncidentAnswer
     case "recall": outcome = "settled"; bond(3); honour(1); next = displease(retire(next, agentId), agentId, -10); break;
     case "abandon": outcome = "settled"; bond(2); next = { ...next, covert: { ...next.covert, offers: next.covert.offers.filter((offer) => offer.kingdomId !== kingdomId) } }; break;
     case "accept": outcome = "punished"; break;
+    // Coopérer : les deux polices travaillent ensemble, et les réseaux privés en font les frais.
+    case "cooperate": outcome = isWon ? "settled" : "punished"; bond(isWon ? 7 : 1); honour(isWon ? 3 : 0); if (next.industry.networks === "tolerate") next = setStance(next, "watch"); if (isWon) next = ease(calm(next, kingdomId, 25), kingdomId); break;
+    case "punish": outcome = isWon ? "settled" : "punished"; bond(isWon ? 5 : 0); next = swayHouses(setStance(next, "crackdown"), { merchant: -7 }); break;
+    case "restrict": outcome = "settled"; bond(6); next = enactPolicy(next, "strict"); break;
+    // Défendre sa souveraineté : la maison en sort grandie, la frontière plus froide.
+    case "defend": outcome = isWon ? "forgiven" : "punished"; bond(isWon ? -1 : -7); next = { ...next, dynasty: changeStanding(next.dynasty, { prestige: 3, legitimacy: 1 }) }; break;
+    case "persist": outcome = isWon ? "forgiven" : "scandal"; bond(isWon ? 0 : -9 - heavy * 2); if (!isWon) { honour(-6); next = calm(next, kingdomId, -20); } break;
     case "silence": outcome = "punished"; bond(-4 - heavy * 2); honour(-3); break;
   }
   if (outcome === "punished" || outcome === "scandal") next = punish(next, incident, outcome === "scandal");
@@ -206,6 +225,8 @@ function punish(campaign: Campaign, { kingdomId, severity, reaction, told }: Inc
   }
   return next;
 }
+/** La méfiance retombe d'autant de points, ou monte si le nombre est négatif. */
+const calm = (campaign: Campaign, kingdomId: KingdomId, points: number): Campaign => ({ ...campaign, covert: { ...campaign.covert, suspicion: { ...campaign.covert.suspicion, [kingdomId]: clamp((campaign.covert.suspicion[kingdomId] ?? 0) - points, 0, 100) } } });
 const release = (campaign: Campaign, agentId: CharacterId | null): Campaign => {
   if (!agentId || campaign.covert.detained[agentId] === undefined) return campaign;
   const detained = Object.fromEntries(Object.entries(campaign.covert.detained).filter(([id]) => id !== agentId));

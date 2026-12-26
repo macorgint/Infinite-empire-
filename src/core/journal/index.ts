@@ -17,6 +17,8 @@ export const TOPIC_OF: Readonly<Record<Exclude<JournalKind, "chronicle" | "news"
   techDone: "technology", researchIdle: "technology", insight: "technology", branchDone: "technology",
   caravanIn: "trade", routeOpened: "trade", routeStopped: "trade", routeBuilding: "trade", routeEvent: "trade", routeProposal: "trade", caravanRobbed: "trade", contractSigned: "trade", contractEnded: "trade", contractBroken: "trade", marketMoved: "trade", contractOffer: "trade", postOpened: "trade", merchantRenowned: "trade", leverageUsed: "trade",
   smuggled: "covert", smugglersCaught: "covert", denounced: "covert", sanctioned: "covert", embargoed: "covert", embargoLifted: "covert", affairClosed: "covert", tolerated: "covert",
+  cityFounded: "city", citySettled: "city", cityChartered: "city", cityGrown: "city", cityTroubled: "city", workDone: "city", roadDamaged: "trade", caravanLost: "trade",
+  summatLaw: "industry", summatPolicy: "industry", summatDelegation: "industry", summatAffair: "industry",
   goalMet: "dynasty",
 };
 

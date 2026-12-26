@@ -74,7 +74,13 @@ Dans la page, vérifiez que :
 37. « Dynasty », puis « Goals » : la manière de régner change les desseins proposés ;
 38. « Study the battle first » montre l'avantage estimé, ses raisons et six plans de bataille ; le rapport explique ensuite l'issue ;
 39. « Diplomacy », puis « Council of Thrones » : plaintes, votes et leurs raisons, sommets ;
-40. chaque personne affiche « Gender: Male » ou « Gender: Female », et garde le même portrait partout.
+40. chaque personne affiche « Gender: Male » ou « Gender: Female », et garde le même portrait partout ;
+41. une province de l'empire propose « Found a City » : les cases se colorent, chacune dit pourquoi, et la ville paraît sur la carte ;
+42. « Empire », puis « Cities » : chaque ville a ses quartiers, ses ouvrages et leurs voisinages ;
+43. une route confirmée se dessine au sol, et sa caravane la parcourt ; en pause, elle s'arrête ;
+44. un appui sur une route ou une caravane ouvre son panneau : améliorer, réparer, rappeler, confier à une autre route ;
+45. « Economic », puis « Summ & crystals » : seules quelques terres portent le Summ, et un champ ne se pose pas ailleurs ;
+46. « Trade », puis « Summat industry » : recette, cristaux, politique, lois étrangères et acheteurs.
 
 ## La capitale
 
@@ -255,7 +261,7 @@ unités, commandants, batailles, routes, savoir des royaumes), sauvegardes, puis
 | État, propositions et incidents des routes | `src/core/trade/status.ts`, `proposals.ts`, `routeEvents.ts` |
 | Plans, filtres et lignes de la carte | `src/game/map/mapPlan.ts`, `routePlan.ts` |
 | Panneaux ouverts depuis la carte | `src/components/panels/` |
-| Didacticiel en treize leçons | `src/components/layout/GrandGuide.tsx` |
+| Didacticiel en dix-sept leçons | `src/components/layout/GrandGuide.tsx` |
 | Passage des anciennes parties | `src/core/campaign/migrations/v10.ts` |
 | Textes | `grandTexts.ts`, `courtTexts.ts`, `stageTexts.ts` dans `src/i18n/` |
 
@@ -266,6 +272,36 @@ Le joueur trace les siennes. Les royaumes n'en ouvrent entre eux que plus tard, 
 `infinite-empire.campaign.before-v10`. Le genre déjà noté est conservé (« man » devient « male »), et les accords
 de commerce que des royaumes étrangers avaient déjà signés deviennent des routes visibles, au même revenu.
 Deux vraies sauvegardes de la version 9 servent de tests (`src/core/campaign/saves/`).
+
+## Le monde habité
+
+La version 11 ajoute au même monde des villes, des routes, des caravanes et l'industrie du Summat. Tout avance avec l'horloge
+centrale (`advanceDay`) : aucun système n'a son propre minuteur, et la pause les arrête tous.
+
+| Réglage | Fichier |
+| --- | --- |
+| Fonder une ville : cases, coût, places | `src/core/cities/suitability.ts`, `founding.ts` |
+| Ouvrages, quartiers, âges et voisinages | `src/core/cities/works.ts` |
+| Population, humeur et migrations | `src/core/cities/population.ts`, `report.ts` |
+| Villes des autres royaumes | `src/core/cities/foreign.ts` |
+| Routes au sol : tracé, améliorations, usure | `src/core/roads/index.ts` |
+| Caravanes possédées et leurs affectations | `src/core/trade/fleet.ts`, `caravans.ts` |
+| Terres à Summ | `src/core/summat/terrain.ts` |
+| Transformation, échelles et cristaux | `src/core/summat/production.ts` |
+| Lois étrangères, demande et délégations | `src/core/summat/laws.ts`, `buyers.ts` |
+| Filières privées et accusations | `src/core/summat/networks.ts`, `accusations.ts` |
+| Ce que la carte dessine | `src/game/map/civicPlan.ts` |
+| Panneaux | `src/components/civic/` |
+| Passage des anciennes parties | `src/core/campaign/migrations/v11.ts` |
+| Textes | `src/i18n/cityTexts.ts`, `summatTexts.ts` |
+
+**Le Summ et le Summat** : le Summ est une plante rare, le cristal un minéral. Le Summat est une drogue, un produit fini.
+Une usine consomme 5 Summ et 1 cristal pour donner 2 Summat. Aucun autre chemin n'en crée : ni champ, ni atelier, ni achat.
+
+**Anciennes parties** : une sauvegarde de la version 10 garde tout, et une copie reste dans `infinite-empire.campaign.before-v11`.
+Ses routes ouvertes reçoivent un tracé et une caravane, les capitales étrangères leur ville, chaque royaume sa loi.
+La version 10 ne contenait ni Summ ni Summat. Si une partie porte malgré tout une ancienne « plantation de Summat », elle devient un champ de Summ.
+Une section abîmée repart de zéro sans toucher au reste.
 
 ## Le monde généré
 
@@ -318,6 +354,7 @@ public/assets/        Images du jeu, classées par type
 src/
   app/                Page et mise en page Next.js
   components/
+    civic/            Villes, ouvrages, routes, caravanes et industrie du Summat
     aims/, covert/, exploration/, journal/, technology/, trade/   Écrans de la civilisation vivante
     capital/          Écran de la capitale : ville, chantiers, croissance
     dynasty/          Souverain, arbre, succession, cour, chronique, portraits et fenêtres royales
@@ -336,6 +373,8 @@ src/
     economy/          Production, consommation, population, trésor, marché, événements, objectifs
     dynasty/          Personnages, famille, succession, cour, décisions, chronique
     realm/            Royaumes, diplomatie, armées, guerres, occupation, factions
+    cities/, roads/   Villes et routes posées sur la carte
+    summat/           Summ, Summat, lois et contrebande
     council/          Concile des trônes : plaintes, votes, sanctions, sommets
     simulation/       Horloge et moments prévus
     atlas/            Terrains à traverser et itinéraires

@@ -93,7 +93,7 @@ export function createWorldIndex(world: World): WorldIndex {
     provinceAt: (x, y) => provinceOfTile(tileAt(x, y)),
     provinceOf({ kind, id }) {
       if (kind === "province") return provinces.get(id);
-      if (kind === "army" || kind === "route" || kind === "lane") return undefined;
+      if (kind === "army" || kind === "route" || kind === "lane" || kind === "work" || kind === "road" || kind === "caravan") return undefined;
       if (kind === "tile") return provinceOfTile(tileIndex(id)) ?? undefined;
       const place = kind === "settlement" ? settlements.get(id) : landmarks.get(id);
       return place && provinces.get(place.provinceId);

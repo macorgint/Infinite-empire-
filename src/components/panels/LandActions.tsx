@@ -2,6 +2,7 @@
 
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useRealm } from "@/components/realm/useRealm";
+import { bestSites, citiesOf } from "@/core/cities";
 import { checkComplaint } from "@/core/council";
 import { surveyedLands } from "@/core/exploration";
 import { DIPLOMATIC_ACTIONS, armiesOf, canMuster, chanceFrom, checkAction, landOf, orderMarch, verdictFor } from "@/core/realm";
@@ -18,6 +19,7 @@ import { useGameUi } from "@/state/GameUiProvider";
 import { useWorld } from "@/state/WorldProvider";
 
 const { land: text } = stageTexts;
+const { found } = t.living.cities;
 
 interface Possibility {
   id: string;
@@ -39,8 +41,9 @@ const TALKS: readonly { action: DiplomaticActionId; label: string }[] = [
 export function LandActions({ landId }: { landId: ProvinceId }) {
   const { campaign, realm, playerId, order } = useRealm();
   const { index } = useWorld();
-  const { openKingdom, prepareWar, draftRoute, march, planExpedition, openProvince, openMilitary, openDiplomacy } = useGameUi();
-  const { ownerId } = landOf(realm, landId);
+  const { openKingdom, prepareWar, draftRoute, march, planExpedition, openProvince, openMilitary, openDiplomacy, site, openCity } = useGameUi();
+  const { ownerId, occupierId } = landOf(realm, landId);
+  const isHeld = occupierId === null;
   const isOwn = ownerId === playerId;
   const isForeign = ownerId !== null && !isOwn;
   const armies = armiesOf(realm, playerId).filter((army) => army.landId !== landId);
@@ -51,6 +54,9 @@ export function LandActions({ landId }: { landId: ProvinceId }) {
   const heart = land && index.tileAt(land.label.x, land.label.y)?.id;
 
   const possibilities: Possibility[] = [
+    // Une province conquise se développe : fonder une ville y vient en premier.
+    ...(isOwn ? [{ id: "found", label: found.action, icon: "capital" as const, detail: found.actionNote, refusal: isHeld ? (bestSites(campaign, landId, 1).length > 0 ? null : found.refusals.crowded) : found.refusals.foreign, onSelect: () => site({ purpose: "city", landId, tile: null }) }] : []),
+    ...(isOwn ? citiesOf(campaign, playerId).filter((city) => city.landId === landId).map((city) => ({ id: city.id, label: `${t.living.cities.city.open}: ${city.name}`, icon: "works" as const, refusal: null, onSelect: () => openCity(city.id) })) : []),
     { id: "inspect", label: isForeign ? text.inspect : t.info.openProvince, icon: "provinces", refusal: null, onSelect: () => openProvince(landId) },
     ...(isForeign ? TALKS.flatMap(({ action, label }): Possibility[] => {
       const refusal = checkAction(campaign, playerId, ownerId, action);

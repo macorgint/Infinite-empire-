@@ -1,11 +1,20 @@
+import { empireEffect } from "@/core/cities/report";
 import { mysteryDefinition } from "@/core/exploration/mysteries";
 import { siteValue } from "@/core/exploration/sites";
 import { supportOf } from "@/core/families/houses";
 import { techBoons } from "@/core/research/effects";
-import type { Boons, Campaign, EmpireEffectId } from "@/core/types";
+import type { Boons, Campaign, EmpireEffectId, WorkEffectId } from "@/core/types";
 
-/** Réunit tous les effets durables : lieux étudiés, mystères réglés et techniques acquises. */
-export function collectBoons(campaign: Pick<Campaign, "exploration" | "research" | "atlas" | "families">): Boons {
+/** Ouvrages dont l'effet s'étend à tout l'empire, et ce qu'ils y deviennent. */
+const FROM_WORKS: readonly (readonly [WorkEffectId, EmpireEffectId, number])[] = [
+  ["caravanSafety", "caravanSafety", 12], ["caravanLoad", "caravanLoad", 15], ["tradeIncome", "tradeIncome", 20], ["research", "research", 40],
+  ["foodStorage", "foodStorage", Infinity], ["waterStorage", "waterStorage", Infinity], ["crystalStorage", "crystalStorage", Infinity],
+];
+/** Les villes comptent pour l'empire entier, dans une limite qui garde leur place aux découvertes et aux techniques. */
+const cityBoons = (campaign: Campaign): Boons => Object.fromEntries(FROM_WORKS.map(([effect, boon, most]) => [boon, Math.round(Math.min(most, empireEffect(campaign, effect)))] as const).filter(([, amount]) => amount > 0));
+
+/** Réunit tous les effets durables : lieux étudiés, mystères réglés, techniques acquises et ouvrages des villes. */
+export function collectBoons(campaign: Campaign): Boons {
   const { exploration, atlas } = campaign;
   const total: Partial<Record<EmpireEffectId, number>> = {};
   const add = (boons: Boons) => {
@@ -15,6 +24,7 @@ export function collectBoons(campaign: Pick<Campaign, "exploration" | "research"
   for (const { id, choice } of exploration.mysteries) if (choice) add(mysteryDefinition(id).choices[choice].boons);
   add(techBoons(campaign.research));
   for (const house of Object.values(campaign.families.houses)) add(supportOf(house));
+  add(cityBoons(campaign));
   return total;
 }
 

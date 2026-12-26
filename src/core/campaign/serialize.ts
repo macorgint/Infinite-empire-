@@ -1,8 +1,9 @@
 import { DAYS_PER_WEEK, weekOf } from "@/core/calendar";
 import { buildingDefinition, BUILDING_TYPES, CAPITAL_STAGES } from "@/core/capital";
 import { createDynasty, isSoundDynasty } from "@/core/dynasty";
+import { packWorks } from "@/core/cities/state";
 import { MODIFIERS, OBJECTIVES, RESOURCE_IDS, capacitiesOf, createEconomy, eventDefinition, heritageFor } from "@/core/economy";
-import { createAtlas } from "@/core/atlas";
+import { createAtlas, redress } from "@/core/atlas";
 import { isSoundExploration, shroudWorld } from "@/core/exploration";
 import { foundHouses, isSoundFamilies } from "@/core/families";
 import { EMPTY_JOURNAL, isSoundJournal } from "@/core/journal";
@@ -15,6 +16,7 @@ import { NO_TRADE, isSoundTrade } from "@/core/trade/state";
 import { NEW_CLOCK, isSoundClock } from "@/core/simulation/clock";
 import type { Campaign, World } from "@/core/types";
 import { enlarge, keepArms } from "./migrations/v10";
+import { civilize, equipRoutes, foresee, mend } from "./migrations/v11";
 import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
 
 export interface DecodedCampaign {
@@ -25,25 +27,32 @@ export interface DecodedCampaign {
   isAwakened: boolean;
   /** Partie d'avant la version 10 : la diplomatie, l'armée et le commerce ont grandi autour d'elle. */
   isEnlarged: boolean;
+  /** Partie d'avant la version 11 : des villes, des routes et une industrie entrent dans le même monde. */
+  isCivilized: boolean;
+  /** Une section abîmée a été refaite sans toucher au reste. */
+  isMended: boolean;
 }
 
-const FORMATS = [1, 2, 3, 4, 5, 6, CAMPAIGN_FORMAT];
+const FORMATS = [1, 2, 3, 4, 5, 6, 7, CAMPAIGN_FORMAT];
 
 /** Relit une partie sauvegardée ; lève une erreur si elle est abîmée ou d'un autre monde. */
 export function decodeCampaign(text: string, world: World): DecodedCampaign {
   const raw = JSON.parse(text) as Campaign;
   const format = raw?.format;
   if (!FORMATS.includes(format)) throw new Error(`Format de partie inconnu : ${format}`);
-  const saved = format < CAMPAIGN_FORMAT ? enlarge(raw) : raw;
+  const { campaign: saved, isMended } = mend(foresee(format < 7 ? enlarge(raw) : raw));
   if (saved.worldSeed !== world.seed) throw new Error("Cette partie appartient à un autre monde");
   const isSoundSave =
     isSound(saved, format === 1) && (format < 3 || isSoundDynasty(saved.dynasty)) && (format < 4 || isSoundRealm(saved.realm, saved)) &&
     (format < 5 || isSoundExploration(saved.exploration, saved, format)) && (format < 6 || isSoundLiving(saved));
   if (!isSoundSave) throw new Error("La partie sauvegardée est abîmée");
   const atlas = createAtlas(world);
-  if (format === CAMPAIGN_FORMAT) return { campaign: { ...saved, atlas }, isUpgraded: false, isAwakened: false, isEnlarged: false };
-  if (format === 6) return { campaign: keepArms({ ...saved, format: CAMPAIGN_FORMAT, atlas }), isUpgraded: false, isAwakened: false, isEnlarged: true };
-  return { campaign: keepArms(awaken({ ...upgrade(withLivingParts(saved), world), atlas })), isUpgraded: format < 4, isAwakened: true, isEnlarged: true };
+  const flags = { isUpgraded: format < 4, isAwakened: format < 6, isEnlarged: format < 7, isCivilized: format < CAMPAIGN_FORMAT, isMended };
+  // La carte se rhabille avec les villes et les routes que la partie a bâties.
+  if (format === CAMPAIGN_FORMAT) { const campaign = redress({ ...saved, atlas }); return { campaign: isMended ? equipRoutes(campaign) : campaign, ...flags }; }
+  if (format === 7) return { campaign: civilize({ ...saved, format: CAMPAIGN_FORMAT, atlas }), ...flags };
+  if (format === 6) return { campaign: civilize(keepArms({ ...saved, format: CAMPAIGN_FORMAT, atlas })), ...flags };
+  return { campaign: civilize(keepArms(awaken({ ...upgrade(withLivingParts(saved), world), atlas }))), ...flags };
 }
 
 /** Mène une ancienne partie jusqu'au format 5, sans rien lui retirer. */
@@ -143,5 +152,5 @@ function addEconomy(old: Campaign, world: World): Campaign {
 }
 
 /** La géographie vient du monde : elle ne se sauvegarde pas une seconde fois. */
-export const encodeCampaign = (campaign: Campaign): string => JSON.stringify({ ...campaign, atlas: undefined });
+export const encodeCampaign = (campaign: Campaign): string => JSON.stringify({ ...campaign, cities: packWorks(campaign.cities), atlas: undefined });
 

@@ -4,7 +4,7 @@ import { COLORS, MAP_FONT } from "../config/constants";
 import type { PlacePlan, TravellerPlan } from "./livePlan";
 
 const RADIUS = 14;
-const COLOR = { expedition: 0x6ccac0, caravan: 0xf0d38a, covert: 0xb48ad8 } as const;
+const COLOR = { expedition: 0x6ccac0, covert: 0xb48ad8 } as const;
 const PLACE = { mystery: 0x6ccac0, discovery: 0xf0d38a, post: 0xf6ead0 } as const;
 const MIN_ZOOM = { traveller: 0.16, name: 0.5, mystery: 0.2, discovery: 0.55, post: 0.4 } as const;
 
@@ -14,7 +14,7 @@ interface Token {
   name: Phaser.GameObjects.Text;
 }
 
-/** Expéditions et caravanes en route, leur trajet, et les lieux que l'empire a tirés de l'ombre. */
+/** Expéditions et convois secrets en route, leur trajet, et les lieux que l'empire a tirés de l'ombre. */
 export class TravellerLayer {
   private readonly lines: Phaser.GameObjects.Graphics;
   private readonly tokens = new Map<string, Token>();
@@ -65,12 +65,6 @@ export class TravellerLayer {
     this.drawPaths();
   }
 
-  /** Appui sur une caravane : sa route s'ouvre sur place. */
-  pickRoute(point: Point): string | null {
-    for (const { box, plan } of this.tokens.values()) if (plan.kind === "caravan" && box.visible && Math.hypot(point.x - box.x, point.y - box.y) * this.zoom <= RADIUS + 6) return plan.id;
-    return null;
-  }
-
   pick(point: Point): JournalLink | null {
     for (const { box, plan } of this.tokens.values()) if (box.visible && Math.hypot(point.x - box.x, point.y - box.y) * this.zoom <= RADIUS + 6) return plan.link;
     return null;
@@ -81,8 +75,6 @@ export class TravellerLayer {
     this.lines.clear();
     if (this.zoom < MIN_ZOOM.traveller) return;
     for (const { plan: { path, travelled, kind, isReturning } } of this.tokens.values()) {
-      // Une caravane suit le tracé de sa route, déjà dessiné avec son état.
-      if (kind === "caravan") continue;
       const color = COLOR[kind];
       path.slice(1).forEach((to, rank) => {
         const from = path[rank]!;
@@ -107,8 +99,6 @@ export class TravellerLayer {
     if (plan.kind === "expedition") {
       // Une aiguille de boussole.
       art.fillStyle(color).fillTriangle(0, -9, 3.6, 0, -3.6, 0).fillStyle(COLORS.cream, 0.85).fillTriangle(0, 9, 3.6, 0, -3.6, 0);
-    } else if (plan.kind === "caravan") {
-      art.fillStyle(color).fillRect(-7, -4, 14, 7).fillStyle(COLORS.cream).fillCircle(-4, 5, 2.4).fillCircle(4, 5, 2.4);
     } else {
       art.fillStyle(color).fillEllipse(0, 0, 17, 9).fillStyle(COLORS.navy).fillCircle(0, 0, 3);
     }

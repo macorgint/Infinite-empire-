@@ -4,6 +4,7 @@ import { areAtWar, holderOf, kingdomOf, openWars, treatyBetween } from "@/core/r
 import { CATALOGUE } from "@/core/trade/goods";
 import { isSanctioned, marketLand, marketOwner } from "@/core/trade/markets";
 import type { Campaign, GoodId, GovernmentId, KingdomId, SettlementId, Site } from "@/core/types";
+import { summatBan } from "@/core/summat/laws";
 import { randomFor } from "@/core/world/seed";
 
 /* ---------- Ce que chaque royaume interdit ---------- */
@@ -29,6 +30,9 @@ export function banOf(campaign: Campaign, kingdomId: KingdomId | null, good: Goo
   if (kingdomId === null || kingdomId === realm.playerId) return null;
   if (areAtWar(realm, realm.playerId, kingdomId)) return "war";
   if (trade.embargoes.includes(kingdomId) || isSanctioned(campaign, kingdomId, "embargo", "suspension")) return "embargo";
+  // Le Summat suit une loi propre à chaque royaume.
+  const summat = summatBan(campaign, kingdomId, good);
+  if (summat) return summat;
   const law = RESTRICTIONS[kingdomOf(realm, kingdomId).government][good];
   if (law) return law;
   const isTrusted = treatyBetween(realm, realm.playerId, kingdomId, "trade", "alliance", "vassalage") !== undefined;

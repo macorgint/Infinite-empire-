@@ -8,13 +8,17 @@ import { areAtWar, clamp, treatyBetween } from "@/core/realm/query";
 import { relationStatus, remember } from "@/core/realm/relations";
 import { knows } from "@/core/research/effects";
 import { techForTransport } from "@/core/research/technologies";
-import type { Atlas, Campaign, CaravanRoute, CharacterId, GuardId, Load, ResourceAmounts, RouteEvent, SettlementId, TransportId } from "@/core/types";
+import { countSummat } from "@/core/summat/state";
+import { quotaLeft } from "@/core/summat/quota";
+import type { Atlas, Campaign, Caravan, CaravanMode, CaravanRoute, CharacterId, GuardId, Load, ResourceAmounts, RouteEvent, SettlementId, TransportId } from "@/core/types";
 import { randomFor } from "@/core/world/seed";
 import { SPREAD } from "@/core/economy/marketPrices";
 import { CATALOGUE, HOME_SHARE, heldOf, isBasic, moveGood } from "./goods";
-import { accessTo, tollOf, knownMarkets, lotValue, marketOwner, pressMarket, pressureFrom } from "./markets";
+import { accessTo, tollOf, knownMarkets, lotValue, marketOwner, pressMarket, pressureFrom, siteAtCapital } from "./markets";
 import { INFLUENCE_AFTER, availableMerchants, creditMerchant, feeOf, recordOf, skillOf } from "./merchants";
 import { markTrade } from "./reputation";
+import { addCaravan, assignCaravan, convoyCapacity, convoyOf, fleetOf, fleetRoom, freeCaravans, freeConvoy, harmConvoy, isFree, laidPath, returnConvoy } from "./fleet";
+import { layRoad, roadEffect, roadUnder } from "@/core/roads";
 
 /* ---------- Transports ---------- */
 
@@ -62,15 +66,15 @@ export function pathTo({ atlas }: Pick<Campaign, "atlas">, siteId: SettlementId,
   return paths.get(key)!;
 }
 /** Jours d'un aller sur ce chemin. */
-export function travelDays(campaign: Pick<Campaign, "atlas" | "capital">, path: readonly number[], transport: TransportId): number {
+export function travelDays(campaign: Pick<Campaign, "atlas" | "capital" | "roads" | "realm">, path: readonly number[], transport: TransportId): number {
   const { atlas } = campaign;
   const { open, road } = TRANSPORTS[transport];
-  const speed = 1 + boonOf(campaign, "caravanSpeed") / 100;
+  const speed = Math.max(0.5, 1 + (boonOf(campaign, "caravanSpeed") + roadEffect(roadUnder(campaign, path)).speed) / 100);
   // Une caravane chargée marche moins vite qu'une troupe d'éclaireurs.
   return Math.max(2, Math.ceil(path.slice(1).reduce((sum, tile) => sum + (atlas.costs[tile]! * 1.1) / (atlas.roads[tile] ? road : open), 0) / speed));
 }
 
-export interface RiskPart { id: "terrain" | "distance" | "politics" | "war" | "guard" | "merchant" | "transport" | "techniques" | "post"; points: number }
+export interface RiskPart { id: "terrain" | "distance" | "politics" | "war" | "guard" | "merchant" | "transport" | "techniques" | "post" | "roadworks"; points: number }
 /** Danger d'un aller-retour, avec ses raisons. */
 export function roadRisk(campaign: Campaign, siteId: SettlementId, path: readonly number[], days: number, { transport, guard, merchantId }: Pick<CaravanRoute, "transport" | "guard" | "merchantId">): { total: number; parts: readonly RiskPart[] } {
   const { atlas, realm, trade } = campaign;
@@ -83,7 +87,7 @@ export function roadRisk(campaign: Campaign, siteId: SettlementId, path: readonl
   const parts: RiskPart[] = ([
     { id: "terrain", points: 4 + hazard * 3.4 }, { id: "distance", points: days * 0.5 }, { id: "politics", points: Math.min(15, hostile * 5) }, { id: "war", points: Math.min(30, wars * 15) },
     { id: "guard", points: -GUARDS[guard].safety }, { id: "merchant", points: -(skillOf(campaign, merchantId) - 3) * 0.8 }, { id: "transport", points: -TRANSPORTS[transport].safety },
-    { id: "techniques", points: -boonOf(campaign, "caravanSafety") * 0.6 }, { id: "post", points: trade.posts.some((post) => post.siteId === siteId) ? -4 : 0 },
+    { id: "techniques", points: -boonOf(campaign, "caravanSafety") * 0.6 }, { id: "post", points: trade.posts.some((post) => post.siteId === siteId) ? -4 : 0 }, { id: "roadworks", points: -roadEffect(roadUnder(campaign, path)).safety },
   ] as RiskPart[]).map(({ id, points }) => ({ id, points: Math.round(points) })).filter(({ points }) => points !== 0);
   return { total: Math.round(clamp(parts.reduce((sum, { points }) => sum + points, 0), 1, 75)), parts };
 }
@@ -101,6 +105,10 @@ export interface RouteOrder {
   guard: GuardId;
   merchantId: CharacterId | null;
   agreementId?: string | null;
+  /** Caravanes choisies au dépôt ; la première libre sinon, ou une neuve. */
+  caravanIds?: readonly string[];
+  /** Répéter le voyage, ou livrer une seule fois. */
+  mode?: CaravanMode;
 }
 export interface RoutePlan {
   path: readonly number[];
@@ -127,7 +135,7 @@ export interface RoutePlan {
 const REST = 2;
 /** Jours entre deux départs. */
 export const cycleDays = (days: number): number => days * 2 + REST;
-export const tripCost = (days: number, transport: TransportId, guard: GuardId): number => Math.ceil(days * 2 * (TRANSPORTS[transport].daily + GUARDS[guard].daily));
+export const tripCost = (days: number, transport: TransportId, guard: GuardId, caravans = 1): number => Math.ceil(days * 2 * (TRANSPORTS[transport].daily + GUARDS[guard].daily) * (1 + (caravans - 1) * 0.7));
 
 const agreementFor = ({ trade }: Pick<Campaign, "trade">, id: string | null | undefined) => (id ? trade.agreements.find((agreement) => agreement.id === id) : undefined);
 
@@ -149,16 +157,22 @@ function purchaseOf(campaign: Campaign, order: Pick<RouteOrder, "siteId" | "merc
 /** Ce qu'un lot vaut sans voyage : ce que Memses en donnerait, ou ce qu'il y coûterait. */
 export const homeWorth = (load: Load | null, side: "sell" | "buy"): number => (load ? Math.round(CATALOGUE[load.good].value * load.quantity * (isBasic(load.good) ? (side === "sell" ? 1 - SPREAD : 1 + SPREAD) : HOME_SHARE)) : 0);
 
+/** Trajet d'une route commerciale : la route déjà posée, ou le meilleur chemin. */
+export const routePath = (campaign: Pick<Campaign, "atlas" | "roads" | "realm">, siteId: SettlementId, originId: SettlementId | null = null): readonly number[] | null => {
+  const { atlas } = campaign;
+  return laidPath(campaign, originId ? siteOf(atlas, originId).tile : atlas.capitalTile, siteOf(atlas, siteId).tile) ?? pathTo(campaign, siteId, false, originId);
+};
+
 /** Tout ce qu'une route coûterait, rapporterait et risquerait, avant de l'ouvrir. */
 export function planRoute(campaign: Campaign, order: RouteOrder): RoutePlan | null {
-  const path = pathTo(campaign, order.siteId, false, order.originId ?? null);
+  const path = routePath(campaign, order.siteId, order.originId ?? null);
   if (!path) return null;
   const days = travelDays(campaign, path, order.transport);
   const { total: risk, parts: riskParts } = roadRisk(campaign, order.siteId, path, days, order);
   const { revenue, bonus } = saleOf(campaign, order, order.exports, risk);
   const duties = Math.round((revenue * tollOf(campaign, marketOwner(campaign, order.siteId))) / 100);
   const fees = Math.round((revenue * feeOf(order.merchantId)) / 100);
-  const transport = tripCost(days, order.transport, order.guard);
+  const transport = tripCost(days, order.transport, order.guard, Math.max(1, order.caravanIds?.length ?? 1));
   const purchases = purchaseOf(campaign, order, order.imports);
   const goodsCost = homeWorth(order.exports, "sell");
   const importValue = homeWorth(order.imports, "buy");
@@ -171,11 +185,30 @@ export function planRoute(campaign: Campaign, order: RouteOrder): RoutePlan | nu
 
 export type RouteRefusal =
   | { reason: "nothingToTrade" } | { reason: "unknownTown" } | { reason: "noPath" } | { reason: "marketClosed" } | { reason: "untaught" } | { reason: "tooHeavy" } | { reason: "merchantBusy" } | { reason: "routeLimit"; max: number }
-  | { reason: "restrictedGood" } | { reason: "sameTown" } | { reason: "foreignOrigin" } | { reason: "roadsNeeded"; share: number } | { reason: "accordNeeded" } | { reason: "pilotNeeded" } | { reason: "resources"; missing: ResourceAmounts };
+  | { reason: "restrictedGood" } | { reason: "sameTown" } | { reason: "noCaravan" } | { reason: "foreignOrigin" } | { reason: "roadsNeeded"; share: number } | { reason: "accordNeeded" } | { reason: "pilotNeeded" } | { reason: "resources"; missing: ResourceAmounts };
 
 /** Routes que l'empire peut tenir à la fois. */
 export const maxRoutes = ({ capital }: Pick<Campaign, "capital">): number => 2 + (capital.buildings.find(({ type }) => type === "market")?.level ?? 0) * 2 + Math.floor(capital.level / 2);
 export const routeCost = (transport: TransportId): ResourceAmounts => TRANSPORTS[transport].cost;
+/** Caravanes qui serviraient cette route : celles que l'on a choisies, ou la première libre du bon transport. */
+export function pickCaravans(campaign: Campaign, { transport, caravanIds }: Pick<RouteOrder, "transport" | "caravanIds">): readonly Caravan[] {
+  const chosen = fleetOf(campaign).filter((caravan) => caravanIds?.includes(caravan.id) && isFree(caravan, campaign.day) && caravan.transport === transport);
+  return chosen.length > 0 ? chosen : freeCaravans(campaign, transport).slice(0, 1);
+}
+/** Prix d'ouverture : une route déjà posée et une caravane déjà au dépôt ne se paient pas deux fois. */
+export function openingCost(campaign: Campaign, order: Pick<RouteOrder, "transport" | "caravanIds" | "siteId" | "originId">): ResourceAmounts {
+  const { atlas } = campaign;
+  const isLaid = laidPath(campaign, order.originId ? siteOf(atlas, order.originId).tile : atlas.capitalTile, siteOf(atlas, order.siteId).tile) !== null;
+  const share = 1 - (isLaid ? 0.45 : 0) - (pickCaravans(campaign, order).length > 0 ? 0.4 : 0);
+  return Object.fromEntries(Object.entries(routeCost(order.transport)).map(([id, amount]) => [id, Math.round(amount * share)]));
+}
+/** Charge que ce projet de route peut emporter, caravane neuve comprise. */
+export function orderCapacity(campaign: Campaign, order: Pick<RouteOrder, "transport" | "caravanIds" | "siteId" | "originId">): number {
+  const chosen = pickCaravans(campaign, order);
+  return convoyCapacity(campaign, chosen.length > 0 ? chosen : [{ transport: order.transport, level: 1, condition: 100 }], routePath(campaign, order.siteId, order.originId ?? null) ?? []);
+}
+/** Quantité qu'un convoi de cette charge peut porter. */
+export const fitting = (capacity: number, good: Load["good"]): number => Math.floor(capacity / CATALOGUE[good].bulk);
 
 /** Villes de l'empire d'où une route peut partir, en plus de Memses. */
 export const homeTowns = (campaign: Campaign) => knownMarkets(campaign).filter(({ id }) => marketOwner(campaign, id) === campaign.realm.playerId);
@@ -188,7 +221,7 @@ const hasAccord = ({ realm }: Pick<Campaign, "realm">, owner: string | null): bo
 export interface RouteNeed { id: "technology" | "roads" | "accord" | "pilot" | "access"; isMet: boolean; value: number | null }
 /** Ce qu'un transport exige pour ce trajet, rempli ou non : l'écran le montre avant la confirmation. */
 export function routeNeeds(campaign: Campaign, { siteId, originId = null, transport, merchantId }: Pick<RouteOrder, "siteId" | "originId" | "transport" | "merchantId">): readonly RouteNeed[] {
-  const path = pathTo(campaign, siteId, false, originId);
+  const path = routePath(campaign, siteId, originId);
   const owner = marketOwner(campaign, siteId);
   const share = path ? roadShare(campaign, path) : 0;
   return [
@@ -209,7 +242,7 @@ export function checkRoute(campaign: Campaign, order: RouteOrder, isBanned: (goo
   if (originId === siteId) return { reason: "sameTown" };
   if (originId && !homeTowns(campaign).some(({ id }) => id === originId)) return { reason: "foreignOrigin" };
   if (accessTo(campaign, marketOwner(campaign, siteId)) === "closed") return { reason: "marketClosed" };
-  const path = pathTo(campaign, siteId, false, originId);
+  const path = routePath(campaign, siteId, originId);
   if (!path) return { reason: "noPath" };
   if (!canUse(campaign, transport)) return { reason: "untaught" };
   // Un contrat déjà signé vaut accord, et son partenaire prépare le terrain.
@@ -219,13 +252,15 @@ export function checkRoute(campaign: Campaign, order: RouteOrder, isBanned: (goo
     if (lacking?.id === "accord") return { reason: "accordNeeded" };
     if (lacking?.id === "pilot") return { reason: "pilotNeeded" };
   }
-  if (loads.some(({ good, quantity }) => quantity > mostOf(campaign, transport, good))) return { reason: "tooHeavy" };
+  const capacity = orderCapacity(campaign, order);
+  if (loads.some(({ good, quantity }) => quantity > fitting(capacity, good))) return { reason: "tooHeavy" };
   if (loads.some(({ good }) => isBanned(good))) return { reason: "restrictedGood" };
   if (merchantId && !availableMerchants(campaign).some(({ person }) => person.id === merchantId)) return { reason: "merchantBusy" };
   const max = maxRoutes(campaign);
   // Un contrat se sert toujours : sa caravane ne compte pas dans la limite.
   if (!order.agreementId && campaign.trade.routes.filter(({ agreementId }) => !agreementId).length >= max) return { reason: "routeLimit", max };
-  const missing = missingFor(campaign.stocks, routeCost(transport));
+  if (!order.agreementId && pickCaravans(campaign, order).length === 0 && fleetOf(campaign).length >= fleetRoom(campaign)) return { reason: "noCaravan" };
+  const missing = missingFor(campaign.stocks, openingCost(campaign, order));
   return missing && { reason: "resources", missing };
 }
 
@@ -233,27 +268,40 @@ export function openRoute(campaign: Campaign, order: RouteOrder, isBanned?: (goo
   const refusal = checkRoute(campaign, order, isBanned);
   if (refusal) return { ok: false, refusal };
   const plan = planRoute(campaign, order)!;
-  const paid = spend(campaign, routeCost(order.transport), "works");
+  const chosen = pickCaravans(campaign, order);
+  const paid = spend(campaign, openingCost(campaign, order), "works");
   const { trade, day } = paid;
-  const ready = day + (order.agreementId ? 0 : TRANSPORTS[order.transport].build);
+  const ready = day + (order.agreementId ? 0 : roadUnder(campaign, plan.path) ? 1 : TRANSPORTS[order.transport].build);
   const route: CaravanRoute = {
     name: cleanName(order.name ?? null), originId: order.originId ?? null, ready, trouble: null, events: [],
     id: `route-${trade.nextId}`, siteId: order.siteId, exports: order.exports, imports: order.imports, transport: order.transport, guard: order.guard, merchantId: order.merchantId, agreementId: order.agreementId ?? null, opened: day,
     stage: "waiting", waiting: null, then: "again", path: plan.path, days: plan.days, start: day, arrives: ready, cargo: null, trips: 0, robbed: 0, earned: 0, spent: 0, last: null, current: { revenue: 0, costs: 0 },
   };
-  const next = note({ ...paid, trade: { ...trade, nextId: trade.nextId + 1, routes: [...trade.routes, route] } }, ready > day ? "routeBuilding" : "routeOpened", { weight: ready > day ? 2 : 1, tone: "good", params: { town: paid.atlas.sites[order.siteId]!.name, days: ready > day ? ready - day : plan.days }, link: { to: "view", view: "trade" } });
+  // La route se dessine aussitôt sur ses cases ; elle y restera même sans caravane.
+  let staffed = layRoad({ ...paid, trade: { ...trade, nextId: trade.nextId + 1, routes: [...trade.routes, route] } }, paid.realm.playerId, plan.path, order.transport, ready);
+  const mode = order.mode ?? "dedicated";
+  if (chosen.length === 0) staffed = addCaravan(staffed, order.transport, order.originId ?? siteAtCapital(staffed), route.id, mode);
+  for (const { id } of chosen) { const assigned = assignCaravan(staffed, id, route.id, mode); if (assigned.ok) staffed = assigned.campaign; }
+  const next = note(staffed, ready > day ? "routeBuilding" : "routeOpened", { weight: ready > day ? 2 : 1, tone: "good", params: { town: paid.atlas.sites[order.siteId]!.name, days: ready > day ? ready - day : plan.days }, link: { to: "view", view: "trade" } });
   return { ok: true, campaign: ready > day ? next : depart(next, route.id) };
 }
 
 const cleanName = (name: string | null): string | null => { const clean = (name ?? "").replace(/\s+/g, " ").trim().slice(0, 36); return clean === "" ? null : clean; };
 export const renameRoute = (campaign: Campaign, id: string, name: string): Campaign => editRoute(campaign, id, { name: cleanName(name) });
+/** Charge du convoi qui sert cette route ; celle d'une caravane ordinaire quand personne ne la sert. */
+export const routeCapacity = (campaign: Campaign, { id, transport, path }: Pick<CaravanRoute, "id" | "transport" | "path">): number => {
+  const convoy = convoyOf(campaign, id);
+  return convoyCapacity(campaign, convoy.length > 0 ? convoy : [{ transport, level: 1, condition: 100 }], path);
+};
+const clampLoad = (load: Load | null, capacity: number): Load | null => { if (!load) return null; const quantity = Math.min(load.quantity, fitting(capacity, load.good)); return quantity > 0 ? { ...load, quantity } : null; };
 /** Change ce qu'une route porte et qui la garde. Une caravane déjà partie finit d'abord son voyage. */
 export function adjustRoute(campaign: Campaign, id: string, patch: Pick<RouteOrder, "exports" | "imports" | "guard" | "merchantId">, isBanned: (good: Load["good"]) => boolean = () => false): { ok: true; campaign: Campaign } | { ok: false; refusal: RouteRefusal } {
   const route = campaign.trade.routes.find((other) => other.id === id);
   if (!route || route.agreementId) return { ok: false, refusal: { reason: "nothingToTrade" } };
   const loads = [patch.exports, patch.imports].filter((load): load is Load => load !== null && load.quantity > 0);
   if (loads.length === 0) return { ok: false, refusal: { reason: "nothingToTrade" } };
-  if (loads.some(({ good, quantity }) => quantity > mostOf(campaign, route.transport, good))) return { ok: false, refusal: { reason: "tooHeavy" } };
+  const capacity = routeCapacity(campaign, route);
+  if (loads.some(({ good, quantity }) => quantity > fitting(capacity, good))) return { ok: false, refusal: { reason: "tooHeavy" } };
   if (loads.some(({ good }) => isBanned(good))) return { ok: false, refusal: { reason: "restrictedGood" } };
   if (route.transport === "air" && patch.merchantId === null) return { ok: false, refusal: { reason: "pilotNeeded" } };
   if (patch.merchantId && patch.merchantId !== route.merchantId && !availableMerchants(campaign).some(({ person }) => person.id === patch.merchantId)) return { ok: false, refusal: { reason: "merchantBusy" } };
@@ -293,13 +341,21 @@ export function depart(campaign: Campaign, id: string): Campaign {
   // Une échéance déjà servie : la suivante n'est due qu'après la date du contrat.
   const agreement = routeAgreement(campaign, route);
   if (agreement?.isServed && campaign.day + route.days < agreement.due) return hold("schedule");
-  if (route.exports && heldOf(campaign, route.exports.good) < route.exports.quantity) return hold("goods");
+  // Sans caravane au dépôt, la route attend : elle reste sur la carte, vide.
+  const convoy = convoyOf(campaign, id).filter(({ repairUntil }) => repairUntil === null || repairUntil <= campaign.day);
+  if (convoy.length === 0) return hold("caravan");
+  const exports = clampLoad(route.exports, convoyCapacity(campaign, convoy, route.path));
+  if (exports && heldOf(campaign, exports.good) < exports.quantity) return hold("goods");
+  if (exports?.good === "crystals" && campaign.stocks.crystals - exports.quantity < campaign.industry.reserves.research + campaign.industry.reserves.industry) return hold("reserve");
+  // Sous un régime de quotas, le Summat ne part que dans la limite décrétée.
+  const quota = exports?.good === "summat" ? quotaLeft(campaign) : null;
+  if (quota !== null && exports && exports.quantity > quota) return hold("quota");
   const days = travelDays(campaign, route.path, route.transport);
-  const cost = tripCost(days, route.transport, route.guard);
+  const cost = tripCost(days, route.transport, route.guard, convoy.length);
   if (campaign.stocks.gold < cost) return hold("gold");
   let next = countTrade(spend(campaign, { gold: cost }, "purchases"), { transport: cost });
-  if (route.exports) next = moveGood(next, route.exports.good, -route.exports.quantity);
-  return editRoute(next, id, { stage: "outbound", waiting: null, trouble: null, cargo: route.exports, days, start: campaign.day, arrives: campaign.day + days, spent: route.spent + cost, current: { revenue: 0, costs: cost } });
+  if (exports) next = moveGood(next, exports.good, -exports.quantity);
+  return editRoute(next, id, { stage: "outbound", waiting: null, trouble: null, cargo: exports, days, start: campaign.day, arrives: campaign.day + days, spent: route.spent + cost, current: { revenue: 0, costs: cost } });
 }
 
 /** Un seul tirage par étape : une étape déjà courue ne se rejoue jamais. */
@@ -313,7 +369,9 @@ function rob(campaign: Campaign, route: CaravanRoute, risk: number): { campaign:
   if (!route.cargo || share === 0) return { campaign, cargo: route.cargo };
   const lost = Math.round(route.cargo.quantity * share * 10) / 10;
   const left = Math.round((route.cargo.quantity - lost) * 10) / 10;
-  let next = editRoute(campaign, route.id, { robbed: route.robbed + 1 });
+  const harmed = harmConvoy(campaign, route.id, share);
+  let next = editRoute(harmed.campaign, route.id, { robbed: route.robbed + 1 });
+  if (harmed.lost > 0) next = note(next, "caravanLost", { weight: 2, tone: "bad", params: { town: campaign.atlas.sites[route.siteId]!.name, count: harmed.lost }, link: { to: "view", view: "trade" } });
   next = creditMerchant(next, route.merchantId, { loss: true });
   next = note(next, "caravanRobbed", { weight: 2, tone: "bad", params: { town: campaign.atlas.sites[route.siteId]!.name, good: route.cargo.good, lost, share: Math.round(share * 100) }, link: { to: "view", view: "trade" }, key: `robbed-${route.id}`, quiet: 20 });
   return { campaign: next, cargo: left > 0 ? { ...route.cargo, quantity: left } : null };
@@ -325,6 +383,8 @@ function trade(campaign: Campaign, id: string): Campaign {
   const held = rob(campaign, routeOf(campaign, id), risk);
   let next = held.campaign;
   const route = routeOf(next, id);
+  // Plus aucun véhicule : la cargaison est perdue avec eux, et la route attend une autre caravane.
+  if (convoyOf(next, id).length === 0) return editRoute(next, id, { stage: "waiting", waiting: "caravan", cargo: null, start: next.day, arrives: next.day });
   const { siteId, merchantId } = route;
   const owner = marketOwner(next, siteId);
   // Un marché fermé pendant le voyage : la caravane rentre avec sa cargaison.
@@ -337,9 +397,11 @@ function trade(campaign: Campaign, id: string): Campaign {
   if (held.cargo) {
     next = pressMarket(next, siteId, held.cargo.good, -pressureFrom(next, siteId, held.cargo.good, held.cargo.quantity));
     next = deliver(next, route, held.cargo);
+    if (held.cargo.good === "summat") next = countSummat(next, { exports: gained, exported: held.cargo.quantity });
   }
-  const price = purchaseOf(next, route, route.imports);
-  const bought = route.imports && next.stocks.gold >= price ? route.imports : null;
+  const wanted = clampLoad(route.imports, routeCapacity(next, route));
+  const price = purchaseOf(next, route, wanted);
+  const bought = wanted && next.stocks.gold >= price ? wanted : null;
   if (bought) {
     next = pressMarket(spend(next, { gold: price }, "purchases"), siteId, bought.good, pressureFrom(next, siteId, bought.good, bought.quantity));
     if (routeAgreement(next, route)?.side === "buy") next = deliver(next, route, bought);
@@ -378,9 +440,11 @@ function comeHome(campaign: Campaign, id: string): Campaign {
   const { risk } = riskOf(campaign, routeOf(campaign, id));
   const held = rob(campaign, routeOf(campaign, id), risk);
   const route = routeOf(held.campaign, id);
+  if (convoyOf(held.campaign, id).length === 0) return editRoute(held.campaign, id, { stage: "waiting", waiting: "caravan", then: "again", cargo: null, start: held.campaign.day, arrives: held.campaign.day });
   let next = held.cargo ? moveGood(held.campaign, held.cargo.good, held.cargo.quantity) : held.campaign;
   const { current } = route;
   next = editRoute(next, id, { stage: route.then === "pause" ? "paused" : "waiting", then: "again", waiting: null, cargo: null, start: next.day, arrives: next.day + REST, trips: route.trips + 1, last: current });
+  next = returnConvoy(next, route, route.then === "free" || route.then === "close");
   next = logRoute(next, id, { id: "delivery", day: next.day, gold: current.revenue - current.costs });
   if (route.then === "close") return closeRoute(next, id);
   return note(next, "caravanIn", {
@@ -434,6 +498,8 @@ export function closeRoute(campaign: Campaign, id: string): Campaign {
   const route = campaign.trade.routes.find((other) => other.id === id);
   if (!route) return campaign;
   if (route.stage === "outbound" || route.stage === "inbound") return editRoute(campaign, id, { then: "close" });
+  // La route commerciale s'arrête ; ses caravanes redeviennent libres et la route tracée reste sur la carte.
+  campaign = freeConvoy(campaign, id);
   const { name, siteId, opened, trips, earned, spent } = route;
   const closed = [...campaign.trade.closed, { id, name, siteId, opened, closed: campaign.day, trips, earned, spent }].slice(-8);
   return note({ ...campaign, trade: { ...campaign.trade, closed, routes: campaign.trade.routes.filter((other) => other.id !== id) } }, "routeStopped", { weight: 1, params: { town: campaign.atlas.sites[route.siteId]!.name }, link: { to: "view", view: "trade" } });

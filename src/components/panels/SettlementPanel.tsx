@@ -1,5 +1,6 @@
 "use client";
 
+import { Charters } from "@/components/civic/CityBuilder";
 import { Development } from "@/components/ui/Development";
 import { Facts } from "@/components/ui/Facts";
 import { LandHolder, ResourceTag } from "@/components/ui/Tags";
@@ -19,7 +20,7 @@ interface SettlementPanelProps {
 }
 
 export function SettlementPanel({ settlement, province }: SettlementPanelProps) {
-  const { select, showOnMap, navigate } = useGameUi();
+  const { select, showOnMap, navigate, openCity } = useGameUi();
   const { campaign } = useCampaign();
   const { culture } = landOf(campaign.realm, province.id);
   const isCapital = settlement.type === "capital";
@@ -36,6 +37,7 @@ export function SettlementPanel({ settlement, province }: SettlementPanelProps) 
     },
   ];
   if (isCapital) {
+    actions.unshift({ label: t.living.cities.city.open, icon: "works", onSelect: () => openCity(settlement.id) });
     actions.unshift({
       label: t.info.openCapital,
       icon: "capital",
@@ -60,6 +62,7 @@ export function SettlementPanel({ settlement, province }: SettlementPanelProps) 
           ...(culture ? [{ label: t.info.culture, value: <>{t.cultures[culture].name}<small>{t.cultures[culture].description}</small></> }] : []),
         ]}
       />
+      {landOf(campaign.realm, province.id).ownerId === campaign.realm.playerId && !isCapital && <Charters landId={province.id} only={settlement.id} />}
       <LandContext landId={province.id} />
       <Actions actions={actions} />
     </>

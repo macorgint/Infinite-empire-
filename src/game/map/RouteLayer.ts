@@ -25,11 +25,12 @@ export class RouteLayer {
   private lines: readonly RouteLine[] = [];
   private draft: readonly Point[] | null = null;
   private selected: string | null = null;
+  private lit: readonly Point[] | null = null;
   private isBold = false;
   private zoom = 1;
 
   constructor(scene: Phaser.Scene) {
-    this.graphics = scene.add.graphics().setDepth(6.1);
+    this.graphics = scene.add.graphics().setDepth(4.2);
   }
 
   show(lines: readonly RouteLine[], isBold: boolean): void {
@@ -44,8 +45,10 @@ export class RouteLayer {
     this.draw();
   }
 
-  select(selection: Selection | null): void {
+  /** `lit` : tracé entier d'une route au sol ou du convoi choisi. */
+  select(selection: Selection | null, lit: readonly Point[] | null = null): void {
     this.selected = selection && (selection.kind === "route" || selection.kind === "lane") ? selection.id : null;
+    this.lit = lit;
     this.draw();
   }
 
@@ -61,7 +64,8 @@ export class RouteLayer {
   }
 
   pick(point: Point): Selection | null {
-    if (this.zoom < MIN_ZOOM) return null;
+    // Hors du plan du commerce, un appui désigne la route au sol, qui mène à ses caravanes.
+    if (this.zoom < MIN_ZOOM || !this.isBold) return null;
     let nearest: { line: RouteLine; distance: number } | null = null;
     for (const line of this.lines) {
       for (let rank = 1; rank < line.points.length; rank++) {
@@ -76,6 +80,11 @@ export class RouteLayer {
     this.graphics.clear();
     if (this.zoom < MIN_ZOOM) return;
     for (const line of this.lines) this.route(line);
+    if (this.lit) {
+      this.trace(this.lit, 13, COLORS.goldBright, 0.4, null);
+      this.trace(this.lit, 3, COLORS.goldBright, 1, null);
+      this.ends(this.lit, COLORS.goldBright, 8);
+    }
     if (this.draft) {
       this.trace(this.draft, 9, COLORS.navy, 0.6, null);
       this.trace(this.draft, 4, COLORS.goldBright, 1, [10, 5]);
@@ -86,15 +95,18 @@ export class RouteLayer {
   private route({ id, kind, status, isDangerous, points }: RouteLine): void {
     const isSelected = id === this.selected;
     const isForeign = kind === "foreign";
+    // La route est peinte au sol et ses convois y roulent : ailleurs que sur le plan du commerce, seul un blocus se dit encore.
+    if (!this.isBold && !isSelected && status !== "blockaded") return;
     const color = hex(isForeign && status === "active" ? ROUTE_COLORS.foreign : ROUTE_COLORS[status]);
-    const width = (isForeign ? 2 : this.isBold ? 3.6 : 2.4) + (isSelected ? 1.6 : 0);
-    const alpha = this.isBold || isSelected ? 1 : 0.8;
+    // La route elle-même est peinte au sol : hors du plan du commerce, un fil suffit à dire son état.
+    const width = (isForeign ? 2 : this.isBold ? 3.2 : 1.3) + (isSelected ? 1.6 : 0);
+    const alpha = this.isBold || isSelected ? 1 : status === "active" ? 0.55 : 0.9;
     if (isSelected) this.trace(points, width + 8, COLORS.goldBright, 0.45, null);
     this.trace(points, width + 3, COLORS.navy, 0.55 * alpha, null);
     if (isDangerous) this.trace(points, width + 3.4, hex(ROUTE_COLORS.dangerous), 0.95, [3, 9]);
     this.trace(points, width, color, alpha, DASHES[status]);
     if (status === "blockaded") this.crosses(points, color);
-    this.ends(points, color, isForeign ? 4 : 6);
+    if (this.isBold || isSelected) this.ends(points, color, isForeign ? 4 : 6);
   }
 
   /** Suit le tracé sans repartir de zéro à chaque case : les tirets restent réguliers dans les virages. */

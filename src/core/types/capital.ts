@@ -1,5 +1,6 @@
 import type { Aims } from "./aims";
 import type { Atlas } from "./atlas";
+import type { Cities, Industry, Roads } from "./civilization";
 import type { Dynasty } from "./dynasty";
 import type { Economy } from "./economy";
 import type { Boons } from "./empire";
@@ -152,6 +153,12 @@ export interface Campaign {
   research: Research;
   trade: Trade;
   covert: Covert;
+  /** Villes et ouvrages de tous les royaumes. */
+  cities: Cities;
+  /** Routes posées sur les cases de la carte. */
+  roads: Roads;
+  /** Du Summ au Summat : politique, lois étrangères, acheteurs et affaires. */
+  industry: Industry;
   /** Desseins à long terme, tirés de ce que la partie permet vraiment. */
   aims: Aims;
   /** Allure du temps. Le temps lui-même n'est écrit que dans `day`. */

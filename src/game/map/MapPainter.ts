@@ -6,6 +6,8 @@ import { createRandom } from "./noise";
 import { SceneryPlanner, type Rect } from "./scenery";
 import type { MapPlan } from "./mapPlan";
 import { createRealmTracer, type LivePlan, type Territories } from "./territories";
+import type { RoadPlan } from "./civicPlan";
+import { paintRoads } from "./roadArt";
 import { paintTerritories } from "./territoryArt";
 import type { TileFrame } from "./TileLayer";
 
@@ -33,6 +35,13 @@ export class MapPainter {
     this.trace = createRealmTracer(world);
   }
 
+  private laid: readonly RoadPlan[] = [];
+
+  /** Routes commerciales tracées par la partie : elles se peignent avec le plan, pas avec le terrain. */
+  setRoads(roads: readonly RoadPlan[]): void {
+    this.laid = roads;
+  }
+
   setPlan(plan: MapPlan): void {
     this.live = this.trace(plan);
   }
@@ -43,7 +52,9 @@ export class MapPainter {
     const { canvas, context } = createCanvas(size);
     if (!this.live) return canvas;
     context.setTransform(1 / step, 0, 0, 1 / step, -x / step, -y / step);
-    paintTerritories(context, this.world, this.territories, this.live, { x, y, width: size * step, height: size * step }, step * this.pixelRatio);
+    const area = { x, y, width: size * step, height: size * step };
+    paintTerritories(context, this.world, this.territories, this.live, area, step * this.pixelRatio);
+    paintRoads(context, this.laid, area, step * this.pixelRatio);
     return canvas;
   }
 

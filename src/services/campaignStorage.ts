@@ -3,8 +3,8 @@ import type { Campaign, World } from "@/core/types";
 
 /** La partie est légère et change souvent : elle est rangée à part du monde, qui ne change pas. */
 const KEY = "infinite-empire.campaign";
-/** Copie de la partie telle qu'elle était avant sa première ouverture dans la version 10. */
-const EARLIER_KEY = "infinite-empire.campaign.before-v10";
+/** Copies de la partie telle qu'elle était avant sa première ouverture dans les versions 10 et 11. */
+const EARLIER_KEYS = { v10: "infinite-empire.campaign.before-v10", v11: "infinite-empire.campaign.before-v11" } as const;
 const DAMAGED_KEY = "infinite-empire.campaign.damaged";
 
 export function saveCampaign(campaign: Campaign): boolean {
@@ -16,9 +16,9 @@ export function saveCampaign(campaign: Campaign): boolean {
   }
 }
 
-function keepEarlier(text: string): void {
+function keepEarlier(text: string, version: keyof typeof EARLIER_KEYS): void {
   try {
-    localStorage.setItem(EARLIER_KEY, text);
+    localStorage.setItem(EARLIER_KEYS[version], text);
   } catch {
     // Sans place pour la copie, la partie convertie reste entière.
   }
@@ -31,7 +31,8 @@ export function loadCampaign(world: World): DecodedCampaign | null {
     text = localStorage.getItem(KEY);
     if (text === null) return null;
     const decoded = decodeCampaign(text, world);
-    if (decoded.isEnlarged) keepEarlier(text);
+    if (decoded.isEnlarged) keepEarlier(text, "v10");
+    if (decoded.isCivilized) keepEarlier(text, "v11");
     return decoded;
   } catch (error) {
     console.warn("La partie sauvegardée est illisible", error);

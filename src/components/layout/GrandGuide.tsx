@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { newDraft } from "@/components/trade/newDraft";
+import { citiesOf, ownWorks } from "@/core/cities";
+import { summFields, summatPlants } from "@/core/summat";
 import { activeTreaties, armiesOf, foreignKingdoms, haveContact, hopsIn, landOf } from "@/core/realm";
 import type { Campaign, RealmGuideStep } from "@/core/types";
 import { t } from "@/i18n";
@@ -28,7 +30,7 @@ interface GrandLesson {
 
 const men = ({ realm }: Campaign) => realm.recruits.filter(({ kingdomId }) => kingdomId === realm.playerId).length;
 
-/** Treize leçons, dans l'ordre où une partie les demande. Chacune se pratique, aucune ne bloque. */
+/** Dix-sept leçons, dans l'ordre où une partie les demande. Chacune se pratique, aucune ne bloque. */
 const LESSONS: Readonly<Record<GrandStep, GrandLesson>> = {
   diploMap: { show: (_, ui) => { ui.navigate("map"); ui.setMapMode("diplomatic"); }, measure: (_, ui) => Number(ui.view === "map" && ui.mapMode === "diplomatic") },
   neighbour: {
@@ -38,6 +40,10 @@ const LESSONS: Readonly<Record<GrandStep, GrandLesson>> = {
   contact: { show: (campaign, ui) => ui.openKingdom(nearestCourt(campaign)?.id ?? null), measure: ({ realm }) => foreignKingdoms(realm).filter(({ id }) => haveContact(realm, realm.playerId, id)).length + realm.embassies.filter(({ from }) => from === realm.playerId).length },
   agreement: { show: (campaign, ui) => ui.openKingdom(nearestCourt(campaign)?.id ?? null), measure: ({ realm }) => activeTreaties(realm, realm.playerId).length },
   firstRoute: { show: (campaign, ui) => ui.draftRoute(newDraft(campaign)), measure: ({ trade }) => trade.routes.length },
+  foundCity: { show: (campaign, ui) => ui.site({ purpose: "city", landId: campaign.capital.provinceId, tile: null }), measure: (campaign) => citiesOf(campaign, campaign.realm.playerId).length },
+  cityWork: { show: (campaign, ui) => ui.openCity(citiesOf(campaign, campaign.realm.playerId)[0]?.id ?? null), measure: (campaign) => ownWorks(campaign).length },
+  summField: { show: (_, ui) => { ui.navigate("map"); ui.setMapMode("economic"); ui.setFilter("economic", "summ"); }, measure: (campaign) => summFields(campaign).length },
+  summatPlant: { show: (_, ui) => ui.openTrade("summat"), measure: (campaign) => summatPlants(campaign).length },
   recruits: { show: (_, ui) => ui.openMilitary("recruit"), measure: men },
   army: { show: (_, ui) => ui.openMilitary("armies"), measure: ({ realm }) => armiesOf(realm, realm.playerId).length },
   commander: { show: (_, ui) => ui.openMilitary("commanders"), measure: ({ realm }) => armiesOf(realm, realm.playerId).filter(({ commanderId }) => commanderId !== null).length },

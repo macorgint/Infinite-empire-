@@ -1,11 +1,13 @@
 import type { ContractCondition, CustomsPolicy, GoodClass, GuardId, MarketAccess, RouteStage, SanctionKind, WaitReason, CommercialCause } from "@/core/types";
 import type { GoodPriceFactor, LineState, MerchantAim, RiskPart, Standing, TermsFactor } from "@/core/trade";
+import { inText } from "./inText";
 
 const classes: Record<GoodClass, string> = { basic: "Basic goods", processed: "Processed goods", luxury: "Luxury goods", restricted: "Restricted goods" };
 const stages: Record<RouteStage, string> = { outbound: "On the way out", inbound: "On the way home", waiting: "In Memses", paused: "Paused" };
 const waits: Record<WaitReason, string> = {
   goods: "The goods for this caravan are missing in Memses.", gold: "There is not enough cobalt to pay for the journey.", closed: "The market is closed to Memses for now.", schedule: "This delivery is done. The caravan waits for the next one.",
   blockade: "Enemy armies hold the road.", trouble: "An incident on the road holds the next caravan.",
+  caravan: "No caravan serves this route. Assign one in the Caravans section.", reserve: "These crystals are in your reserves. Lower a reserve to export them.", quota: "The Summat export quota is reached for now.",
 };
 const guards: Record<GuardId, { name: string; text: string }> = {
   none: { name: "No guards", text: "Costs nothing. Bandits notice too." }, escort: { name: "Escort", text: "A few riders. Risk 10 points lower." }, company: { name: "Armed company", text: "A real troop. Risk 20 points lower." },
@@ -22,7 +24,7 @@ const factors: Record<GoodPriceFactor, string> = {
   war: "War", distance: "Goods from far away", road: "Dangerous roads", post: "Your trading post", merchant: "Skill of the merchant",
 };
 const risks: Record<RiskPart["id"], string> = {
-  terrain: "Terrain along the way", distance: "Length of the journey", politics: "Unfriendly lands", war: "War and revolt", guard: "Guards", merchant: "Experience of the merchant", transport: "Transport", techniques: "Techniques and discoveries", post: "Trading post",
+  roadworks: "State of the road", terrain: "Terrain along the way", distance: "Length of the journey", politics: "Unfriendly lands", war: "War and revolt", guard: "Guards", merchant: "Experience of the merchant", transport: "Transport", techniques: "Techniques and discoveries", post: "Trading post",
 };
 const terms: Record<TermsFactor["id"], string> = { relation: "Political relations", reputation: "Your commercial reputation", need: "Their need", price: "Your price", treaty: "Treaties", envoy: "Your merchants there", dispute: "Open dispute" };
 const causes: Record<CommercialCause, string> = { deliveries: "Deliveries made", brokenContracts: "Missed deliveries and broken contracts", smuggling: "Smuggling incidents", honesty: "Honest answers", disputes: "Disputes", embargo: "Embargoes" };
@@ -37,7 +39,7 @@ const days = (count: number) => (count === 1 ? "1 day" : `${count} days`);
 
 export const tradeTexts = {
   sections: "Trade sections",
-  tabs: { routes: "Routes", market: "Goods and workshops", contracts: "Contracts", partners: "Partners and merchants", covert: "Black market" },
+  tabs: { routes: "Routes", market: "Goods and workshops", contracts: "Contracts", partners: "Partners and merchants", covert: "Black market", caravans: "Caravans", summat: "Summat industry" },
   reputation: "Commercial reputation", standings, causes, reputationHelp: "How far other kingdoms trust your word in business. It is not your prestige, and not your legitimacy. It changes the contracts you are offered, their prices and their conditions.",
   classes, stages, waits, guards, access, conditions, factors, risks, terms, sanctions, aims, customs, lines, days,
   week: { title: "This week", last: "The last weeks of trade", sales: "Sales", purchases: "Purchases", transport: "Transport", fees: "Merchant fees", duties: "Foreign duties", covert: "Covert affairs", upkeep: "Upkeep each week", tax: "Trade tax each week", balance: "Balance" },
@@ -78,9 +80,9 @@ export const tradeTexts = {
   },
   notes: {
     caravanIn: (town: string, balance: string) => `A caravan returns from ${town}. Balance of the journey: ${balance}.`, routeOpened: (town: string, count: number) => `A caravan leaves for ${town}, ${days(count)} away.`, routeStopped: (town: string) => `The route to ${town} is closed.`,
-    caravanRobbed: (town: string, share: number) => `Bandits attack the ${town} caravan and take ${share}% of the cargo.`, contractSigned: (kingdom: string, good: string, count: number, interval: number) => `Contract signed with ${kingdom}: ${good.toLowerCase()}, ${count} deliveries, one every ${interval} days.`,
-    contractEnded: (kingdom: string, good: string) => `Every delivery of ${good.toLowerCase()} for ${kingdom} has been made. Your word is worth more today.`, contractBroken: (kingdom: string, good: string, why: string) => (why === "suspended" ? `Politics end the ${good.toLowerCase()} contract with ${kingdom}.` : `${kingdom} ends the ${good.toLowerCase()} contract after too many missed deliveries.`),
-    contractOffer: (kingdom: string, good: string, name: string, side: string) => `${name ? `${name} brings an offer: ` : ""}${kingdom} would like to ${side === "sell" ? "buy" : "sell"} ${good.toLowerCase()} on contract.`, marketMoved: (town: string, good: string, percent: number) => `${good} is wanted in ${town}: ${percent}% above its usual value.`,
+    caravanRobbed: (town: string, share: number) => `Bandits attack the ${town} caravan and take ${share}% of the cargo.`, contractSigned: (kingdom: string, good: string, count: number, interval: number) => `Contract signed with ${kingdom}: ${inText(good)}, ${count} deliveries, one every ${interval} days.`,
+    contractEnded: (kingdom: string, good: string) => `Every delivery of ${inText(good)} for ${kingdom} has been made. Your word is worth more today.`, contractBroken: (kingdom: string, good: string, why: string) => (why === "suspended" ? `Politics end the ${inText(good)} contract with ${kingdom}.` : `${kingdom} ends the ${inText(good)} contract after too many missed deliveries.`),
+    contractOffer: (kingdom: string, good: string, name: string, side: string) => `${name ? `${name} brings an offer: ` : ""}${kingdom} would like to ${side === "sell" ? "buy" : "sell"} ${inText(good)} on contract.`, marketMoved: (town: string, good: string, percent: number) => `${good} is wanted in ${town}: ${percent}% above its usual value.`,
     routeBuilding: (town: string, count: number) => `Work begins on the route to ${town}. It opens in ${days(count)}.`,
     postOpened: (town: string) => `Your trading post opens in ${town}.`, merchantRenowned: (name: string, kingdom: string) => `${name} has become a respected voice in ${kingdom}.`, leverageUsed: (kingdom: string, gold: string) => `${kingdom} cannot do without your goods. It pays ${gold} cobalt and drops its sanctions.`,
   },
@@ -90,6 +92,6 @@ export const tradeTexts = {
     sameTown: "Choose two different towns.", foreignOrigin: "One end of the route must belong to you.", roadsNeeded: "Rail needs roads along at least 40% of the way.", accordNeeded: "This transport needs a trade agreement, an alliance or a vassalage with the owner of the town.", pilotNeeded: "This transport needs a merchant to lead it.",
     routeLimit: "Every route is taken. Raise the Royal Market or the capital.", restrictedGood: "The law of this kingdom forbids this good.", offerGone: "This offer is no longer open.", agreementLimit: "Four contracts at a time is the most your scribes can follow.", unwilling: "They refuse these terms. Try another price.",
     postOpen: "You already have a post here.", postUnwelcome: "This kingdom does not trust you enough for a post.", postLimit: "Raise the Royal Market to keep more posts.", independentKingdom: "They do not depend on your goods enough.", pressedRecently: "You pressed them recently. Wait two seasons.", atWarTrade: "You are at war.", embargoStands: "Your embargo already stands.",
-    nothingHeld: "There is none in store.", operationLimit: "Two covert convoys at a time is the most that stays secret.", affairClosed: "This affair is closed.", noAgent: "No agent of yours is involved.", notPlausible: "After several affairs, no one would believe it.",
+    nothingHeld: "There is none in store.", operationLimit: "Two covert convoys at a time is the most that stays secret.", affairClosed: "This affair is closed.", noCaravan: "No caravan is free for this route, and your depots are full.", noStock: "You do not have enough in store. Nobody else can supply it.", noAgent: "No agent of yours is involved.", notPlausible: "After several affairs, no one would believe it.",
   },
 } satisfies Record<string, unknown>;

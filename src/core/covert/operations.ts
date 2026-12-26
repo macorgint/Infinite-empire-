@@ -9,6 +9,8 @@ import { availableMerchants, creditMerchant } from "@/core/trade/merchants";
 import type { Campaign, CharacterId, CovertCare, CovertOffer, CovertOperation, CovertRoute, GoodId, ResourceAmounts, TransportId } from "@/core/types";
 import { randomFor } from "@/core/world/seed";
 import { CARES, detectionOf, type Detection } from "./detection";
+import { expose } from "@/core/summat/exposure";
+import { isSummGood } from "@/core/summat/state";
 import { openIncident } from "./incidents";
 import { bannedGoods, blackMarkets } from "./laws";
 
@@ -28,7 +30,7 @@ export function drawCovertOffers(campaign: Campaign): Campaign {
   const week = weekOf(day);
   const markets = blackMarkets(campaign);
   const open = new Set(markets.map(({ site }) => site.id));
-  const offers = covert.offers.filter(({ until, siteId }) => until > day && open.has(siteId));
+  const offers = covert.offers.filter(({ until, siteId, sponsored }) => until > day && (sponsored || open.has(siteId)));
   let next: Campaign = offers.length === covert.offers.length ? campaign : { ...campaign, covert: { ...covert, offers } };
   if (week % 2 !== 0 || offers.length >= OFFERS_KEPT || markets.length === 0) return next;
   const random = randomFor(worldSeed, `covert-${week}`);
@@ -39,8 +41,11 @@ export function drawCovertOffers(campaign: Campaign): Campaign {
   const choices = bannedGoods(campaign, kingdomId).map(({ good }) => good).filter((good) => CATALOGUE[good].class !== "basic" && !offers.some((offer) => offer.good === good && offer.siteId === site.id) && (side === "sell" || CATALOGUE[good].class !== "processed"));
   if (choices.length === 0) return next;
   // Une fois sur deux, l'affaire porte sur ce que l'empire possède ou sait faire.
+  // Personne ne revend le Summat ni le Summ qu'il n'a pas : ils ne viennent que des champs et des usines de l'empire.
   const ours = side === "sell" ? choices.filter((good) => heldOf(campaign, good) >= 4 || ADVANCED_GOODS.some((other) => other === good && canCraft(campaign, other))) : [];
-  const good = random.pick(ours.length > 0 && random.chance(0.6) ? ours : choices);
+  const real = choices.filter((good) => !isSummGood(good) || (side === "sell" && heldOf(campaign, good) >= 2));
+  if (real.length === 0) return next;
+  const good = random.pick(ours.length > 0 && random.chance(0.6) ? ours : real);
   // L'interdit se paie : le prix part de la valeur ordinaire, même là où la marchandise abonde.
   const usual = Math.max(CATALOGUE[good].value, priceAt(campaign, site.id, good, side).price);
   const ratio = side === "sell" ? random.int(185, 245) / 100 : random.int(48, 66) / 100;
@@ -100,13 +105,14 @@ export function planOperation(campaign: Campaign, order: CovertOrder): CovertPla
   return { path, days, detection: detectionOf(campaign, offer, order), goodsCost, fromStore, travel, caution, share, revenue, profit: revenue - share - goodsCost - stored - travel - caution, exposed: goodsCost + stored };
 }
 
-export type CovertRefusal = { reason: "offerGone" } | { reason: "noPath" } | { reason: "untaught" } | { reason: "tooHeavy" } | { reason: "merchantBusy" } | { reason: "operationLimit"; max: number } | { reason: "resources"; missing: ResourceAmounts };
+export type CovertRefusal = { reason: "offerGone" } | { reason: "noPath" } | { reason: "untaught" } | { reason: "tooHeavy" } | { reason: "merchantBusy" } | { reason: "noStock" } | { reason: "operationLimit"; max: number } | { reason: "resources"; missing: ResourceAmounts };
 export function checkOperation(campaign: Campaign, order: CovertOrder, plan = planOperation(campaign, order)): CovertRefusal | null {
   const offer = campaign.covert.offers.find(({ id, until }) => id === order.offerId && until > campaign.day);
   if (!offer) return { reason: "offerGone" };
   if (!plan) return { reason: "noPath" };
   if (!canUse(campaign, order.transport)) return { reason: "untaught" };
   if (offer.quantity > mostOf(campaign, order.transport, offer.good)) return { reason: "tooHeavy" };
+  if (isSummGood(offer.good) && offer.side === "sell" && plan.fromStore < offer.quantity) return { reason: "noStock" };
   if (order.agentId && !availableMerchants(campaign).some(({ person }) => person.id === order.agentId)) return { reason: "merchantBusy" };
   if (campaign.covert.operations.length >= MAX_OPERATIONS) return { reason: "operationLimit", max: MAX_OPERATIONS };
   const missing = missingFor(campaign.stocks, { gold: plan.goodsCost + plan.travel + plan.caution });
@@ -149,7 +155,10 @@ function cross(campaign: Campaign, operation: CovertOperation): Campaign {
   const { id, kingdomId, good, quantity, side, days } = operation;
   const risk = Math.round((operation.risk + detectionOf(campaign, operation, operation).total) / 2);
   const roll = randomFor(campaign.worldSeed, `border-${id}`).next() * 100;
-  if (roll < risk) return openIncident(dropOperation(campaign, id), operation);
+  if (roll < risk) {
+    const caught = openIncident(dropOperation(campaign, id), operation);
+    return isSummGood(good) ? expose(caught, kingdomId, operation.siteId) : caught;
+  }
   // Même un passage réussi laisse des traces dans les registres.
   const next = suspect(campaign, kingdomId, 5 + Math.round(risk / 12));
   return editOperation(next, id, { stage: "inbound", start: campaign.day, arrives: campaign.day + days, proceeds: side === "sell" ? Math.round(operation.price * quantity) : 0, good });

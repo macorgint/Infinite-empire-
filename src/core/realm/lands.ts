@@ -1,3 +1,4 @@
+import { effectSum, ownerOfCity } from "@/core/cities/state";
 import { devotionOf } from "@/core/dynasty/effects";
 import { loyaltyOf } from "@/core/dynasty/relationships";
 import { reportCapital } from "@/core/capital/effects";
@@ -140,7 +141,7 @@ export function garrisonTarget(campaign: Campaign, land: Land): number {
   const isSeat = kingdomOf(campaign.realm, land.ownerId).capitalId === land.id;
   const security = isPlayerSeat(campaign, land.id) ? reportCapital(campaign.capital).security * 6 : 0;
   const policy = land.policy === "security" ? 1.4 : 1;
-  return Math.round((80 + land.development * 90 + land.fort * 90 + (isSeat ? 260 : 0) + security) * policy);
+  return Math.round((80 + land.development * 90 + land.fort * 90 + (isSeat ? 260 : 0) + security + effectSum(campaign.cities.works.filter(({ landId }) => landId === land.id), "defence")) * policy);
 }
 
 /** Hommes que le royaume peut lever, au plus. */
@@ -154,7 +155,8 @@ export function manpowerCap(campaign: Campaign, id: KingdomId): number {
     }),
   );
   const readiness = id === realm.playerId ? reportCapital(capital).readiness * 12 : 0;
-  return Math.round((500 + men + readiness) * (1 + (id === realm.playerId ? 0 : GOVERNMENTS[kingdom.government].manpower) / 100));
+  const drilled = effectSum(campaign.cities.works.filter((work) => ownerOfCity(campaign, work) === id), "manpower");
+  return Math.round((500 + men + readiness + drilled) * (1 + (id === realm.playerId ? 0 : GOVERNMENTS[kingdom.government].manpower) / 100));
 }
 
 export const MANPOWER_GROWTH = 0.025;

@@ -20,7 +20,7 @@ export class SettlementMarker {
   private readonly plate: Phaser.GameObjects.Container;
   private readonly plateBackground: Phaser.GameObjects.Graphics;
   private readonly flag: Phaser.GameObjects.Graphics;
-  private readonly size: number;
+  private size: number;
   private readonly plateWidth: number;
   private readonly plateHeight: number;
   /** Faux quand la ville est trop petite pour le zoom courant. */
@@ -64,6 +64,19 @@ export class SettlementMarker {
     this.drawFlag();
 
     this.drawPlate();
+  }
+
+  /** Une ville grandit : elle change d'image et prend plus de place. */
+  setLook(texture: string, size: number): void {
+    if (this.art.texture.key !== texture) this.art.setTexture(texture);
+    this.size = size;
+    this.drawRing();
+  }
+
+  destroy(): void {
+    this.art.destroy();
+    this.ring.destroy();
+    this.plate.destroy();
   }
 
   setColor(color: string): void {

@@ -11,7 +11,7 @@ const GOLD = "#e2ac3c";
 
 /** Pierre d'un peuple : face claire, dessus, face à l'ombre, puis la couleur de ses toits. */
 type Masonry = readonly [light: string, mid: string, shade: string, accent: string];
-const MASONRY: Readonly<Record<CultureId, Masonry>> = {
+export const MASONRY: Readonly<Record<CultureId, Masonry>> = {
   sunthrone: ["#f7e8c3", "#e0c48d", "#a8804f", "#2c9a95"],
   duneborn: ["#f8dca6", "#e6b56c", "#a86f3a", "#c4552f"],
   terracers: ["#f0c49c", "#d39367", "#8f4f35", "#7c3f2c"],
@@ -22,9 +22,11 @@ const MASONRY: Readonly<Record<CultureId, Masonry>> = {
   stormwalkers: ["#dcd8e6", "#aea8c4", "#67617f", "#5b4b9a"],
 };
 let [LIGHT, MID, SHADE, TEAL] = MASONRY.sunthrone;
+/** Pierre du peuple en cours de dessin. */
+export const stone = () => ({ light: LIGHT, mid: MID, shade: SHADE, accent: TEAL });
 
 /** Dessine avec la pierre d'un peuple, puis revient à celle de Memses. */
-function withMasonry(culture: CultureId, paint: () => void): void {
+export function withMasonry(culture: CultureId, paint: () => void): void {
   [LIGHT, MID, SHADE, TEAL] = MASONRY[culture];
   paint();
   [LIGHT, MID, SHADE, TEAL] = MASONRY.sunthrone;
@@ -32,7 +34,7 @@ function withMasonry(culture: CultureId, paint: () => void): void {
 const NAVY = "#1d3a63";
 const DOOR = "#33241a";
 
-function shape(context: Context, color: string, points: readonly Pair[]): void {
+export function shape(context: Context, color: string, points: readonly Pair[]): void {
   context.beginPath();
   points.forEach(([x, y], index) => (index === 0 ? context.moveTo(x, y) : context.lineTo(x, y)));
   context.closePath();
@@ -41,7 +43,7 @@ function shape(context: Context, color: string, points: readonly Pair[]): void {
   context.stroke();
 }
 
-function disc(context: Context, color: string, x: number, y: number, radius: number): void {
+export function disc(context: Context, color: string, x: number, y: number, radius: number): void {
   context.beginPath();
   context.arc(x, y, radius, 0, Math.PI * 2);
   context.fillStyle = color;
@@ -50,18 +52,18 @@ function disc(context: Context, color: string, x: number, y: number, radius: num
 }
 
 /** Bâtiment simple : façade éclairée et côté ombré. */
-function block(context: Context, x: number, base: number, width: number, height: number, side = 6): void {
+export function block(context: Context, x: number, base: number, width: number, height: number, side = 6): void {
   shape(context, SHADE, [[x + width, base], [x + width + side, base - 4], [x + width + side, base - height - 1], [x + width, base - height + 2]]);
   shape(context, LIGHT, [[x, base], [x + width, base], [x + width, base - height + 2], [x, base - height + 2]]);
   shape(context, MID, [[x, base - height + 2], [x + width, base - height + 2], [x + width + side, base - height - 1], [x + side, base - height - 1]]);
 }
 
-function door(context: Context, x: number, base: number, width: number, height: number): void {
+export function door(context: Context, x: number, base: number, width: number, height: number): void {
   shape(context, DOOR, [[x, base], [x + width, base], [x + width * 0.88, base - height], [x + width * 0.12, base - height]]);
 }
 
 /** Citadelle en gradins, coupée par une fente d'énergie. */
-function citadel(context: Context, x: number, base: number, half: number, height: number): void {
+export function citadel(context: Context, x: number, base: number, half: number, height: number): void {
   const tiers = 4;
   for (let tier = 0; tier < tiers; tier++) {
     const low = base - (height * tier) / tiers;
@@ -75,7 +77,7 @@ function citadel(context: Context, x: number, base: number, half: number, height
 }
 
 /** Ligne turquoise : l'énergie qui circule dans l'architecture népharienne. */
-function energy(context: Context, points: readonly Pair[], width: number): void {
+export function energy(context: Context, points: readonly Pair[], width: number): void {
   context.save();
   for (const [color, scale] of [["rgba(80, 230, 216, 0.4)", 2.4], ["#8ff5e6", 1]] as const) {
     context.strokeStyle = color;
@@ -88,7 +90,7 @@ function energy(context: Context, points: readonly Pair[], width: number): void 
 }
 
 /** Anneau solaire en suspension au-dessus des grandes villes. */
-function sunRing(context: Context, x: number, y: number, radius: number): void {
+export function sunRing(context: Context, x: number, y: number, radius: number): void {
   context.save();
   for (const [color, width] of [[INK, 5.4], [GOLD, 3.2]] as const) {
     context.strokeStyle = color;
@@ -101,13 +103,13 @@ function sunRing(context: Context, x: number, y: number, radius: number): void {
   disc(context, "#9df5e8", x, y, radius * 0.32);
 }
 
-function obelisk(context: Context, x: number, base: number, height: number): void {
+export function obelisk(context: Context, x: number, base: number, height: number): void {
   shape(context, MID, [[x - 3, base], [x + 3, base], [x + 2, base - height], [x - 2, base - height]]);
   shape(context, GOLD, [[x - 2, base - height], [x + 2, base - height], [x, base - height - 5]]);
 }
 
 /** Arbre-voile, la végétation des oasis de Nephar. */
-function sailTree(context: Context, x: number, base: number, height: number): void {
+export function sailTree(context: Context, x: number, base: number, height: number): void {
   shape(context, "#6a4a4a", [[x - 1.2, base], [x + 1.2, base], [x + 0.8, base - height], [x - 0.8, base - height]]);
   const top = base - height;
   shape(context, "#2b7a68", [[x - 10, top + 4], [x, top - 7], [x + 11, top + 3], [x + 1, top + 7]]);
@@ -115,7 +117,7 @@ function sailTree(context: Context, x: number, base: number, height: number): vo
 }
 
 /** Pylône : la porte monumentale à deux tours inclinées. */
-function pylon(context: Context, x: number, base: number, height: number): void {
+export function pylon(context: Context, x: number, base: number, height: number): void {
   shape(context, LIGHT, [[x - 21, base], [x - 5, base], [x - 6, base - height], [x - 17, base - height]]);
   shape(context, MID, [[x + 5, base], [x + 21, base], [x + 17, base - height], [x + 6, base - height]]);
   shape(context, LIGHT, [[x - 6, base], [x + 6, base], [x + 6, base - height * 0.68], [x - 6, base - height * 0.68]]);
@@ -187,7 +189,7 @@ const PAINTERS: Record<Exclude<SettlementType, "capital">, (context: Context) =>
 };
 
 /** Le monument de chaque peuple, au cœur de sa ville royale : aucune ne ressemble à une autre. */
-const MONUMENTS: Readonly<Record<CultureId, (context: Context) => void>> = {
+export const MONUMENTS: Readonly<Record<CultureId, (context: Context) => void>> = {
   sunthrone(context) {
     citadel(context, 50, 72, 20, 48);
     sunRing(context, 50, 15, 6);
@@ -495,7 +497,7 @@ export function paintCapital({ level, buildings }: CapitalLook): HTMLCanvasEleme
 }
 
 /** Enceinte : l'arrière est dessiné avant la ville, l'avant par-dessus. */
-function wallArc(context: Context, front: boolean, level: number): void {
+export function wallArc(context: Context, front: boolean, level: number): void {
   const height = 4 + level * 1.2;
   const from = front ? 0.06 : 1.04;
   const point = (ratio: number): Pair => {
@@ -523,7 +525,7 @@ export function paintSettlement(type: Exclude<SettlementType, "capital">, cultur
   return canvas;
 }
 
-function createArt(size: number): { canvas: HTMLCanvasElement; context: Context } {
+export function createArt(size: number): { canvas: HTMLCanvasElement; context: Context } {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const context = canvas.getContext("2d");

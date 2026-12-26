@@ -18,6 +18,7 @@ export const CATALOGUE: Readonly<Record<GoodId, GoodDefinition>> = {
   components: good("processed", 9, 5), alloys: good("processed", 26, 8), energyCells: good("processed", 34, 8), equipment: good("processed", 18, 7), medicines: good("processed", 22, 5), provisions: good("processed", 4, 2.5),
   rareMinerals: good("luxury", 30, 6), goldwork: good("luxury", 40, 5), textiles: good("luxury", 14, 4), resonators: good("luxury", 85, 10),
   armaments: good("restricted", 45, 9), reactorParts: good("restricted", 140, 18), prototypes: good("restricted", 110, 12), relics: good("restricted", 220, 14),
+  summ: good("processed", 9, 3), summat: good("luxury", 76, 4),
 };
 export const GOOD_IDS = Object.keys(CATALOGUE) as GoodId[];
 export const GOOD_CLASSES: readonly GoodClass[] = ["basic", "processed", "luxury", "restricted"];

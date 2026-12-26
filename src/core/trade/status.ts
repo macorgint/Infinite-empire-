@@ -9,8 +9,8 @@ export const DANGEROUS = 32;
 export function routeStatus(campaign: Campaign, route: CaravanRoute): RouteStatus {
   if (campaign.day < route.ready) return "construction";
   if (isBlockaded(campaign, route.path)) return "blockaded";
-  if (accessTo(campaign, marketOwner(campaign, route.siteId)) === "closed" || route.stage === "paused") return "suspended";
-  if ((route.trouble && route.trouble.until > campaign.day) || route.waiting === "goods" || route.waiting === "gold") return "disrupted";
+  if (accessTo(campaign, marketOwner(campaign, route.siteId)) === "closed" || route.stage === "paused" || route.waiting === "caravan") return "suspended";
+  if ((route.trouble && route.trouble.until > campaign.day) || route.waiting === "goods" || route.waiting === "reserve" || route.waiting === "gold") return "disrupted";
   return "active";
 }
 export const isDangerous = (campaign: Campaign, route: CaravanRoute): boolean => riskOf(campaign, route).risk >= DANGEROUS;

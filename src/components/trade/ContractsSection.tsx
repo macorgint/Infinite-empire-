@@ -18,6 +18,7 @@ import { useCampaign } from "@/state/CampaignProvider";
 import { executeLiving, type LivingAct } from "@/state/livingActs";
 import { GoodTag } from "./GoodGlyph";
 import { amountOf, merchantOptions, transportOptions } from "./common";
+import { inText } from "@/i18n/inText";
 
 const text = t.living.trade;
 const { contracts: words } = text;
@@ -74,7 +75,7 @@ export function ContractsSection() {
       {past.length > 0 && (
         <section className="tablet-inset">
           <h3>{words.past}</h3>
-          <dl className="lines">{past.map((agreement) => <div key={agreement.id}><dt>{kingdomName(campaign.realm, agreement.kingdomId)}, {goodName(agreement.good).toLowerCase()}</dt><dd data-trend={agreement.status === "done" ? "up" : "down"}>{words.statuses[agreement.status]}, {agreement.delivered}/{agreement.deliveries}</dd></div>)}</dl>
+          <dl className="lines">{past.map((agreement) => <div key={agreement.id}><dt>{kingdomName(campaign.realm, agreement.kingdomId)}, {inText(goodName(agreement.good))}</dt><dd data-trend={agreement.status === "done" ? "up" : "down"}>{words.statuses[agreement.status]}, {agreement.delivered}/{agreement.deliveries}</dd></div>)}</dl>
         </section>
       )}
     </div>
@@ -88,7 +89,7 @@ function Terms({ terms }: { terms: ContractTerms }) {
   return (
     <>
       <Facts items={[
-        { label: words[side], value: <>{amountOf(good, quantity)} {goodName(good).toLowerCase()}<small>{campaign.atlas.sites[siteId]!.name}</small></> },
+        { label: words[side], value: <>{amountOf(good, quantity)} {inText(goodName(good))}<small>{campaign.atlas.sites[siteId]!.name}</small></> },
         { label: words.price, value: <>{formatPrice(price)}<small>{words.compared(formatSigned(Math.round((price / today - 1) * 100)))}</small></> },
         { label: words.interval, value: text.days(interval) },
         { label: words.total, value: deliveries },

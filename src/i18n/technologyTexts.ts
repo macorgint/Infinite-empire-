@@ -89,6 +89,16 @@ const technologies: Record<TechId, TechText> = {
   crystalResonance: tech("Crystal Resonance", "Old crystals hold a pattern. Struck gently, they give it back.", "The oldest one repeats a single word. Scholars disagree about its politeness."),
   lostNepharianEngineering: tech("Lost Nepharian Engineering", "Joints without mortar, cranes without rope, as the ancestors made them.", "The plans were on the back of a poem. The poem was better known."),
   precursorTechnology: tech("Precursor Technology", "A complete machine of the first builders, understood at last.", "It had been working all along. It was only waiting to be asked."),
+
+  desertAgriculture: tech("Advanced Desert Agriculture", "Shade, mulch and patience: crops that live on dew.", "A gardener of the old wells was laughed at for watering stones. The stones kept the water."),
+  summCultivation: tech("Summ Cultivation Techniques", "How to sow, thin and cut Summ without killing the root.", "The plant closes when it hears metal. The best cutters use bone knives."),
+  summYieldOptimization: tech("Summ Yield Optimization", "Covered estates where every leaf gets the light it wants.", "The first estate was built around a single wild plant that refused to move."),
+  advancedStorage: tech("Advanced Storage Systems", "Sealed vaults for goods that spoil, glow or disappear.", "The lock has three keys. The third one has never been found, which reassures everybody."),
+  crystalSummInteraction: tech("Crystal–Summ Interaction Research", "Why a crystal darkens when Summ is laid beside it.", "The discovery was an accident, a cupboard and a very long holiday."),
+  summatProcessing: tech("Improved Summat Processing", "Cleaner batches, and refineries that never cool.", "The master of the works counts to ninety before opening the vessel. Nobody has asked what happens at eighty-nine."),
+  industrialRefining: tech("Industrial Refining", "Many vessels, one rhythm.", "Night workers say the hall hums a minor third."),
+  qualityControl: tech("Advanced Quality Control", "Every lot tested, sealed and signed.", "A foreign buyer once sent a lot back. It was found to be better than the label."),
+  commercialDistribution: tech("Commercial Distribution Networks", "Depots, seals and timetables that foreign buyers trust.", "The first timetable had a column for sandstorms."),
 };
 
 const branches: Record<TechBranch, { name: string; text: string }> = {
@@ -130,6 +140,8 @@ const goods: Record<AdvancedGood, { name: string; text: string }> = {
   armaments: { name: "Armaments", text: "Lances, veils and their parts." },
   reactorParts: { name: "Conversion cores", text: "The heart of a power plant, or of something worse." },
   prototypes: { name: "Experimental materials", text: "Samples that no treaty has described yet." },
+  summ: { name: "Summ", text: "A rare desert plant, freshly harvested. A raw crop, useless without crystals." },
+  summat: { name: "Summat", text: "A psychoactive drug refined from Summ and crystals. Legal in Nephar, forbidden in many kingdoms." },
   relics: { name: "Ancient relics", text: "Working fragments of the first builders." },
 };
 
@@ -179,7 +191,7 @@ export const technologyTexts = {
   unlock: {
     building: (name: string) => `New building: ${name}`, level: (name: string) => `${name}: one more level`, unit: (name: string) => `New troops: ${name}`,
     power: (name: string) => `New military ability: ${name}`,
-    good: (name: string) => `New goods: ${name}`, transport: (name: string) => `New transport: ${name}`,
+    good: (name: string) => `New goods: ${name}`, transport: (name: string) => `New transport: ${name}`, work: (name: string) => `City work: ${name}`,
   },
   refusals: {
     known: "This technique is already known.", techs: (names: string) => `First learn ${names}.`, mystery: (name: string) => `First study ${name} on site.`,

@@ -1,3 +1,4 @@
+import type { Fleet, SummatOrigin } from "./civilization";
 import type { CharacterId } from "./dynasty";
 import type { KingdomId, Mark } from "./geopolitics";
 import type { ResourceId } from "./resources";
@@ -10,7 +11,9 @@ export type BasicGood = Exclude<ResourceId, "gold" | "influence">;
 export type AdvancedGood =
   | "components" | "alloys" | "energyCells" | "equipment" | "medicines" | "provisions"
   | "rareMinerals" | "goldwork" | "textiles" | "resonators"
-  | "armaments" | "reactorParts" | "prototypes" | "relics";
+  | "armaments" | "reactorParts" | "prototypes" | "relics"
+  /** La récolte brute, puis le produit fini : l'une ne remplace jamais l'autre. */
+  | "summ" | "summat";
 export type GoodId = BasicGood | AdvancedGood;
 export type GoodClass = "basic" | "processed" | "luxury" | "restricted";
 
@@ -28,7 +31,7 @@ export type CustomsPolicy = "light" | "fair" | "heavy";
 export type MarketAccess = "home" | "open" | "limited" | "closed";
 export type RouteStage = "outbound" | "inbound" | "waiting" | "paused";
 /** Ce qui retient une caravane à Memses. */
-export type WaitReason = "goods" | "gold" | "closed" | "schedule" | "blockade" | "trouble";
+export type WaitReason = "goods" | "gold" | "closed" | "schedule" | "blockade" | "trouble" | "caravan" | "reserve" | "quota";
 /** État affiché d'une route : déduit de ce qui lui arrive, jamais enregistré. */
 export type RouteStatus = "proposed" | "construction" | "active" | "disrupted" | "blockaded" | "suspended" | "closed";
 export type RouteEventId =
@@ -65,7 +68,7 @@ export interface CaravanRoute {
   stage: RouteStage;
   waiting: WaitReason | null;
   /** Ce que fera la caravane à son prochain retour. */
-  then: "again" | "pause" | "close";
+  then: "again" | "pause" | "close" | "free";
   /** Trajet, de Memses à la destination. */
   path: readonly number[];
   /** Jours d'un aller. */
@@ -201,6 +204,8 @@ export interface Trade {
   leverage: Readonly<Record<KingdomId, number>>;
   week: TradeWeek;
   history: readonly TradeWeek[];
+  /** Caravanes que l'empire possède, en voyage ou au dépôt. */
+  fleet: Fleet;
 }
 
 /* ---------- Contrebande ---------- */
@@ -219,6 +224,8 @@ export interface CovertOffer {
   quantity: number;
   price: number;
   until: number;
+  /** Affaire venue d'une délégation : elle ne dépend pas d'un marché noir. */
+  sponsored?: boolean;
 }
 export interface CovertOperation extends CovertOffer {
   agentId: CharacterId | null;
@@ -238,7 +245,9 @@ export interface CovertOperation extends CovertOffer {
 
 export type IncidentSeverity = "minor" | "serious" | "grave";
 export type ForeignReaction = "tolerate" | "explain" | "complain" | "exploit" | "suspend" | "denounce" | "coalition";
-export type IncidentAnswer = "admit" | "deny" | "compensate" | "recall" | "abandon" | "negotiate" | "blame" | "accept";
+export type IncidentAnswer = "admit" | "deny" | "compensate" | "recall" | "abandon" | "negotiate" | "blame" | "accept"
+  /** Réponses propres à une affaire de Summat. */
+  | "cooperate" | "punish" | "restrict" | "defend" | "persist";
 export type IncidentOutcome = "forgiven" | "settled" | "punished" | "scandal" | "tolerated";
 export interface Incident {
   id: string;
@@ -258,6 +267,10 @@ export interface Incident {
   answerBy: number | null;
   answer: IncidentAnswer | "silence" | null;
   outcome: IncidentOutcome | null;
+  /** Affaire de Summat : qui l'a vraiment envoyé, qui l'on accuse, et ce que valent les preuves. */
+  origin?: SummatOrigin;
+  claim?: SummatOrigin;
+  evidence?: number;
 }
 
 export interface Covert {

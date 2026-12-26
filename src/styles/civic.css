@@ -1,0 +1,175 @@
+/* Version 11 : villes, routes, caravanes et industrie du Summat. */
+
+/* Un dessin de la carte, posé sur un horizon de dunes. */
+.civic-art { display: grid; place-items: end center; height: 9.5rem; margin-block: 0.6rem 0.9rem; padding-bottom: 0.7rem; border-bottom: 5px solid var(--gold); background: linear-gradient(#16365a 0, #3f7f94 38%, #e8c98f 62%, #d3a868 63%, #bd8d50); overflow: hidden; }
+.civic-art canvas { width: auto; max-width: 92%; height: 8rem; object-fit: contain; }
+.convoy-art { display: flex; align-items: end; justify-content: center; gap: 0.1rem; min-height: 4.4rem; margin-block: 0.4rem; padding: 0.5rem 0.4rem; border-bottom: 3px solid var(--gold); background: linear-gradient(#e6c78c, #c79a5b); overflow: hidden; }
+.convoy-car canvas { display: block; width: auto; height: 3rem; }
+
+/* Bâtisseur */
+.city-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.city-tabs button { display: grid; gap: 0.1rem; min-width: 8.5rem; min-height: 3.2rem; padding: 0.45rem 0.9rem; border: 1px solid var(--gold-dark); border-bottom-width: 4px; background: rgb(255 248 224 / 0.55); text-align: left; }
+.city-tabs button strong { font: 400 1.1rem/1.1 var(--display); }
+.city-tabs button span { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.city-tabs button[aria-pressed="true"] { border-color: var(--navy-900); background: var(--navy-700); color: var(--cream); }
+.city-tabs button[aria-pressed="true"] span { color: var(--cream-soft); }
+.city-head { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 1rem 1.8rem; align-items: start; }
+.city-head h3 { font-size: 1.7rem; line-height: 1.05; }
+.city-portrait .civic-art { height: 15rem; margin-top: 0; }
+.city-portrait .civic-art canvas { height: 13rem; }
+.districts { gap: 0.4rem; margin-block: 0.7rem 1rem; }
+.districts button { min-height: 2.5rem; border-color: var(--gold-dark); color: var(--ink); font-size: 1rem; }
+.districts button[aria-pressed="true"] { border-color: var(--navy-900); }
+.districts button b { margin-left: 0.4rem; color: var(--turquoise-dark); }
+.districts button[aria-pressed="true"] b { color: var(--turquoise-bright); }
+.work-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17.5rem, 100%), 1fr)); gap: 0.9rem; margin-block: 0.5rem 1.2rem; }
+.work-card { display: grid; align-content: start; gap: 0.6rem; padding: 0.9rem 1rem; border-top: 5px solid var(--gold-dark); background: rgb(255 248 224 / 0.7); }
+.work-card[data-offer="true"] { border-top-color: var(--sand-deep); background: rgb(255 248 224 / 0.4); }
+.work-card[data-paused="true"] { opacity: 0.75; }
+.work-card header { display: flex; align-items: start; gap: 0.7rem; }
+.work-card h4 { font-size: 1.12rem; line-height: 1.15; }
+.work-card header p { line-height: 1.3; }
+.work-card header b { color: #3f6127; }
+.work-card footer { display: grid; gap: 0.5rem; margin-top: auto; }
+.work-orders { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1rem; }
+.info .work-card { margin-block: 0.8rem; }
+.work-sign { display: inline-grid; flex: none; place-items: center; min-width: 2.3rem; height: 2.3rem; background: var(--navy-700); color: var(--gold-bright); }
+.work-sign[data-category="summ"] { background: #4a2670; }
+.work-sign[data-category="summat"] { background: #1b1230; }
+.work-list { display: grid; gap: 0.35rem; }
+.work-list li { display: flex; align-items: center; gap: 0.6rem; }
+.work-list .work-sign { min-width: 1.7rem; height: 1.7rem; }
+.work-list small { margin-left: auto; color: var(--ink-soft); }
+.yields { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.7rem; }
+.yields > span { display: inline-flex; align-items: center; gap: 0.25rem; }
+
+/* Choisir une case */
+.rating-key { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-bottom: 0.7rem; font-size: 0.95rem; }
+.rating-key li { display: flex; align-items: center; gap: 0.35rem; }
+:is(.rating-key, .site-list, .site-verdict) i { flex: none; width: 0.95rem; height: 0.95rem; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.site-list { display: grid; }
+.site-list button { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.55rem; width: 100%; min-height: 2.75rem; padding-inline: 0.4rem; border-bottom: 1px solid rgb(125 92 34 / 0.32); text-align: left; }
+.site-list button span { color: var(--ink-soft); font-size: 0.93rem; line-height: 1.15; }
+.site-list button:hover { background: rgb(255 248 224 / 0.6); }
+.site-list button[aria-pressed="true"] { background: var(--navy-700); color: var(--cream); }
+.site-list button[aria-pressed="true"] span { color: var(--cream-soft); }
+.site-verdict { display: flex; align-items: center; gap: 0.55rem; margin-block: 0.2rem 0.4rem; }
+.site-verdict strong { font: 400 1.25rem/1.1 var(--display); }
+.site-verdict > span { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* États */
+:is(.road-state, .caravan-status) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; }
+:is(.road-state, .caravan-status) i { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--sand-deep); }
+.road-state span { flex-basis: 100%; }
+.road-state[data-state="active"] i, .caravan-status:is([data-status="travelling"], [data-status="departing"], [data-status="returning"]) i { background: var(--turquoise); }
+.road-state[data-state="building"] i, .caravan-status:is([data-status="loading"], [data-status="unloading"], [data-status="preparing"]) i { background: var(--gold); }
+.road-state:is([data-state="damaged"], [data-state="blockaded"]) i, .caravan-status:is([data-status="disrupted"], [data-status="destroyed"], [data-status="repairing"]) i { background: var(--carnelian); }
+.caravan-status:is([data-status="available"], [data-status="completed"]) i { background: #5d8a3a; }
+.road-badge { padding: 0.15rem 0.6rem; border: 1px solid currentcolor; color: var(--ink-soft); font-size: 0.95rem; }
+.road-badge[data-state="active"] { color: var(--turquoise-dark); }
+.road-badge:is([data-state="damaged"], [data-state="blockaded"]) { color: var(--carnelian-dark); }
+.upgrade-list { display: grid; gap: 0.9rem; }
+.upgrade-list li { display: grid; gap: 0.25rem; padding-bottom: 0.8rem; border-bottom: 1px solid rgb(125 92 34 / 0.32); }
+.upgrade-list strong { font: 400 1.08rem/1.15 var(--display); }
+.upgrade-list em { display: inline-flex; align-items: center; gap: 0.3rem; color: #3f6127; font-style: normal; font-weight: 700; }
+
+/* Caravanes */
+.tallies { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1px; padding: 1px; }
+.tallies > div { box-shadow: 0 0 0 1px rgb(125 92 34 / 0.45); display: grid; align-content: start; gap: 0.15rem; padding: 0.7rem 0.9rem; background: var(--parchment-light); }
+.tallies.wide { grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); }
+.tallies dt, .tallies small { color: var(--ink-soft); line-height: 1.2; }
+.tallies dd { display: flex; align-items: center; gap: 0.4rem; margin: 0; font: 400 1.35rem/1.2 var(--display); font-variant-numeric: tabular-nums; }
+.fleet { display: grid; gap: 0.9rem; }
+.caravan-row { display: grid; grid-template-columns: 11rem minmax(9rem, 0.8fr) minmax(0, 2fr) minmax(8rem, 0.7fr); align-items: center; gap: 0.6rem 1.3rem; padding: 0.7rem 1rem; border-left: 5px solid var(--turquoise); background: rgb(255 248 224 / 0.65); }
+.caravan-row .convoy-art { min-height: 3.6rem; margin: 0; }
+.caravan-row .convoy-car canvas { height: 2.3rem; }
+.caravan-name { display: grid; gap: 0.1rem; }
+.caravan-name strong { font: 400 1.15rem/1.1 var(--display); }
+.caravan-facts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
+.caravan-facts dt { color: var(--ink-soft); font-size: 0.93rem; }
+.caravan-facts dd { margin: 0; }
+.caravan-row > .army-orders { grid-column: 1 / -1; align-items: start; }
+.caravan-row .disclosure > summary { padding-block: 0.55rem; }
+.caravan-row .disclosure { flex: 1; min-width: min(20rem, 100%); margin: 0; }
+.convoy-pick { display: grid; gap: 0.4rem; min-width: 0; padding: 0; border: 0; }
+.convoy-pick legend { font-weight: 700; }
+.toggle { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 0.6rem; min-height: 2.5rem; }
+.toggle input { width: 1.2rem; height: 1.2rem; accent-color: var(--turquoise-dark); }
+.toggle small { grid-column: 2; color: var(--ink-soft); }
+
+/* Lois et industrie du Summat */
+.law-badge { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0.55rem; border: 1px solid rgb(43 30 18 / 0.4); background: rgb(255 252 240 / 0.7); font-size: 0.95rem; white-space: nowrap; }
+.law-badge i { width: 0.75rem; height: 0.75rem; }
+.law-notice { display: flex; gap: 0.7rem; padding: 0.7rem 0.9rem; border-left: 5px solid var(--gold); background: rgb(255 252 240 / 0.8); }
+.law-notice .icon { flex: none; margin-top: 0.15rem; }
+.law-notice p > span:last-child { display: block; }
+.law-notice[data-forbidden="true"] { border-left-color: var(--carnelian); background: #f6ddcb; }
+.recipe { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem 1.1rem; padding: 1rem; background: linear-gradient(110deg, #3a1f5c, #1b1230 45%, #0e3440); color: var(--cream); }
+.recipe > span, .recipe-works { display: grid; justify-items: center; gap: 0.15rem; }
+.recipe b { font: 400 1.4rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.recipe small { color: var(--cream-soft); text-align: center; }
+.recipe i { color: var(--gold-bright); font: 400 1.7rem/1 var(--display); }
+.recipe-works { position: relative; padding-inline: 2.2rem; }
+.recipe-works small { max-width: 7rem; font: 400 0.9rem/1.1 var(--body); }
+.recipe-works::before, .recipe-works::after { content: ""; position: absolute; top: 0.9rem; width: 1.7rem; height: 2px; background: var(--turquoise-bright); }
+.recipe-works::before { left: 0; }
+.recipe-works::after { right: 0; clip-path: polygon(0 45%, 78% 45%, 78% 0, 100% 50%, 78% 100%, 78% 55%, 0 55%); height: 12px; top: calc(0.9rem - 5px); }
+.recipe em { flex-basis: 100%; color: var(--cream-soft); font-style: normal; text-align: center; }
+.info .recipe { flex-wrap: nowrap; gap: 0.35rem; padding: 0.9rem 0.4rem; }
+.info .recipe em { display: none; }
+.info .recipe-works { flex: 0 1 6.5rem; padding-inline: 1rem; }
+.info .recipe-works::before, .info .recipe-works::after { width: 0.8rem; }
+.plant-status { display: flex; gap: 0.5rem; margin-bottom: 0.7rem; }
+.plant-status .icon { flex: none; color: #3f6127; }
+.supply { width: 100%; margin-bottom: 0.6rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.supply th, .supply td { padding: 0.35rem 0.2rem; border-bottom: 1px solid rgb(125 92 34 / 0.32); text-align: right; font-weight: 400; line-height: 1.15; }
+.supply thead th { color: var(--ink-soft); font-size: 0.9rem; }
+.supply tbody th { text-align: left; white-space: nowrap; }
+.supply tbody th > * { margin-right: 0.35rem; vertical-align: middle; }
+.supply tr[data-short="true"] td:nth-child(2) { color: var(--carnelian-dark); font-weight: 700; }
+.scale-list { display: grid; gap: 0.6rem; }
+.scale-list > div { display: grid; gap: 0.25rem; padding: 0.6rem 0.8rem; border-left: 4px solid var(--sand-deep); }
+.scale-list > div[data-current="true"] { border-left-color: var(--turquoise); background: rgb(255 248 224 / 0.7); }
+.delegation { display: grid; gap: 0.8rem; padding: 1rem 1.1rem; border-top: 5px solid var(--turquoise); background: rgb(255 248 224 / 0.75); }
+.delegation[data-forbidden="true"] { border-top-color: var(--carnelian); }
+.delegation header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 0.5rem 1rem; }
+.delegation header div { display: grid; }
+.delegation header strong { font: 400 1.2rem/1.15 var(--display); }
+.delegation header div span { color: var(--ink-soft); }
+.delegation .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); column-gap: 1.8rem; }
+.delegation .answers li { border-color: rgb(125 92 34 / 0.4); background: rgb(255 252 240 / 0.6); }
+.market-laws { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: 0.9rem; }
+.market-laws li { display: grid; align-content: start; gap: 0.4rem; padding: 0.8rem 0.9rem; border-top: 3px solid var(--sand-deep); background: rgb(255 248 224 / 0.6); }
+.market-laws li > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem; }
+.decree { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; margin-block: 0.8rem; }
+.plain-steps { display: grid; gap: 0.3rem; padding-left: 1.3rem; list-style: decimal; }
+.accusation { display: grid; gap: 0.15rem; padding: 0.6rem 0.8rem; border-left: 3px solid #cfa9f0; background: rgb(12 10 22 / 0.45); }
+.accusation em { color: #cfa9f0; }
+
+/* Légendes */
+.road-kinds { display: grid; gap: 0.25rem; }
+.road-kinds li { display: flex; align-items: center; gap: 0.5rem; }
+.map-legend .road-kinds i { border: 0; border-radius: 0; flex: none; width: 1.8rem; height: 0.35rem; background: #d9b877; }
+.map-legend .road-kinds i[data-kind="track"] { background: repeating-linear-gradient(90deg, #d9b877 0 6px, transparent 6px 9px); }
+.map-legend .road-kinds i[data-kind="reinforced"] { height: 0.5rem; border-block: 1px solid #f3dfb0; background: #b98f55; }
+.map-legend .road-kinds i[data-kind="elevated"] { background: repeating-linear-gradient(90deg, #f0dfb5 0 3px, transparent 3px 8px); }
+.map-legend .road-kinds i[data-kind="hover"] { background: repeating-linear-gradient(90deg, #6ccac0 0 4px, transparent 4px 9px); }
+.map-legend .road-kinds i[data-kind="cargo"] { height: 0.5rem; border-block: 2px solid #e8c77c; background: #3a3340; }
+.map-legend .road-kinds i[data-kind="express"] { height: 0.5rem; border-block: 2px solid #e8c77c; background: #2b9690; }
+.map-legend i[data-line="exposed"] { height: 0; border-top: 3px dashed #b48ad8; }
+
+.info .panel-section + .action { margin-top: 0.9rem; }
+.info .meter + .warning, .info .ratings + .warning { margin-top: 0.8rem; }
+.summat-room .ledger li > div { flex: 1; }
+
+@media (max-width: 900px) {
+  .caravan-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .caravan-facts, .caravan-row > .meter { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .recipe { flex-wrap: nowrap; gap: 0.35rem; padding: 0.9rem 0.4rem; }
+  .recipe em { display: none; }
+  .recipe-works { flex: 0 1 6.5rem; padding-inline: 1rem; }
+  .recipe-works::before, .recipe-works::after { width: 0.8rem; }
+  .caravan-row { grid-template-columns: minmax(0, 1fr); }
+}

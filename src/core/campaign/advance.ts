@@ -1,6 +1,7 @@
 import { DAYS_PER_WEEK, weekOf } from "@/core/calendar";
 import { advanceAims } from "@/core/aims";
 import { completeProjects } from "@/core/capital";
+import { advanceCitiesDay, advanceCitiesWeek } from "@/core/cities";
 import { advanceDynasty } from "@/core/dynasty";
 import {
   HISTORY_WEEKS, createReport, drawEvent, emptyBook, listAlerts, nextStreak, planWeek, reopenMarket, summarizeWeek,
@@ -12,6 +13,8 @@ import { advanceFamilies, settleProposals } from "@/core/families";
 import { gather, notesSince } from "@/core/journal";
 import { advanceRealm } from "@/core/realm";
 import { advanceResearch } from "@/core/research/research";
+import { advanceRoads } from "@/core/roads";
+import { advanceIndustryWeek } from "@/core/summat";
 import { advanceTradeDay, advanceTradeWeek } from "@/core/trade";
 import type { Campaign, ChronicleEntry, CompletionEvent, JournalEntry, NewsItem, ObjectiveId, ResourceId, Stocks, WeekReport } from "@/core/types";
 import { claimProgress } from "./progress";
@@ -64,7 +67,7 @@ export function advanceDay(campaign: Campaign, day = campaign.day): WeekOutcome 
 }
 
 /** Ce qui avance chaque jour. L'ordre est fixe, et chaque système ne passe qu'une fois. */
-const liveDay = (campaign: Campaign): Campaign => refreshBoons(advanceResearch(settleProposals(advanceCovertDay(advanceTradeDay(advanceExpeditions(campaign))))));
+const liveDay = (campaign: Campaign): Campaign => refreshBoons(advanceResearch(settleProposals(advanceCovertDay(advanceTradeDay(advanceCitiesDay(advanceExpeditions(campaign)))))));
 
 /** Clôt la semaine : la production, le marché, la dynastie, les royaumes et les familles y avancent ensemble, dans cet ordre. */
 function closeWeek(lived: Campaign, before: Campaign): WeekOutcome {
@@ -110,7 +113,10 @@ function closeWeek(lived: Campaign, before: Campaign): WeekOutcome {
   // Le reste du monde vient après Memses : ses armées et ses provinces ont déjà été payées par le bilan.
   next = advanceFamilies(advanceExploration(advanceRealm(next)));
   // Le commerce passe en dernier : il voit les frontières, les guerres et les maisons de la semaine nouvelle.
-  next = advanceCovertWeek(advanceTradeWeek(next, campaign, (kingdomId, good) => isBanned(next, kingdomId, good)));
+  next = advanceTradeWeek(next, campaign, (kingdomId, good) => isBanned(next, kingdomId, good));
+  // Les villes et les routes vivent, puis l'industrie range sa semaine : ses matières ont été payées par le bilan.
+  next = advanceIndustryWeek(advanceRoads(advanceCitiesWeek(next)), campaign, flows.crystals.income);
+  next = advanceCovertWeek(next);
   const claimed = claimProgress(advanceAims(next));
   const known = new Set(before.dynasty.chronicle.map(({ id }) => id));
   const chronicle = claimed.campaign.dynasty.chronicle.filter(({ id }) => !known.has(id));
