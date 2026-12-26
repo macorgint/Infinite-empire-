@@ -1,3 +1,5 @@
+import { explorationTextsFr } from "./fr/explorationTexts";
+import { live, type Full } from "./language";
 import type { Compass } from "@/core/atlas";
 import type { ExplorerSkill } from "@/core/exploration";
 import type {
@@ -120,7 +122,7 @@ const mysteries: Record<MysteryId, MysteryText> = {
   },
 };
 
-export const explorationTexts = {
+const englishExplorationTexts = {
   tabs: { expeditions: "Expeditions", discoveries: "Discoveries", mysteries: "Mysteries", deposits: "Deposits" },
   sections: "Exploration sections",
   expedition: "Expedition",
@@ -185,3 +187,5 @@ export const explorationTexts = {
   },
   insight: "insight", prestige: "prestige",
 };
+export const explorationTexts = live(englishExplorationTexts, explorationTextsFr);
+export type ExplorationTexts = Full<typeof englishExplorationTexts>;

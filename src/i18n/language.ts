@@ -36,10 +36,10 @@ export function recallLanguage(): void {
 /* ---------- Des textes vivants ---------- */
 
 /** Traduction d'un ensemble de textes : tout y est facultatif, l'anglais comble les trous. */
-export type Translation<T> = T extends (...args: never[]) => unknown ? T : T extends readonly unknown[] ? T : T extends object ? { readonly [Key in keyof T]?: Translation<T[Key]> } : T;
+export type Translation<T> = T extends (...args: infer A) => string ? (...args: A) => string : T extends (...args: never[]) => unknown ? T : T extends readonly unknown[] ? T : T extends object ? { readonly [Key in keyof T]?: Translation<T[Key]> } : T;
 
 /** Traduction complète : le compilateur refuse un fichier français où il manque un texte. */
-export type Full<T> = T extends (...args: never[]) => unknown ? T : T extends readonly unknown[] ? T : T extends object ? { readonly [Key in keyof T]: Full<T[Key]> } : T extends string ? string : T;
+export type Full<T> = T extends (...args: infer A) => string ? (...args: A) => string : T extends (...args: never[]) => unknown ? T : T extends readonly unknown[] ? T : T extends object ? { readonly [Key in keyof T]: Full<T[Key]> } : T extends string ? string : T;
 
 /** Le français élide « de » et « que » devant une voyelle, que le nom vienne du jeu ou du texte. */
 export const elide = (text: string): string => text.replace(/(^|[^\p{L}'])([Dd]|[Qq]u|[Jj]usqu)e (?=[aeiouàâäéèêëîïôöûüœAEIOUÀÂÄÉÈÊËÎÏÔÖÛÜŒ])/gu, "$1$2'");

@@ -1,0 +1,40 @@
+import type { AimTexts } from "../aimTexts";
+import { nb } from "./words";
+
+export const aimTextsFr: AimTexts = {
+  title: "Desseins du règne", intro: "Le conseil propose jusqu'à trois desseins, tirés de ce que l'empire peut vraiment faire aujourd'hui. Aucun n'est une obligation.",
+  style: "Comment voulez-vous régner ?", none: "Le conseil réfléchit. Un nouveau dessein viendra d'ici quelques semaines.", drop: "Mettre de côté", see: "Tous les desseins",
+  progress: (value, target) => `${value} sur ${target}`, reward: (parts) => `Récompense : ${parts}`, prestige: (amount) => `${amount} de prestige`, insight: (amount) => `${amount} de savoir`,
+  achieved: (count) => (count < 2 ? `${count} dessein accompli` : `${count} desseins accomplis`),
+  styles: {
+    balanced: { name: "Équilibré", text: "Un peu de tout, la guerre en dernier." }, peaceful: { name: "Pacifique", text: "Famille, découvertes et science. Ni conquête, ni contrebande." }, commercial: { name: "Commercial", text: "Caravanes, contrats et riches maisons marchandes." },
+    scientific: { name: "Scientifique", text: "Techniques, savoir ancien et expéditions." }, expansionist: { name: "Expansionniste", text: "Plus de terres et une armée plus forte." },
+  },
+  fields: { exploration: "Exploration", dynasty: "Dynastie", science: "Technologie", commerce: "Commerce", covert: "Clandestin", expansion: "Royaume" },
+  kinds: {
+    chartLands: { title: "Cartographier de nouvelles provinces", text: "Envoyer des expéditions jusqu'à ce que quatre provinces de plus soient entièrement connues." },
+    solveMystery: { title: "Résoudre un mystère", text: "Localiser le lieu, l'étudier, rapporter ce qu'il garde, puis décider de son sort." },
+    findDeposit: { title: "Trouver un gisement rare", text: "Obsidienne, cristaux, or ou sanctuaire. Les expéditions de prospection les voient le mieux." },
+    openDeposits: { title: "Ouvrir un gisement", text: "Exploiter un gisement connu dans vos provinces. Certains donnent aussi des minéraux rares à exporter." },
+    trainExplorers: { title: "Former un corps d'explorateurs", text: "Deux personnes de plus avec au moins deux voyages derrière elles." },
+    raiseChildren: { title: "Élever une relève capable", text: "Un enfant de la maison termine son éducation avec de bons ou de brillants résultats." },
+    foreignUnion: { title: "S'unir à une cour étrangère", text: "Une union ouvre des portes, et parfois des revendications." },
+    endFeud: { title: "Mettre fin à une querelle de maisons", text: "Arbitrer, équilibrer vos faveurs, et ramener les deux maisons sur un terrain neutre." },
+    loyalHouses: { title: "Gagner les grandes maisons", text: "Deux maisons de plus bien disposées envers le trône." },
+    learnTechniques: { title: "Apprendre deux techniques", text: "Deux techniques, de n'importe quelle tradition." },
+    masterBranch: { title: "Maîtriser toute une tradition", text: "Apprendre chaque technique de cette tradition." },
+    ancientScience: { title: "Retrouver un savoir ancien", text: "Apprendre une technique d'archéologie de plus. Les mystères en détiennent les clés." },
+    leadLearning: { title: "Mener le monde connu par le savoir", text: "Dépasser chaque royaume qui en sait encore plus que vous." },
+    tradeNetwork: { title: "Étendre le réseau commercial", text: "Tenir des routes avec plus de partenaires à la fois." },
+    greatExporter: { title: "Devenir un grand exportateur", text: "Augmenter vos ventes sur les neuf dernières semaines." },
+    merchantHouse: { title: "Faire une dynastie marchande", text: "Laisser les membres de cette maison mener des caravanes jusqu'à ce que sa fortune grandisse." },
+    tradingPosts: { title: "Fonder un comptoir", text: "Une maison de commerce permanente dans une ville étrangère." },
+    honourContracts: { title: "Honorer un contrat", text: "Livrer chaque cargaison jusqu'au dernier jour." },
+    covertContact: { title: "Rencontrer le marché de l'ombre", text: "Réussir une affaire clandestine. Le profit est réel, et le risque aussi." },
+    quietBusiness: { title: "Rester dans l'ombre", text: "Trois affaires clandestines de plus, sans affaire ouverte ni sanction quand la dernière s'achève." },
+    growRealm: { title: "Étendre le royaume", text: "Deux provinces de plus, par des missions, des traités ou la guerre." },
+    strongArmy: { title: "Renforcer l'armée", text: "Recruter jusqu'à ce que vos forces atteignent la cible." },
+  },
+  house: (name) => `maison ${name}`,
+  notes: { met: (title, subject, prestige) => `Dessein accompli : ${title.toLowerCase()}${subject ? ` (${subject})` : ""}. ${prestige} de prestige gagnés.` },
+};

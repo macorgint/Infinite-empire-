@@ -1,3 +1,5 @@
+import { familyTextsFr } from "./fr/familyTexts";
+import { live, type Full } from "./language";
 import type { HonourRefusal, LawRefusal, MatchReason, MatchRefusal, MatterRefusal, Odds, PlotAnswer, PlotRefusal, StanceReason } from "@/core/families";
 import type { BondKind, BondReason, EducationGrade, EducationPath, HouseKind, HouseRecordKind, Kin, LifeStage, MatterKind, OfferId, PlotKind, WishId } from "@/core/types";
 
@@ -144,7 +146,7 @@ const refusals: Record<Exclude<(HonourRefusal | LawRefusal | MatchRefusal | Matt
   weakThrone: "You need 45 legitimacy to punish a great house.", notPupil: "Only children of the house from 4 to 15 can be taught.", mentor: "This teacher is no longer available.",
 };
 
-export const familyTexts = {
+const englishFamilyTexts = {
   houseKinds, kin, bonds, bondReasons, stages, paths, grades, wishes, plots, plotAnswers, matters, records, stanceReasons, matchReasons, odds, offers, refusals,
   house: (name: string) => `House ${name}`,
   openTree: "Show in the family tree",
@@ -183,3 +185,5 @@ export const familyTexts = {
     hint: "Drag to move, choose a person to open their record. The turquoise line leads to the heir, and small numbers give the order of succession.", rank: (rank: number) => `Number ${rank} in line`, legend: { line: "Line of succession", union: "Marriage", adopted: "Adoption", dead: "Deceased" },
   },
 };
+export const familyTexts = live(englishFamilyTexts, familyTextsFr);
+export type FamilyTexts = Full<typeof englishFamilyTexts>;

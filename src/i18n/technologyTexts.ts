@@ -1,3 +1,5 @@
+import { technologyTextsFr } from "./fr/technologyTexts";
+import { live, type Full } from "./language";
 import type { AdvancedGood, Funding, MilitaryPower, TechBranch, TechId, TransportId } from "@/core/types";
 import type { ScienceFactorId, TechStatus } from "@/core/research";
 
@@ -163,7 +165,7 @@ const funding: Record<Funding, { name: string; text: string }> = {
   generous: { name: "Generous", text: "60 cobalt and 0.6 crystals each week. Research is 35% faster." },
 };
 
-export const technologyTexts = {
+const englishTechnologyTexts = {
   technologies, branches, powers, goods, transports, factors, statuses, funding,
   tabs: { tree: "Technology tree", research: "Research", known: "Known techniques" },
   sections: "Technology sections",
@@ -203,3 +205,5 @@ export const technologyTexts = {
     idle: "The laboratories have finished their work and await a new project.", branch: (name: string) => `Everything known about ${name} has been mastered.`,
   },
 };
+export const technologyTexts = live(englishTechnologyTexts, technologyTextsFr);
+export type TechnologyTexts = Full<typeof englishTechnologyTexts>;
