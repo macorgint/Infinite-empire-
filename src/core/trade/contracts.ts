@@ -102,7 +102,7 @@ type Result = { ok: true; campaign: Campaign } | { ok: false; refusal: ContractR
 type Carrier = Pick<RouteOrder, "transport" | "guard" | "merchantId">;
 
 /** Signe un contrat et ouvre aussitôt la route qui le sert. */
-function sign(campaign: Campaign, terms: ContractTerms, carrier: Carrier, isBanned: (good: GoodId) => boolean): Result {
+export function signTerms(campaign: Campaign, terms: ContractTerms, carrier: Carrier, isBanned: (good: GoodId) => boolean): Result {
   if (activeAgreements(campaign).length >= MAX_AGREEMENTS) return { ok: false, refusal: { reason: "agreementLimit", max: MAX_AGREEMENTS } };
   const { trade, day } = campaign;
   const id = `contract-${trade.nextId}`;
@@ -120,7 +120,7 @@ function sign(campaign: Campaign, terms: ContractTerms, carrier: Carrier, isBann
 export function acceptOffer(campaign: Campaign, offerId: string, carrier: Carrier, isBanned: (good: GoodId) => boolean = () => false): Result {
   const offer = campaign.trade.offers.find(({ id, until }) => id === offerId && until > campaign.day);
   if (!offer) return { ok: false, refusal: { reason: "offerGone" } };
-  const result = sign(campaign, offer, carrier, isBanned);
+  const result = signTerms(campaign, offer, carrier, isBanned);
   return result.ok ? { ok: true, campaign: { ...result.campaign, trade: { ...result.campaign.trade, offers: result.campaign.trade.offers.filter(({ id }) => id !== offerId) } } } : result;
 }
 export const declineOffer = (campaign: Campaign, offerId: string): Campaign => ({ ...campaign, trade: { ...campaign.trade, offers: campaign.trade.offers.filter(({ id }) => id !== offerId) } });
@@ -129,7 +129,7 @@ export function proposeContract(campaign: Campaign, proposal: Proposal, carrier:
   const terms = proposedTerms(campaign, proposal);
   if (!terms) return { ok: false, refusal: { reason: "noPath" } };
   if (judgeProposal(campaign, proposal).total < 0) return { ok: false, refusal: { reason: "unwilling" } };
-  return sign(campaign, terms, carrier, isBanned);
+  return signTerms(campaign, terms, carrier, isBanned);
 }
 
 /* ---------- Tenir parole ---------- */

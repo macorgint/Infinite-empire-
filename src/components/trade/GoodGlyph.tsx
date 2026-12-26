@@ -19,6 +19,9 @@ const SIGNS: Record<AdvancedGood, ReactNode> = {
   armaments: <><path d="M5 21 17 6M14 5l6-2-1 6z" /><path d="m19 21-7-9M8 7 5 3" /></>,
   reactorParts: <><path d="M12 3 20 7.500v9L12 21l-8-4.500v-9Z" /><circle cx="12" cy="12" r="3.500" /><path d="M12 8.500V3M9 14l-5 2.500M15 14l5 2.500" /></>,
   prototypes: <><path d="M6 20h12M8 20c-4-6 0-9 4-9s8 3 4 9M12 11V7" /><circle cx="12" cy="5" r="2" /></>,
+  // Le Summ se reconnaît à sa tige à trois feuilles, le Summat à son flacon taillé autour d'un cristal.
+  summ: <><path d="M12 21V9M12 15c-5 0-7-3-7-7 5 0 7 3 7 7ZM12 13c5 0 7-3 7-7-5 0-7 3-7 7ZM12 9c-2-2-2-4 0-6 2 2 2 4 0 6Z" /></>,
+  summat: <><path d="M8 3h8v4l3 4v8l-2 2H7l-2-2v-8l3-4Z" /><path d="m12 10 3 3.500-3 5-3-5Z" /></>,
   relics: <><path d="M8 21h8M9 21c-5-5-4-11 0-13h6c4 2 5 8 0 13M9 8V5h6v3" /><path d="M9 13h6M10 16.500h4" /></>,
 };
 

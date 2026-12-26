@@ -13,10 +13,12 @@ import {
   type ContractRefusal, type LeverageRefusal, type PostRefusal, type Proposal, type RouteOrder, type RouteRefusal, type SaleRefusal,
 } from "@/core/trade";
 import type { AdvancedGood, CustomsPolicy, IncidentAnswer, KingdomId, SettlementId } from "@/core/types";
+import { isCivic, performCivic, type CivicAct, type CivicRefusal } from "./civicActs";
 import type { Campaign, CharacterId, DepositId, EducationPath, Funding, HouseId, MysteryChoice, MysteryId, OfferId, Playstyle, SuccessionLaw, TechId } from "@/core/types";
 
 /** Tout ce que le joueur ordonne aux systèmes vivants : exploration, recherche, commerce et familles. */
 export type LivingAct =
+  | CivicAct
   | { kind: "launch"; order: ExpeditionOrder }
   | { kind: "recall"; id: string }
   | { kind: "settleMystery"; id: MysteryId; choice: MysteryChoice }
@@ -58,7 +60,7 @@ export type LivingAct =
   | { kind: "answerIncident"; id: string; answer: IncidentAnswer };
 type Carrier = Pick<RouteOrder, "transport" | "guard" | "merchantId">;
 
-export type LivingRefusal = ExpeditionRefusal | MineRefusal | EducationRefusal | HonourRefusal | LawRefusal | MatchRefusal | MatterRefusal | PlotRefusal | TechRefusal | TeamRefusal | RouteRefusal | ContractRefusal | PostRefusal | LeverageRefusal | SaleRefusal | CovertRefusal | AnswerRefusal;
+export type LivingRefusal = CivicRefusal | ExpeditionRefusal | MineRefusal | EducationRefusal | HonourRefusal | LawRefusal | MatchRefusal | MatterRefusal | PlotRefusal | TechRefusal | TeamRefusal | RouteRefusal | ContractRefusal | PostRefusal | LeverageRefusal | SaleRefusal | CovertRefusal | AnswerRefusal;
 type LivingResult = { ok: true; campaign: Campaign } | { ok: false; refusal: LivingRefusal };
 
 /** Exécute un ordre. Un ordre devenu sans objet rend la partie telle quelle ; ses effets durables valent aussitôt. */
@@ -69,6 +71,7 @@ export function executeLiving(campaign: Campaign, act: LivingAct): LivingResult 
 
 function perform(campaign: Campaign, act: LivingAct): LivingResult {
   const done = (next: Campaign): LivingResult => ({ ok: true, campaign: next });
+  if (isCivic(act)) return performCivic(campaign, act);
   switch (act.kind) {
     case "launch":
       return launchExpedition(campaign, act.order);

@@ -1,7 +1,9 @@
 import { aimTexts } from "./aimTexts";
 import { familyTexts } from "./familyTexts";
 import { explorationTexts } from "./explorationTexts";
+import { cityTexts } from "./cityTexts";
 import { covertTexts } from "./covertTexts";
+import { summatTexts } from "./summatTexts";
 import { technologyTexts } from "./technologyTexts";
 import { tradeTexts } from "./tradeTexts";
 import type { UpcomingKind } from "@/core/simulation";
@@ -10,7 +12,7 @@ import type { JournalTopic, Speed } from "@/core/types";
 const speeds: Record<Speed, string> = { slow: "Slow", normal: "Normal", fast: "Fast", veryFast: "Very fast" };
 
 const topics: Record<JournalTopic, string> = {
-  exploration: "Exploration", family: "Families", technology: "Technology", trade: "Trade", covert: "Covert", dynasty: "Dynasty", realm: "Realm",
+  exploration: "Exploration", family: "Families", technology: "Technology", trade: "Trade", covert: "Covert", dynasty: "Dynasty", realm: "Realm", city: "Cities", industry: "Summat industry",
 };
 
 const upcoming: Record<UpcomingKind, string> = {
@@ -25,6 +27,8 @@ export const livingTexts = {
   technology: technologyTexts,
   trade: tradeTexts,
   covert: covertTexts,
+  cities: cityTexts,
+  summat: summatTexts,
   time: {
     label: "Time",
     play: "Let time run",

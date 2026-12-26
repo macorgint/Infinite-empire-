@@ -47,6 +47,11 @@ const modifiers: Record<ModifierId, string> = {
 const sources: Record<BaseSource, string> = {
   ...modifiers,
   fields: "City fields",
+  cities: "Your cities",
+  cityNeeds: "Needs of your cities",
+  cityUpkeep: "Works of your cities",
+  roadCare: "Trade roads",
+  summatWorks: "Summat facilities",
   cityWells: "Old city wells",
   oldQuarry: "Old quarry",
   veins: "Surface veins",

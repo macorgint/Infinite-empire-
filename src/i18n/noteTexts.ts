@@ -1,4 +1,4 @@
-import type { AimId, Campaign, ForeignReaction, GoodId, IncidentOutcome, JournalKind, MysteryId, MysteryStage, RouteEventId, SuccessionLaw, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
+import type { AimId, Campaign, CityStage, SummatAffairId, SummatLaw, SummatPolicy, WorkId, ForeignReaction, GoodId, IncidentOutcome, JournalKind, MysteryId, MysteryStage, RouteEventId, SuccessionLaw, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
 import { aimSubject, aimTexts as a } from "./aimTexts";
 import { dynastyTexts } from "./dynastyTexts";
 import { explorationTexts as x } from "./explorationTexts";
@@ -7,6 +7,8 @@ import { describeUnlock } from "./describeResearch";
 import { technologyTexts as s } from "./technologyTexts";
 import { technology } from "@/core/research/technologies";
 import { siteNameOf } from "./siteNames";
+import { cityTexts as c } from "./cityTexts";
+import { summatTexts as su } from "./summatTexts";
 import { covertTexts as cv } from "./covertTexts";
 import { goodName } from "./goodNames";
 import { grandTexts as g } from "./grandTexts";
@@ -84,6 +86,18 @@ export const NOTE_TEXTS: Partial<Record<JournalKind, Teller>> = {
   embargoLifted: ({ kingdom, by }) => cv.notes.embargoLifted(String(kingdom), String(by)),
   affairClosed: ({ kingdom, outcome }) => cv.notes.affairClosed(String(kingdom), cv.outcomes[outcome as IncidentOutcome]),
   tolerated: ({ good, kingdom }) => cv.notes.tolerated(G(good), String(kingdom)),
+  cityFounded: ({ city, province, days }) => c.notes.cityFounded(String(city), String(province), Number(days)),
+  citySettled: ({ city }) => c.notes.citySettled(String(city)),
+  cityChartered: ({ city }) => c.notes.cityChartered(String(city)),
+  cityGrown: ({ city, stage }) => c.notes.cityGrown(String(city), c.stages[Number(stage) as CityStage].name),
+  cityTroubled: ({ city }) => c.notes.cityTroubled(String(city)),
+  workDone: ({ city, work, level }) => c.notes.workDone(String(city), c.works[work as WorkId].name, Number(level)),
+  roadDamaged: ({ town }) => c.roads.note(String(town)),
+  caravanLost: ({ town, count }) => c.fleet.lost(String(town), Number(count)),
+  summatLaw: ({ kingdom, law }) => su.notes.law(String(kingdom), su.laws[law as SummatLaw].name),
+  summatPolicy: ({ policy }) => su.notes.policy(su.policies[policy as SummatPolicy].name),
+  summatDelegation: ({ kingdom, name, quantity, law }) => su.notes.delegation(String(name), String(kingdom), Number(quantity), su.laws[law as SummatLaw].name),
+  summatAffair: ({ affair, kingdom }) => su.notes.affair(su.affairs[affair as SummatAffairId].title, String(kingdom)),
   goalMet: ({ aim, prestige, subject }, campaign) => a.notes.met(a.kinds[aim as AimId].title, aimSubject(campaign, aim as AimId, String(subject) || null), Number(prestige)),
   mysterySolved: ({ mystery, choice, prestige, insight }) => `${x.mysteries[mystery as MysteryId].settled[choice as "study"]} ${prestige} prestige and ${insight} insight gained.`,
 };

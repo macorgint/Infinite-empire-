@@ -1,5 +1,5 @@
 import type { ResourceId } from "./resources";
-import type { DepositKind, LandmarkKind, ProvinceId, RegionId, RegionKind, SettlementType } from "./world";
+import type { DepositKind, LandmarkKind, ProvinceId, RegionId, RegionKind, SettlementType, TileLayers } from "./world";
 
 /** Lieu de la carte qu'une expédition peut trouver ou étudier. */
 export interface Site {
@@ -34,4 +34,8 @@ export interface Atlas {
   /** Lieux posés sur chaque case qui en porte. */
   sitesAt: Readonly<Record<number, readonly string[]>>;
   capitalTile: number;
+  /** Couches du monde, lues telles quelles : le sol d'une ville ou d'un champ s'y juge. */
+  ground: Pick<TileLayers, "biome" | "landform" | "elevation" | "water" | "fertility" | "rainfall" | "temperature">;
+  /** Géographie d'avant les villes et les routes de la partie ; nulle quand rien ne s'y ajoute. */
+  base: Atlas | null;
 }

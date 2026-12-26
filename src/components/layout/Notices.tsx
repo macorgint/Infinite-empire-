@@ -92,7 +92,7 @@ function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; on
 }
 
 export const NOTE_ICONS: Readonly<Record<JournalTopic, IconName>> = {
-  exploration: "exploration", family: "dynasty", technology: "technology", trade: "trade", covert: "covert", dynasty: "court", realm: "government",
+  exploration: "exploration", family: "dynasty", technology: "technology", trade: "trade", covert: "covert", dynasty: "court", realm: "government", city: "capital", industry: "trade",
 };
 
 const durationOf = (days: number) => t.capital.duration(weeksFor(days));

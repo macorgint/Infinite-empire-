@@ -8,12 +8,15 @@ import { createRealm } from "@/core/realm";
 import { UNTAUGHT } from "@/core/research/state";
 import { NO_COVERT } from "@/core/covert/state";
 import { NO_AIMS } from "@/core/aims/state";
+import { NO_CITIES, settleSeats } from "@/core/cities";
+import { NO_ROADS, layForeignRoads } from "@/core/roads";
+import { NO_INDUSTRY, firstLaws } from "@/core/summat";
 import { NO_TRADE } from "@/core/trade/state";
 import { NEW_CLOCK } from "@/core/simulation/clock";
 import type { Building, BuildingType, Campaign, CapitalLand, ProvinceId, Stocks, World } from "@/core/types";
 import { createWorldIndex } from "@/core/world";
 
-export const CAMPAIGN_FORMAT = 7;
+export const CAMPAIGN_FORMAT = 8;
 
 /** Ce que possède le joueur au premier jour, dans tous les mondes. */
 export const STARTING_EMPIRE: {
@@ -31,6 +34,12 @@ export function landOf(world: World, provinceId: ProvinceId): CapitalLand {
   const { fertility, minerals, water, terrain } = province;
   return { fertility, minerals, water, terrain };
 }
+
+/** Donne aux cours étrangères leurs villes et leurs routes, et à chaque royaume sa loi sur le Summat. */
+export const settleWorld = (campaign: Campaign): Campaign => {
+  const settled = settleSeats({ ...campaign, industry: { ...campaign.industry, laws: firstLaws(campaign) } });
+  return layForeignRoads(settled, settled.realm.lanes.length);
+};
 
 export function startCampaign(world: World): Campaign {
   const { capital } = createWorldIndex(world);
@@ -58,10 +67,13 @@ export function startCampaign(world: World): Campaign {
     trade: NO_TRADE,
     covert: NO_COVERT,
     aims: NO_AIMS,
+    cities: NO_CITIES,
+    roads: NO_ROADS,
+    industry: NO_INDUSTRY,
     clock: NEW_CLOCK,
     atlas: createAtlas(world),
     journal: EMPTY_JOURNAL,
   } satisfies Omit<Campaign, "realm" | "exploration">;
   const campaign: Omit<Campaign, "realm"> = { ...base, exploration: unexplored(base) };
-  return beginExploration({ ...campaign, realm: createRealm(world, campaign, 0) });
+  return beginExploration(settleWorld({ ...campaign, realm: createRealm(world, campaign, 0) }));
 }

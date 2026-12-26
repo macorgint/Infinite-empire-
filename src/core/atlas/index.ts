@@ -2,6 +2,8 @@ import type { Atlas, Site, World } from "@/core/types";
 import { BIOME, FEATURE } from "@/core/world/biomes";
 import { TILE_COUNT, forNeighbors, hexDistance, tileAt, tileIndex } from "@/core/world/hex";
 
+export * from "./dress";
+
 /** Jours de marche et danger de chaque milieu. Un milieu absent ne se traverse pas. */
 const GROUND: Readonly<Record<number, readonly [days: number, hazard: number]>> = {
   [BIOME.deepDesert!]: [1.4, 4], [BIOME.dunes!]: [1.7, 5], [BIOME.rocky!]: [1.2, 3], [BIOME.highlands!]: [1.4, 3], [BIOME.mountains!]: [3, 7], [BIOME.volcanic!]: [1.9, 7],
@@ -34,6 +36,8 @@ export function createAtlas(world: World): Atlas {
     sites: Object.fromEntries(sites.map((site) => [site.id, site])),
     sitesAt,
     capitalTile: capital.tile,
+    ground: { biome: tiles.biome, landform: tiles.landform, elevation: tiles.elevation, water: tiles.water, fertility: tiles.fertility, rainfall: tiles.rainfall, temperature: tiles.temperature },
+    base: null,
   };
 }
 

@@ -1,4 +1,5 @@
 import type { BuildingType } from "./capital";
+import type { WorkId } from "./civilization";
 import type { CharacterId } from "./dynasty";
 import type { Boons } from "./empire";
 import type { MysteryId } from "./exploration";
@@ -25,6 +26,8 @@ export type TechId =
   | "supplyNetworks" | "guidedConvoys" | "expeditionaryLogistics"
   | "battlefieldMedicine" | "medicalNetworks"
   | "crystalResonance" | "lostNepharianEngineering" | "precursorTechnology"
+  | "desertAgriculture" | "summCultivation" | "summYieldOptimization"
+  | "advancedStorage" | "crystalSummInteraction" | "summatProcessing" | "industrialRefining" | "qualityControl" | "commercialDistribution"
   | "orbitalObservation" | "longRangeExploration" | "deepSpaceSignals" | "orbitalInfrastructure";
 
 export type TechTier = 1 | 2 | 3 | 4 | 5;
@@ -37,6 +40,8 @@ export type TechUnlock =
   | { kind: "unit"; unit: UnitId }
   | { kind: "good"; good: AdvancedGood }
   | { kind: "transport"; transport: TransportId }
+  /** Ouvrage d'une ville ou de ses terres. */
+  | { kind: "work"; work: WorkId }
   /** Pouvoir militaire nouveau : une façon d'agir, pas un chiffre. */
   | { kind: "power"; power: MilitaryPower };
 
@@ -48,7 +53,7 @@ export interface Technology {
   branch: TechBranch;
   tier: TechTier;
   /** Rang dans sa branche, quand deux techniques partagent le même âge. */
-  lane: 0 | 1;
+  lane: 0 | 1 | 2;
   requires: readonly TechId[];
   /** Mystère qu'il faut avoir étudié sur place : aucun laboratoire ne le remplace. */
   mystery: MysteryId | null;

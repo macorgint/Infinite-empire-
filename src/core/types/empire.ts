@@ -8,6 +8,8 @@ export type EmpireEffectId =
   | EffectId
   | "expeditionSpeed" | "expeditionSafety" | "sight"
   | "caravanSpeed" | "caravanLoad" | "caravanSafety" | "tradeIncome" | "cover"
+  /** Récolte de Summ, rendement des usines, réserves et vente du Summat. */
+  | "summYield" | "summatOutput" | "summStorage" | "summatTrade"
   | "schooling"
   | "armyPower" | "armyUpkeep" | "recruitCost" | "marchSpeed"
   /** Besoins en vivres d'une armée, pertes soignées, travaux de siège, part du hasard retirée et ordre dans les rangs. */
