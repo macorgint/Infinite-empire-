@@ -1,5 +1,6 @@
 "use client";
 
+import { SummGround } from "@/components/civic/SummGround";
 import { ManagementNotice } from "@/components/province/ManagementNotice";
 import { MarchCard } from "@/components/realm/March";
 import { DepositIcon } from "@/components/ui/DepositIcon";
@@ -79,6 +80,7 @@ export function TilePanel({ tile }: { tile: Tile }) {
       {province && !isWater && (
         <>
           <TileDeposit tile={tile} surveyed={surveyed} />
+          <SummGround tile={tileIndex(tile.id)} landId={province.id} />
           <section className="panel-section">
             <h3>{text.strategy}</h3>
             {traits.length === 0 && <p className="note">{text.noTraits}</p>}

@@ -9,7 +9,7 @@ import { amountOf, merchantOptions, transportOptions } from "@/components/trade/
 import { Facts } from "@/components/ui/Facts";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
-import { ANSWERS, CARE_IDS, bandFor, bannedGoods, blackMarkets, checkOperation, openIncidents, planOperation, viewAnswer, type CovertOrder } from "@/core/covert";
+import { CARE_IDS, answersFor, bandFor, bannedGoods, blackMarkets, checkOperation, openIncidents, planOperation, viewAnswer, type CovertOrder } from "@/core/covert";
 import { hasMet } from "@/core/exploration";
 import { foreignKingdoms } from "@/core/realm";
 import { CATALOGUE } from "@/core/trade";
@@ -22,6 +22,7 @@ import { useCampaign } from "@/state/CampaignProvider";
 
 const sentenceOf = (parts: readonly string[]) => { const list = parts.join(", "); return `${list.charAt(0).toUpperCase()}${list.slice(1)}.`; };
 const text = t.living.covert;
+const { summat } = t.living;
 const ROUTES: readonly CovertRoute[] = ["direct", "detour"];
 
 const Band = ({ risk }: { risk: number }) => <span className="risk-badge" data-risk={bandFor(risk)}>{text.bands[bandFor(risk)]} ({risk}%)</span>;
@@ -153,7 +154,7 @@ function Convoy({ operation }: { operation: CovertOperation }) {
 
 function Affair({ incident }: { incident: Incident }) {
   const { campaign, act } = useCampaign();
-  const { id, kingdomId, siteId, good, quantity, agentId, severity, reaction, fine, told, answerBy } = incident;
+  const { id, kingdomId, siteId, good, quantity, agentId, severity, reaction, fine, told, answerBy, origin, claim, evidence } = incident;
   const agent = agentId ? campaign.dynasty.characters[agentId] : undefined;
   return (
     <article className="whisper affair" data-severity={severity}>
@@ -163,8 +164,9 @@ function Affair({ incident }: { incident: Incident }) {
       </div>
       <p>{text.seized(amountOf(good, quantity), goodName(good), campaign.atlas.sites[siteId]!.name)}. {answerBy !== null && text.answerIn(answerBy - campaign.day)}</p>
       <Facts items={[{ label: text.fine, value: formatNumber(fine) }, ...(told.length > 0 ? [{ label: text.told, value: <KingdomLinks ids={told} /> }] : []), ...(agent && campaign.covert.detained[agent.id] !== undefined ? [{ label: text.held, value: agent.name }] : [])]} />
+      {claim && <div className="accusation"><strong>{summat.accusation.title}</strong><span>{summat.accusation.claim(summat.origins[claim])} {evidence !== undefined && `${summat.accusation.evidence(Math.round(evidence))}.`}</span>{origin && <em>{summat.accusation.truth(summat.origins[origin])}</em>}</div>}
       <ul className="answers">
-        {ANSWERS.map((answer) => {
+        {answersFor(incident).map((answer) => {
           const view = viewAnswer(campaign, incident, answer);
           return (
             <li key={answer}>

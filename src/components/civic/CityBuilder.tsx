@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Order, Reasons } from "@/components/realm/parts";
+import { Order, Price, Reasons } from "@/components/realm/parts";
 import { Facts } from "@/components/ui/Facts";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import {
-  CITY_STAGES, DISTRICTS, PEOPLE, WORKS, administrativeCapacity, charterable, checkCharter, citiesOf, cityById, isForMemses, isSettled, levelsOf, memsesId, moodFactors, peopleOf, reportCity, workDefinition, worksOf,
+  CITY_STAGES, DISTRICTS, PEOPLE, WORKS, administrativeCapacity, charterCost, charterable, checkCharter, citiesOf, cityById, isForMemses, isSettled, levelsOf, memsesId, moodFactors, peopleOf, reportCity, workDefinition, worksOf,
 } from "@/core/cities";
 import { landsOf } from "@/core/realm";
 import type { City, CityId, DistrictId, ResourceId } from "@/core/types";
@@ -58,14 +58,14 @@ export function CityBuilder() {
 }
 
 /** Vieilles villes des provinces de l'empire qui n'ont pas encore de gouverneur. */
-export function Charters({ landId }: { landId?: string }) {
+export function Charters({ landId, only }: { landId?: string; only?: string }) {
   const { campaign, act } = useCampaign();
   const { playerId } = campaign.realm;
-  const towns = landsOf(campaign.realm, playerId).filter(({ id }) => !landId || id === landId).flatMap(({ id }) => charterable(campaign, id));
+  const towns = landsOf(campaign.realm, playerId).filter(({ id }) => !landId || id === landId).flatMap(({ id }) => charterable(campaign, id)).filter(({ id }) => !only || id === only);
   if (towns.length === 0) return null;
   return (
     <ul className="ledger">
-      {towns.map(({ id, name }) => { const refusal = checkCharter(campaign, playerId, id); return <li key={id}><div><strong>{name}</strong><span>{text.found.charterNote}</span></div><Order label={text.found.charter(name)} refusal={refusal && describeFounding(refusal)} onOrder={() => act({ kind: "charterTown", id })} /></li>; })}
+      {towns.map(({ id, name }) => { const refusal = checkCharter(campaign, playerId, id); return <li key={id}><div><strong>{name}</strong><span>{text.found.charterNote}</span></div><Price cost={charterCost(campaign, playerId)} /><Order label={text.found.charter(name)} refusal={refusal && describeFounding(refusal)} onOrder={() => act({ kind: "charterTown", id })} /></li>; })}
     </ul>
   );
 }
@@ -108,7 +108,7 @@ function CityHead({ city }: { city: City }) {
           />
           <details className="disclosure"><summary>{words.inhabitants}</summary><dl className="lines">{PEOPLE.filter((id) => city.people[id] > 0).map((id) => <div key={id}><dt>{text.people[id]}</dt><dd>{formatNumber(city.people[id])}</dd></div>)}</dl></details>
           <details className="disclosure"><summary>{words.whyMood}</summary><Reasons items={moodFactors(campaign, city, report).map(({ id, points }) => ({ id, label: text.moods[id] ?? id, points }))} /></details>
-          <details className="disclosure"><summary>{words.rename}</summary><form className="name-form" onSubmit={(event) => { event.preventDefault(); act({ kind: "renameCity", id: city.id, name }); }}><label className="pick"><span>{text.found.name}</span><input type="text" value={name} maxLength={24} onChange={(event) => setName(event.target.value)} /></label><button type="submit" className="action">{words.rename}</button></form></details>
+          {city.origin === "founded" && <details className="disclosure"><summary>{words.rename}</summary><form className="name-form" onSubmit={(event) => { event.preventDefault(); act({ kind: "renameCity", id: city.id, name }); }}><label className="pick"><span>{text.found.name}</span><input type="text" value={name} maxLength={24} onChange={(event) => setName(event.target.value)} /></label><button type="submit" className="action">{words.rename}</button></form></details>}
         </div>
       )}
     </section>

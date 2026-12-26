@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KingdomLinks, Order, Pick, Price } from "@/components/realm/parts";
+import { LawNotice } from "@/components/civic/LawBadge";
+import { Choices, KingdomLinks, Order, Pick, Price } from "@/components/realm/parts";
 import { LoadPicker, RouteEstimate } from "@/components/trade/routeParts";
 import { amountOf, merchantOptions, ownerName } from "@/components/trade/common";
 import { Facts } from "@/components/ui/Facts";
@@ -9,12 +10,13 @@ import { Icon } from "@/components/ui/Icon";
 import { isBanned } from "@/core/covert";
 import { landOf } from "@/core/realm";
 import {
-  GOOD_IDS, GUARD_IDS, TRANSPORT_IDS, bestMarkets, canUse, checkRoute, cycleDays, heldOf, homeTowns, knownMarkets, loadOf, marketOwner, mostOf, planRoute, routeCost, routeNeeds, siteAtCapital, tollOf, type RouteOrder,
+  CARAVAN_PRICE, GOOD_IDS, GUARD_IDS, TRANSPORT_IDS, bestMarkets, canUse, checkRoute, cycleDays, fitting, freeCaravans, heldOf, homeTowns, knownMarkets, marketOwner, mostOf, openingCost, orderCapacity, pickCaravans, planRoute, routeNeeds, siteAtCapital, tollOf, type RouteOrder,
 } from "@/core/trade";
-import type { Campaign, GoodId, GuardId, Load, Selection, SettlementId, TransportId } from "@/core/types";
+import type { Campaign, CaravanMode, GoodId, GuardId, Load, Selection, SettlementId, TransportId } from "@/core/types";
 import type { WorldIndex } from "@/core/world";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { formatNumber, formatPrice, t } from "@/i18n";
+import { describeAmounts } from "@/i18n/capitalTexts";
 import { describeLivingRefusal } from "@/i18n/describeLiving";
 import { goodName } from "@/i18n/goodNames";
 import { grandTexts } from "@/i18n/grandTexts";
@@ -26,6 +28,8 @@ import { PanelHeading } from "./PanelHeading";
 
 const { route: text } = stageTexts;
 const trade = t.living.trade;
+const { fleet } = t.living.cities;
+const MODES: readonly CaravanMode[] = ["dedicated", "flexible"];
 type Direction = keyof typeof text.directions;
 const DIRECTIONS = Object.keys(text.directions) as Direction[];
 
@@ -124,6 +128,8 @@ function Cargo({ originId, siteId }: { originId: SettlementId | null; siteId: Se
   const [transport, setTransport] = useState<TransportId>("caravan");
   const [guard, setGuard] = useState<GuardId>("none");
   const [merchant, setMerchant] = useState("");
+  const [mode, setMode] = useState<CaravanMode>("dedicated");
+  const [convoy, setConvoy] = useState<readonly string[]>([]);
   const [name, setName] = useState("");
   const owner = marketOwner(campaign, siteId);
   const merchants = merchantOptions(campaign);
@@ -131,14 +137,20 @@ function Cargo({ originId, siteId }: { originId: SettlementId | null; siteId: Se
   const sells = direction !== "import";
   const buys = direction !== "export";
 
+  // Le volume est celui des caravanes choisies : plus de caravanes, ou de meilleures, portent davantage.
+  const free = freeCaravans(campaign, transport);
+  const caravanIds = convoy.filter((id) => free.some((caravan) => caravan.id === id));
+  const staff = { transport, caravanIds, siteId, originId };
+  const chosen = pickCaravans(campaign, staff);
+  const capacity = orderCapacity(campaign, staff);
   const loadFor = (id: GoodId | null, wanted: number | null, isOwned: boolean): { load: Load | null; most: number } => {
     if (!id) return { load: null, most: 0 };
-    const most = Math.max(0, Math.floor(Math.min(mostOf(campaign, transport, id), isOwned ? Math.max(heldOf(campaign, id), 1) : Infinity)));
+    const most = Math.max(0, Math.floor(Math.min(fitting(capacity, id), isOwned ? Math.max(heldOf(campaign, id), 1) : Infinity)));
     return { most, load: most > 0 ? { good: id, quantity: Math.min(most, wanted ?? Math.max(1, Math.round(most * (isOwned ? 0.6 : 0.4)))) } : null };
   };
   const out = loadFor(sells ? good : null, amount, true);
   const home = loadFor(buys ? back : null, backAmount, false);
-  const order: RouteOrder = { name: name || null, originId, siteId, exports: out.load, imports: home.load, transport, guard, merchantId: merchantId || null };
+  const order: RouteOrder = { name: name || null, originId, siteId, exports: out.load, imports: home.load, transport, guard, merchantId: merchantId || null, caravanIds, mode };
   const plan = planRoute(campaign, order);
   const refusal = checkRoute(campaign, order, (id) => isBanned(campaign, owner, id));
   const needs = routeNeeds(campaign, order);
@@ -159,6 +171,14 @@ function Cargo({ originId, siteId }: { originId: SettlementId | null; siteId: Se
           {sells && (held.length === 0 ? <p className="note">{text.noGoods}</p> : <LoadPicker label={trade.plan.good} good={good} quantity={out.load?.quantity ?? 0} most={out.most} options={(good && !held.includes(good) ? [good, ...held] : held).map((id) => optionFor(id, true))} onGood={(id) => { setGood(id); setAmount(null); }} onQuantity={setAmount} />)}
           {buys && <LoadPicker label={trade.plan.back} good={back} quantity={home.load?.quantity ?? 0} most={home.most} options={GOOD_IDS.map((id) => optionFor(id, false))} onGood={(id) => { if (id) setBack(id); setBackAmount(null); }} onQuantity={setBackAmount} />}
           <Pick label={trade.plan.transport} value={transport} options={TRANSPORT_IDS.map((id) => [id, `${t.living.technology.transports[id].name}${canUse(campaign, id) ? "" : ` (${text.locked})`}`] as const)} onPick={(id) => setTransport(id as TransportId)} />
+          <fieldset className="convoy-pick">
+            <legend>{fleet.pick}</legend>
+            {free.map((caravan) => <label key={caravan.id} className="toggle"><input type="checkbox" checked={chosen.some(({ id }) => id === caravan.id)} disabled={chosen.length === 1 && chosen[0]!.id === caravan.id} onChange={(event) => setConvoy(event.target.checked ? [...chosen.map(({ id }) => id), caravan.id] : chosen.filter(({ id }) => id !== caravan.id).map(({ id }) => id))} /><span>{fleet.use(fleet.name(caravan.ordinal))}</span><small>{fleet.level} {caravan.level}, {Math.round(caravan.condition)}%</small></label>)}
+            {free.length === 0 && <p className="note">{fleet.fresh(describeAmounts(CARAVAN_PRICE[transport]))}. {fleet.freshNote}</p>}
+            {out.load && <p className="note">{fleet.limit(amountOf(out.load.good, fitting(capacity, out.load.good)))} {fleet.limitWhy}</p>}
+          </fieldset>
+          <h4>{fleet.mode}</h4>
+          <Choices label={fleet.mode} current={mode} options={MODES.map((id) => ({ id, ...fleet.modes[id] }))} onChoose={setMode} />
           <Pick label={trade.plan.guard} value={guard} options={GUARD_IDS.map((id) => [id, trade.guards[id].name] as const)} onPick={(id) => setGuard(id as GuardId)} />
           <Pick label={trade.plan.merchant} value={merchantId} options={merchants} onPick={setMerchant} />
           <label className="pick"><span>{text.name}</span><input type="text" value={name} maxLength={36} placeholder={text.namePlaceholder} onChange={(event) => setName(event.target.value)} /></label>
@@ -175,7 +195,7 @@ function Cargo({ originId, siteId }: { originId: SettlementId | null; siteId: Se
         <Facts
           items={[
             { label: text.countries, value: <KingdomLinks ids={crossed} /> },
-            { label: text.capacity, value: text.load(formatNumber(loadOf(campaign, transport))) },
+            { label: text.capacity, value: text.load(formatNumber(capacity)) },
             ...(plan ? [{ label: text.frequency, value: text.every(cycleDays(plan.days)) }] : []),
             { label: text.tariffs, value: text.percent(tollOf(campaign, owner)) },
           ]}
@@ -189,8 +209,9 @@ function Cargo({ originId, siteId }: { originId: SettlementId | null; siteId: Se
         )}
       </section>
       <section className="tablet-inset">
+        <LawNotice kingdomId={owner} goods={[out.load?.good, home.load?.good]} />
         <h3>{text.costs}</h3>
-        <Price cost={routeCost(transport)} />
+        <Price cost={openingCost(campaign, order)} />
         <p className="note">{text.confirmText}</p>
         <Order
           label={text.confirm} refusal={refusal && (refusal.reason === "restrictedGood" ? trade.plan.illegal : describeLivingRefusal(refusal))}

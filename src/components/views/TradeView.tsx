@@ -1,5 +1,7 @@
 "use client";
 
+import { CaravansSection } from "@/components/civic/CaravansSection";
+import { SummatSection } from "@/components/civic/SummatSection";
 import { CovertSection } from "@/components/covert/CovertSection";
 import { ContractsSection } from "@/components/trade/ContractsSection";
 import { GoodsSection } from "@/components/trade/GoodsSection";
@@ -25,6 +27,8 @@ export function TradeView() {
       <Tabs name="trade" label={text.sections} tabs={TRADE_TABS} labels={text.tabs} current={tradeTab} onChange={openTrade}>
         {tradeTab === "routes" && <TradeAccounts />}
         {tradeTab === "routes" && <RoutesSection />}
+        {tradeTab === "caravans" && <CaravansSection />}
+        {tradeTab === "summat" && <SummatSection />}
         {tradeTab === "market" && <GoodsSection />}
         {tradeTab === "contracts" && <ContractsSection />}
         {tradeTab === "partners" && <PartnersSection />}

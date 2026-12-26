@@ -8,7 +8,8 @@ import type { Campaign } from "@/core/types";
 import { centerOf } from "@/core/world/hex";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { DAY_LENGTH } from "@/core/simulation";
-import { bestSites, tilesFor } from "@/core/cities";
+import { judgeSite, tilesFor } from "@/core/cities";
+import { tilesOfProvinces } from "@/core/exploration";
 import { SITE_COLORS, createCivicPlan, createConvoys, summCells, type CellPlan } from "@/game/map/civicPlan";
 import { createLivePlan } from "@/game/map/livePlan";
 import { createMapPlan } from "@/game/map/mapPlan";
@@ -65,7 +66,7 @@ export function MapPlanBridge() {
   useMapFeed(useMemo(() => () => gameEvents.emit("convoys:changed", { convoys, pace: paused ? null : DAY_LENGTH[speed] }), [convoys, paused, speed]));
 
   const cells = useMemo((): readonly CellPlan[] => {
-    if (siting?.purpose === "city") return bestSites(campaign, siting.landId, 999).map(({ tile, rating }) => ({ tile, color: SITE_COLORS[rating], alpha: 0.55 }));
+    if (siting?.purpose === "city") return (tilesOfProvinces(campaign.atlas).get(siting.landId) ?? []).map((tile) => ({ tile, color: SITE_COLORS[judgeSite(campaign, tile).rating], alpha: 0.55 }));
     if (siting) return tilesFor(current, siting.cityId, siting.work).map((tile, rank) => ({ tile, color: SITE_COLORS[rank < 3 ? "excellent" : rank < 9 ? "good" : "average"], alpha: 0.5 }));
     return filter === "summ" ? summCells(campaign) : [];
     // eslint-disable-next-line react-hooks/exhaustive-deps -- le jour seul ne change pas la valeur d'une case.

@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { CaravanPanel } from "@/components/civic/CaravanPanel";
+import { CityPanel } from "@/components/civic/CityPanel";
+import { RoadPanel } from "@/components/civic/RoadPanel";
+import { SitingPanel } from "@/components/civic/SitingPanel";
+import { WorkPanel } from "@/components/civic/WorkPanel";
 import { ArmyPanel } from "@/components/panels/ArmyPanel";
 import { LandmarkPanel } from "@/components/panels/LandmarkPanel";
 import { ProvincePanel } from "@/components/panels/ProvincePanel";
@@ -11,6 +16,9 @@ import { TilePanel } from "@/components/panels/TilePanel";
 import { UnknownPanel } from "@/components/panels/UnknownPanel";
 import { ThronePanel } from "@/components/panels/ThronePanel";
 import { Icon } from "@/components/ui/Icon";
+import { cityById, workById } from "@/core/cities";
+import { roadById } from "@/core/roads";
+import { caravanById } from "@/core/trade";
 import { isKnownTile, landsInSight, shareKnown, tilesInSight, tilesOfProvinces } from "@/core/exploration";
 import type { Selection } from "@/core/types";
 import type { WorldIndex } from "@/core/world";
@@ -56,21 +64,24 @@ export function InfoPanel() {
 function useHiddenTile(selection: Selection | null): number | null {
   const { campaign } = useCampaign();
   const { atlas, exploration } = campaign;
-  if (!selection || selection.kind === "army" || selection.kind === "route" || selection.kind === "lane") return null;
+  if (!selection || selection.kind === "army" || selection.kind === "route" || selection.kind === "lane" || selection.kind === "caravan" || selection.kind === "road") return null;
   if (selection.kind === "province") {
     if (landsInSight(campaign).has(selection.id) || shareKnown(campaign, selection.id) > 0) return null;
     return tilesOfProvinces(atlas).get(selection.id)?.[0] ?? null;
   }
-  const tile = selection.kind === "tile" ? tileIndex(selection.id) : (atlas.sites[selection.id]?.tile ?? -1);
+  const tile = selection.kind === "tile" ? tileIndex(selection.id) : selection.kind === "work" ? (workById(campaign, selection.id)?.tile ?? -1) : (atlas.sites[selection.id]?.tile ?? -1);
   return tile < 0 || isKnownTile(exploration, tile) || tilesInSight(campaign).has(tile) ? null : tile;
 }
 
 function PanelContent({ selection }: { selection: Selection | null }) {
   const { index } = useWorld();
   const { campaign } = useCampaign();
-  const { marchingId, routeDraft } = useGameUi();
+  const { marchingId, routeDraft, siting } = useGameUi();
   const army = selection?.kind === "army" ? campaign.realm.armies[selection.id] : undefined;
   if (routeDraft) return <RouteDraftPanel draft={routeDraft} />;
+  if (siting) return <SitingPanel siting={siting} />;
+  if (selection?.kind === "road") { const road = roadById(campaign, selection.id); return road ? <RoadPanel road={road} /> : <ThronePanel />; }
+  if (selection?.kind === "caravan") { const caravan = caravanById(campaign, selection.id); return caravan ? <CaravanPanel caravan={caravan} /> : <ThronePanel />; }
   if (selection?.kind === "route" || selection?.kind === "lane") return <RoutePanel id={selection.id} />;
   // Une armée en attente d'ordre vise la province où se tient l'autre.
   if (army && marchingId === null) return <ArmyPanel army={army} />;
@@ -78,8 +89,14 @@ function PanelContent({ selection }: { selection: Selection | null }) {
 }
 
 function PlacePanel({ index, selection }: { index: WorldIndex; selection: Selection | null }) {
+  const { campaign } = useCampaign();
   const hidden = useHiddenTile(selection);
   if (hidden !== null) return <UnknownPanel tile={hidden} />;
+  // Les villes et les ouvrages vivent dans la partie, pas dans le monde d'origine.
+  const city = selection?.kind === "settlement" ? cityById(campaign, selection.id) : undefined;
+  if (city) return <CityPanel city={city} />;
+  const work = selection?.kind === "work" ? workById(campaign, selection.id) : undefined;
+  if (work) return <WorkPanel work={work} />;
   // Une case de mer ou d'îlot n'a pas de province, mais elle se lit quand même.
   if (selection?.kind === "tile") {
     const tile = index.tile(selection.id);

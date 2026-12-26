@@ -7,7 +7,6 @@ import { convoyOf, pathTo } from "@/core/trade";
 import type { Campaign, CityStage, CultureId, KingdomId, Point, ProvinceId, RoadKind, RoadState, RoadUpgradeId, SettlementId, SummRating, TransportId, WorkCategory, WorkId } from "@/core/types";
 import type { WorldIndex } from "@/core/world";
 import { UNBUILDABLE } from "@/core/world/biomes";
-import { BIOMES } from "@/core/world";
 import { centerOf } from "@/core/world/hex";
 import { LAW_COLORS, kingdomColor, type MapFilter } from "./mapPlan";
 import { knownLanes } from "./routePlan";
@@ -157,6 +156,8 @@ export function createConvoys(campaign: Campaign, index: WorldIndex): readonly C
       isLoaded: route.cargo !== null, isMoving, isTroubled: route.stage === "waiting" && (route.waiting === "blockade" || route.waiting === "trouble" || route.waiting === "closed"),
     };
   });
+  const inSight = tilesInSight(campaign);
+  const isKnown = (tile: number) => inSight.has(tile) || isKnownTile(campaign.exploration, tile);
   const foreign = knownLanes(campaign).filter(({ status }) => status === "active").slice(0, FOREIGN_CONVOYS).flatMap((lane): ConvoyPlan[] => {
     const road = roads.list.find(({ id }) => id === `road-${lane.id}`);
     const seat = atlas.sites[kingdomOf(realm, lane.from).seatId];
@@ -167,9 +168,12 @@ export function createConvoys(campaign: Campaign, index: WorldIndex): readonly C
     const phase = (day + lane.opened * 3 + last) % (leg * 2 + 6);
     const isOut = phase < leg + 3;
     const share = shareOf(isOut ? phase : phase - leg - 3, 0, leg);
+    const at = (isOut ? share : 1 - share) * last;
+    // Sur une terre inconnue, un convoi étranger reste dans la brume.
+    if (!isKnown(road.tiles[Math.round(at)]!)) return [];
     const power = index.power(lane.from);
     return [{
-      id: lane.id, routeId: lane.id, owner: "foreign", culture: power?.culture ?? "duneborn", color: kingdomColor(realm, index, lane.from), transport: "caravan", points: road.tiles.map(centerOf), at: (isOut ? share : 1 - share) * last,
+      id: lane.id, routeId: lane.id, owner: "foreign", culture: power?.culture ?? "duneborn", color: kingdomColor(realm, index, lane.from), transport: "caravan", points: road.tiles.map(centerOf), at,
       direction: isOut ? 1 : -1, length: 3, isLoaded: true, isMoving: true, isTroubled: false,
     }];
   });

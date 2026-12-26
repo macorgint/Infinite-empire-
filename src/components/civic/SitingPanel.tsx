@@ -29,6 +29,7 @@ export function SitingPanel({ siting }: { siting: Siting }) {
   const { campaign } = useCampaign();
   const place = siting.purpose === "city" ? siting.landId : siting.cityId;
   useEffect(() => {
+    if (siting.tile !== null) return;
     const first = siting.purpose === "city" ? bestSites(campaign, siting.landId, 1)[0]?.tile : tilesFor(campaign, siting.cityId, siting.work)[0];
     if (first !== undefined) gameEvents.emit("map:focus", { selection: { kind: "tile", id: tileId(first) } });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seulement quand le but change, pas à chaque jour.

@@ -3,6 +3,7 @@
 import { CitySection } from "@/components/capital/CitySection";
 import { ConstructionSection } from "@/components/capital/ConstructionSection";
 import { GrowthSection } from "@/components/capital/GrowthSection";
+import { CityBuilder } from "@/components/civic/CityBuilder";
 import { CapitalVista } from "@/components/ui/CapitalVista";
 import { Icon } from "@/components/ui/Icon";
 import { Tabs } from "@/components/ui/Tabs";
@@ -28,11 +29,12 @@ export function CapitalView() {
         </button>
       }
     >
-      <CapitalVista level={level} buildings={buildings} />
+      {capitalTab !== "cities" && <CapitalVista level={level} buildings={buildings} />}
       <Tabs name="capital" label={t.capital.sections} tabs={CAPITAL_TABS} labels={t.capital.tabs} current={capitalTab} onChange={(tab) => openCapital(tab)}>
         {capitalTab === "city" && <CitySection onBuild={() => openCapital("build")} />}
         {capitalTab === "build" && <ConstructionSection />}
         {capitalTab === "growth" && <GrowthSection />}
+        {capitalTab === "cities" && <CityBuilder />}
       </Tabs>
     </ViewSheet>
   );

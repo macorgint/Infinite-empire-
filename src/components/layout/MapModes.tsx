@@ -11,8 +11,9 @@ import type { BiomeId, DepositKind, Rarity, RelationStatus } from "@/core/types"
 import { OWNERSHIP_COLORS } from "@/game/config/allegiance";
 import { BIOME_COLORS } from "@/game/map/ground/palette";
 import {
-  ACCESS_COLORS, CLAIM_COLORS, HIDDEN_COLOR, KNOWLEDGE_COLORS, LENS_COLORS, MAP_FILTERS, MAP_MODES, MILITARY_COLORS, RELATION_COLORS, SCALE_COLORS, STABILITY_COLORS, TREATY_COLORS, type EconomicLens, type MapFilter, type MapMode,
+  ACCESS_COLORS, CLAIM_COLORS, HIDDEN_COLOR, KNOWLEDGE_COLORS, LAW_COLORS, LENS_COLORS, MAP_FILTERS, MAP_MODES, MILITARY_COLORS, RELATION_COLORS, SCALE_COLORS, STABILITY_COLORS, TREATY_COLORS, type EconomicLens, type MapFilter, type MapMode,
 } from "@/game/map/mapPlan";
+import { SUMM_COLORS } from "@/game/map/civicPlan";
 import { RARITY_COLORS } from "@/game/map/resourceIcons";
 import { ROUTE_COLORS, knownLanes } from "@/game/map/routePlan";
 import { t } from "@/i18n";
@@ -21,6 +22,7 @@ import { stageTexts } from "@/i18n/stageTexts";
 import { useGameUi } from "@/state/GameUiProvider";
 
 const text = t.atlas;
+const { summat, cities } = t.living;
 const { legend } = stageTexts;
 const { scale } = t.realm.modes;
 
@@ -103,6 +105,17 @@ function TradeLegend() {
   );
 }
 
+const nameOf = <Id extends string>(table: Readonly<Record<Id, { name: string }>>): Readonly<Record<Id, string>> => Object.fromEntries(Object.entries(table).map(([id, value]) => [id, (value as { name: string }).name])) as Readonly<Record<Id, string>>;
+
+/** Où pousse le Summ, puis où le Summat peut aller : deux lectures d'une même industrie. */
+function SummLegend() {
+  return <><Samples shape="tile" items={samplesOf(SUMM_COLORS, summat.ratings)} /><Fold icon="crystals" title={text.symbols}><p>{summat.lore}</p></Fold></>;
+}
+function SummatLegend() {
+  const { openTrade } = useGameUi();
+  return <><Samples items={samplesOf(LAW_COLORS, nameOf(summat.laws))} /><p><i className="exposed-line" />{summat.exposed}</p><button type="button" className="legend-action" onClick={() => openTrade("summat")}><Icon name="works" size={16} />{summat.title}</button></>;
+}
+
 function Details({ filter }: { filter: MapFilter }): ReactNode {
   switch (filter) {
     case "powers": return <PowersLegend />;
@@ -120,7 +133,9 @@ function Details({ filter }: { filter: MapFilter }): ReactNode {
         </>
       );
     case "walls": return <Scale colors={SCALE_COLORS.walls} low={legend.walls} high={legend.fortress} />;
-    case "all": case "own": case "foreign": return <TradeLegend />;
+    case "all": case "own": case "foreign": return <><TradeLegend /><Fold icon="map" title={cities.roads.list}><ul className="road-kinds">{(Object.keys(cities.roads.kinds) as (keyof typeof cities.roads.kinds)[]).map((id) => <li key={id}><i data-kind={id} />{cities.roads.kinds[id].name}</li>)}</ul></Fold></>;
+    case "summat": return <SummatLegend />;
+    case "summ": return <SummLegend />;
     case "resources": case "deposits": return <DepositLegend />;
     case "stability": return <Samples items={samplesOf<keyof typeof STABILITY_COLORS>(STABILITY_COLORS, scale)} />;
     case "level": case "arms": return <><Scale colors={SCALE_COLORS[filter === "arms" ? "arms" : "science"]} low={legend.low} high={legend.high} /><Samples items={[{ color: HIDDEN_COLOR, label: legend.noScience }]} /></>;
