@@ -1,4 +1,6 @@
-import type { AimId, Campaign, CityStage, SummatAffairId, SummatLaw, SummatPolicy, WorkId, ForeignReaction, GoodId, IncidentOutcome, JournalKind, MysteryId, MysteryStage, RouteEventId, SuccessionLaw, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
+import type { ConcessionId } from "@/core/statecraft";
+import type { CrisisAnswer } from "@/core/intelligence";
+import type { AccordKind, AimId, BlocKind, Campaign, CovertMissionId, CityStage, SummatAffairId, SummatLaw, SummatPolicy, WorkId, ForeignReaction, GoodId, IncidentOutcome, JournalKind, MysteryId, MysteryStage, RouteEventId, SuccessionLaw, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
 import { aimSubject, aimTexts as a } from "./aimTexts";
 import { dynastyTexts } from "./dynastyTexts";
 import { explorationTexts as x } from "./explorationTexts";
@@ -12,6 +14,8 @@ import { summatTexts as su } from "./summatTexts";
 import { covertTexts as cv } from "./covertTexts";
 import { goodName } from "./goodNames";
 import { grandTexts as g } from "./grandTexts";
+import { statecraftTexts as sc } from "./statecraftTexts";
+import { intelligenceTexts as sp } from "./intelligenceTexts";
 import { tradeTexts } from "./tradeTexts";
 import { formatNumber, formatSigned } from ".";
 import { inText } from "./inText";
@@ -27,6 +31,7 @@ const TRAIT_NAMES = (id: string) => dynastyTexts.traits[id as TraitId].name.toLo
 const LAW_NAMES = (id: string) => dynastyTexts.laws[id as SuccessionLaw].name.toLowerCase();
 
 const G = (id: string | number | undefined) => goodName(id as GoodId);
+const M = (id: string | number | undefined) => sp.missions[id as CovertMissionId].name;
 const signed = (value: string | number | undefined) => formatSigned(Number(value));
 
 /** Une phrase par nouvelle des systèmes vivants. */
@@ -99,6 +104,26 @@ export const NOTE_TEXTS: Partial<Record<JournalKind, Teller>> = {
   summatPolicy: ({ policy }) => su.notes.policy(su.policies[policy as SummatPolicy].name),
   summatDelegation: ({ kingdom, name, quantity, law }) => su.notes.delegation(String(name), String(kingdom), Number(quantity), su.laws[law as SummatLaw].name),
   summatAffair: ({ affair, kingdom }) => su.notes.affair(su.affairs[affair as SummatAffairId].title, String(kingdom)),
+  blocFormed: ({ kingdom, bloc, kind }) => sc.notes.blocFormed(String(kingdom), String(bloc), sc.blocs.kinds[kind as BlocKind].name),
+  blocJoined: ({ kingdom, bloc }) => sc.notes.blocJoined(String(kingdom), String(bloc)),
+  blocLeft: ({ kingdom, bloc }) => sc.notes.blocLeft(String(kingdom), String(bloc)),
+  blocDissolved: ({ bloc }) => sc.notes.blocDissolved(String(bloc)),
+  blocInvite: ({ kingdom, bloc, kind }) => sc.notes.blocInvite(String(kingdom), String(bloc), sc.blocs.kinds[kind as BlocKind].name),
+  accordSigned: ({ kingdom, kind, quantity }) => sc.notes.accordSigned(String(kingdom), sc.accords[kind as AccordKind].name, Number(quantity)),
+  accordEnded: ({ kingdom, kind, how }) => sc.notes.accordEnded(String(kingdom), sc.accords[kind as AccordKind].name, how === "done"),
+  exportBan: ({ kingdom, weeks }) => sc.notes.exportBan(String(kingdom), Number(weeks)),
+  exportBanLifted: ({ kingdom }) => sc.notes.exportBanLifted(String(kingdom)),
+  concession: ({ kingdom, wish, won }) => sc.notes.concession(String(kingdom), sc.concessions[wish as ConcessionId].name, won === "yes"),
+  realmFractured: ({ kingdom, count }) => sc.notes.realmFractured(String(kingdom), Number(count)),
+  foreignEmbargo: ({ kingdom }) => sc.notes.foreignEmbargo(String(kingdom)),
+  agentRecruited: ({ name }) => sp.notes.agentRecruited(String(name)),
+  spyReport: ({ name, kind, kingdom, result }) => sp.notes.spyReport(String(name), M(kind), String(kingdom), result === "success"),
+  spyCrisis: ({ kingdom, kind, captured }) => sp.notes.spyCrisis(String(kingdom), M(kind), captured === "yes"),
+  crisisClosed: ({ kingdom, answer, won }) => sp.notes.crisisClosed(String(kingdom), answer === "silence" ? "" : sp.answers[answer as CrisisAnswer].name, won === "yes"),
+  foreignPlot: ({ kingdom, kind, land }) => sp.notes.foreignPlot(String(kingdom), M(kind), String(land)),
+  foreignPlotDone: ({ kind, land, kingdom, gold }) => sp.notes.foreignPlotDone(M(kind), String(land), String(kingdom), Number(gold)),
+  agentFreed: ({ name }) => sp.notes.agentFreed(String(name)),
+  agentLost: ({ name, kingdom }) => sp.notes.agentLost(String(name), String(kingdom)),
   goalMet: ({ aim, prestige, subject }, campaign) => a.notes.met(a.kinds[aim as AimId].title, aimSubject(campaign, aim as AimId, String(subject) || null), Number(prestige)),
   mysterySolved: ({ mystery, choice, prestige, insight }) => `${x.mysteries[mystery as MysteryId].settled[choice as "study"]} ${prestige} prestige and ${insight} insight gained.`,
 };

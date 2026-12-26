@@ -18,6 +18,7 @@ import { accessTo, tollOf, knownMarkets, lotValue, marketOwner, pressMarket, pre
 import { INFLUENCE_AFTER, availableMerchants, creditMerchant, feeOf, recordOf, skillOf } from "./merchants";
 import { markTrade } from "./reputation";
 import { addCaravan, assignCaravan, convoyCapacity, convoyOf, fleetOf, fleetRoom, freeCaravans, freeConvoy, harmConvoy, isFree, laidPath, returnConvoy } from "./fleet";
+import { supply } from "@/core/statecraft/accords";
 import { layRoad, roadEffect, roadUnder } from "@/core/roads";
 
 /* ---------- Transports ---------- */
@@ -397,7 +398,7 @@ function trade(campaign: Campaign, id: string): Campaign {
   if (held.cargo) {
     next = pressMarket(next, siteId, held.cargo.good, -pressureFrom(next, siteId, held.cargo.good, held.cargo.quantity));
     next = deliver(next, route, held.cargo);
-    if (held.cargo.good === "summat") next = countSummat(next, { exports: gained, exported: held.cargo.quantity });
+    if (held.cargo.good === "summat") next = supply(countSummat(next, { exports: gained, exported: held.cargo.quantity }), owner, held.cargo.quantity, true);
   }
   const wanted = clampLoad(route.imports, routeCapacity(next, route));
   const price = purchaseOf(next, route, wanted);

@@ -1,4 +1,5 @@
 import type { Refusal } from "@/core/capital";
+import { describeShortage } from "./workforceTexts";
 import type { Boons, EffectId, Effects, EmpireEffectId, Requirement, ResourceAmounts, ResourceId } from "@/core/types";
 import { empireEffects } from "./empireTexts";
 import { formatAmount, formatPace, formatSigned, t } from "./index";
@@ -36,6 +37,8 @@ export function describeRefusal(refusal: Refusal): string {
       return `${t.capital.requires} ${describeRequirement(refusal.requirement)}.`;
     case "resources":
       return t.refusals.missing(describeAmounts(refusal.missing));
+    case "workforce":
+      return describeShortage(refusal.missing);
     default:
       return t.refusals[refusal.reason];
   }

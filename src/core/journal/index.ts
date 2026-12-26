@@ -19,6 +19,8 @@ export const TOPIC_OF: Readonly<Record<Exclude<JournalKind, "chronicle" | "news"
   smuggled: "covert", smugglersCaught: "covert", denounced: "covert", sanctioned: "covert", embargoed: "covert", embargoLifted: "covert", affairClosed: "covert", tolerated: "covert",
   cityFounded: "city", citySettled: "city", cityChartered: "city", cityGrown: "city", cityTroubled: "city", workDone: "city", roadDamaged: "trade", caravanLost: "trade",
   summatLaw: "industry", summatPolicy: "industry", summatDelegation: "industry", summatAffair: "industry",
+  blocFormed: "realm", blocJoined: "realm", blocLeft: "realm", blocDissolved: "realm", blocInvite: "realm", accordSigned: "industry", accordEnded: "industry", exportBan: "industry", exportBanLifted: "industry", concession: "industry", realmFractured: "realm", foreignEmbargo: "trade",
+  agentRecruited: "covert", spyReport: "covert", spyCrisis: "covert", crisisClosed: "covert", foreignPlot: "covert", foreignPlotDone: "covert", agentFreed: "covert", agentLost: "covert",
   goalMet: "dynasty",
 };
 

@@ -46,6 +46,7 @@ const relationCauses: Record<RelationCause, string> = {
   war: "Memory of war", conquest: "Lost provinces", aid: "Help in need", desertion: "An ally left alone", settlement: "A fair settlement", event: "Recent events", expansion: "Your conquests", intrigue: "Intrigue", wedding: "Family wedding", commerce: "Trade and kept promises", smuggling: "Smuggling affairs", embargo: "Embargoes and economic pressure",
   temper: "Temper of the rulers", culture: "Shared customs", rivalry: "Declared rivalry", trade: "Trade", friendship: "Pacts", alliance: "Alliance", kinship: "Marriage ties", vassalage: "Vassalage", sharedEnemy: "A common enemy",
   claims: "Disputed provinces", border: "Shared border", fear: "Fear of a large neighbour", reputation: "Reputation of the ruler", science: "Your envoys and networks", council: "Council of Thrones", embassy: "Ambassadors and embassies", trust: "Trust in your word", oldRivalry: "Old enmity",
+  bloc: "Seats in the same bloc, or in rival ones", ideology: "Ways of ruling", competition: "Competing for the same prize", accord: "Summat accord", dependence: "Dependence on your Summat and trade", espionage: "Secret operations", protest: "Diplomatic protests", tribute: "Tribute demanded",
 };
 
 const treaties: Record<TreatyKind, { name: string; text: string; breaking: string }> = {
@@ -91,11 +92,16 @@ const actions: Record<DiplomaticActionId, { name: string; text: string; effect: 
   demandReparations: { name: "Demand reparations", text: "Name the harm they did you, and its price.", effect: "If they yield, they pay and the grievance is settled. If not, your case grows stronger." },
   declareRivalry: { name: "Declare a rivalry", text: "Say aloud that there is no room for both of you.", effect: "Prestige and army support for you. The relation falls and stays low." },
   endRivalry: { name: "End the rivalry", text: "Lower your voice, and wait for them to do the same.", effect: "The relation can recover." },
+  offerResources: { name: "Offer resources", text: "Send grain and water with no price attached.", effect: "Their stocks grow, and so does the relation." },
+  requestAssistance: { name: "Request military assistance", text: "Ask them to join the war you are fighting.", effect: "If they accept, their armies enter the war on your side." },
+  protest: { name: "Deliver a diplomatic protest", text: "Read your grievance aloud before their court.", effect: "Heard, it closes the quarrel. Ignored, it costs them the esteem of your friends." },
+  demandTribute: { name: "Demand tribute", text: "Ask for a weekly payment, and let them count your soldiers.", effect: "If they yield, they pay every week for 18 weeks. The relation suffers either way." },
+  embargo: { name: "Declare an embargo", text: "Close your markets and depots to their merchants, or open them again.", effect: "Contracts end at once. It hurts most those who depend on you." },
 };
 
 const verdicts: Record<VerdictFactor["id"], string> = {
   relation: "Your relation", temper: "Character of their ruler", strength: "Balance of forces", danger: "Their current wars", distance: "Distance", bonds: "Existing bonds", ruler: "Your ruler's diplomacy", price: "Compensation",
-  need: "Interest in trade", demand: "Weight of the request", prestige: "Prestige of your reign", claims: "Your claim", pride: "Pride", commitments: "Promises you already made", rivals: "You are allied with their enemy", trust: "Trust in your word", embassy: "Your presence at their court", grievance: "Unsettled grievances", feud: "Declared rivalry", council: "Sanctions of the Council", exchange: "What each side would learn",
+  need: "Interest in trade", demand: "Weight of the request", prestige: "Prestige of your reign", claims: "Your claim", pride: "Pride", commitments: "Promises you already made", rivals: "You are allied with their enemy", trust: "Trust in your word", embassy: "Your presence at their court", grievance: "Unsettled grievances", feud: "Declared rivalry", council: "Sanctions of the Council", exchange: "What each side would learn", dependence: "Their dependence on you",
 };
 
 const diplomaticRefusals: Record<Exclude<DiplomaticRefusal["reason"], "cooldown" | "resources">, string> = {
@@ -103,7 +109,7 @@ const diplomaticRefusals: Record<Exclude<DiplomaticRefusal["reason"], "cooldown"
   noClaim: "No province is disputed between you.", noLand: "Choose one of their provinces first.", noHeir: "No one in your house can marry.", tooSoon: "It is too soon.", relation: "The relation must reach 45 first.",
   rushed: "They must have been your vassal for four years.", bound: "A treaty between you forbids this.", notVassal: "They are not your vassal.", fallen: "This kingdom no longer exists.",
   noContact: "Establish relations first.", noEmbassy: "You have nobody at their court.", hasEmbassy: "Your people are already at their court.", unwelcome: "They do not want your delegation now. Improve the relation first.",
-  noTechs: "Neither side knows a technique the other could use now.", noGrievance: "They have done nothing that calls for reparations.", isRival: "A rivalry stands between you.", notRival: "You have declared no rivalry against them.",
+  noTechs: "Neither side knows a technique the other could use now.", noGrievance: "They have done nothing that calls for reparations.", isRival: "A rivalry stands between you.", notRival: "You have declared no rivalry against them.", noWar: "You are fighting no war they could join.",
 };
 
 const units: Record<UnitId, { name: string; role: string }> = {
@@ -377,7 +383,7 @@ export const realmTexts = {
   kingdom: {
     ruler: "Sovereign", rules: (years: string) => `Has ruled for ${years}`, justCrowned: "Crowned this year", heir: "Heir", noHeir: "No known heir", house: (name: string) => `House ${name}`, government: "Government", personality: "Diplomatic character", ambition: "Ambition", priority: "Current concern",
     provinces: "Provinces", capital: "Capital province", population: "Population", profile: "Economic profile", strength: "Military strength", soldiers: "Soldiers", treasury: "Treasury", culture: "Civilization", unknown: "Your information is old. Figures are estimates.", known: (weeks: string) => `Your information is exact for ${weeks}.`,
-    attributes: "Abilities", traits: "Character", tabs: { overview: "Portrait", relations: "Relation", actions: "Diplomacy" }, sections: "Kingdom sections", chance: (percent: number) => `${percent}% chance`, certain: "Will succeed", basic: "Courtesy and simple pacts", advanced: "Treaties and bonds", hostile: "Pressure and war", choose: "Province concerned", chooseTreaty: "Agreement concerned",
+    attributes: "Abilities", traits: "Character", tabs: { overview: "Portrait", relations: "Relation", actions: "Diplomacy", summat: "Summat" }, sections: "Kingdom sections", chance: (percent: number) => `${percent}% chance`, certain: "Will succeed", basic: "Courtesy and simple pacts", advanced: "Treaties and bonds", hostile: "Pressure and war", choose: "Province concerned", chooseTreaty: "Agreement concerned",
     send: "Confirm", war: "Declare war", warText: "See the objectives and every consequence before you decide.", crisis: "Disputed succession", wars: (names: string) => `At war with ${names}`, vassalOf: (name: string) => `Vassal of ${name}`, allies: "Allies", vassals: "Vassals", compared: { much: "Much stronger than you", more: "Stronger than you", same: "About your strength", less: "Weaker than you", far: "Much weaker than you" },
     reasons: "Why they think so", history: "Their recent history", nothing: "Nothing notable yet.", relationHelp: "The score runs from -100 to 100. Old memories fade with time.", lands: "Its provinces",
   },

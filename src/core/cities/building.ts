@@ -6,12 +6,14 @@ import { holderOf, kingdomOf } from "@/core/realm/query";
 import { knows } from "@/core/research/effects";
 import { techForWork } from "@/core/research/technologies";
 import { soilFor } from "@/core/summat/terrain";
-import type { Campaign, CityId, CityStage, KingdomId, PlantScale, ResourceAmounts, ResourceId, TechId, Work, WorkId } from "@/core/types";
+import type { BuildingType, Campaign, CityId, CityStage, KingdomId, PlantScale, ResourceAmounts, ResourceId, StaffShortage, TechId, Work, WorkId } from "@/core/types";
 import { UNBUILDABLE } from "@/core/world/biomes";
 import { tileId } from "@/core/world/hex";
+import { CROWN_ROLE, presenceOf } from "./catalogue";
+import { crewShortage, jobsOfWork } from "./labour";
 import { payWorks } from "./founding";
 import { reportCity } from "./report";
-import { cityById, isSettled, levelsOf, memsesId, ownerOfCity, workAt, workById, worksOf } from "./state";
+import { cityById, isSettled, memsesId, ownerOfCity, workAt, workById, worksOf } from "./state";
 import { depositsNear, isShore } from "./suitability";
 import { WORKS, isField, isPlant, workDefinition } from "./works";
 
@@ -19,12 +21,9 @@ import { WORKS, isField, isPlant, workDefinition } from "./works";
 export const CITY_REACH = 3;
 /** Chantiers menés de front par une ville. */
 export const CREWS = 2;
-/** Memses a son propre chantier : ici, elle ne bâtit que ce que lui apporte la version 11. */
-export const isForMemses = (id: WorkId): boolean => { const { category } = workDefinition(id); return category === "summ" || category === "summat" || category === "water" || id === "caravanserai" || id === "customsStation" || id === "logisticsCenter" || id === "greenhouse" || id === "restorationStation"; };
-
 export type WorkRefusalV11 =
-  | { reason: "unknownCity" | "foreign" | "unsettled" | "slots" | "lands" | "busy" | "unique" | "max" | "tileNeeded" | "tileTaken" | "tileFar" | "tileGround" | "summGround" | "farmGround" | "shoreNeeded" | "memses" | "building" }
-  | { reason: "stage"; stage: CityStage } | { reason: "technology"; id: TechId } | { reason: "after"; work: WorkId } | { reason: "resources"; missing: ResourceAmounts };
+  | { reason: "unknownCity" | "foreign" | "unsettled" | "slots" | "lands" | "busy" | "unique" | "max" | "tileNeeded" | "tileTaken" | "tileFar" | "tileGround" | "summGround" | "farmGround" | "shoreNeeded" | "building" }
+  | { reason: "stage"; stage: CityStage } | { reason: "technology"; id: TechId } | { reason: "after"; work: WorkId } | { reason: "crown"; type: BuildingType } | { reason: "workforce"; missing: StaffShortage } | { reason: "resources"; missing: ResourceAmounts };
 
 const GROWTH = 0.75;
 /** Prix d'un niveau : chaque niveau coûte plus que le précédent. */
@@ -62,7 +61,8 @@ export function checkWorkOrder(campaign: Campaign, cityId: CityId, id: WorkId, t
   if (!by) return { reason: "unknownCity" };
   const city = cityById(campaign, cityId);
   if (city && !isSettled(city, day)) return { reason: "building" };
-  if (!city && !isForMemses(id)) return { reason: "memses" };
+  const role = city ? undefined : CROWN_ROLE[id];
+  if (role) return { reason: "crown", type: role };
   const land = realm.lands[city?.landId ?? campaign.capital.provinceId]!;
   if (land.occupierId !== null || land.revoltSince !== null) return { reason: "unsettled" };
   const definition = workDefinition(id);
@@ -71,7 +71,7 @@ export function checkWorkOrder(campaign: Campaign, cityId: CityId, id: WorkId, t
   const tech = techForWork(id);
   if (tech && !knowsTech(campaign, by, tech)) return { reason: "technology", id: tech };
   if (definition.unique && works.some(({ type }) => type === id)) return { reason: "unique" };
-  if (definition.after && levelsOf(works, definition.after) === 0) return { reason: "after", work: definition.after };
+  if (definition.after && presenceOf(campaign, cityId, definition.after) === 0) return { reason: "after", work: definition.after };
   if (report.stage < definition.stage) return { reason: "stage", stage: definition.stage };
   if (id === "commercialPort" && !isShore(campaign.atlas, tileOfCity(campaign, cityId))) return { reason: "shoreNeeded" };
   if (definition.place === "tile") {
@@ -81,6 +81,8 @@ export function checkWorkOrder(campaign: Campaign, cityId: CityId, id: WorkId, t
     if (ground) return ground;
   } else if (report.slots.used >= report.slots.total) return { reason: "slots" };
   if (works.filter(({ project }) => project !== null).length >= CREWS) return { reason: "busy" };
+  const crew = by === realm.playerId ? crewShortage(campaign, cityId, jobsOfWork(id)) : null;
+  if (crew) return { reason: "workforce", missing: crew };
   const missing = missingOf(campaign, by, workCost(campaign, by, realm.playerId, id, 1));
   return missing && { reason: "resources", missing };
 }
@@ -108,6 +110,8 @@ export function checkUpgrade(campaign: Campaign, workId: string): WorkRefusalV11
   if (work.project) return { reason: "busy" };
   if (work.level >= workDefinition(work.type).max) return { reason: "max" };
   if (worksOf(campaign, work.cityId).filter(({ project }) => project !== null).length >= CREWS) return { reason: "busy" };
+  const crew = by === campaign.realm.playerId ? crewShortage(campaign, work.cityId, jobsOfWork(work.type)) : null;
+  if (crew) return { reason: "workforce", missing: crew };
   const missing = missingOf(campaign, by, workCost(campaign, by, campaign.realm.playerId, work.type, work.level + 1));
   return missing && { reason: "resources", missing };
 }

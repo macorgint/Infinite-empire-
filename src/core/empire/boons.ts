@@ -1,8 +1,10 @@
 import { empireEffect } from "@/core/cities/report";
+import { effectSum, memsesId, worksOf } from "@/core/cities/state";
 import { mysteryDefinition } from "@/core/exploration/mysteries";
 import { siteValue } from "@/core/exploration/sites";
 import { supportOf } from "@/core/families/houses";
 import { techBoons } from "@/core/research/effects";
+import { blocBenefits } from "@/core/statecraft/state";
 import type { Boons, Campaign, EmpireEffectId, WorkEffectId } from "@/core/types";
 
 /** Ouvrages dont l'effet s'étend à tout l'empire, et ce qu'ils y deviennent. */
@@ -11,7 +13,12 @@ const FROM_WORKS: readonly (readonly [WorkEffectId, EmpireEffectId, number])[] =
   ["foodStorage", "foodStorage", Infinity], ["waterStorage", "waterStorage", Infinity], ["crystalStorage", "crystalStorage", Infinity],
 ];
 /** Les villes comptent pour l'empire entier, dans une limite qui garde leur place aux découvertes et aux techniques. */
-const cityBoons = (campaign: Campaign): Boons => Object.fromEntries(FROM_WORKS.map(([effect, boon, most]) => [boon, Math.round(Math.min(most, empireEffect(campaign, effect)))] as const).filter(([, amount]) => amount > 0));
+const cityBoons = (campaign: Campaign): Boons => {
+  const works = worksOf(campaign, memsesId(campaign));
+  // À Memses, un ouvrage de la ville loge, sert et rassure comme un bâtiment de la couronne.
+  const capital: [EmpireEffectId, number][] = [["housing", effectSum(works, "housing")], ["prosperity", Math.min(15, effectSum(works, "services") * 0.3 + effectSum(works, "attraction") * 0.3)], ["stability", Math.min(12, effectSum(works, "order") * 0.4)]];
+  return Object.fromEntries([...FROM_WORKS.map(([effect, boon, most]) => [boon, Math.round(Math.min(most, empireEffect(campaign, effect)))] as const), ...capital.map(([boon, amount]) => [boon, Math.round(amount)] as const)].filter(([, amount]) => amount > 0));
+};
 
 /** Réunit tous les effets durables : lieux étudiés, mystères réglés, techniques acquises et ouvrages des villes. */
 export function collectBoons(campaign: Campaign): Boons {
@@ -25,6 +32,10 @@ export function collectBoons(campaign: Campaign): Boons {
   add(techBoons(campaign.research));
   for (const house of Object.values(campaign.families.houses)) add(supportOf(house));
   add(cityBoons(campaign));
+  // Ce que les blocs et les partenariats d'État rapportent à l'empire.
+  add(blocBenefits(campaign));
+  const partners = campaign.statecraft.accords.filter(({ kind, until }) => kind === "partnership" && until > campaign.day).length;
+  if (partners > 0) add({ research: Math.min(8, partners * 4) });
   return total;
 }
 

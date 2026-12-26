@@ -3,8 +3,8 @@ import type { Campaign, World } from "@/core/types";
 
 /** La partie est légère et change souvent : elle est rangée à part du monde, qui ne change pas. */
 const KEY = "infinite-empire.campaign";
-/** Copies de la partie telle qu'elle était avant sa première ouverture dans les versions 10 et 11. */
-const EARLIER_KEYS = { v10: "infinite-empire.campaign.before-v10", v11: "infinite-empire.campaign.before-v11" } as const;
+/** Copies de la partie telle qu'elle était avant sa première ouverture dans les versions 10, 11 et 12. */
+const EARLIER_KEYS = { v10: "infinite-empire.campaign.before-v10", v11: "infinite-empire.campaign.before-v11", v12: "infinite-empire.campaign.before-v12" } as const;
 const DAMAGED_KEY = "infinite-empire.campaign.damaged";
 
 export function saveCampaign(campaign: Campaign): boolean {
@@ -33,6 +33,7 @@ export function loadCampaign(world: World): DecodedCampaign | null {
     const decoded = decodeCampaign(text, world);
     if (decoded.isEnlarged) keepEarlier(text, "v10");
     if (decoded.isCivilized) keepEarlier(text, "v11");
+    if (decoded.isModernised) keepEarlier(text, "v12");
     return decoded;
   } catch (error) {
     console.warn("La partie sauvegardée est illisible", error);

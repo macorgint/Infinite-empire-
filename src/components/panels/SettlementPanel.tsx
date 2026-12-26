@@ -1,6 +1,6 @@
 "use client";
 
-import { Charters } from "@/components/civic/CityBuilder";
+import { Charters } from "@/components/city/OverviewTab";
 import { Development } from "@/components/ui/Development";
 import { Facts } from "@/components/ui/Facts";
 import { LandHolder, ResourceTag } from "@/components/ui/Tags";

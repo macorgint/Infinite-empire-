@@ -27,7 +27,7 @@ const statuses: Record<PlantStatus, Named> = {
   noSumm: named("Waiting for Summ", "There is no Summ in store. Plant Summ fields or wait for the harvest."), noCrystals: named("Waiting for crystals", "No crystal is available above your reserves."), full: named("Storage full", "Sell Summat or build secure storage."), noWorkers: named("Waiting for workers", "The city has too few artisans."), authority: named("Not allowed", "This scale is not possible here."), unrest: named("Stopped", "Unrest keeps the workers away."),
 };
 const origins: Record<SummatOrigin, string> = { official: "an official export", licensed: "licensed private traders", merchants: "private merchants acting illegally", network: "a smuggling network", state: "an operation of your crown" };
-const demand: Record<DemandFactorId, string> = { population: "Population", wealth: "Wealth", cities: "Cities", culture: "Custom", availability: "Already supplied", attitude: "Attitude of the court", enforcement: "Strict police" };
+const demand: Record<DemandFactorId, string> = { population: "Population", wealth: "Wealth", cities: "Cities", culture: "Custom", availability: "Already supplied", attitude: "Attitude of the court", enforcement: "Strict police", shortage: "Shortage since you closed your depots" };
 const risks: Record<DelegationRisk, string> = { seizure: "The cargo can be seized at the border.", diplomacy: "A discovery would hurt relations and may bring sanctions.", road: "The road is long.", shortage: "You do not have enough Summat in store yet." };
 
 interface AffairText { title: string; text: (kingdom: string) => string; choices: Record<string, Named> }

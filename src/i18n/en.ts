@@ -40,7 +40,7 @@ const resources: Record<ResourceId, { name: string; description: string }> = {
 
 const views: Record<ViewId, { label: string; title: string; subtitle: string }> = {
   map: { label: "World Map", title: "World Map", subtitle: "The lands of Nephar" },
-  capital: { label: "Capital", title: CAPITAL_NAME, subtitle: "Imperial capital of Nephar" },
+  capital: { label: "Cities", title: "City Management", subtitle: "Every city of Nephar, managed the same way" },
   provinces: { label: "Provinces", title: "Provinces", subtitle: "Lands known to the crown" },
   economy: { label: "Economy", title: "Imperial Economy", subtitle: "Stores, people, accounts and trade" },
   dynasty: { label: "Dynasty", title: "House Akhemar", subtitle: "Rulers, family, court and heirs" },

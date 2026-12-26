@@ -12,11 +12,16 @@ import { NO_CITIES, settleSeats } from "@/core/cities";
 import { NO_ROADS, layForeignRoads } from "@/core/roads";
 import { NO_INDUSTRY, firstLaws } from "@/core/summat";
 import { NO_TRADE } from "@/core/trade/state";
+import { NO_WORKFORCE } from "@/core/cities/labour";
+import { NO_INTELLIGENCE } from "@/core/intelligence/state";
+import { NEW_MENTOR } from "@/core/mentor/state";
+import { NO_STATECRAFT } from "@/core/statecraft/state";
 import { NEW_CLOCK } from "@/core/simulation/clock";
 import type { Building, BuildingType, Campaign, CapitalLand, ProvinceId, Stocks, World } from "@/core/types";
 import { createWorldIndex } from "@/core/world";
+import { modernise } from "./migrations/v12";
 
-export const CAMPAIGN_FORMAT = 8;
+export const CAMPAIGN_FORMAT = 9;
 
 /** Ce que possède le joueur au premier jour, dans tous les mondes. */
 export const STARTING_EMPIRE: {
@@ -73,7 +78,11 @@ export function startCampaign(world: World): Campaign {
     clock: NEW_CLOCK,
     atlas: createAtlas(world),
     journal: EMPTY_JOURNAL,
+    workforce: NO_WORKFORCE,
+    statecraft: NO_STATECRAFT,
+    intelligence: NO_INTELLIGENCE,
+    mentor: NEW_MENTOR,
   } satisfies Omit<Campaign, "realm" | "exploration">;
   const campaign: Omit<Campaign, "realm"> = { ...base, exploration: unexplored(base) };
-  return beginExploration(settleWorld({ ...campaign, realm: createRealm(world, campaign, 0) }));
+  return modernise(beginExploration(settleWorld({ ...campaign, realm: createRealm(world, campaign, 0) })));
 }

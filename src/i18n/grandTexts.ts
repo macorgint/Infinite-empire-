@@ -37,7 +37,7 @@ const councilRefusals: Record<Exclude<CouncilRefusal["reason"], "resources">, st
 
 /* ---------- Cours ---------- */
 
-const grievances: Record<GrievanceCause, string> = { war: "Waged war", conquest: "Took a province", brokenTreaty: "Broke a treaty", smuggling: "Smuggled goods", threat: "Made threats", desertion: "Left an ally alone", embargo: "Closed its markets" };
+const grievances: Record<GrievanceCause, string> = { war: "Waged war", conquest: "Took a province", brokenTreaty: "Broke a treaty", smuggling: "Smuggled goods", threat: "Made threats", desertion: "Left an ally alone", embargo: "Closed its markets", espionage: "Sent spies" };
 const interests: Record<InterestId, string> = { water: "Secure water", food: "Food supplies", stone: "Building stone", crystals: "Crystals", market: "Control of trade", border: "New land", claims: "Lost provinces", security: "Safe borders", learning: "New techniques", peace: "Lasting peace" };
 /** Pourquoi une cour a agi. Se lit après « because ». `{x}` : l'autre royaume. */
 const reasons: Record<DecisionReason, string> = {
@@ -50,6 +50,7 @@ const decisions = {
   war: (x: string) => `went to war with ${x}`, peace: (x: string) => `made peace with ${x}`, treaty: (x: string, treaty: string) => `signed with ${x}: ${treaty.toLowerCase()}`, summit: "called a summit of the thrones", refusal: (x: string, act: string) => `refused ${x}: ${act.toLowerCase()}`,
   recruit: (unit: string) => `is training ${unit}`, work: (land: string, work: string) => `began work in ${land}: ${work.toLowerCase()}`, expand: (land: string) => `sent envoys to ${land}`, study: (tech: string) => `is studying ${tech}`, lane: (x: string, good: string) => `opened a ${good.toLowerCase()} route with ${x}`,
   rivalry: (x: string) => `declared ${x} its rival`, complaint: (x: string, cause: string) => `accused ${x} before the Council of ${cause}`, vote: (x: string) => `voted on ${x} at the Council`, embassy: (x: string) => `opened an embassy with ${x}`, aid: (x: string) => `sent aid to ${x}`,
+  breach: (x: string, treaty: string) => `broke its word to ${x}: ${treaty.toLowerCase()}`, bloc: (x: string, kind: string) => `formed a ${kind.toLowerCase()} with ${x}`, embargo: (x: string) => `closed its markets to ${x}`, secret: "prepared something behind closed doors",
   newRuler: (name: string) => `crowned ${name}`, withdrew: (x: string, treaty: string) => `withdrew from a treaty with ${x}: ${treaty.toLowerCase()}`,
 };
 

@@ -11,6 +11,7 @@ import type { Journal } from "./journal";
 import type { Research, TechId } from "./research";
 import type { ResourceAmounts, ResourceId, Stocks } from "./resources";
 import type { Clock } from "./simulation";
+import type { Intelligence, Mentor, Statecraft, Workforce } from "./statecraft";
 import type { Covert, Trade } from "./trade";
 import type { DevelopmentLevel, MineralStock, ProvinceId, TerrainType, WaterSource } from "./world";
 
@@ -159,6 +160,14 @@ export interface Campaign {
   roads: Roads;
   /** Du Summ au Summat : politique, lois étrangères, acheteurs et affaires. */
   industry: Industry;
+  /** Métiers de Memses, métiers encouragés et ordre de service. */
+  workforce: Workforce;
+  /** Blocs, accords de Summat et suspensions d'exportation. */
+  statecraft: Statecraft;
+  /** Agents, missions et réseaux. */
+  intelligence: Intelligence;
+  /** Leçons et aides déjà vues dans cette partie. */
+  mentor: Mentor;
   /** Desseins à long terme, tirés de ce que la partie permet vraiment. */
   aims: Aims;
   /** Allure du temps. Le temps lui-même n'est écrit que dans `day`. */

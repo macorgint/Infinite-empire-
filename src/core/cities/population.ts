@@ -1,8 +1,9 @@
 import { editLand, withRealm } from "@/core/realm/edit";
 import { clamp, landOf, landsOf } from "@/core/realm/query";
-import type { Campaign, City, PeopleId } from "@/core/types";
+import type { Campaign, City } from "@/core/types";
+import { shiftPeople } from "./labour";
 import { reportCity, type CityReport } from "./report";
-import { PEOPLE, citiesOf, effectSum, ownerOfCity, peopleOf, worksOf } from "./state";
+import { citiesOf, effectSum, ownerOfCity, peopleOf, worksOf } from "./state";
 
 export type MoodFactorId = "calm" | "food" | "water" | "housing" | "employment" | "services" | "order" | "province" | "prosperity" | "soil";
 
@@ -35,20 +36,6 @@ export function attractionOf(campaign: Campaign, city: City, report: CityReport)
 
 const toward = (from: number, to: number, share: number) => Math.round((from + (to - from) * share) * 10) / 10;
 
-/** Répartit les habitants entre les métiers : on suit les postes ouverts, une petite part chaque semaine. */
-function shiftPeople(people: City["people"], jobs: CityReport["jobs"], total: number): Record<PeopleId, number> {
-  const posts = PEOPLE.reduce((sum, id) => sum + jobs[id], 0);
-  const before = PEOPLE.reduce((sum, id) => sum + people[id], 0);
-  const next = {} as Record<PeopleId, number>;
-  for (const id of PEOPLE) {
-    const now = before > 0 ? people[id] / before : id === "workers" ? 1 : 0;
-    const wanted = posts > 0 ? jobs[id] / posts : now;
-    next[id] = Math.max(0, Math.round(total * (now + (wanted - now) * 0.14)));
-  }
-  next.workers = Math.max(0, next.workers + total - PEOPLE.reduce((sum, id) => sum + next[id], 0));
-  return next;
-}
-
 /** Une semaine dans la vie d'une ville : son humeur, sa richesse, ses naissances et ceux qui arrivent. */
 export function advanceCity(campaign: Campaign, city: City, week: number): Campaign {
   const report = reportCity(campaign, city.id);
@@ -76,7 +63,7 @@ export function advanceCity(campaign: Campaign, city: City, week: number): Campa
   const moved = Math.round(arrivals - leaving) || 0;
   const after = Math.max(200, Math.round(total + births + moved));
   const strained = report.warnings.length > 0 ? week : city.strained;
-  const next = { ...campaign, cities: { ...campaign.cities, list: campaign.cities.list.map((other) => (other.id === city.id ? { ...other, people: shiftPeople(city.people, report.jobs, after), satisfaction, prosperity, stability, moved, strained } : other)) } };
+  const next = { ...campaign, cities: { ...campaign.cities, list: campaign.cities.list.map((other) => (other.id === city.id ? { ...other, people: shiftPeople(city.people, report.staff, after, campaign.workforce.focus[city.id]), satisfaction, prosperity, stability, moved, strained } : other)) } };
   if (moved === 0) return next;
   const away = moved > 0 && others[0] ? Math.round((moved * far) / (near + far + drifters)) : 0;
   const realm = editLand(next.realm, city.landId, { population: Math.max(0, land.population - moved + away) });

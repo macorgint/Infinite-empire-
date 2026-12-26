@@ -6,7 +6,7 @@ export type JournalTopic = "exploration" | "family" | "technology" | "trade" | "
 
 /** Écran où une nouvelle se lit en détail. */
 export type JournalLink =
-  | { to: "view"; view: "exploration" | "technology" | "trade" | "covert" | "families" | "dynasty" | "chronicle" }
+  | { to: "view"; view: "exploration" | "technology" | "trade" | "covert" | "families" | "dynasty" | "chronicle" | "spies" | "blocs" }
   | { to: "tile"; id: TileId }
   | { to: "land"; id: ProvinceId }
   | { to: "person"; id: CharacterId }
@@ -27,6 +27,10 @@ export type JournalKind =
   | "cityFounded" | "citySettled" | "cityChartered" | "cityGrown" | "cityTroubled" | "workDone" | "roadDamaged" | "caravanLost"
   // Summat
   | "summatLaw" | "summatPolicy" | "summatDelegation" | "summatAffair"
+  // Blocs et accords d'État
+  | "blocFormed" | "blocJoined" | "blocLeft" | "blocDissolved" | "blocInvite" | "accordSigned" | "accordEnded" | "exportBan" | "exportBanLifted" | "concession" | "realmFractured" | "foreignEmbargo"
+  // Renseignement
+  | "agentRecruited" | "spyReport" | "spyCrisis" | "crisisClosed" | "foreignPlot" | "foreignPlotDone" | "agentFreed" | "agentLost"
   // Suivi
   | "goalMet"
   // Nouvelles déjà racontées par la chronique de la maison ou par le royaume : `ref` en garde l'identifiant.

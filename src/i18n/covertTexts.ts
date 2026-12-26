@@ -2,7 +2,7 @@ import type { AnswerView, BanCause, DetectionFactorId, MarketCause } from "@/cor
 import type { CovertCare, CovertRoute, ForeignReaction, IncidentAnswer, IncidentOutcome, IncidentSeverity, RiskBand } from "@/core/types";
 import { inText } from "./inText";
 
-const bans: Record<BanCause, string> = { law: "forbidden by law", custom: "forbidden by custom", monopoly: "reserved for the throne", licence: "needs a trade treaty", embargo: "embargo", war: "war" };
+const bans: Record<BanCause, string> = { law: "forbidden by law", custom: "forbidden by custom", monopoly: "reserved for the throne", licence: "needs a trade treaty", embargo: "embargo", war: "war", suspended: "You suspended exports yourself" };
 const places: Record<MarketCause, string> = { free: "free town", border: "border town", remote: "remote post", unrest: "unrest", hub: "busy trading place", war: "a kingdom at war", embargo: "embargo", network: "your own network" };
 const bands: Record<RiskBand, string> = { low: "Low", moderate: "Moderate", high: "High", extreme: "Extreme" };
 const factors: Record<DetectionFactorId, string> = {

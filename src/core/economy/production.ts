@@ -1,4 +1,6 @@
 import { buildingDefinition } from "@/core/capital/buildings";
+import { staffPlan } from "@/core/cities/labour";
+import { memsesId } from "@/core/cities/state";
 import { legitimacyInfluence } from "@/core/dynasty/effects";
 import { reignOf } from "@/core/dynasty/query";
 import type { BuildingType, LedgerLine, MineralId, TerrainType } from "@/core/types";
@@ -21,6 +23,10 @@ const output = ({ levels }: EconomyContext, type: BuildingType, resource: "food"
 
 const upperHand = ({ morale, arrears }: EconomyContext) => [["morale", morale], ["arrears", arrears]] as const;
 
+/** Ce que perd un type de bâtiment quand il manque de bras : au pire, il rend encore quatre dixièmes. */
+const idle = ({ campaign }: EconomyContext, resource: "food" | "water" | "stone"): number =>
+  -staffPlan(campaign, memsesId(campaign)).posts.reduce((sum, { source, type, level, rate }) => sum + (source === "building" && rate < 1 ? (buildingDefinition(type as BuildingType).effects[resource] ?? 0) * level * 0.6 * (1 - rate) : 0), 0);
+
 export function waterLines(context: EconomyContext): LedgerLine[] {
   const { campaign, season } = context;
   const { water } = campaign.capital.land;
@@ -28,6 +34,7 @@ export function waterLines(context: EconomyContext): LedgerLine[] {
     .add("cityWells", "base", 50 + water.availability * 0.6)
     .add("wells", "building", output(context, "wells", "water") * suitability(water.availability))
     .add("reservoir", "building", output(context, "reservoir", "water"))
+    .add("understaffed", "bonus", idle(context, "water"))
     .scale([["season", SEASON_EFFECTS[season].water], ["arrears", context.arrears], ...modifierPercents(context, "water")])
     .add("heritage", "base", campaign.economy.heritage.water ?? 0);
   addFlatModifiers(book, context);
@@ -46,6 +53,7 @@ export function foodLines(context: EconomyContext, thirst: number): LedgerLine[]
   const book = new LineBook("food")
     .add("fields", "base", 40 + fertility * 0.35)
     .add("estate", "building", output(context, "estate", "food") * suitability(fertility))
+    .add("understaffed", "bonus", idle(context, "food"))
     .scale([
       ["irrigation", effects.farming],
       ["season", SEASON_EFFECTS[season].food],
@@ -70,6 +78,7 @@ export function stoneLines(context: EconomyContext): LedgerLine[] {
     .add("quarry", "building", output(context, "quarry", "stone") * (ROCKY.has(terrain) ? ROCKY_BONUS : 1))
     .add("workshop", "building", output(context, "workshop", "stone"))
     .add("foundry", "building", output(context, "foundry", "stone"))
+    .add("understaffed", "bonus", idle(context, "stone"))
     .scale([["refining", effects.refining], ...modifierPercents(context, "stone"), ...crownPercents(context, "craft"), ...upperHand(context)])
     .add("heritage", "base", campaign.economy.heritage.stone ?? 0);
   addFlatModifiers(book, context);

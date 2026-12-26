@@ -123,7 +123,7 @@ export interface Kingdom {
   decisions: readonly Decision[];
 }
 
-export type DecisionKind = "war" | "peace" | "treaty" | "refusal" | "recruit" | "work" | "expand" | "study" | "lane" | "rivalry" | "complaint" | "vote" | "embassy" | "aid" | "newRuler";
+export type DecisionKind = "war" | "peace" | "treaty" | "refusal" | "recruit" | "work" | "expand" | "study" | "lane" | "rivalry" | "complaint" | "vote" | "embassy" | "aid" | "newRuler" | "breach" | "bloc" | "embargo" | "secret";
 export type DecisionReason =
   | "claim" | "weakNeighbour" | "ambition" | "threat" | "sharedEnemy" | "friendship" | "need" | "weariness" | "victory" | "defeat" | "distrust" | "grievance" | "wealth" | "temper"
   | "defence" | "unrest" | "relation" | "interest" | "obligation" | "strength" | "commerce" | "policy" | "aggression";
@@ -141,13 +141,13 @@ export type RelationStatus = "allied" | "friendly" | "cordial" | "neutral" | "wa
 /** Souvenirs, qui s'effacent. */
 export type MemoryCause =
   | "envoy" | "gift" | "refusal" | "warning" | "threat" | "demand" | "yielded" | "ultimatum" | "brokenTreaty" | "war" | "conquest"
-  | "aid" | "desertion" | "settlement" | "event" | "expansion" | "intrigue" | "wedding" | "commerce" | "smuggling" | "embargo" | "embassy" | "council" | "rivalry";
+  | "aid" | "desertion" | "settlement" | "event" | "expansion" | "intrigue" | "wedding" | "commerce" | "smuggling" | "embargo" | "embassy" | "council" | "rivalry" | "espionage" | "protest" | "tribute";
 /** Situations, recalculées chaque fois. */
 export type SituationCause =
-  | "temper" | "culture" | "oldRivalry" | "trust" | "trade" | "friendship" | "alliance" | "kinship" | "vassalage" | "sharedEnemy" | "claims" | "border" | "fear" | "reputation" | "science";
+  | "temper" | "culture" | "oldRivalry" | "trust" | "trade" | "friendship" | "alliance" | "kinship" | "vassalage" | "sharedEnemy" | "claims" | "border" | "fear" | "reputation" | "science" | "bloc" | "ideology" | "competition" | "accord" | "dependence";
 export type RelationCause = MemoryCause | SituationCause;
 
-export type GrievanceCause = "war" | "conquest" | "brokenTreaty" | "smuggling" | "threat" | "desertion" | "embargo";
+export type GrievanceCause = "war" | "conquest" | "brokenTreaty" | "smuggling" | "threat" | "desertion" | "embargo" | "espionage";
 /** Tort précis, avec son auteur : il fonde une plainte, une réparation ou une guerre. */
 export interface Grievance {
   cause: GrievanceCause;
@@ -215,7 +215,8 @@ export type DiplomaticActionId =
   | "alliance" | "defensivePact" | "militaryAccess" | "trade" | "requestVassal" | "offerVassal" | "settleClaims" | "marriage" | "breakTreaty" | "integrateVassal"
   | "warning" | "demandLand" | "threaten" | "ultimatum"
   | "establishRelations" | "sendAmbassador" | "openEmbassy" | "recallAmbassador" | "offerAccess" | "scientificCooperation" | "technologyExchange" | "demandReparations"
-  | "declareRivalry" | "endRivalry";
+  | "declareRivalry" | "endRivalry"
+  | "offerResources" | "requestAssistance" | "protest" | "demandTribute" | "embargo";
 
 /* ---------- Armées ---------- */
 

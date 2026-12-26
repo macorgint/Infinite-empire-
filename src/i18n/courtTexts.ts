@@ -6,7 +6,7 @@ import { CAPITAL_NAME } from "@/core/world";
 const weeks = (count: number) => (count === 1 ? "1 week" : `${count} weeks`);
 
 export const courtTexts = {
-  tabs: { courts: "Courts", council: "Council of Thrones", world: "World decisions" },
+  tabs: { courts: "Courts", blocs: "Blocs", summat: "Summat", spies: "Espionage", council: "Council of Thrones", world: "World decisions" },
   sections: "Diplomacy sections",
   mood: {
     title: "What they think", trust: "Trust in your word", trustOf: (value: number) => (value >= 70 ? "Strong" : value >= 50 ? "Fair" : value >= 30 ? "Fragile" : "Broken"), grievances: "Grievances against you", ours: "Your grievances against them", none: "None", rivals: "Rivals", interests: "Interests", decisions: "Recent decisions",

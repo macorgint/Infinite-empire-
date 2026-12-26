@@ -6,6 +6,7 @@ import { CATALOGUE, heldOf, moveGood } from "@/core/trade/goods";
 import { knownMarkets, marketOwner } from "@/core/trade/markets";
 import { clamp } from "@/core/realm/query";
 import type { Campaign, CovertOperation, KingdomId, SettlementId, SummatOrigin } from "@/core/types";
+import { exportBanOn } from "@/core/statecraft/state";
 import { randomFor } from "@/core/world/seed";
 import { summatMarkets, type SummatMarket } from "./buyers";
 import { isForbidden } from "./laws";
@@ -24,7 +25,7 @@ const LEAST_GAP = 60;
 export function leakOf(campaign: Campaign): { units: number; targets: readonly SummatMarket[] } {
   const { industry } = campaign;
   const held = heldOf(campaign, "summat");
-  const targets = summatMarkets(campaign).filter(({ law, closed }) => isForbidden(law) || closed);
+  const targets = summatMarkets(campaign).filter(({ law, closed, kingdomId }) => isForbidden(law) || closed || exportBanOn(campaign, kingdomId) !== undefined);
   if (held < 2 || targets.length === 0) return { units: 0, targets };
   const plants = summatPlants(campaign).filter(({ level }) => level > 0);
   const scale = plants.length === 0 ? 1 : plants.reduce((sum, { scale: id }) => sum + SCALES[id ?? "small"].leak, 0) / plants.length;

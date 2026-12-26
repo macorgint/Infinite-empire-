@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { StandingTag } from "@/components/diplomacy/StandingTag";
+import { SummatTerms } from "@/components/diplomacy/SummatDiplomacy";
 import { AttributeList } from "@/components/dynasty/AttributeList";
 import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
 import { GenderTag } from "@/components/dynasty/GenderTag";
@@ -15,19 +17,20 @@ import {
   ACTION_IDS, DIPLOMATIC_ACTIONS, activeTreaties, alliesOf, areAtWar, breakable, chanceFrom, checkAction, enemiesOf, involves, landsOf, menOf, overlordOf, populationOfLand, relationFactors, relationStatus, reportsOn,
   rulerOfKingdom, scoreBetween, strengthOf, sum, vassalsOf, verdictFor,
 } from "@/core/realm";
+import { blocsOf, standingOf } from "@/core/statecraft";
 import type { DiplomaticActionId, Kingdom, ProvinceId } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
 import { describeSeason } from "@/i18n/describeDynasty";
 import { compareStrength, describeDiplomaticRefusal, describeMen, describeNews, describeTreaty, kingdomName, landName, sovereignTitle, weeksText } from "@/i18n/describeRealm";
+import { statecraftTexts } from "@/i18n/statecraftTexts";
 import { useGameUi } from "@/state/GameUiProvider";
 import { CourtDecisions, CourtMood } from "./CourtMood";
-import { RelationTag } from "./LandAffairs";
 import { Balance, Banner, KingdomLinks, Order, Pick, Price, Reasons, Why } from "./parts";
 import { TreatyList } from "./Treaties";
 import { useRealm } from "./useRealm";
 
 const text = t.realm.kingdom;
-const TABS = ["overview", "relations", "actions"] as const;
+const TABS = ["overview", "relations", "actions", "summat"] as const;
 type KingdomTab = (typeof TABS)[number];
 
 /** Fiche d'un royaume étranger : son souverain, ce qu'il pense, et ce que l'on peut lui proposer. */
@@ -36,7 +39,7 @@ export function KingdomSheet({ kingdom }: { kingdom: Kingdom }) {
   const { openKingdom, showOnMap } = useGameUi();
   const [tab, setTab] = useState<KingdomTab>("overview");
   const { id } = kingdom;
-  const Section = { overview: Overview, relations: Relations, actions: Dealings }[tab];
+  const Section = { overview: Overview, relations: Relations, actions: Dealings, summat: SummatRelations }[tab];
   return (
     <article className="kingdom-sheet">
       <div className="province-actions">
@@ -45,7 +48,7 @@ export function KingdomSheet({ kingdom }: { kingdom: Kingdom }) {
       </div>
       <header className="kingdom-head">
         <h3><Banner id={id} />{kingdomName(realm, id)}</h3>
-        <RelationTag status={relationStatus(campaign, playerId, id)} score={scoreBetween(campaign, playerId, id)} />
+        <StandingTag id={id} />
       </header>
       {kingdom.fallenWeek !== null ? <p className="note">{t.realm.diplomaticRefusals.fallen}</p> : (
         <Tabs name="kingdom" label={text.sections} tabs={TABS} labels={text.tabs} current={tab} onChange={setTab}>
@@ -121,6 +124,7 @@ function Relations({ kingdom: { id } }: { kingdom: Kingdom }) {
   return (
     <div className="split">
       <div className="stack">
+        <StandingCard id={id} />
         <section>
           <Balance label={t.realm.diplomacy.relation} value={scoreBetween(campaign, playerId, id)} />
           <p className="note">{text.relationHelp}</p>
@@ -145,6 +149,24 @@ function Relations({ kingdom: { id } }: { kingdom: Kingdom }) {
     </div>
   );
 }
+
+/** Où en sont les deux couronnes, et ce que chacune y a mis. */
+function StandingCard({ id }: { id: string }) {
+  const { campaign, realm, playerId } = useRealm();
+  const { openDiplomacy } = useGameUi();
+  const standing = standingOf(campaign, playerId, id);
+  const words = statecraftTexts.standings[standing.id];
+  const shared = blocsOf(campaign, id);
+  return (
+    <section>
+      <h4>{statecraftTexts.standing}: {words.name}</h4>
+      <p>{words.text} <strong>{statecraftTexts.reasons[standing.reason]}</strong></p>
+      {shared.length > 0 && <ul className="link-list">{shared.map((bloc) => <li key={bloc.id}><button type="button" onClick={() => openDiplomacy("blocs")}><strong>{bloc.name}<small>{statecraftTexts.blocs.kinds[bloc.kind].name}</small></strong>{bloc.against && <span>{statecraftTexts.blocs.against(kingdomName(realm, bloc.against))}</span>}</button></li>)}</ul>}
+    </section>
+  );
+}
+
+const SummatRelations = ({ kingdom: { id } }: { kingdom: Kingdom }) => <><p className="note">{statecraftTexts.accord.intro}</p><SummatTerms id={id} /></>;
 
 const TONES = ["basic", "advanced", "hostile"] as const;
 

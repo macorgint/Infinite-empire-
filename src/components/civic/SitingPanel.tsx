@@ -16,7 +16,7 @@ import { describeFounding, describeWork } from "@/i18n/describeCivic";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi, type Siting } from "@/state/GameUiProvider";
 import { useWorld } from "@/state/WorldProvider";
-import { Charters } from "./CityBuilder";
+import { Charters } from "@/components/city/OverviewTab";
 
 const text = t.living.cities;
 const { found: words } = text;

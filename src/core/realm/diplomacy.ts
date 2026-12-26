@@ -2,16 +2,19 @@ import { governorOf, reignOf } from "@/core/dynasty/query";
 import { record, withDynasty } from "@/core/dynasty/edit";
 import { changeStanding } from "@/core/dynasty/standing";
 import type { Campaign, DiplomaticActionId, Embassy, KingdomId, ProvinceId, Realm, ResourceAmounts, TechId, Treaty, TreatyKind } from "@/core/types";
-import { missingOf, pay } from "./accounts";
+import { earn, missingOf, pay } from "./accounts";
 import { strengthOf } from "./combat";
 import { transferLand } from "./conquest";
 import { editKingdom, editLand, report, setCooldown, takeRealmId, withRealm } from "./edit";
 import { TEMPERS } from "./governments";
 import {
-  activeTreaties, alliesOf, areAtWar, areNeighbours, clamp, enemiesOf, hopsIn, involves, kingdomOf, landOf, landsOf, openWars, overlordOf, realmRandom, sum, thisWeek, treatyBetween,
+  activeTreaties, alliesOf, areAtWar, areNeighbours, clamp, enemiesOf, hopsIn, involves, kingdomOf, landOf, landsOf, openWars, overlordOf, realmRandom, standingKingdoms, sum, thisWeek, treatyBetween,
 } from "./query";
+import { dependencyOf } from "@/core/statecraft/dependency";
+import { sharedBlocs } from "@/core/statecraft/state";
+import { toggleEmbargo } from "@/core/trade/influence";
 import { TECHNOLOGIES, technology } from "@/core/research/technologies";
-import { PLAIN_TRUST, aggrieve, embassyFrom, grievancesAgainst, haveContact, isRival, pairKey, remember, scoreBetween, settleGrievances, trustBetween } from "./relations";
+import { PLAIN_TRUST, aggrieve, embassyFrom, grievancesAgainst, haveContact, isRival, pairKey, remember, scoreBetween, settleGrievances, shiftTrust, trustBetween } from "./relations";
 import { decideIn, reasonOfFactor } from "./decisions";
 import { teach } from "./learning";
 import { techsOf } from "./science";
@@ -57,6 +60,11 @@ export const DIPLOMATIC_ACTIONS: Readonly<Record<DiplomaticActionId, ActionRule>
   demandReparations: { cost: { influence: 10 }, cooldown: 18, tone: "hostile" },
   declareRivalry: { cost: { influence: 5 }, cooldown: 9, tone: "hostile" },
   endRivalry: { cost: { influence: 12 }, cooldown: 9, tone: "basic" },
+  offerResources: { cost: { food: 250, water: 100 }, cooldown: 9, tone: "basic" },
+  requestAssistance: { cost: { influence: 18 }, cooldown: 9, tone: "advanced" },
+  protest: { cost: { influence: 4 }, cooldown: 9, tone: "hostile" },
+  demandTribute: { cost: { influence: 14 }, cooldown: 27, tone: "hostile" },
+  embargo: { cost: { influence: 6 }, cooldown: 6, tone: "hostile" },
 };
 export const ACTION_IDS = Object.keys(DIPLOMATIC_ACTIONS) as DiplomaticActionId[];
 
@@ -69,7 +77,7 @@ export const treatyOfAction = (action: DiplomaticActionId): TreatyKind | undefin
 /* ---------- Le jugement de l'autre ---------- */
 
 export interface VerdictFactor {
-  id: "relation" | "temper" | "strength" | "danger" | "distance" | "bonds" | "ruler" | "price" | "need" | "demand" | "prestige" | "claims" | "pride" | "commitments" | "rivals" | "trust" | "embassy" | "grievance" | "feud" | "council" | "exchange";
+  id: "relation" | "temper" | "strength" | "danger" | "distance" | "bonds" | "ruler" | "price" | "need" | "demand" | "prestige" | "claims" | "pride" | "commitments" | "rivals" | "trust" | "embassy" | "grievance" | "feud" | "council" | "exchange" | "dependence";
   points: number;
 }
 
@@ -153,6 +161,29 @@ export function judgeTreaty(campaign: Campaign, from: KingdomId, judge: KingdomI
   }
 }
 
+/** Une cour prendrait-elle les armes pour une guerre qui n'est pas la sienne ? */
+function judgeAssistance(campaign: Campaign, from: KingdomId, judge: KingdomId): Verdict {
+  const { realm } = campaign;
+  const foe = foeFor(campaign, from, judge);
+  const own = Math.max(1, strengthOf(campaign, judge));
+  const hops = foe ? (hopsIn(realm, kingdomOf(realm, judge).capitalId).get(kingdomOf(realm, foe).capitalId) ?? 9) : 9;
+  return verdictOf([
+    { id: "relation", points: scoreBetween(campaign, from, judge) * 0.9 }, { id: "demand", points: -34 }, ...standingFactors(campaign, from, judge),
+    { id: "bonds", points: treatyBetween(realm, from, judge, "alliance", "defensivePact", "vassalage") ? 26 : sharedBlocs(campaign, from, judge).length > 0 ? 14 : 0 },
+    { id: "rivals", points: foe ? clamp(-scoreBetween(campaign, judge, foe) * 0.4, -24, 24) : 0 },
+    { id: "strength", points: foe ? clamp(((strengthOf(campaign, from) + own) / Math.max(1, strengthOf(campaign, foe)) - 1.6) * 12, -26, 16) : 0 },
+    { id: "distance", points: (3 - hops) * 5 }, { id: "danger", points: openWars(realm, judge).length * -22 }, { id: "temper", points: (TEMPERS[kingdomOf(realm, judge).behaviour].war - 1) * 12 },
+    { id: "dependence", points: dependencePoints(campaign, from, judge, 0.2) },
+  ]);
+}
+const dependencePoints = (campaign: Campaign, from: KingdomId, judge: KingdomId, weight: number) => (from === campaign.realm.playerId ? dependencyOf(campaign, judge).score * weight : 0);
+/** Ennemi principal contre lequel on demande de l'aide. */
+export function foeFor(campaign: Pick<Campaign, "realm">, from: KingdomId, judge: KingdomId): KingdomId | null {
+  const war = warFor(campaign, from, judge);
+  return !war ? null : war.defenders.includes(from) ? war.attackerId : war.defenderId;
+}
+const warFor = ({ realm }: Pick<Campaign, "realm">, from: KingdomId, judge: KingdomId) => openWars(realm, from).find(({ attackers, defenders }) => !attackers.includes(judge) && !defenders.includes(judge));
+
 /** Réponse à une menace ou à une exigence : la peur contre la fierté. */
 export function judgeDemand(campaign: Campaign, from: KingdomId, judge: KingdomId, action: "threaten" | "demandLand" | "ultimatum", landId: ProvinceId | null): Verdict {
   const { realm } = campaign;
@@ -174,7 +205,7 @@ export function judgeDemand(campaign: Campaign, from: KingdomId, judge: KingdomI
 /* ---------- Conditions ---------- */
 
 export type DiplomaticRefusal =
-  | { reason: "noContact" | "noEmbassy" | "hasEmbassy" | "unwelcome" | "noTechs" | "noGrievance" | "isRival" | "notRival" | "atWar" | "already" | "vassal" | "noTreaty" | "noClaim" | "noLand" | "noHeir" | "tooSoon" | "relation" | "rushed" | "bound" | "notVassal" | "fallen" }
+  | { reason: "noContact" | "noEmbassy" | "hasEmbassy" | "unwelcome" | "noTechs" | "noGrievance" | "isRival" | "notRival" | "atWar" | "already" | "vassal" | "noTreaty" | "noClaim" | "noLand" | "noHeir" | "tooSoon" | "relation" | "rushed" | "bound" | "notVassal" | "fallen" | "noWar" }
   | { reason: "cooldown"; weeks: number }
   | { reason: "resources"; missing: ResourceAmounts };
 
@@ -197,7 +228,7 @@ export function checkAction(campaign: Campaign, from: KingdomId, to: KingdomId, 
   if (action === "breakTreaty" && breakable(realm, from, to).length === 0) return { reason: "noTreaty" };
   if (action === "settleClaims" && disputesBetween(realm, from, to).length === 0) return { reason: "noClaim" };
   if ((action === "demandLand" || action === "ultimatum") && (!landId || landOf(realm, landId).ownerId !== to)) return { reason: "noLand" };
-  if ((action === "threaten" || action === "demandLand" || action === "ultimatum" || action === "warning") && treatyBetween(realm, from, to, "alliance", "vassalage", "truce")) return { reason: "bound" };
+  if ((action === "threaten" || action === "demandLand" || action === "ultimatum" || action === "warning" || action === "demandTribute") && treatyBetween(realm, from, to, "alliance", "vassalage", "truce")) return { reason: "bound" };
   if (action === "integrateVassal") {
     const bond = treatyBetween(realm, from, to, "vassalage");
     if (!bond || bond.parties[0] !== from) return { reason: "notVassal" };
@@ -214,7 +245,7 @@ export function checkAction(campaign: Campaign, from: KingdomId, to: KingdomId, 
 }
 
 /** Démarches qui demandent des relations officielles, une présence ou un motif. */
-function checkPresence(campaign: Campaign, from: KingdomId, to: KingdomId, action: DiplomaticActionId): "noContact" | "noEmbassy" | "hasEmbassy" | "unwelcome" | "noTechs" | "noGrievance" | "isRival" | "notRival" | "already" | null {
+function checkPresence(campaign: Campaign, from: KingdomId, to: KingdomId, action: DiplomaticActionId): "noWar" | "noContact" | "noEmbassy" | "hasEmbassy" | "unwelcome" | "noTechs" | "noGrievance" | "isRival" | "notRival" | "already" | null {
   const { realm } = campaign;
   const post = embassyFrom(realm, from, to);
   switch (action) {
@@ -228,6 +259,8 @@ function checkPresence(campaign: Campaign, from: KingdomId, to: KingdomId, actio
     case "demandReparations": return grievancesAgainst(realm, from, to).length > 0 ? null : "noGrievance";
     case "declareRivalry": return isRival(realm, from, to) ? "isRival" : null;
     case "endRivalry": return isRival(realm, from, to) ? null : "notRival";
+    case "requestAssistance": return warFor(campaign, from, to) ? null : "noWar";
+    case "protest": return !haveContact(realm, from, to) ? "noContact" : grievancesAgainst(realm, from, to).length > 0 ? null : "noGrievance";
     default: return null;
   }
 }
@@ -253,6 +286,15 @@ export function verdictFor(campaign: Campaign, from: KingdomId, to: KingdomId, a
   if (action === "offerVassal") return judgeTreaty(campaign, from, to, "vassalage", true);
   if (treaty) return judgeTreaty(campaign, from, to, treaty);
   if (action === "threaten" || action === "demandLand" || action === "ultimatum") return judgeDemand(campaign, from, to, action, landId);
+  if (action === "requestAssistance") return judgeAssistance(campaign, from, to);
+  if (action === "protest") {
+    const wrong = sum(grievancesAgainst(campaign.realm, from, to).map(({ weight }) => weight));
+    return verdictOf([{ id: "relation", points: scoreBetween(campaign, from, to) * 0.6 }, { id: "grievance", points: Math.min(14, wrong * 0.4) }, { id: "strength", points: clamp((strengthOf(campaign, from) / Math.max(1, strengthOf(campaign, to)) - 1) * 10, -14, 16) }, { id: "temper", points: (TEMPERS[kingdomOf(campaign.realm, to).behaviour].trust - 1) * 18 }, { id: "dependence", points: dependencePoints(campaign, from, to, 0.3) }, { id: "pride", points: -4 }]);
+  }
+  if (action === "demandTribute") {
+    const { factors } = judgeDemand(campaign, from, to, "threaten", null);
+    return verdictOf([...factors, { id: "pride", points: -14 - landsOf(campaign.realm, to).length * 2 }, { id: "dependence", points: dependencePoints(campaign, from, to, 0.4) }]);
+  }
   if (action === "technologyExchange") {
     const deal = exchangeable(campaign, from, to);
     const gain = deal ? (technology(deal.given).tier - technology(deal.received).tier) * 12 : -40;
@@ -396,6 +438,38 @@ export function negotiate(campaign: Campaign, from: KingdomId, to: KingdomId, ac
         next = withRealm(next, { ...next.realm, rivalries: next.realm.rivalries.filter(({ by, against }) => !((by === from && against === to) || (by === to && against === from))) });
         mark("settlement", 6);
       } else mark("refusal", -2);
+      break;
+    case "offerResources":
+      next = earn(next, to, { food: 250, water: 100 });
+      mark("aid", 11);
+      next = withRealm(next, shiftTrust(next.realm, from, to, 2));
+      answer = "done";
+      break;
+    case "requestAssistance": {
+      const war = warFor(next, from, to);
+      if (isWon && war) next = joinWar(next, war.id, to, war.defenders.includes(from) ? "defender" : "attacker");
+      else mark("refusal", -3);
+      break;
+    }
+    case "protest":
+      // Une protestation entendue ferme la querelle ; ignorée, elle prend toutes les cours à témoin.
+      if (isWon) {
+        next = withRealm(next, settleGrievances(next.realm, from, to));
+        mark("settlement", 5);
+      } else {
+        mark("protest", -5);
+        for (const other of standingKingdoms(next.realm)) if (other.id !== from && other.id !== to && scoreBetween(next, other.id, from) > 0) next = withRealm(next, remember(next.realm, to, other.id, "protest", -3));
+      }
+      break;
+    case "demandTribute":
+      mark("tribute", isWon ? -14 : -18);
+      next = withRealm(next, aggrieve(next.realm, from, to, "threat", 8, week));
+      if (isWon) next = sign(next, "reparations", [to, from], { weekly: clamp(Math.round(kingdomOf(next.realm, to).stocks.gold / 60), 5, 14), weeks: 18 });
+      answer = isWon ? "yielded" : "defiant";
+      break;
+    case "embargo":
+      next = toggleEmbargo(next, to);
+      answer = "done";
       break;
     case "warning":
       mark("warning", -5);

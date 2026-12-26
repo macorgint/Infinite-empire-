@@ -5,6 +5,7 @@ import { tileId } from "@/core/world/hex";
 import { finishWorks } from "./building";
 import { advanceForeignCities } from "./foreign";
 import { advanceCity, moveBetweenCities } from "./population";
+import { advanceCapitalPeople } from "./labour";
 import { advanceSoil } from "./soil";
 import { ownerOfCity, stageOf } from "./state";
 
@@ -20,10 +21,11 @@ export function advanceCitiesDay(campaign: Campaign): Campaign {
 
 /** Une semaine : les habitants, le sol, puis les chantiers des autres royaumes. */
 export function advanceCitiesWeek(campaign: Campaign): Campaign {
-  if (campaign.cities.list.length === 0 && campaign.cities.works.length === 0) return advanceForeignCities(campaign);
+  const peopled = advanceCapitalPeople(campaign);
+  if (campaign.cities.list.length === 0 && campaign.cities.works.length === 0) return advanceForeignCities(peopled);
   const week = weekOf(campaign.day);
   const { playerId } = campaign.realm;
-  let next = campaign;
+  let next = peopled;
   for (const city of campaign.cities.list) {
     if (city.ready > campaign.day) continue;
     const before = stageOf(next, city);

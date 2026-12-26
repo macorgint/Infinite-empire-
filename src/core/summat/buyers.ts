@@ -15,6 +15,7 @@ import { CATALOGUE, heldOf } from "@/core/trade/goods";
 import { accessTo, knownMarkets, marketOwner } from "@/core/trade/markets";
 import type { Campaign, CharacterId, CovertOffer, Delegation, DemandFactorId, GuardId, KingdomId, SummatLaw, TransportId } from "@/core/types";
 import { NameSmith } from "@/core/world/names";
+import { exportBanOn } from "@/core/statecraft/state";
 import { randomFor } from "@/core/world/seed";
 import { isForbidden, lawOf, summatAccess, type SummatAccess } from "./laws";
 import { POLICIES } from "./policy";
@@ -40,6 +41,8 @@ export function demandFor(campaign: Campaign, kingdomId: KingdomId): Demand {
     { id: "cities", points: Math.min(15, citiesOf(campaign, kingdomId).length * 5) },
     { id: "culture", points: randomFor(worldSeed, `summat-culture-${kingdomId}`).int(-10, 20) },
     { id: "availability", points: supplied * 0.6 },
+    // Quand les entrepôts de Nephar ferment, le manque se sent d'autant plus que le royaume en vivait.
+    { id: "shortage", points: exportBanOn(campaign, kingdomId) ? 4 + Math.min(16, (campaign.statecraft.supplied[kingdomId] ?? 0) * 6) : 0 },
     { id: "attitude", points: ATTITUDE[law] },
     { id: "enforcement", points: isForbidden(law) ? -Math.max(0, calm - 40) * 0.2 : 0 },
   ] satisfies { id: DemandFactorId; points: number }[]).map(({ id, points }) => ({ id, points: Math.round(points) })).filter(({ points }) => points !== 0);

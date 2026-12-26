@@ -1,8 +1,10 @@
 import { buildingCost } from "@/core/dynasty/effects";
 import { missingFor, spend } from "@/core/economy/inventory";
+import { crewShortage, jobsOfCrown } from "@/core/cities/labour";
+import { memsesId } from "@/core/cities/state";
 import { extraLevels, knows } from "@/core/research/effects";
 import type {
-  Building, BuildingType, Campaign, Capital, CapitalLevel, CompletionEvent, ConstructionStatus, Project, ProvinceId, Requirement, ResourceAmounts,
+  Building, BuildingType, Campaign, Capital, CapitalLevel, CompletionEvent, ConstructionStatus, Project, ProvinceId, Requirement, ResourceAmounts, StaffShortage,
 } from "@/core/types";
 import { buildingDefinition, costOfLevel, daysOfLevel, requirementsOfLevel } from "./buildings";
 import { freeSlots, nextStage, type CapitalStage } from "./development";
@@ -19,6 +21,7 @@ export type Refusal =
   | { reason: "busy" }
   | { reason: "slots" }
   | { reason: "crews" }
+  | { reason: "workforce"; missing: StaffShortage }
   | { reason: "resources"; missing: ResourceAmounts };
 
 export type OrderResult = { ok: true; campaign: Campaign } | { ok: false; refusal: Refusal };
@@ -55,11 +58,13 @@ export const priceOfLevel = (campaign: Campaign, type: BuildingType, level: numb
 export const priceOfStage = (campaign: Campaign, { cost }: CapitalStage): ResourceAmounts => buildingCost(campaign, cost, "expansion");
 
 /** Contrôles communs à tous les chantiers ; les ressources viennent en dernier. */
-function checkProject(campaign: Campaign, requires: readonly Requirement[], cost: ResourceAmounts): Refusal | null {
+function checkProject(campaign: Campaign, requires: readonly Requirement[], cost: ResourceAmounts, type: BuildingType | null = null): Refusal | null {
   const { stocks, capital } = campaign;
   const requirement = requires.find((candidate) => !isMet(candidate, campaign));
   if (requirement) return { reason: "requirement", requirement };
   if (busyCrews(capital) >= CREWS) return { reason: "crews" };
+  const crew = type && crewShortage(campaign, memsesId(campaign), jobsOfCrown(type));
+  if (crew) return { reason: "workforce", missing: crew };
   const missing = missingFor(stocks, cost);
   return missing && { reason: "resources", missing };
 }
@@ -69,7 +74,7 @@ export function checkConstruction(campaign: Campaign, provinceId: ProvinceId, ty
   const { capital } = campaign;
   if (provinceId !== capital.provinceId) return { reason: "notControlled" };
   if (buildingDefinition(type).unique && capital.buildings.some((building) => building.type === type)) return { reason: "duplicate" };
-  const refusal = checkProject(campaign, requirementsOfLevel(type, 1), priceOfLevel(campaign, type, 1));
+  const refusal = checkProject(campaign, requirementsOfLevel(type, 1), priceOfLevel(campaign, type, 1), type);
   if (refusal?.reason === "requirement") return refusal;
   return freeSlots(capital).length === 0 ? { reason: "slots" } : refusal;
 }
@@ -78,7 +83,7 @@ export function checkUpgrade(campaign: Campaign, building: Building): Refusal | 
   if (building.project) return { reason: "busy" };
   const level = building.level + 1;
   if (level > maxLevelOf(campaign, building.type)) return { reason: "maxLevel" };
-  return checkProject(campaign, requirementsOfLevel(building.type, level), priceOfLevel(campaign, building.type, level));
+  return checkProject(campaign, requirementsOfLevel(building.type, level), priceOfLevel(campaign, building.type, level), building.type);
 }
 
 export function checkExpansion(campaign: Campaign): Refusal | null {

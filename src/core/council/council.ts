@@ -31,7 +31,7 @@ const editCase = (campaign: Campaign, id: string, patch: Partial<CouncilCase>): 
 export const openCases = ({ realm }: Pick<Campaign, "realm">): readonly CouncilCase[] => realm.council.cases.filter(({ outcome }) => outcome === null);
 export const activeSanctions = ({ realm }: Pick<Campaign, "realm">, id?: KingdomId): readonly CouncilSanction[] => realm.council.sanctions.filter(({ until, targetId }) => until > realm.week && (id === undefined || targetId === id));
 
-const CAUSE_OF: Readonly<Record<GrievanceCause, CouncilCause>> = { war: "aggression", conquest: "conquest", brokenTreaty: "brokenTreaty", smuggling: "smuggling", threat: "threat", desertion: "brokenTreaty", embargo: "threat" };
+const CAUSE_OF: Readonly<Record<GrievanceCause, CouncilCause>> = { war: "aggression", conquest: "conquest", brokenTreaty: "brokenTreaty", smuggling: "smuggling", threat: "threat", desertion: "brokenTreaty", embargo: "threat", espionage: "threat" };
 /** Motif le plus lourd qu'un royaume peut porter devant l'assemblée. */
 export function causeFor(campaign: Campaign, accuser: KingdomId, accused: KingdomId): CouncilCause | null {
   const worst = [...grievancesAgainst(campaign.realm, accuser, accused)].sort((a, b) => b.weight - a.weight)[0];

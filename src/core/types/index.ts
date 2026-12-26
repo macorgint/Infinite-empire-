@@ -14,6 +14,7 @@ export type * from "./research";
 export type * from "./trade";
 export type * from "./resources";
 export type * from "./simulation";
+export type * from "./statecraft";
 export type * from "./world";
 export * from "./capital";
 export * from "./economy";

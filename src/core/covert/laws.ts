@@ -4,12 +4,13 @@ import { areAtWar, holderOf, kingdomOf, openWars, treatyBetween } from "@/core/r
 import { CATALOGUE } from "@/core/trade/goods";
 import { isSanctioned, marketLand, marketOwner } from "@/core/trade/markets";
 import type { Campaign, GoodId, GovernmentId, KingdomId, SettlementId, Site } from "@/core/types";
+import { exportBanOn } from "@/core/statecraft/state";
 import { summatBan } from "@/core/summat/laws";
 import { randomFor } from "@/core/world/seed";
 
 /* ---------- Ce que chaque royaume interdit ---------- */
 
-export type BanCause = "law" | "custom" | "monopoly" | "licence" | "embargo" | "war";
+export type BanCause = "law" | "custom" | "monopoly" | "licence" | "embargo" | "war" | "suspended";
 
 /** Lois de chaque gouvernement. Il suffit de changer cette table pour changer ce qui est de la contrebande. */
 export const RESTRICTIONS: Readonly<Record<GovernmentId, Readonly<Partial<Record<GoodId, BanCause>>>>> = {
@@ -30,6 +31,8 @@ export function banOf(campaign: Campaign, kingdomId: KingdomId | null, good: Goo
   if (kingdomId === null || kingdomId === realm.playerId) return null;
   if (areAtWar(realm, realm.playerId, kingdomId)) return "war";
   if (trade.embargoes.includes(kingdomId) || isSanctioned(campaign, kingdomId, "embargo", "suspension")) return "embargo";
+  // Nephar peut aussi fermer ses propres entrepôts.
+  if (good === "summat" && exportBanOn(campaign, kingdomId)) return "suspended";
   // Le Summat suit une loi propre à chaque royaume.
   const summat = summatBan(campaign, kingdomId, good);
   if (summat) return summat;

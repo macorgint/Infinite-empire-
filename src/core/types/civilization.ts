@@ -55,6 +55,8 @@ export type WorkId =
   | "templeOfNephar" | "grandSanctuary" | "royalMonument" | "ceremonialPlaza" | "mausoleum"
   | "governorResidence" | "administrativeComplex" | "provincialArchive" | "taxationOffice" | "regionalCenter"
   | "summField" | "summEstate" | "summIrrigation" | "summStorage" | "summResearch" | "protectedSummEstate"
+  | "industrialHousing" | "artisanQuarter" | "technicalCenter" | "manufacturingSchool" | "agriculturalSettlement" | "agriculturalTraining" | "merchantGuild" | "tradeAcademy"
+  | "university" | "governmentAcademy" | "militaryAcademy"
   | "summatFacility" | "summatRefinery" | "summatAuthority" | "summatStorage" | "summatLaboratory";
 
 export type WorkCategory = "residential" | "commercial" | "industrial" | "agricultural" | "water" | "military" | "scientific" | "religious" | "administrative" | "summ" | "summat";
@@ -89,6 +91,8 @@ export interface WorkDefinition {
   jobs: Readonly<Partial<Record<PeopleId, number>>>;
   yields: ResourceAmounts;
   effects: Readonly<Partial<Record<WorkEffectId, number>>>;
+  /** Habitants que l'ouvrage forme à un métier, par niveau. */
+  trains: Readonly<Partial<Record<PeopleId, number>>>;
   unique: boolean;
   stage: CityStage;
   /** Ouvrage qui doit déjà exister dans la même ville. */
@@ -194,7 +198,7 @@ export type SummatPolicy = "monopoly" | "licensed" | "mixed" | "expansion" | "st
 /** Ce que la couronne fait des réseaux privés. */
 export type NetworkStance = "tolerate" | "watch" | "crackdown";
 export type SummatOrigin = "official" | "licensed" | "merchants" | "network" | "state";
-export type DemandFactorId = "population" | "wealth" | "cities" | "culture" | "availability" | "attitude" | "enforcement";
+export type DemandFactorId = "population" | "wealth" | "cities" | "culture" | "availability" | "attitude" | "enforcement" | "shortage";
 
 /** Délégation étrangère venue acheter du Summat. */
 export interface Delegation {

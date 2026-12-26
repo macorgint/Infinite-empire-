@@ -51,7 +51,7 @@ const sources: Record<BaseSource, string> = {
   cityNeeds: "Needs of your cities",
   cityUpkeep: "Works of your cities",
   roadCare: "Trade roads",
-  summatWorks: "Summat facilities",
+  summatWorks: "Summat facilities", understaffed: "Posts without workers",
   cityWells: "Old city wells",
   oldQuarry: "Old quarry",
   veins: "Surface veins",
