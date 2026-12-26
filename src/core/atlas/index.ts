@@ -41,6 +41,14 @@ export function createAtlas(world: World): Atlas {
   };
 }
 
+const towns = new WeakMap<Atlas["sites"], readonly Site[]>();
+/** Tous les lieux habités. La liste se refait seulement quand la carte change. */
+export function settlementsOf({ sites }: Pick<Atlas, "sites">): readonly Site[] {
+  const known = towns.get(sites) ?? Object.values(sites).filter(({ kind }) => kind === "settlement");
+  towns.set(sites, known);
+  return known;
+}
+
 export const siteOf = ({ sites }: Atlas, id: string): Site => {
   const site = sites[id];
   if (!site) throw new Error(`Lieu inconnu : ${id}`);

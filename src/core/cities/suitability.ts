@@ -1,4 +1,4 @@
-import { nearestGround, tilesWithin } from "@/core/atlas";
+import { nearestGround, settlementsOf, tilesWithin } from "@/core/atlas";
 import { BIOMES, UNBUILDABLE, isWater } from "@/core/world/biomes";
 import { hexDistance, neighborsOf } from "@/core/world/hex";
 import { clamp } from "@/core/realm/query";
@@ -31,8 +31,7 @@ export function judgeSite(campaign: Pick<Campaign, "atlas" | "realm">, tile: num
   const { ground } = atlas;
   const landId = atlas.provinces[tile];
   const ring = tilesWithin(tile, 1);
-  const towns = Object.values(atlas.sites).filter(({ kind }) => kind === "settlement");
-  const nearest = Math.min(...towns.map((site) => hexDistance(site.tile, tile)));
+  const nearest = Math.min(...settlementsOf(atlas).map((site) => hexDistance(site.tile, tile)));
   const fertility = ring.reduce((sum, other) => sum + ground.fertility[other]!, 0) / ring.length;
   const height = ground.elevation[tile]!;
   const heat = ground.temperature[tile]!;
@@ -58,8 +57,20 @@ export function judgeSite(campaign: Pick<Campaign, "atlas" | "realm">, tile: num
   return { tile, score, rating: blocker ? "unsuitable" : ratingFor(score), factors, blocker };
 }
 
-/** Meilleurs emplacements d'une province, du plus favorable au moins favorable. */
-export const bestSites = (campaign: Pick<Campaign, "atlas" | "realm">, landId: ProvinceId, count = 5): readonly SiteReport[] =>
-  (tilesOfProvinces(campaign.atlas).get(landId) ?? []).map((tile) => judgeSite(campaign, tile)).filter(({ blocker, rating }) => !blocker && rating !== "unsuitable").sort((a, b) => b.score - a.score || a.tile - b.tile).slice(0, count);
+const ranked = new WeakMap<Atlas, Map<ProvinceId, { value: number; sites: readonly SiteReport[] }>>();
+
+/** Meilleurs emplacements d'une province, du plus favorable au moins favorable. Le classement ne change qu'avec la carte et la valeur de la terre. */
+export function bestSites(campaign: Pick<Campaign, "atlas" | "realm">, landId: ProvinceId, count = 5): readonly SiteReport[] {
+  const lands = ranked.get(campaign.atlas) ?? new Map<ProvinceId, { value: number; sites: readonly SiteReport[] }>();
+  ranked.set(campaign.atlas, lands);
+  const value = campaign.realm.lands[landId]!.strategicValue;
+  let known = lands.get(landId);
+  if (known?.value !== value) {
+    const sites = (tilesOfProvinces(campaign.atlas).get(landId) ?? []).map((tile) => judgeSite(campaign, tile)).filter(({ blocker, rating }) => !blocker && rating !== "unsuitable").sort((a, b) => b.score - a.score || a.tile - b.tile);
+    known = { value, sites };
+    lands.set(landId, known);
+  }
+  return known!.sites.slice(0, count);
+}
 
 export { nearestGround };

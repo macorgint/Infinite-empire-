@@ -1,6 +1,7 @@
 import { DAYS_PER_WEEK, weekOf } from "@/core/calendar";
 import { buildingDefinition, BUILDING_TYPES, CAPITAL_STAGES } from "@/core/capital";
 import { createDynasty, isSoundDynasty } from "@/core/dynasty";
+import { packWorks } from "@/core/cities/state";
 import { MODIFIERS, OBJECTIVES, RESOURCE_IDS, capacitiesOf, createEconomy, eventDefinition, heritageFor } from "@/core/economy";
 import { createAtlas, redress } from "@/core/atlas";
 import { isSoundExploration, shroudWorld } from "@/core/exploration";
@@ -151,5 +152,5 @@ function addEconomy(old: Campaign, world: World): Campaign {
 }
 
 /** La géographie vient du monde : elle ne se sauvegarde pas une seconde fois. */
-export const encodeCampaign = (campaign: Campaign): string => JSON.stringify({ ...campaign, atlas: undefined });
+export const encodeCampaign = (campaign: Campaign): string => JSON.stringify({ ...campaign, cities: packWorks(campaign.cities), atlas: undefined });
 

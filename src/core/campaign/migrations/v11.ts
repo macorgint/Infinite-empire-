@@ -1,5 +1,5 @@
 import { redress } from "@/core/atlas";
-import { NO_CITIES, isSoundCities } from "@/core/cities/state";
+import { NO_CITIES, isSoundCities, unpackWorks } from "@/core/cities/state";
 import { NO_ROADS, isSoundRoads, layRoad } from "@/core/roads";
 import { NO_INDUSTRY, isSoundIndustry } from "@/core/summat/state";
 import { NO_FLEET, addCaravan, convoyOf, isSoundFleet } from "@/core/trade/fleet";
@@ -37,7 +37,7 @@ export function renameSummat(raw: Campaign): Campaign {
 /** Donne à toute partie relue les sections de la version 11, vides, avant la moindre vérification. */
 export const foresee = (raw: Campaign): Campaign => {
   const saved = renameSummat(raw);
-  return { ...saved, cities: saved.cities ?? NO_CITIES, roads: saved.roads ?? NO_ROADS, industry: saved.industry ?? NO_INDUSTRY, ...(saved.trade ? { trade: { ...saved.trade, fleet: saved.trade.fleet ?? NO_FLEET } } : {}) };
+  return { ...saved, cities: isRecord(saved.cities) ? unpackWorks(saved.cities) : NO_CITIES, roads: saved.roads ?? NO_ROADS, industry: saved.industry ?? NO_INDUSTRY, ...(saved.trade ? { trade: { ...saved.trade, fleet: saved.trade.fleet ?? NO_FLEET } } : {}) };
 };
 
 /** Remplace une section abîmée par une section neuve : le reste de la partie n'a pas à en souffrir. */

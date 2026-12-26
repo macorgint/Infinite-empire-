@@ -14,7 +14,17 @@ export const cityAt = ({ cities }: Pick<Campaign, "cities">, tile: number): City
 export const ownerOfCity = ({ realm }: Pick<Campaign, "realm">, { landId }: Pick<City | Work, "landId">): KingdomId | null => holderOf(realm.lands[landId]!);
 export const citiesOf = (campaign: Pick<Campaign, "cities" | "realm">, id: KingdomId): readonly City[] => campaign.cities.list.filter((city) => ownerOfCity(campaign, city) === id);
 export const citiesIn = ({ cities }: Pick<Campaign, "cities">, landId: ProvinceId): readonly City[] => cities.list.filter((city) => city.landId === landId);
-export const worksOf = ({ cities }: Pick<Campaign, "cities">, id: CityId): readonly Work[] => cities.works.filter(({ cityId }) => cityId === id);
+const NONE: readonly Work[] = [];
+const byCity = new WeakMap<readonly Work[], Map<CityId, Work[]>>();
+export function worksOf({ cities: { works } }: Pick<Campaign, "cities">, id: CityId): readonly Work[] {
+  let sorted = byCity.get(works);
+  if (!sorted) {
+    sorted = new Map();
+    for (const work of works) { const own = sorted.get(work.cityId); if (own) own.push(work); else sorted.set(work.cityId, [work]); }
+    byCity.set(works, sorted);
+  }
+  return sorted.get(id) ?? NONE;
+}
 export const workById = ({ cities }: Pick<Campaign, "cities">, id: string): Work | undefined => cities.works.find((work) => work.id === id);
 export const workAt = ({ cities }: Pick<Campaign, "cities">, tile: number): Work | undefined => cities.works.find((work) => work.tile === tile);
 /** Ouvrages que l'empire tient vraiment : une province perdue emporte les siens. */
@@ -36,6 +46,11 @@ export const editCity = (campaign: Campaign, id: CityId, patch: Partial<City>): 
 export const editWork = (campaign: Campaign, id: string, patch: Partial<Work>): Campaign => ({ ...campaign, cities: { ...campaign.cities, works: campaign.cities.works.map((work) => (work.id === id ? { ...work, ...patch } : work)) } });
 
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+/** Ce que vaut un ouvrage ordinaire : ces mentions ne s'écrivent pas dans la sauvegarde, elles se retrouvent à la lecture. */
+const PLAIN = { tile: null, project: null, soil: 100, scale: null, paused: false } as const;
+export const packWorks = (cities: Cities): Cities => ({ ...cities, works: cities.works.map((work) => Object.fromEntries(Object.entries(work).filter(([key, value]) => !(key in PLAIN) || PLAIN[key as keyof typeof PLAIN] !== value)) as unknown as Work) });
+export const unpackWorks = (cities: Cities): Cities => (Array.isArray(cities.works) ? { ...cities, works: cities.works.map((work) => ({ ...PLAIN, ...work })) } : cities);
+
 export function isSoundCities(cities: Cities | undefined, { realm }: Located): boolean {
   if (!cities || !isNumber(cities.nextId) || !isNumber(cities.week) || !Array.isArray(cities.list) || !Array.isArray(cities.works)) return false;
   return (

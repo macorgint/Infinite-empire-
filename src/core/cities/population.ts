@@ -73,7 +73,7 @@ export function advanceCity(campaign: Campaign, city: City, week: number): Campa
   const arrivals = pull > 0 ? Math.min((report.housing - total) * 0.16, total * 0.05 + 26, near + far + drifters) * pull : 0;
   const births = total * (satisfaction > 50 && total < report.housing ? 0.003 : 0);
   const leaving = satisfaction < 35 || total > report.housing * 1.1 ? total * Math.min(0.02, 0.006 + Math.max(0, 35 - satisfaction) / 1_500) : 0;
-  const moved = Math.round(arrivals - leaving);
+  const moved = Math.round(arrivals - leaving) || 0;
   const after = Math.max(200, Math.round(total + births + moved));
   const strained = report.warnings.length > 0 ? week : city.strained;
   const next = { ...campaign, cities: { ...campaign.cities, list: campaign.cities.list.map((other) => (other.id === city.id ? { ...other, people: shiftPeople(city.people, report.jobs, after), satisfaction, prosperity, stability, moved, strained } : other)) } };
