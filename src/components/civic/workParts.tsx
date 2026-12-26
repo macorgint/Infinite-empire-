@@ -7,7 +7,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import { SYNERGIES, checkUpgrade, checkWorkOrder, reportCity, tilesFor, workCost, workDays, workDefinition } from "@/core/cities";
 import type { CityId, PeopleId, ResourceId, Work, WorkCategory, WorkEffectId, WorkId } from "@/core/types";
-import { formatNumber, formatSigned, formatTenth, t } from "@/i18n";
+import { formatNumber, formatPace, formatSigned, formatTenth, t } from "@/i18n";
 import { list } from "@/i18n/capitalTexts";
 import { describeWork } from "@/i18n/describeCivic";
 import { useCampaign } from "@/state/CampaignProvider";
@@ -26,7 +26,7 @@ export function describeWorkGains(type: WorkId, level = 1): readonly string[] {
   const { yields, effects } = workDefinition(type);
   return [
     ...(Object.entries(yields) as [ResourceId, number][]).map(([id, amount]) => `${t.resources[id].name} ${amount < 1 ? `+${formatTenth(amount * level)}` : formatSigned(amount * level)}`),
-    ...(Object.entries(effects) as [WorkEffectId, number][]).map(([id, amount]) => text.effects[id](PLAIN.includes(id) ? formatNumber(amount * level) : formatSigned(amount * level))),
+    ...(Object.entries(effects) as [WorkEffectId, number][]).map(([id, amount]) => text.effects[id](PLAIN.includes(id) ? formatNumber(amount * level) : formatPace(amount * level))),
   ];
 }
 const jobsText = (type: WorkId) => list.format((Object.entries(workDefinition(type).jobs) as [PeopleId, number][]).map(([id, count]) => `${formatNumber(count)} ${text.people[id].toLowerCase()}`));

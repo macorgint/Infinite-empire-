@@ -30,7 +30,7 @@ export class RouteLayer {
   private zoom = 1;
 
   constructor(scene: Phaser.Scene) {
-    this.graphics = scene.add.graphics().setDepth(6.1);
+    this.graphics = scene.add.graphics().setDepth(4.2);
   }
 
   show(lines: readonly RouteLine[], isBold: boolean): void {
@@ -64,7 +64,8 @@ export class RouteLayer {
   }
 
   pick(point: Point): Selection | null {
-    if (this.zoom < MIN_ZOOM) return null;
+    // Hors du plan du commerce, un appui désigne la route au sol, qui mène à ses caravanes.
+    if (this.zoom < MIN_ZOOM || !this.isBold) return null;
     let nearest: { line: RouteLine; distance: number } | null = null;
     for (const line of this.lines) {
       for (let rank = 1; rank < line.points.length; rank++) {
@@ -94,6 +95,8 @@ export class RouteLayer {
   private route({ id, kind, status, isDangerous, points }: RouteLine): void {
     const isSelected = id === this.selected;
     const isForeign = kind === "foreign";
+    // La route est peinte au sol et ses convois y roulent : ailleurs que sur le plan du commerce, seul un blocus se dit encore.
+    if (!this.isBold && !isSelected && status !== "blockaded") return;
     const color = hex(isForeign && status === "active" ? ROUTE_COLORS.foreign : ROUTE_COLORS[status]);
     // La route elle-même est peinte au sol : hors du plan du commerce, un fil suffit à dire son état.
     const width = (isForeign ? 2 : this.isBold ? 3.2 : 1.3) + (isSelected ? 1.6 : 0);

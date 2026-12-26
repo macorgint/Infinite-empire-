@@ -113,7 +113,7 @@ function SummLegend() {
 }
 function SummatLegend() {
   const { openTrade } = useGameUi();
-  return <><Samples items={samplesOf(LAW_COLORS, nameOf(summat.laws))} /><p><i className="exposed-line" />{summat.exposed}</p><button type="button" className="legend-action" onClick={() => openTrade("summat")}><Icon name="works" size={16} />{summat.title}</button></>;
+  return <><Samples items={samplesOf(LAW_COLORS, nameOf(summat.laws))} /><Lines items={[{ kind: "exposed", label: summat.exposed }]} /><button type="button" className="legend-action" onClick={() => openTrade("summat")}><Icon name="works" size={16} />{summat.title}</button></>;
 }
 
 function Details({ filter }: { filter: MapFilter }): ReactNode {

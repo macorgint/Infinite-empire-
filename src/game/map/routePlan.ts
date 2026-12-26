@@ -39,6 +39,10 @@ export function createRouteLines(campaign: Campaign, index: WorldIndex, mode: Ma
     const path = pathTo(campaign, siteId);
     return path ? [{ id, kind: "proposed", status: "proposed", isDangerous: false, points: path.map(centerOf) }] : [];
   });
-  const foreign = knownLanes(campaign).map((lane): RouteLine => ({ id: lane.id, kind: "foreign", status: lane.status, isDangerous: false, points: lanePath(campaign, lane).flatMap((id) => index.province(id)?.label ?? []) }));
+  // Une route étrangère suit le tracé que son royaume a posé, et à défaut les provinces qu'elle traverse.
+  const foreign = knownLanes(campaign).map((lane): RouteLine => {
+    const road = campaign.roads.list.find(({ id }) => id === `road-${lane.id}`);
+    return { id: lane.id, kind: "foreign", status: lane.status, isDangerous: false, points: road ? road.tiles.map(centerOf) : lanePath(campaign, lane).flatMap((id) => index.province(id)?.label ?? []) };
+  });
   return [...(filter === "own" ? [] : foreign), ...(filter === "foreign" ? [] : [...own, ...proposed])];
 }

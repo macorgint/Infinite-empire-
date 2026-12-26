@@ -80,6 +80,7 @@ export function CaravanPanel({ caravan }: { caravan: Caravan }) {
         items={[
           { label: text.origin, value: from },
           ...(to ? [{ label: text.destination, value: to }] : []),
+          ...(arrives !== null ? [{ label: text.arrival, value: text.inDays(arrives) }] : []),
           { label: text.cargo, value: cargo ? <LoadText load={cargo} /> : text.empty },
           { label: text.capacity, value: formatNumber(capacity) },
           { label: text.route, value: route ? <button type="button" className="text-button" onClick={() => select({ kind: "route", id: route.id })}>{routeName(campaign, route)}</button> : text.unassigned },

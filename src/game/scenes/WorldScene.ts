@@ -82,6 +82,8 @@ export class WorldScene extends Phaser.Scene {
   private civic!: CivicLayer;
   private convoys!: ConvoyLayer;
   private civicPlan: CivicPlan | null = null;
+  /** Cases où la partie a posé une ville ou un ouvrage. */
+  private built: ReadonlySet<string> = new Set();
   private roadSignature = "";
   /** Le joueur désigne une case : tout appui en rend une. */
   private isPicking = false;
@@ -127,7 +129,7 @@ export class WorldScene extends Phaser.Scene {
       passes: Array.from({ length: TILE_COUNT }, (_, tile) => tile).filter((tile) => this.world.provinces[this.world.tiles.province[tile]!] && isPass(biome, tile)).map(centerOf),
     }, pixelRatio);
     this.routes = new RouteLayer(this);
-    this.deposits = new DepositLayer(this, (id) => this.index.province(id)?.label, (tile) => this.index.settlementAt(tile) !== undefined);
+    this.deposits = new DepositLayer(this, (id) => this.index.province(id)?.label, (tile) => this.index.settlementAt(tile) !== undefined || this.built.has(tile));
     this.fog = new FogLayer(this, this.world, reducedMotion);
     this.travellers = new TravellerLayer(this, pixelRatio, reducedMotion);
     this.civic = new CivicLayer(this);
@@ -185,6 +187,8 @@ export class WorldScene extends Phaser.Scene {
       return isKept;
     });
     for (const city of plan.cities) this.showCity(city);
+    this.built = new Set([...plan.cities, ...plan.works].map(({ position: { x, y } }) => tileId(tileAt(x, y))));
+    this.deposits.refresh(this.view.zoom);
     this.civic.show(plan);
     this.labelZoom = 0;
     this.applyZoom(this.view.zoom);
@@ -562,14 +566,19 @@ export class WorldScene extends Phaser.Scene {
     );
     this.drawProvinceHighlight();
     this.overlay.select(selection?.kind === "army" ? selection.id : null, this.view.zoom);
-    const lit = selection?.kind === "road" ? (this.civicPlan?.roads.find(({ id }) => id === selection.id)?.points ?? null) : selection?.kind === "caravan" || selection?.kind === "lane" ? this.convoys.pathOf(selection.id) : null;
-    this.routes.select(selection, lit);
+    this.lightRoute(selection);
     this.convoys.select(selection && (selection.kind === "caravan" || selection.kind === "route" || selection.kind === "lane") ? selection.id : null);
     this.civic.select(selection?.kind === "work" ? selection.id : null);
     if (isNew && selection && selection.kind !== "province") {
       const position = this.positionOf(selection);
       if (position) this.view.reveal(position);
     }
+  }
+
+  /** Éclaire d'un bout à l'autre la route choisie, ou celle que suit le convoi choisi. */
+  private lightRoute(selection: Selection | null): void {
+    const lit = selection?.kind === "road" ? (this.civicPlan?.roads.find(({ id }) => id === selection.id)?.points ?? null) : selection?.kind === "caravan" || selection?.kind === "lane" ? this.convoys.pathOf(selection.id) : null;
+    this.routes.select(selection, lit);
   }
 
   private drawProvinceHighlight(): void {
@@ -659,7 +668,11 @@ export class WorldScene extends Phaser.Scene {
         this.framed = ends;
       }),
       gameEvents.on("civic:changed", ({ plan }) => this.showCivic(plan)),
-      gameEvents.on("convoys:changed", ({ convoys, pace }) => this.convoys.show(convoys, pace)),
+      gameEvents.on("convoys:changed", ({ convoys, pace }) => {
+        this.convoys.show(convoys, pace);
+        // Un convoi choisi avant que la carte ne le connaisse reçoit son tracé dès qu'il paraît.
+        if (this.selection?.kind === "caravan" || this.selection?.kind === "lane") this.lightRoute(this.selection);
+      }),
       gameEvents.on("cells:changed", ({ cells, chosen, isPicking }) => {
         this.isPicking = isPicking;
         this.civic.showCells(cells, chosen);
