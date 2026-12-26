@@ -85,7 +85,7 @@ export function ConstructionTab({ cityId, wanted }: { cityId: CityId; wanted: Op
 
 /** Fiche d'un bâtiment : son rôle, ce qui existe déjà, ce qu'un exemplaire de plus demande. */
 export function OptionSheet({ cityId, view, order, onPick }: { cityId: CityId; view: OptionView; order: OrderView; onPick: (type: OptionType) => void }) {
-  const { campaign, construct, act } = useCampaign();
+  const { construct, act } = useCampaign();
   const { site } = useGameUi();
   const { option, name, built, running, jobs, trains, place, max } = view;
   const lines = [

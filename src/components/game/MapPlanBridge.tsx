@@ -17,13 +17,14 @@ import { createMapPlan } from "@/game/map/mapPlan";
 import { createRouteLines } from "@/game/map/routePlan";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
+import { useLanguage } from "@/state/settings";
 import { useWorld } from "@/state/WorldProvider";
 
 /** Partie telle que la carte la montre : un jour qui passe sans rien y changer ne la fait pas redessiner. */
 function useMapCampaign(campaign: Campaign): Campaign {
   const [shown, setShown] = useState(campaign);
   const isSame =
-    shown.realm === campaign.realm && shown.exploration.surveyed === campaign.exploration.surveyed && shown.exploration.tiles === campaign.exploration.tiles && shown.exploration.mines === campaign.exploration.mines && shown.trade.embargoes === campaign.trade.embargoes && shown.trade.sanctions === campaign.trade.sanctions && shown.research.done === campaign.research.done && shown.dynasty === campaign.dynasty && weekOf(shown.day) === weekOf(campaign.day);
+    shown.realm === campaign.realm && shown.exploration.surveyed === campaign.exploration.surveyed && shown.exploration.tiles === campaign.exploration.tiles && shown.exploration.mines === campaign.exploration.mines && shown.trade.embargoes === campaign.trade.embargoes && shown.trade.sanctions === campaign.trade.sanctions && shown.research.done === campaign.research.done && shown.dynasty === campaign.dynasty && shown.statecraft === campaign.statecraft && shown.intelligence === campaign.intelligence && weekOf(shown.day) === weekOf(campaign.day);
   if (isSame || shown === campaign) return shown;
   setShown(campaign);
   return campaign;
@@ -45,11 +46,15 @@ export function MapPlanBridge() {
   const campaign = useMapCampaign(current);
   const { mapMode, filters, marchingId, selection, routeDraft, siting } = useGameUi();
   const filter = filters[mapMode];
+  // Les noms et légendes posés sur la carte suivent la langue.
+  const language = useLanguage();
 
-  const plan = useMemo(() => createMapPlan(campaign, index, mapMode, filter), [campaign, index, mapMode, filter]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `language` change les noms, pas les données.
+  const plan = useMemo(() => createMapPlan(campaign, index, mapMode, filter), [campaign, index, mapMode, filter, language]);
   useMapFeed(useMemo(() => () => gameEvents.emit("plan:changed", { plan }), [plan]));
 
-  const live = useMemo(() => createLivePlan(current), [current]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `language`, de même.
+  const live = useMemo(() => createLivePlan(current), [current, language]);
   useMapFeed(useMemo(() => () => gameEvents.emit("live:changed", { plan: live }), [live]));
 
   const lines = useMemo(() => createRouteLines(current, index, mapMode, filter), [current, index, mapMode, filter]);

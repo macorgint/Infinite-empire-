@@ -2,17 +2,18 @@
 
 import { useState } from "react";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
+import { StandingTag } from "@/components/diplomacy/StandingTag";
 import { PersonButton } from "@/components/dynasty/PersonButton";
 import { Icon } from "@/components/ui/Icon";
 import { Facts } from "@/components/ui/Facts";
 import { Meter } from "@/components/ui/Meter";
 import {
   APPROACHES, GOVERNOR_SALARY, POLICIES, POST_COST, RELIEF, annexTerms, armiesIn, canMuster, checkAnnex, checkWork, costOf, defencesOf, efficiencyOf, eligibleOfficers,
-  governorEffect, governorLoyalty, governorOfLand, integrationPace, isPlayerSeat, landOf, menIn, policyWait, relationStatus, reliefWait, reportsOn, scoreBetween, stabilityFactors, stabilityTarget,
+  governorEffect, governorLoyalty, governorOfLand, integrationPace, isPlayerSeat, landOf, menIn, policyWait, reliefWait, reportsOn, stabilityFactors, stabilityTarget,
   workTerms, yieldOf,
 } from "@/core/realm";
 import { missingFor } from "@/core/economy";
-import type { Character, IntegrationApproach, Land, LandWorkId, ProvinceId, ProvincePolicy, RelationStatus } from "@/core/types";
+import type { Character, IntegrationApproach, Land, LandWorkId, ProvinceId, ProvincePolicy } from "@/core/types";
 import { formatNumber, formatPace, formatSigned, t } from "@/i18n";
 import { describeAmounts } from "@/i18n/capitalTexts";
 import { armyName, describeMen, kingdomNames, weeksText } from "@/i18n/describeRealm";
@@ -27,11 +28,6 @@ const POLICY_IDS = Object.keys(POLICIES) as ProvincePolicy[];
 const WORK_IDS: readonly LandWorkId[] = ["develop", "roads", "fortify"];
 
 const toneOf = (value: number) => (value < 30 ? "carnelian" : value < 55 ? "gold" : "turquoise");
-
-/** Relation d'un royaume avec le joueur : le mot, puis le chiffre. */
-export function RelationTag({ status, score }: { status: RelationStatus; score: number }) {
-  return <span className="relation" data-relation={status}>{t.realm.relations[status]} <b>{formatSigned(score)}</b></span>;
-}
 
 /** État politique et militaire d'une province, tel que le joueur le connaît. */
 export function LandState({ landId }: { landId: ProvinceId }) {
@@ -62,7 +58,7 @@ export function LandState({ landId }: { landId: ProvinceId }) {
       )}
       <Facts
         items={[
-          ...(ownerId !== null && !isOwn ? [{ label: text.relationship, value: <RelationTag status={relationStatus(campaign, playerId, ownerId)} score={scoreBetween(campaign, playerId, ownerId)} /> }] : []),
+          ...(ownerId !== null && !isOwn ? [{ label: text.relationship, value: <StandingTag id={ownerId} /> }] : []),
           { label: text.walls, value: `${fort} ${t.resourceBar.of} 5` },
           { label: text.garrison, value: isKnown ? t.realm.men(formatNumber(garrison)) : t.realm.men(describeMen(campaign, ownerId, garrison)) },
           { label: text.armies, value: armies.length === 0 ? t.realm.none : <>{armies.map((army) => <span key={army.id} className="stacked">{armyName(realm, army)}: {describeMen(campaign, army.kingdomId, menIn(army.troops))}</span>)}</> },

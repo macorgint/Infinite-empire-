@@ -5,7 +5,6 @@ import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
 import { KingdomLink, Order, Pick, Price, Why } from "@/components/realm/parts";
 import { useRealm } from "@/components/realm/useRealm";
 import { Facts } from "@/components/ui/Facts";
-import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import { weekOf } from "@/core/calendar";
 import { hasMet } from "@/core/exploration";
@@ -20,7 +19,6 @@ import { describeSeason } from "@/i18n/describeDynasty";
 import { kingdomName, landName } from "@/i18n/describeRealm";
 import { intelligenceTexts as text } from "@/i18n/intelligenceTexts";
 import { describeGains } from "@/i18n/describeSpies";
-import { statecraftTexts } from "@/i18n/statecraftTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useStrategyRefusal } from "@/state/useStrategy";
 
@@ -164,11 +162,10 @@ function Planner() {
           <Why label={text.why} items={oddsLines(success)} />
           {!isHome && <><Meter label={text.risk} value={exposure.total} max={100} display={`${exposure.total}%`} tone="carnelian" /><Why label={text.why} items={oddsLines(exposure)} /></>}
         </div>
-        <Facts items={[{ label: text.reward, value: text.missions[kind].reward }, { label: text.duration, value: text.lasts(rule.days) }, ...(isHome ? [] : [{ label: text.ifFound, value: text.foundText(rule.outrage) }, { label: statecraftTexts.standing, value: statecraftTexts.standings.tense.text }])]} />
+        <Facts items={[{ label: text.reward, value: text.missions[kind].reward }, { label: text.duration, value: text.lasts(rule.days) }, ...(isHome ? [] : [{ label: text.ifFound, value: text.foundText(rule.outrage) }])]} />
       </div>
       <Price cost={rule.cost} />
       <Order label={text.start} refusal={refusalOf(order)} onOrder={() => act(order)} />
-      <p className="note"><Icon name="alert" size={16} /> {text.intro}</p>
     </section>
   );
 }

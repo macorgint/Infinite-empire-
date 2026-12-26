@@ -53,7 +53,7 @@ export function SummatDiplomacy() {
         <h3>{text.sign}</h3>
         {!court ? <p className="note">{text.refusals.unmet}</p> : (
           <>
-            <Pick label={statecraftTexts.blocs.partner} value={court} options={courts.map((id) => [id, kingdomName(realm, id)])} onPick={setChosen} />
+            <Pick label={text.kingdom} value={court} options={courts.map((id) => [id, kingdomName(realm, id)])} onPick={setChosen} />
             <SummatTerms key={court} id={court} />
           </>
         )}

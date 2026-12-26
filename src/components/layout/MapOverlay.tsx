@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { MarchBanner } from "@/components/realm/March";
-import { WorldDialog } from "@/components/world/WorldDialog";
+import { DevelopmentPanel } from "@/components/mentor/DevelopmentPanel";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { t } from "@/i18n";
+import { useLanguage } from "@/state/settings";
 import { MapModes } from "./MapModes";
 import { TileTip } from "./TileTip";
 
@@ -13,6 +14,7 @@ import { TileTip } from "./TileTip";
 export function MapOverlay() {
   const [ready, setReady] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const language = useLanguage();
 
   useEffect(() => {
     const unsubscribers = [
@@ -24,14 +26,14 @@ export function MapOverlay() {
   }, []);
 
   return (
-    <>
+    <Fragment key={language}>
       <p className={ready ? "visually-hidden" : "map-message"} role="status">
         {ready ? t.map.ready : t.map.loading}
       </p>
       <MapModes />
       <TileTip />
       <MarchBanner />
-      <WorldDialog />
+      <DevelopmentPanel />
       <div className="map-controls" role="group" aria-label={t.map.label}>
         <button
           type="button"
@@ -62,6 +64,6 @@ export function MapOverlay() {
           <Icon name="home" />
         </button>
       </div>
-    </>
+    </Fragment>
   );
 }

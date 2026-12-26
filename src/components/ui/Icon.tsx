@@ -26,7 +26,8 @@ export type IconName =
   | "calendar"
   | "scroll"
   | "heart"
-  | "mind";
+  | "mind"
+  | "gear";
 
 const soft = { fill: "currentColor", fillOpacity: 0.28 };
 const solid = { fill: "currentColor", stroke: "none" };
@@ -45,6 +46,12 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M12 3 5 7v10l7 4 7-4V7Z" {...soft} />
       <circle cx="12" cy="12" r="2.600" {...solid} />
       <path d="M12 3v6.400M5 7l4.800 3.500M19 7l-4.800 3.500M5 17l4.800-3.500M19 17l-4.800-3.500M12 21v-6.400" />
+    </>
+  ),
+  gear: (
+    <>
+      <path d="m10.200 3-.5 2.300-1.700 1-2.300-.7-1.800 3.100 1.700 1.600v2l-1.700 1.600 1.800 3.100 2.300-.7 1.700 1 .5 2.300h3.600l.5-2.300 1.700-1 2.300.7 1.800-3.100-1.700-1.600v-2l1.700-1.600-1.800-3.100-2.300.7-1.700-1-.5-2.300Z" {...soft} />
+      <circle cx="12" cy="11.300" r="2.700" />
     </>
   ),
   play: <path d="M7 4.500v15l12-7.500Z" {...solid} />,

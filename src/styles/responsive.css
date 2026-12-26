@@ -27,7 +27,6 @@
   .topbar .time { grid-area: time; }
   .topbar .affairs { grid-area: affairs; }
   .topbar .resources { grid-area: stock; }
-  .stage .world-button { top: 5rem; }
   .hosts > li > .facts { grid-template-columns: 1fr; gap: 0.9rem; }
 }
 

@@ -7,6 +7,7 @@ import { shortageOf } from "@/components/economy/stockState";
 import type { ResourceId, ResourceStock } from "@/core/types";
 import { summarizeRealm } from "@/core/selectors";
 import { formatAmount, formatChange, formatNumber, t } from "@/i18n";
+import { settingsTexts } from "@/i18n/settingsTexts";
 import { stageTexts } from "@/i18n/stageTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
@@ -20,7 +21,7 @@ const { top } = stageTexts;
 export function TopBar() {
   const { stocks, campaign } = useCampaign();
   const { world } = useWorld();
-  const { openEconomy } = useGameUi();
+  const { openEconomy, showWindow } = useGameUi();
   const [openId, setOpenId] = useState<ResourceId | null>(null);
 
   // Au doigt, l'info-bulle s'ouvre d'un appui et se ferme au suivant.
@@ -59,7 +60,10 @@ export function TopBar() {
           </button>
         </li>
       </ul>
-      <Affairs />
+      <div className="topbar-tools">
+        <Affairs />
+        <button type="button" className="affairs-button settings-button" aria-haspopup="dialog" aria-label={settingsTexts.open} title={settingsTexts.open} onClick={() => showWindow("settingsOpen", true)}><Icon name="gear" size={22} /></button>
+      </div>
     </header>
   );
 }

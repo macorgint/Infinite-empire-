@@ -14,7 +14,7 @@ import { LandTag } from "@/components/ui/Tags";
 import { WEEKS_PER_SEASON } from "@/core/calendar";
 import { ageAt } from "@/core/dynasty";
 import {
-  ACTION_IDS, DIPLOMATIC_ACTIONS, activeTreaties, alliesOf, areAtWar, breakable, chanceFrom, checkAction, enemiesOf, involves, landsOf, menOf, overlordOf, populationOfLand, relationFactors, relationStatus, reportsOn,
+  ACTION_IDS, DIPLOMATIC_ACTIONS, activeTreaties, alliesOf, areAtWar, breakable, chanceFrom, checkAction, enemiesOf, involves, landsOf, menOf, overlordOf, populationOfLand, relationFactors, reportsOn,
   rulerOfKingdom, scoreBetween, strengthOf, sum, vassalsOf, verdictFor,
 } from "@/core/realm";
 import { blocsOf, standingOf } from "@/core/statecraft";
@@ -35,7 +35,7 @@ type KingdomTab = (typeof TABS)[number];
 
 /** Fiche d'un royaume étranger : son souverain, ce qu'il pense, et ce que l'on peut lui proposer. */
 export function KingdomSheet({ kingdom }: { kingdom: Kingdom }) {
-  const { campaign, realm, playerId } = useRealm();
+  const { realm } = useRealm();
   const { openKingdom, showOnMap } = useGameUi();
   const [tab, setTab] = useState<KingdomTab>("overview");
   const { id } = kingdom;

@@ -1,22 +1,26 @@
 import {
-  activeTreaties, alliesOf, allArmies, areAtWar, haveContact, holderOf, involves, kingdomOf, landOf, landsOf, marchBoost, menIn, relationStatus, reportsOn, standingKingdoms, techsOf, trustBetween, vassalsOf, weeksToArrive,
+  activeTreaties, alliesOf, allArmies, areAtWar, haveContact, holderOf, involves, kingdomOf, landOf, landsOf, marchBoost, menIn, reportsOn, standingKingdoms, techsOf, trustBetween, vassalsOf, weeksToArrive,
 } from "@/core/realm";
 import { isKnownTile, depositState, isKnownLandmark, landsInSight, rarityOf, shareKnown, surveyedLands } from "@/core/exploration";
 import { technology } from "@/core/research";
+import { coverageIn } from "@/core/intelligence";
+import { blocsOf, influenceMap, standingOf } from "@/core/statecraft";
 import { lawOf } from "@/core/summat";
 import { accessTo } from "@/core/trade";
-import type { Campaign, DepositId, DepositKind, DepositState, KingdomId, Land, LandmarkId, MarketAccess, Point, ProvinceId, Rarity, Realm, RelationStatus, ResourceId, SummatLaw, TreatyKind } from "@/core/types";
+import type { BlocKind, Campaign, DepositId, DepositKind, DepositState, KingdomId, Land, LandmarkId, MarketAccess, Point, ProvinceId, Rarity, Realm, ResourceId, StandingId, SummatLaw, TreatyKind } from "@/core/types";
 import type { TileLens, WorldIndex } from "@/core/world";
 import { describeMen, kingdomName } from "@/i18n/describeRealm";
 import { tileAt } from "@/core/world/hex";
 import { powerColor } from "../config/allegiance";
 
-export const MAP_MODES = ["political", "diplomatic", "military", "trade", "economic", "technology", "terrain", "exploration"] as const;
+export const MAP_MODES = ["political", "diplomatic", "influence", "trade", "military", "intelligence", "economic", "technology", "terrain", "exploration"] as const;
 export type MapMode = (typeof MAP_MODES)[number];
 /** Lectures d'un même plan. La première est celle qui s'ouvre. */
 export const MAP_FILTERS = {
   political: ["powers", "claims"],
-  diplomatic: ["relations", "treaties", "trust"],
+  diplomatic: ["relations", "blocs", "treaties", "trust"],
+  influence: ["leading", "yours", "contested"],
+  intelligence: ["coverage", "operations"],
   military: ["control", "walls"],
   trade: ["all", "own", "foreign", "summat"],
   economic: ["production", "fertility", "water", "development", "resources", "stability", "summ"],
@@ -45,9 +49,13 @@ export const lensColor = (lens: EconomicLens, value: number): string => LENS_COL
 export const RESOURCE_COLORS: Readonly<Record<ResourceId, string>> = {
   gold: "#f0a81c", food: "#5f9a34", water: "#2486c8", stone: "#7d6a5a", influence: "#9a5bc4", crystals: "#1fc7b6",
 };
-export const RELATION_COLORS: Readonly<Record<RelationStatus, string>> = {
-  allied: "#1f7a8c", friendly: "#2f8f4e", cordial: "#7cb342", neutral: "#b9ad94", wary: "#e08a2c", hostile: "#c0392b", atWar: "#6d1420",
+/** Position de chaque cour envers Nephar, comme dans l'écran de diplomatie. */
+export const STANDING_COLORS: Readonly<Record<StandingId, string>> = {
+  allied: "#1f7a8c", partner: "#25a08d", dependent: "#8a5cc2", friendly: "#4f9a3f", neutral: "#b9ad94", tense: "#e0902c", rival: "#c0452b", hostile: "#6d1420",
 };
+export const BLOC_COLORS: Readonly<Record<BlocKind, string>> = { defensive: "#3f77c0", military: "#a83a2c", economic: "#d59a26", scientific: "#7a57c0", regional: "#2f8f74" };
+export const CONTEST_COLORS = { contested: "#e07a2c", vulnerable: "#2fb0a2", settled: "#6f7690" } as const;
+export const SPY_COLORS = { mission: "#2fb0a2", crisis: "#e07a2c", plot: "#b3392a" } as const;
 export const STABILITY_COLORS = { calm: "#2f8f4e", uneasy: "#d9b13b", restless: "#dd7426", revolt: "#a3202c" } as const;
 /** Une teinte par engagement, du plus fort au plus léger. */
 export const TREATY_COLORS = { alliance: "#1f7a8c", vassalage: "#e0a93a", nonAggression: "#2f8f4e", trade: "#4b77c9", science: "#8a5cc2", truce: "#e08a2c", none: "#a59b86" } as const;
@@ -56,10 +64,12 @@ export const ACCESS_COLORS: Readonly<Record<MarketAccess, string>> = { home: "#e
 export const LAW_COLORS: Readonly<Record<SummatLaw, string>> = { legal: "#2f9b6f", restricted: "#a5b84a", controlled: "#e0a93a", illegal: "#cf5a35", prohibited: "#8a1f2c" };
 export const CLAIM_COLORS = { yours: "#e0a93a", against: "#b3392a", others: "#8a7fb8" } as const;
 export const KNOWLEDGE_COLORS = { surveyed: "#2f8f74", glimpsed: "#d9a03b", unknown: "#24264a" } as const;
-export const SCALE_COLORS = { walls: ["#cdbd9b", "#d7a35a", "#b9713a", "#8c4327", "#5a2018"], trust: ["#8f2a22", "#cf7a3a", "#cbbd97", "#79a77a", "#23775f"], science: ["#ded4ee", "#b7a4dd", "#8a71c4", "#5d47a3", "#35237a"], arms: ["#ecd3c6", "#dda183", "#c46a4a", "#96392a", "#5f1a1a"] } as const;
+export const SCALE_COLORS = { walls: ["#cdbd9b", "#d7a35a", "#b9713a", "#8c4327", "#5a2018"], trust: ["#8f2a22", "#cf7a3a", "#cbbd97", "#79a77a", "#23775f"], influence: ["#d9cfb8", "#e8cf8a", "#e0a93a", "#c17a1f", "#7d4a12"], coverage: ["#34375c", "#3f5f86", "#3f8ba0", "#4fb8a8", "#a5ead0"], science: ["#ded4ee", "#b7a4dd", "#8a71c4", "#5d47a3", "#35237a"], arms: ["#ecd3c6", "#dda183", "#c46a4a", "#96392a", "#5f1a1a"] } as const;
 export const HIDDEN_COLOR = "#34375c";
 const SCIENCE_STEPS = [5, 11, 19, 30];
 const ARMS_STEPS = [2, 4, 7, 12];
+const INFLUENCE_STEPS = [5, 15, 30, 50];
+const COVERAGE_STEPS = [1, 15, 35, 60];
 const TRUST_STEPS = [25, 42, 58, 75];
 const stepOf = (steps: readonly number[], value: number) => steps.filter((step) => value >= step).length;
 const TONE_OF: Readonly<Partial<Record<TreatyKind, TreatyTone>>> = { alliance: "alliance", defensivePact: "alliance", vassalage: "vassalage", nonAggression: "nonAggression", marriage: "nonAggression", militaryAccess: "nonAggression", passage: "nonAggression", trade: "trade", science: "science", truce: "truce" };
@@ -175,7 +185,11 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
   const inSight = landsInSight(campaign);
   const surveyed = surveyedLands(campaign);
   const science = new Map(mode === "technology" ? kingdoms.map(({ id }) => [id, knownScience(campaign, id)] as const) : []);
-  const relations = new Map(kingdoms.filter(({ id }) => id !== playerId).map(({ id }) => [id, relationStatus(campaign, playerId, id)]));
+  const standings = new Map(mode === "diplomatic" ? kingdoms.filter(({ id }) => id !== playerId).map(({ id }) => [id, standingOf(campaign, playerId, id).id]) : []);
+  const influence = mode === "influence" ? influenceMap(campaign) : null;
+  const spied = new Set(campaign.intelligence.missions.map(({ targetId }) => targetId));
+  const angry = new Set(campaign.intelligence.crises.map(({ kingdomId }) => kingdomId));
+  const plotted = new Set(campaign.intelligence.plots.filter(({ known }) => known).map(({ landId }) => landId));
 
   const washOf = (land: Land): { color: string; alpha: number } | null => {
     const { ownerId } = land;
@@ -212,11 +226,27 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
         const kind = holder === playerId ? "own" : areAtWar(realm, playerId, holder) ? "enemy" : friends.has(holder) ? "ally" : "other";
         return { color: MILITARY_COLORS[kind], alpha: 0.24 + land.fort * 0.06 };
       }
+      case "influence": {
+        const view = influence!.get(land.id);
+        const [first] = view?.shares ?? [];
+        if (!view || !first) return null;
+        if (filter === "yours") return { color: SCALE_COLORS.influence[stepOf(INFLUENCE_STEPS, view.shares.find(({ id }) => id === playerId)?.share ?? 0)]!, alpha: 0.6 };
+        if (filter === "contested") return { color: CONTEST_COLORS[view.contested ? "contested" : view.vulnerable ? "vulnerable" : "settled"], alpha: view.contested || view.vulnerable ? 0.58 : 0.16 };
+        return { color: colorOf(first.id), alpha: 0.12 + Math.min(0.5, first.share / 150) };
+      }
+      case "intelligence":
+        if (filter === "operations") {
+          if (plotted.has(land.id)) return { color: SPY_COLORS.plot, alpha: 0.6 };
+          return ownerId !== null && ownerId !== playerId && (angry.has(ownerId) || spied.has(ownerId)) ? { color: SPY_COLORS[angry.has(ownerId) ? "crisis" : "mission"], alpha: 0.5 } : null;
+        }
+        if (ownerId === null) return null;
+        return ownerId === playerId ? { color: MILITARY_COLORS.own, alpha: 0.3 } : { color: SCALE_COLORS.coverage[stepOf(COVERAGE_STEPS, coverageIn(campaign, ownerId))]!, alpha: 0.55 };
       case "diplomatic":
         if (ownerId === null) return null;
+        if (filter === "blocs") { const [bloc] = blocsOf(campaign, ownerId); return bloc ? { color: BLOC_COLORS[bloc.kind], alpha: 0.55 } : null; }
         if (ownerId === playerId) return { color: MILITARY_COLORS.own, alpha: 0.4 };
         if (filter === "treaties") return { color: TREATY_COLORS[treatyTone(campaign, ownerId)], alpha: 0.48 };
-        return filter === "trust" ? { color: SCALE_COLORS.trust[stepOf(TRUST_STEPS, trustBetween(realm, playerId, ownerId))]!, alpha: 0.55 } : { color: RELATION_COLORS[relations.get(ownerId)!], alpha: 0.46 };
+        return filter === "trust" ? { color: SCALE_COLORS.trust[stepOf(TRUST_STEPS, trustBetween(realm, playerId, ownerId))]!, alpha: 0.55 } : { color: STANDING_COLORS[standings.get(ownerId)!], alpha: 0.5 };
     }
   };
 

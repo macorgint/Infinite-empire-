@@ -46,6 +46,9 @@ export type Siting =
   | { purpose: "city"; landId: ProvinceId; tile: number | null }
   | { purpose: "work"; cityId: SettlementId; work: WorkId; tile: number | null };
 
+/** Fenêtres que l'on ouvre par-dessus n'importe quel écran. */
+export type GameWindow = "settingsOpen" | "worldOpen" | "developmentOpen";
+
 interface UiState {
   view: ViewId;
   capitalTab: CapitalTab;
@@ -84,6 +87,10 @@ interface UiState {
   /** Technique à montrer dans l'arbre, quand un chantier la demande. */
   wantedTech: TechId | null;
   forecastOpen: boolean;
+  settingsOpen: boolean;
+  worldOpen: boolean;
+  /** Tous les conseils de développement, rangés par domaine. */
+  developmentOpen: boolean;
   /** Semaine où le joueur a mis de côté l'événement, la décision ou la succession ; la question suivante s'ouvre d'elle-même. */
   postponedEvent: number | null;
   selection: Selection | null;
@@ -122,6 +129,7 @@ type UiAction =
   | { type: "planBattle"; plan: UiState["battlePlan"] }
   | { type: "showBriefing"; open: boolean }
   | { type: "showForecast"; open: boolean }
+  | { type: "showWindow"; window: GameWindow; open: boolean }
   | { type: "postponeEvent"; week: number | null }
   | { type: "select"; selection: Selection | null; fromMap?: boolean }
   | { type: "showOnMap"; selection: Selection }
@@ -157,6 +165,9 @@ const INITIAL_STATE: UiState = {
   wantedBuilding: null,
   wantedTech: null,
   forecastOpen: false,
+  settingsOpen: false,
+  worldOpen: false,
+  developmentOpen: false,
   postponedEvent: null,
   selection: null,
   infoOpen: false,
@@ -227,6 +238,8 @@ function reduce(state: UiState, action: UiAction): UiState {
       return { ...state, briefingOpen: action.open };
     case "showForecast":
       return { ...state, forecastOpen: action.open };
+    case "showWindow":
+      return { ...state, [action.window]: action.open };
     case "postponeEvent":
       return { ...state, postponedEvent: action.week };
     case "openProvince":
@@ -331,6 +344,7 @@ interface GameUi extends UiState {
   /** Ouvre l'écran où un conseil peut être suivi. */
   followRemedy(remedy: Remedy): void;
   showForecast(open: boolean): void;
+  showWindow(window: GameWindow, open: boolean): void;
   postponeEvent(week: number | null): void;
   select(selection: Selection | null): void;
   showOnMap(selection: Selection): void;
@@ -407,6 +421,7 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       showBriefing: (open) => dispatch({ type: "showBriefing", open }),
       followRemedy: (remedy) => dispatch(destinationOf(remedy)),
       showForecast: (open) => dispatch({ type: "showForecast", open }),
+      showWindow: (window, open) => dispatch({ type: "showWindow", window, open }),
       postponeEvent: (week) => dispatch({ type: "postponeEvent", week }),
       select: (target) => dispatch({ type: "select", selection: target }),
       showOnMap: (target) => dispatch({ type: "showOnMap", selection: target }),

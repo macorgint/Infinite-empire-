@@ -10,6 +10,7 @@ import { formatAmount, formatChange, formatNumber, formatSigned, t } from "@/i18
 import { describeAmounts, describeRefusal } from "@/i18n/capitalTexts";
 import { describeChoice, describeDecreeRefusal } from "@/i18n/describeEconomy";
 import { courtTexts } from "@/i18n/courtTexts";
+import { mentorTexts } from "@/i18n/mentorTexts";
 import { describeEntry } from "@/i18n/describeDynasty";
 import { describeLivingRefusal, describeNote } from "@/i18n/describeLiving";
 import { describeNews } from "@/i18n/describeRealm";
@@ -190,6 +191,8 @@ function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; ico
     }
     case "enlarged":
       return { tone: "plain", icon: "map", text: courtTexts.enlarged };
+    case "modernised":
+      return { tone: "plain", icon: "capital", text: mentorTexts.modernised };
     case "awakened":
       return { tone: "plain", icon: "hourglass", text: t.notices.awakened };
     case "stood":

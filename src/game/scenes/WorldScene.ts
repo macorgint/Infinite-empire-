@@ -113,7 +113,7 @@ export class WorldScene extends Phaser.Scene {
     this.world = this.registry.get("world");
     this.index = createWorldIndex(this.world);
     const pixelRatio: number = this.registry.get("pixelRatio") ?? 1;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches || this.registry.get("motion") === false;
     const { width, height } = this.world;
 
     this.territories = createTerritories(this.world);

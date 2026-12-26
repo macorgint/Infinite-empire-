@@ -6,31 +6,8 @@
   font: 400 1.5rem/1.3 var(--display);
 }
 
-.world-button {
-  position: absolute;
-  z-index: 1;
-  top: 1.1rem;
-  right: 1.1rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.3rem 1.1rem 0.3rem 0.9rem;
-  border: 1px solid var(--gold);
-  border-radius: 1.4rem;
-  background: rgb(17 31 60 / 0.94);
-  box-shadow: 0 6px 18px rgb(8 14 28 / 0.35);
-  color: var(--cream-soft);
-}
 
-.world-button strong {
-  color: var(--gold-bright);
-  font-weight: 500;
-}
 
-.world-button:hover strong {
-  color: var(--parchment-light);
-}
 
 .world-dialog {
   width: min(58rem, calc(100vw - 2rem));

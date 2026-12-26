@@ -2,11 +2,11 @@
 
 import { PersonButton } from "@/components/dynasty/PersonButton";
 import { ArmyCard, ArmyStanding } from "@/components/realm/ArmyCard";
-import { RelationTag } from "@/components/realm/LandAffairs";
+import { StandingTag } from "@/components/diplomacy/StandingTag";
 import { KingdomLink } from "@/components/realm/parts";
 import { useRealm } from "@/components/realm/useRealm";
 import { Facts } from "@/components/ui/Facts";
-import { areAtWar, armiesOf, commanderOf, menIn, relationStatus, reportsOn, scoreBetween, siegeAt } from "@/core/realm";
+import { areAtWar, armiesOf, commanderOf, menIn, reportsOn, siegeAt } from "@/core/realm";
 import type { Army } from "@/core/types";
 import { t } from "@/i18n";
 import { armyName, describeMen, describeTroops, kingdomName, landName } from "@/i18n/describeRealm";
@@ -43,7 +43,7 @@ function ForeignArmy({ army }: { army: Army }) {
   ];
   return (
     <>
-      <RelationTag status={relationStatus(campaign, playerId, kingdomId)} score={scoreBetween(campaign, playerId, kingdomId)} />
+      <StandingTag id={kingdomId} />
       <ArmyStanding army={army} showsState={isKnown} />
       <Facts
         items={[
