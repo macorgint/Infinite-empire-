@@ -14,6 +14,7 @@ import { goodName } from "./goodNames";
 import { grandTexts as g } from "./grandTexts";
 import { tradeTexts } from "./tradeTexts";
 import { formatNumber, formatSigned } from ".";
+import { inText } from "./inText";
 
 const tr = tradeTexts.notes;
 
@@ -67,7 +68,7 @@ export const NOTE_TEXTS: Partial<Record<JournalKind, Teller>> = {
   routeOpened: ({ town, days }) => tr.routeOpened(String(town), Number(days)),
   routeBuilding: ({ town, days }) => tr.routeBuilding(String(town), Number(days)),
   routeEvent: ({ event, town, gold, days }) => g.routeEvents[event as RouteEventId].text(String(town), formatNumber(Math.abs(Number(gold))), Number(days)),
-  routeProposal: ({ kingdom, town, good, reason }) => g.proposals.note(String(kingdom), String(town), G(good).toLowerCase(), g.proposals.reasons[reason as "surplus"]),
+  routeProposal: ({ kingdom, town, good, reason }) => g.proposals.note(String(kingdom), String(town), inText(G(good)), g.proposals.reasons[reason as "surplus"]),
   routeStopped: ({ town }) => tr.routeStopped(String(town)),
   caravanRobbed: ({ town, share }) => tr.caravanRobbed(String(town), Number(share)),
   contractSigned: ({ kingdom, good, deliveries, interval }) => tr.contractSigned(String(kingdom), G(good), Number(deliveries), Number(interval)),

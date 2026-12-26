@@ -29,6 +29,7 @@ import { stageTexts } from "@/i18n/stageTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { PanelHeading } from "./PanelHeading";
+import { inText } from "@/i18n/inText";
 
 const { route: text } = stageTexts;
 const trade = t.living.trade;
@@ -207,7 +208,7 @@ function Proposal({ proposal }: { proposal: RouteProposal }) {
   return (
     <>
       <PanelHeading title={campaign.atlas.sites[siteId]!.name} subtitle={<StatusBadge status="proposed" />} />
-      <p className="lead">{grandTexts.proposals.note(kingdomName(campaign.realm, kingdomId), campaign.atlas.sites[siteId]!.name, goodName((exports ?? imports)!.good).toLowerCase(), grandTexts.proposals.reasons[reason])}</p>
+      <p className="lead">{grandTexts.proposals.note(kingdomName(campaign.realm, kingdomId), campaign.atlas.sites[siteId]!.name, inText(goodName((exports ?? imports)!.good)), grandTexts.proposals.reasons[reason])}</p>
       <Facts items={[{ label: text.goods, value: <><span className="stacked">{text.out}: <LoadText load={exports} /></span><span className="stacked">{text.back}: <LoadText load={imports} /></span></> }, { label: text.countries, value: <KingdomLinks ids={plan ? crossed(campaign, plan.path) : [kingdomId]} /> }]} />
       {plan && <RouteEstimate plan={plan} order={order} />}
       <section className="tablet-inset">

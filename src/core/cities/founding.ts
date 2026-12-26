@@ -19,9 +19,11 @@ const LEAST_CALM = 25;
 
 /** Villes que l'administration de Memses peut suivre, Memses à part. */
 export function administrativeCapacity(campaign: Campaign): number {
-  const { capital, research } = campaign;
+  const { capital, research, realm } = campaign;
+  // La première terre conquise apporte une place, puis une toutes les deux terres.
+  const lands = Math.min(5, Math.ceil((landsOf(realm, realm.playerId).length - 1) / 2));
   const office = capital.buildings.find(({ type }) => type === "administration")?.level ?? 0;
-  return 1 + Math.floor(capital.level / 2) + office + Number(knows(research, "predictiveAdministration")) + Number(knows(research, "imperialNetworks")) + effectSum(ownWorks(campaign), "administration");
+  return 1 + Math.max(0, lands) + Math.floor(capital.level / 2) + office + Number(knows(research, "predictiveAdministration")) + Number(knows(research, "imperialNetworks")) + effectSum(ownWorks(campaign), "administration");
 }
 export const capacityFor = (campaign: Campaign, id: KingdomId): number => (id === campaign.realm.playerId ? administrativeCapacity(campaign) : 1 + Math.min(5, Math.ceil(landsOf(campaign.realm, id).length / 2)));
 

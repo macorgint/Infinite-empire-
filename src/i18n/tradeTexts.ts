@@ -1,5 +1,6 @@
 import type { ContractCondition, CustomsPolicy, GoodClass, GuardId, MarketAccess, RouteStage, SanctionKind, WaitReason, CommercialCause } from "@/core/types";
 import type { GoodPriceFactor, LineState, MerchantAim, RiskPart, Standing, TermsFactor } from "@/core/trade";
+import { inText } from "./inText";
 
 const classes: Record<GoodClass, string> = { basic: "Basic goods", processed: "Processed goods", luxury: "Luxury goods", restricted: "Restricted goods" };
 const stages: Record<RouteStage, string> = { outbound: "On the way out", inbound: "On the way home", waiting: "In Memses", paused: "Paused" };
@@ -79,9 +80,9 @@ export const tradeTexts = {
   },
   notes: {
     caravanIn: (town: string, balance: string) => `A caravan returns from ${town}. Balance of the journey: ${balance}.`, routeOpened: (town: string, count: number) => `A caravan leaves for ${town}, ${days(count)} away.`, routeStopped: (town: string) => `The route to ${town} is closed.`,
-    caravanRobbed: (town: string, share: number) => `Bandits attack the ${town} caravan and take ${share}% of the cargo.`, contractSigned: (kingdom: string, good: string, count: number, interval: number) => `Contract signed with ${kingdom}: ${good.toLowerCase()}, ${count} deliveries, one every ${interval} days.`,
-    contractEnded: (kingdom: string, good: string) => `Every delivery of ${good.toLowerCase()} for ${kingdom} has been made. Your word is worth more today.`, contractBroken: (kingdom: string, good: string, why: string) => (why === "suspended" ? `Politics end the ${good.toLowerCase()} contract with ${kingdom}.` : `${kingdom} ends the ${good.toLowerCase()} contract after too many missed deliveries.`),
-    contractOffer: (kingdom: string, good: string, name: string, side: string) => `${name ? `${name} brings an offer: ` : ""}${kingdom} would like to ${side === "sell" ? "buy" : "sell"} ${good.toLowerCase()} on contract.`, marketMoved: (town: string, good: string, percent: number) => `${good} is wanted in ${town}: ${percent}% above its usual value.`,
+    caravanRobbed: (town: string, share: number) => `Bandits attack the ${town} caravan and take ${share}% of the cargo.`, contractSigned: (kingdom: string, good: string, count: number, interval: number) => `Contract signed with ${kingdom}: ${inText(good)}, ${count} deliveries, one every ${interval} days.`,
+    contractEnded: (kingdom: string, good: string) => `Every delivery of ${inText(good)} for ${kingdom} has been made. Your word is worth more today.`, contractBroken: (kingdom: string, good: string, why: string) => (why === "suspended" ? `Politics end the ${inText(good)} contract with ${kingdom}.` : `${kingdom} ends the ${inText(good)} contract after too many missed deliveries.`),
+    contractOffer: (kingdom: string, good: string, name: string, side: string) => `${name ? `${name} brings an offer: ` : ""}${kingdom} would like to ${side === "sell" ? "buy" : "sell"} ${inText(good)} on contract.`, marketMoved: (town: string, good: string, percent: number) => `${good} is wanted in ${town}: ${percent}% above its usual value.`,
     routeBuilding: (town: string, count: number) => `Work begins on the route to ${town}. It opens in ${days(count)}.`,
     postOpened: (town: string) => `Your trading post opens in ${town}.`, merchantRenowned: (name: string, kingdom: string) => `${name} has become a respected voice in ${kingdom}.`, leverageUsed: (kingdom: string, gold: string) => `${kingdom} cannot do without your goods. It pays ${gold} cobalt and drops its sanctions.`,
   },

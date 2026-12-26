@@ -115,6 +115,7 @@
 .recipe-works::after { right: 0; clip-path: polygon(0 45%, 78% 45%, 78% 0, 100% 50%, 78% 100%, 78% 55%, 0 55%); height: 12px; top: calc(0.9rem - 5px); }
 .recipe em { flex-basis: 100%; color: var(--cream-soft); font-style: normal; text-align: center; }
 .info .recipe { flex-wrap: nowrap; gap: 0.35rem; padding: 0.9rem 0.4rem; }
+.info .recipe em { display: none; }
 .info .recipe-works { flex: 0 1 6.5rem; padding-inline: 1rem; }
 .info .recipe-works::before, .info .recipe-works::after { width: 0.8rem; }
 .plant-status { display: flex; gap: 0.5rem; margin-bottom: 0.7rem; }
@@ -134,7 +135,7 @@
 .delegation header div { display: grid; }
 .delegation header strong { font: 400 1.2rem/1.15 var(--display); }
 .delegation header div span { color: var(--ink-soft); }
-.delegation .facts { grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); column-gap: 1.8rem; }
+.delegation .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); column-gap: 1.8rem; }
 .delegation .answers li { border-color: rgb(125 92 34 / 0.4); background: rgb(255 252 240 / 0.6); }
 .market-laws { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: 0.9rem; }
 .market-laws li { display: grid; align-content: start; gap: 0.4rem; padding: 0.8rem 0.9rem; border-top: 3px solid var(--sand-deep); background: rgb(255 248 224 / 0.6); }
@@ -161,5 +162,9 @@
   .caravan-facts, .caravan-row > .meter { grid-column: 1 / -1; }
 }
 @media (max-width: 480px) {
+  .recipe { flex-wrap: nowrap; gap: 0.35rem; padding: 0.9rem 0.4rem; }
+  .recipe em { display: none; }
+  .recipe-works { flex: 0 1 6.5rem; padding-inline: 1rem; }
+  .recipe-works::before, .recipe-works::after { width: 0.8rem; }
   .caravan-row { grid-template-columns: minmax(0, 1fr); }
 }

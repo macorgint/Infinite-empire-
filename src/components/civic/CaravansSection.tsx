@@ -36,7 +36,7 @@ export function CaravansSection() {
   const depotId = depots.some(([id]) => id === depot) ? depot : siteAtCapital(campaign);
   const tallies: readonly (readonly [string, string])[] = [
     [text.total, text.room(fleet.length, fleetRoom(campaign))], [text.available, String(count(({ status }) => status === "available" || (status === "completed")))], [text.travelling, String(count(({ status }) => ["departing", "travelling", "unloading", "loading"].includes(status)))], [text.returning, String(count(({ status }) => status === "returning"))],
-    [text.damaged, String(count(({ caravan, status }) => caravan.condition < DAMAGED || status === "repairing"))], [text.capacity, formatNumber(fleet.reduce((sum, { capacity }) => sum + capacity, 0))],
+    [text.statuses.disrupted, String(count(({ status }) => status === "disrupted"))], [text.damaged, String(count(({ caravan, status }) => caravan.condition < DAMAGED || status === "repairing"))], [text.capacity, formatNumber(fleet.reduce((sum, { capacity }) => sum + capacity, 0))],
   ];
   const network = ownRoads(campaign);
   const order = { kind: "commissionCaravan", transport, depotId } as const;

@@ -42,8 +42,8 @@ export function CityBuilder() {
           <button key={id} type="button" aria-pressed={id === current} onClick={() => openCity(id)}><strong>{name}</strong><span>{formatNumber(people)}</span></button>
         ))}
       </div>
-      {chosen ? <CityHead key={chosen.id} city={chosen} /> : <p className="note">{words.memsesNote}</p>}
-      {(!chosen || isSettled(chosen, campaign.day)) && <Districts key={current} cityId={current} isMemses={current === home} />}
+      {chosen ? <CityHead key={`head-${chosen.id}`} city={chosen} /> : <p className="note">{words.memsesNote}</p>}
+      {(!chosen || isSettled(chosen, campaign.day)) && <Districts key={`districts-${current}`} cityId={current} isMemses={current === home} />}
       <section className="tablet-inset">
         <div className="inset-title"><h3>{text.found.action}</h3><span className="note">{text.found.administration(cities.length, administrativeCapacity(campaign))}</span></div>
         <p>{text.found.actionNote} {text.found.administrationNote}</p>

@@ -13,6 +13,7 @@ import { goodName } from "./goodNames";
 import { grandTexts } from "./grandTexts";
 import { formatNumber, formatSigned, t } from "./index";
 import { technologyTexts } from "./technologyTexts";
+import { inText } from "./inText";
 
 /* ---------- Noms ---------- */
 
@@ -141,7 +142,7 @@ export function describeNews({ realm }: Campaign, { kind, kingdoms, landId, deta
   if (kind === "workDone") values.work = t.realm.works[detail as LandWorkId].name;
   if (kind === "councilCase" || kind === "councilVerdict") Object.assign(values, councilNews(detail!));
   if (kind === "embassyOpened") values.post = detail === "embassy" ? "an embassy" : "an ambassador";
-  if (kind === "laneOpened") values.good = goodName(detail as GoodId).toLowerCase();
+  if (kind === "laneOpened") values.good = inText(goodName(detail as GoodId));
   if (kind === "summit") values.topic = grandTexts.council.topics[detail as SummitTopic].name;
   if (kind === "siegeEnded") values.ending = grandTexts.army.endings[detail as SiegeOutcome];
   if (kind === "reform") values.act = t.realm.acts[detail as CouncilActId].name;
