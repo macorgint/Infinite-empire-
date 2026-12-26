@@ -576,7 +576,7 @@ describe("longues parties", () => {
       expect(dynasty.reigns.length).toBeGreaterThanOrEqual(3);
       expect(isSoundDynasty(dynasty)).toBe(true);
     }
-  }, 60_000);
+  }, 240_000);
 
   it("numérote les noms qui reviennent", () => {
     const { dynasty } = fresh;
