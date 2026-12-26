@@ -10,8 +10,8 @@ import { receive } from "@/core/economy/inventory";
 import { banOf } from "@/core/covert/laws";
 import { demandFor } from "@/core/summat/buyers";
 import { isForbidden, lawOf, nextLaw, setLaw, summatAccess, type SummatAccess } from "@/core/summat/laws";
-import { activeAgreements, endAgreement, signTerms, type ContractRefusal } from "@/core/trade/contracts";
-import { mostOf, pathTo, travelDays, type RouteOrder } from "@/core/trade/caravans";
+import { MAX_AGREEMENTS, activeAgreements, endAgreement, signTerms, type ContractRefusal } from "@/core/trade/contracts";
+import { checkRoute, mostOf, pathTo, travelDays, type RouteOrder } from "@/core/trade/caravans";
 import { CATALOGUE } from "@/core/trade/goods";
 import { knownMarkets, marketOwner } from "@/core/trade/markets";
 import { sanction } from "@/core/trade/reputation";
@@ -85,6 +85,7 @@ export function checkAccord(campaign: Campaign, id: KingdomId, kind: AccordKind)
   if (!hasMet(campaign, id)) return { reason: "unmet" };
   if (accordWith(campaign, id)) return { reason: "hasAccord" };
   if (exportBanOn(campaign, id)) return { reason: "exportsClosed" };
+  if (activeAgreements(campaign).length >= MAX_AGREEMENTS) return { reason: "agreementLimit", max: MAX_AGREEMENTS };
   const law = lawOf(campaign, id);
   if (isForbidden(law)) return { reason: "summatLaw", law, access: "forbidden" };
   if (law === "controlled" && kind !== "partnership" && summatAccess(campaign, id) === "authority") return { reason: "summatLaw", law, access: "authority" };
@@ -92,7 +93,10 @@ export function checkAccord(campaign: Campaign, id: KingdomId, kind: AccordKind)
   const others = activeAgreements(campaign).some(({ good, side, kingdomId }) => good === "summat" && side === "sell" && kingdomId !== id);
   if ((kind === "exclusive" && others) || exclusiveOf(campaign)) return { reason: "notExclusive" };
   const view = viewAccord(campaign, id, kind);
-  return !view ? { reason: "noMarket" } : view.total < 0 ? { reason: "unwilling" } : null;
+  if (!view) return { reason: "noMarket" };
+  if (view.total < 0) return { reason: "unwilling" };
+  // Le contrat ouvre une route : ce qui l'empêcherait se dit avant la signature.
+  return checkRoute(campaign, { siteId: view.siteId, exports: { good: "summat", quantity: 1 }, imports: null, transport: "caravan", guard: "escort", merchantId: null, agreementId: "draft" }, (good) => banOf(campaign, id, good) !== null);
 }
 
 type Result<Refusal> = { ok: true; campaign: Campaign } | { ok: false; refusal: Refusal };

@@ -1,5 +1,4 @@
 import type { AimTexts } from "../aimTexts";
-import { nb } from "./words";
 
 export const aimTextsFr: AimTexts = {
   title: "Desseins du règne", intro: "Le conseil propose jusqu'à trois desseins, tirés de ce que l'empire peut vraiment faire aujourd'hui. Aucun n'est une obligation.",
