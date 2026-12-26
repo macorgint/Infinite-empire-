@@ -1,3 +1,5 @@
+import { realmTextsFr } from "./fr/realmTexts";
+import { live, type Full } from "./language";
 import type {
   AdviceId, AdviceTopic, AnnexRefusal, DiplomaticRefusal, Justification, MarchRefusal, PeaceFactor, StabilityFactor, SupplyFactor, UnitRole, VerdictFactor, WarRefusal, WorkRefusal,
 } from "@/core/realm";
@@ -169,7 +171,7 @@ const stability: Record<StabilityFactor["id"], string> = {
   base: "Daily life", government: "Government", policy: "Provincial policy", approach: "Way of governing", governor: "Governor", troops: "Soldiers on the spot", strangers: "Not yet integrated", culture: "Customs", oldLoyalty: "Loyalty to the former rulers",
   weariness: "War weariness", damage: "War damage", distance: "Far from the capital", overreach: "Too many provinces to administer", legitimacy: "Legitimacy of the throne", crisis: "Crisis in the realm", infrastructure: "Roads and wells",
 };
-const efficiency = { integration: "Integration", stability: "Stability", roads: "Infrastructure", damage: "War damage", policy: "Policy", governor: "Governor", government: "Government", science: "Techniques" } as const;
+const efficiency = { integration: "Integration", stability: "Stability", roads: "Infrastructure", damage: "War damage", policy: "Policy", governor: "Governor", government: "Government", science: "Techniques" };
 
 const approaches: Record<IntegrationApproach, { name: string; text: string }> = {
   military: { name: "Military control", text: "Order now, resentment later. Slow integration." },
@@ -329,10 +331,12 @@ const guide: Record<"lands" | "war" | "government", { title: string; text: strin
   government: { title: "Five voices", text: "Nobles, priests, soldiers, merchants and people judge your reign. Their anger builds slowly and always gives a warning.", show: "Open the government" },
 };
 
-export const realmTexts = {
+const englishRealmTexts = {
   statuses, governments, behaviours, ambitions, priorities, relations, relationCauses, treaties, actions, verdicts, diplomaticRefusals, units, roles, battleFactors, supply, objectives, justifications, warRefusals, weariness, peaceFactors, stability,
   efficiency, approaches, policies, works, factions, factionCauses, demands, acts, siegeTactics, siegeDefences, annexRefusals, marchRefusals, workRefusals, events, news, entries, adviceTopics, advice, guide,
   ordinals: ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Twelfth"],
+  farOrdinal: (rank: number) => `${rank}th`,
+  posts: { embassy: "an embassy", ambassador: "an ambassador" },
   empire: (name: string) => `Empire of ${name}`,
   foreignArmy: (army: string, kingdom: string) => `${army} of ${kingdom}`,
   someone: "A great servant of the crown",
@@ -423,3 +427,5 @@ export const realmTexts = {
     offerAccepted: "You accepted the proposal.", offerDeclined: "You declined the proposal.", surrendered: (land: string) => `${land} opens its gates.`, surrenderRefused: (land: string) => `${land} refuses to surrender.`, answered: (title: string, choice: string) => `${title}: ${choice}.`, unavailable: "This person is no longer available.", assault: "The assault is ordered for the end of the week.",
   },
 };
+export const realmTexts = live(englishRealmTexts, realmTextsFr);
+export type RealmTexts = Full<typeof englishRealmTexts>;
