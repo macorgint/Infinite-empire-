@@ -49,7 +49,9 @@ const isNumber = (value: unknown): value is number => typeof value === "number" 
 /** Ce que vaut un ouvrage ordinaire : ces mentions ne s'écrivent pas dans la sauvegarde, elles se retrouvent à la lecture. */
 const PLAIN = { tile: null, project: null, soil: 100, scale: null, paused: false } as const;
 export const packWorks = (cities: Cities): Cities => ({ ...cities, works: cities.works.map((work) => Object.fromEntries(Object.entries(work).filter(([key, value]) => !(key in PLAIN) || PLAIN[key as keyof typeof PLAIN] !== value)) as unknown as Work) });
-export const unpackWorks = (cities: Cities): Cities => (Array.isArray(cities.works) ? { ...cities, works: cities.works.map((work) => ({ ...PLAIN, ...work })) } : cities);
+// Chaque mention reprend sa place : une partie relue se réécrit mot pour mot.
+const unpackWork = ({ id, type, cityId, tile = PLAIN.tile, landId, level, project = PLAIN.project, soil = PLAIN.soil, scale = PLAIN.scale, paused = PLAIN.paused }: Work): Work => ({ id, type, cityId, tile, landId, level, project, soil, scale, paused });
+export const unpackWorks = (cities: Cities): Cities => (Array.isArray(cities.works) ? { ...cities, works: cities.works.map(unpackWork) } : cities);
 
 export function isSoundCities(cities: Cities | undefined, { realm }: Located): boolean {
   if (!cities || !isNumber(cities.nextId) || !isNumber(cities.week) || !Array.isArray(cities.list) || !Array.isArray(cities.works)) return false;
