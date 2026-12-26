@@ -151,10 +151,10 @@ export function Matchmaking({ person }: { person: Character }) {
             ))}
           </ul>
           <div className="filters" role="group" aria-label={words.offer}>
-            {OFFERS.map((id) => <button key={id} type="button" aria-pressed={id === offer} onClick={() => setOffer(id)}>{text.offers[id]}: {describeDowry(id, picked.match.kingdomId !== null)}</button>)}
+            {OFFERS.map((id) => <button key={id} type="button" aria-pressed={id === offer} onClick={() => setOffer(id)}>{text.offers[id]}{t.colon}{describeDowry(id, picked.match.kingdomId !== null)}</button>)}
           </div>
           <Why label={words.why} items={matchFactors(campaign, person, picked.match, offer).map(({ id, points }) => ({ id, label: text.matchReasons[id], points }))} />
-          <p><strong>{words.promises}:</strong> {[
+          <p><strong>{words.promises}{t.colon}</strong>{[
             promises.heirs ? words.heirs : words.noHeirs,
             ...(promises.claim ? [words.claim(kingdomName(campaign.realm, promises.claim)), words.relation(kingdomName(campaign.realm, promises.claim), formatSigned(promises.relation))] : []),
             ...(picked.match.houseId ? [words.stance(campaign.families.houses[picked.match.houseId]!.name, formatSigned(promises.stance))] : []),

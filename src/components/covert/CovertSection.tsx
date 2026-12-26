@@ -99,7 +99,7 @@ function Whisper({ offer }: { offer: CovertOffer }) {
   return (
     <article className="whisper">
       <div className="voyage-head">
-        <div><strong>{text[side]}: {campaign.atlas.sites[siteId]!.name}</strong><span>{text.legalNote(kingdomName(campaign.realm, kingdomId))}</span></div>
+        <div><strong>{text[side]}{t.colon}{campaign.atlas.sites[siteId]!.name}</strong><span>{text.legalNote(kingdomName(campaign.realm, kingdomId))}</span></div>
         <GoodTag id={good}><b>{amountOf(good, quantity)}</b></GoodTag>
         <span>{text.pays(formatPrice(price), formatPrice(CATALOGUE[good].value))}</span>
         {plan && <Band risk={plan.detection.total} />}

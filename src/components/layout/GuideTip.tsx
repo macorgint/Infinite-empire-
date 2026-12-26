@@ -1,31 +1,53 @@
 "use client";
 
+import { HintCard, hintFor } from "@/components/mentor/HintCard";
+import { LessonGuide } from "@/components/mentor/LessonGuide";
 import { isWaiting } from "@/core/campaign";
-import type { DynastyGuideStep, GuideStep, ViewId } from "@/core/types";
+import { LESSON_IDS, nextLesson } from "@/core/mentor/state";
+import type { DynastyGuideStep, ViewId } from "@/core/types";
 import { t } from "@/i18n";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
+import { useSettings } from "@/state/settings";
 import { GRAND_STEPS, GrandGuide } from "./GrandGuide";
 import { Tip } from "./Tip";
 
-const STEPS: readonly GuideStep[] = ["resources", "buildings", "needs", "treasury", "market", "cycle"];
 const DYNASTY_STEPS: readonly DynastyGuideStep[] = ["ruler", "attributes", "traits", "heirs", "succession", "court", "decisions"];
 
 /** Écran où chaque conseil d'État a sa place. */
 const REALM_STEPS: readonly (readonly [keyof typeof t.realm.guide, ViewId])[] = [["lands", "provinces"], ["war", "war"], ["government", "government"]];
 
-/** Conseils de début de partie : l'économie, puis la grande stratégie. La dynastie et l'État s'expliquent sur leurs écrans. */
+/**
+ * Une seule aide à la fois, du plus proche au plus lointain : ce que l'écran ouvert demande de savoir, la leçon
+ * en cours, puis la grande stratégie. Le joueur peut toujours passer, fermer ou couper les rappels.
+ */
 export function GuideTip() {
-  const { campaign, markGuide, stopGuide, markDynastyGuide, stopDynastyGuide, markRealmGuide, stopRealmGuide } = useCampaign();
-  const { view, openCapital, openEconomy, openDynasty, navigate, showForecast } = useGameUi();
-  const { economy, dynasty, realm } = campaign;
-  if (isWaiting(campaign)) return null;
+  const { campaign } = useCampaign();
+  const ui = useGameUi();
+  const { hints } = useSettings();
+  const { mentor, realm } = campaign;
+  if (!mentor.welcomed || isWaiting(campaign)) return null;
 
-  const step = economy.guide.hidden ? undefined : STEPS.find((id) => !economy.guide.seen.includes(id));
-  const royalStep = dynasty.guide.hidden ? undefined : DYNASTY_STEPS.find((id) => !dynasty.guide.seen.includes(id));
+  const wanted = hints ? hintFor(campaign, ui) : null;
+  const hint = wanted && !mentor.hints.includes(wanted) ? <HintCard key={wanted} id={wanted} /> : null;
+  const lesson = mentor.active ? nextLesson(campaign) : null;
+  if (lesson) return <LessonGuide key={lesson} id={lesson} instead={hint} />;
+  if (hint) return hint;
+  const isScreenGuided = hints && (ui.view === "dynasty" || REALM_STEPS.some(([, screen]) => screen === ui.view));
+  if (isScreenGuided) return <ScreenGuide />;
+  // La suite s'adresse à qui a fini les bases, ou l'avait déjà commencée.
+  const hasBegun = mentor.done.length >= LESSON_IDS.length || GRAND_STEPS.some((id) => realm.guide.seen.includes(id));
+  const step = realm.guide.hidden || !hasBegun ? undefined : GRAND_STEPS.find((id) => !realm.guide.seen.includes(id));
+  return step ? <GrandGuide key={step} step={step} /> : null;
+}
+
+/** Conseils propres à la dynastie, aux provinces, à la guerre et au gouvernement. */
+function ScreenGuide() {
+  const { campaign, markDynastyGuide, stopDynastyGuide, markRealmGuide, stopRealmGuide } = useCampaign();
+  const { view, openDynasty, navigate } = useGameUi();
+  const { dynasty, realm } = campaign;
   const { guide } = t.economy;
 
-  // Un conseil d'État n'apparaît que sur son écran.
   const stateSteps = realm.guide.hidden ? [] : REALM_STEPS.filter(([id]) => !realm.guide.seen.includes(id));
   const stateStep = stateSteps.find(([, screen]) => screen === view);
   if (stateStep) {
@@ -40,45 +62,15 @@ export function GuideTip() {
     );
   }
 
-  if (royalStep && view === "dynasty") {
-    const position = DYNASTY_STEPS.indexOf(royalStep) + 1;
-    const { guide: royal } = t.dynasty;
-    const show: Record<DynastyGuideStep, () => void> = {
-      ruler: () => openDynasty("ruler"),
-      attributes: () => openDynasty("ruler"),
-      traits: () => openDynasty("ruler"),
-      heirs: () => openDynasty("family"),
-      succession: () => openDynasty("succession"),
-      court: () => openDynasty("court"),
-      decisions: () => openDynasty("chronicle"),
-    };
-    return (
-      <Tip
-        key={royalStep} {...royal.steps[royalStep]} label={royal.label} progress={royal.step(position, DYNASTY_STEPS.length)} isLast={position === DYNASTY_STEPS.length}
-        onShow={show[royalStep]} onNext={() => markDynastyGuide(royalStep)} onStop={stopDynastyGuide}
-      />
-    );
-  }
-  if (!step) {
-    // La grande stratégie vient après l'économie, une leçon à la fois.
-    const lesson = realm.guide.hidden ? undefined : GRAND_STEPS.find((id) => !realm.guide.seen.includes(id));
-    return lesson ? <GrandGuide key={lesson} step={lesson} /> : null;
-  }
-  if (view === "dynasty") return null;
-
-  const show: Record<GuideStep, () => void> = {
-    resources: () => openEconomy("overview"),
-    buildings: () => openCapital("build"),
-    needs: () => openEconomy("population"),
-    treasury: () => openEconomy("treasury"),
-    market: () => openEconomy("market"),
-    cycle: () => showForecast(true),
-  };
-  const position = STEPS.indexOf(step) + 1;
+  const royalStep = dynasty.guide.hidden ? undefined : DYNASTY_STEPS.find((id) => !dynasty.guide.seen.includes(id));
+  if (!royalStep || view !== "dynasty") return null;
+  const position = DYNASTY_STEPS.indexOf(royalStep) + 1;
+  const { guide: royal } = t.dynasty;
+  const tabs = { ruler: "ruler", attributes: "ruler", traits: "ruler", heirs: "family", succession: "succession", court: "court", decisions: "chronicle" } as const;
   return (
     <Tip
-      key={step} {...guide.steps[step]} label={guide.label} progress={guide.step(position, STEPS.length)} isLast={position === STEPS.length}
-      onShow={show[step]} onNext={() => markGuide(step)} onStop={stopGuide}
+      key={royalStep} {...royal.steps[royalStep]} label={royal.label} progress={royal.step(position, DYNASTY_STEPS.length)} isLast={position === DYNASTY_STEPS.length}
+      onShow={() => openDynasty(tabs[royalStep])} onNext={() => markDynastyGuide(royalStep)} onStop={stopDynastyGuide}
     />
   );
 }

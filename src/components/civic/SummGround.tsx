@@ -32,7 +32,7 @@ export function SummGround({ tile, landId }: { tile: number; landId: ProvinceId 
         <Why label={summat.field.why} items={ground.factors.map(({ id, points }) => ({ id, label: summat.factors[id], points }))} />
         {work ? <button type="button" className="text-button" onClick={() => select({ kind: "work", id: work.id })}>{cities.works[work.type].name}</button>
           : ground.rating === "unsuitable" ? <p className="note">{summat.suit.none}</p>
-          : near ? <button type="button" className="action" onClick={() => site({ purpose: "work", cityId: near, work: "summField", tile })}>{cities.city.build}: {cities.works.summField.name}</button>
+          : near ? <button type="button" className="action" onClick={() => site({ purpose: "work", cityId: near, work: "summField", tile })}>{cities.city.build}{t.colon}{cities.works.summField.name}</button>
           : isOwn && <p className="note">{summat.suit.far}</p>}
       </section>
       {isOwn && !work && (

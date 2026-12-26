@@ -16,7 +16,7 @@ export function describeRoyalAct({ dynasty }: Campaign, act: RoyalAct, luck: Luc
       const choice = decisionRule(act.id).choices.find(({ id }) => id === act.choice)!;
       const { effects, gamble } = describeDecisionChoice(dynasty, cast, choice);
       const lines = gamble && luck ? [decision.outcome[luck], ...effects, ...gamble[luck]] : effects;
-      return `${describeDecision(dynasty, act.id, cast).title}: ${lines.map((line) => line.replace(/\.$/, "")).join(". ")}.`;
+      return `${describeDecision(dynasty, act.id, cast).title}${t.colon}${lines.map((line) => line.replace(/\.$/, "")).join(". ")}.`;
     }
     case "crown":
       return notices.crowned(nameById(dynasty, act.id));

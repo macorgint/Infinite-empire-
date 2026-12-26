@@ -1,6 +1,8 @@
 import { affinity } from "@/core/dynasty/traits";
 import { reignOf } from "@/core/dynasty/query";
-import type { Campaign, GrievanceCause, KingdomId, MemoryCause, Realm, Relation, RelationCause, RelationStatus } from "@/core/types";
+import { dependencyOf } from "@/core/statecraft/dependency";
+import { opposes, sharedBlocs } from "@/core/statecraft/state";
+import type { Campaign, GovernmentId, GrievanceCause, KingdomId, MemoryCause, Realm, Relation, RelationCause, RelationStatus } from "@/core/types";
 import { addMark, fadeMarks, report } from "./edit";
 import { TEMPERS } from "./governments";
 import {
@@ -65,6 +67,13 @@ const BOND: Readonly<Partial<Record<TreatyKind, readonly [RelationCause, number]
   trade: ["trade", 9], nonAggression: ["friendship", 8], defensivePact: ["friendship", 11], militaryAccess: ["friendship", 5], alliance: ["alliance", 20], marriage: ["kinship", 14], vassalage: ["vassalage", 14], science: ["friendship", 6], passage: ["friendship", 4],
 };
 
+const CONTESTED: ReadonlySet<string> = new Set(["controlTrade", "secureWater", "expandBorders"]);
+/** Façons de régner qui se comprennent, ou qui se méfient l'une de l'autre. */
+const KINDRED: readonly (readonly [GovernmentId, GovernmentId, number])[] = [
+  ["absoluteMonarchy", "nobleMonarchy", 3], ["absoluteMonarchy", "tribalConfederation", -4], ["theocracy", "merchantRepublic", -6], ["militaryKingdom", "merchantRepublic", -4], ["nobleMonarchy", "merchantRepublic", 2], ["militaryKingdom", "tribalConfederation", 2],
+];
+export const ideologyBetween = (a: GovernmentId, b: GovernmentId): number => (a === b ? 4 : KINDRED.find(([one, two]) => (one === a && two === b) || (one === b && two === a))?.[2] ?? 0);
+
 /** Taille qui inquiète les voisins : provinces prises au-delà d'un petit royaume. */
 export const reachOf = (realm: Realm, id: KingdomId): number => landsOf(realm, id).length;
 
@@ -103,6 +112,19 @@ export function relationFactors(campaign: Campaign, a: KingdomId, b: KingdomId):
   add("fear", gap > 0 && !treatyBetween(realm, a, b, "alliance", "vassalage") ? Math.max(-26, gap * (isFar ? -1.2 : -2.2)) : 0);
   if (a === realm.playerId || b === realm.playerId) add("reputation", (reignOf(campaign.dynasty).reputation - 50) / 5);
   if (a === realm.playerId || b === realm.playerId) add("science", (campaign.capital.boons.diplomacy ?? 0) * 0.5);
+  add("bloc", Math.min(16, sharedBlocs(campaign, a, b).length * 9) - (opposes(campaign, a, b) ? 12 : 0));
+  add("ideology", ideologyBetween(first.government, second.government));
+  // Deux cours qui veulent la même chose finissent par se gêner.
+  const isContest = near && first.id !== realm.playerId && second.id !== realm.playerId && first.ambition === second.ambition && CONTESTED.has(first.ambition);
+  add("competition", isContest ? -7 : 0);
+  if (a === realm.playerId || b === realm.playerId) {
+    const other = a === realm.playerId ? b : a;
+    const accord = campaign.statecraft.accords.find(({ kingdomId }) => kingdomId === other);
+    add("accord", accord ? ({ preferential: 6, partnership: 10, exclusive: 8 } as const)[accord.kind] : 0);
+    // Dépendre d'un autre rapproche, puis pèse.
+    const { score } = dependencyOf(campaign, other);
+    add("dependence", score < 20 ? 0 : score < 60 ? Math.min(6, (score - 20) * 0.2) : 6 - (score - 60) * 0.3);
+  }
   for (const { cause, amount } of relationOf(realm, a, b).marks) add(cause, amount);
   return [...points].map(([id, amount]) => ({ id, points: Math.round(amount) })).filter((factor) => factor.points !== 0).sort((x, y) => Math.abs(y.points) - Math.abs(x.points));
 }

@@ -21,7 +21,7 @@ import { WorkCard, describeWorkGains } from "./workParts";
 
 const words = t.living.cities;
 const text = t.living.summat;
-const percent = (share: number) => `${Math.round(share * 100)}%`;
+const percent = (share: number) => `${Math.round(share * 100)}${t.percent}`;
 
 /** Un ouvrage posé sur sa case : champ, ferme, puits ou usine. */
 export function WorkPanel({ work }: { work: Work }) {
@@ -62,7 +62,7 @@ function Field({ work }: { work: Work }) {
             { label: text.field.harvest, value: <span className="yields"><GoodSign id="summ" size={24} /><b>{formatTenth(harvest)}</b></span> },
             { label: text.field.best, value: formatTenth(best) },
             { label: text.field.ground, value: <span className="site-verdict"><i style={{ background: SUMM_COLORS[ground.rating] }} />{text.ratings[ground.rating]}</span> },
-            { label: text.field.bonus, value: `+${Math.round(bonus)}%` },
+            { label: text.field.bonus, value: `+${Math.round(bonus)}${t.percent}` },
             { label: text.field.stored, value: `${formatTenth(heldOf(campaign, "summ"))} / ${summRoom(campaign)}` },
           ]}
         />
@@ -88,7 +88,7 @@ export function Recipe({ rows }: { rows?: { summ: number; crystals: number; summ
       <span data-good="crystals"><GoodSign id="crystals" size={44} /><b>{formatTenth(crystals)}</b><small>{text.crystals}</small></span>
       <i className="recipe-works"><Icon name="works" size={30} /><small>{text.facility}</small></i>
       <span data-good="summat"><GoodSign id="summat" size={44} /><b>{formatTenth(summat)}</b><small>{text.summat}</small></span>
-      {rows === undefined && <em>{text.plant.available}: {formatTenth(heldOf(campaign, "summ"))} {text.summ}, {formatTenth(campaign.stocks.crystals)} {text.crystals.toLowerCase()}</em>}
+      {rows === undefined && <em>{text.plant.available}{t.colon}{formatTenth(heldOf(campaign, "summ"))} {text.summ}, {formatTenth(campaign.stocks.crystals)} {text.crystals.toLowerCase()}</em>}
     </div>
   );
 }
@@ -116,7 +116,7 @@ function Plant({ view }: { view: PlantView }) {
             { label: text.plant.capacity, value: text.plant.batches(`${formatTenth(batches)} / ${formatTenth(capacity)}`) },
             { label: text.plant.time, value: text.plant.days(days) },
             { label: text.plant.cost, value: formatNumber(uses.gold) },
-            { label: text.plant.bonus, value: `+${Math.round(bonus)}%` },
+            { label: text.plant.bonus, value: `+${Math.round(bonus)}${t.percent}` },
             { label: text.plant.storage, value: `${formatTenth(heldOf(campaign, "summat"))} / ${summatRoom(campaign)}` },
           ]}
         />

@@ -1,40 +1,24 @@
 "use client";
 
-import { useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { Icon } from "@/components/ui/Icon";
 import type { OwnershipStatus, World } from "@/core/types";
 import { MAX_SEED_LENGTH, createSeed, fingerprintWorld, normalizeSeed } from "@/core/world";
 import { t } from "@/i18n";
 import { requestWorld } from "@/services/worldGenerator";
+import { useGameUi } from "@/state/GameUiProvider";
 import { useWorld } from "@/state/WorldProvider";
 import { WorldThumbnail } from "./WorldThumbnail";
 
-/** Bouton de la carte et fenêtre : graine du monde, aperçu et choix d'un nouveau monde. */
+/** Fenêtre du monde, ouverte depuis les paramètres : graine, aperçu et choix d'un nouveau monde. */
 export function WorldDialog() {
-  const { world } = useWorld();
+  const { worldOpen, showWindow } = useGameUi();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
-
+  useEffect(() => { if (worldOpen && !dialogRef.current?.open) dialogRef.current?.showModal(); }, [worldOpen]);
   return (
-    <>
-      <button
-        type="button"
-        className="world-button"
-        title={t.map.openWorld}
-        aria-haspopup="dialog"
-        onClick={() => {
-          setOpen(true);
-          dialogRef.current?.showModal();
-        }}
-      >
-        <Icon name="map" size={20} />
-        <span>{t.world.seed}</span>
-        <strong>{world.seed}</strong>
-      </button>
-      <dialog ref={dialogRef} className="world-dialog" aria-labelledby="world-title" onClose={() => setOpen(false)}>
-        {open && <WorldForm onClose={() => dialogRef.current?.close()} />}
-      </dialog>
-    </>
+    <dialog ref={dialogRef} className="world-dialog" aria-labelledby="world-title" onClose={() => showWindow("worldOpen", false)}>
+      {worldOpen && <WorldForm onClose={() => dialogRef.current?.close()} />}
+    </dialog>
   );
 }
 

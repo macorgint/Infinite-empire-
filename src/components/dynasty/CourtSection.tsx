@@ -97,7 +97,7 @@ function Candidates({ role }: { role: CourtRole }) {
               </div>
               <p className="office-effect"><small>{text.would}</small> {describeBonus(roleBonus(dynasty, role, person)).join(", ") || text.noEffect}</p>
               <div className="order">
-                <button type="button" className="action" aria-label={`${text.appoint}: ${person.name}`} aria-disabled={refusal !== null} onClick={() => command({ kind: "appoint", role, id: person.id })}>{text.appoint}</button>
+                <button type="button" className="action" aria-label={`${text.appoint}${t.colon}${person.name}`} aria-disabled={refusal !== null} onClick={() => command({ kind: "appoint", role, id: person.id })}>{text.appoint}</button>
                 {refusal && <p className="order-refusal">{refusal.reason === "resources" ? t.dynasty.family.needs(describeAmounts(refusal.missing)) : text.refusals[refusal.reason]}</p>}
               </div>
             </li>

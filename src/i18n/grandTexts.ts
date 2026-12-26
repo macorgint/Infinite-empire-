@@ -1,3 +1,5 @@
+import { grandTextsFr } from "./fr/grandTexts";
+import { live, type Full } from "./language";
 import type { Danger, Estimate, Fame, InterestId, SiegeOutcome, TacticReason, UnitCategory } from "@/core/realm";
 import type { RouteNeed } from "@/core/trade";
 import type { CouncilRefusal } from "@/core/council";
@@ -37,7 +39,7 @@ const councilRefusals: Record<Exclude<CouncilRefusal["reason"], "resources">, st
 
 /* ---------- Cours ---------- */
 
-const grievances: Record<GrievanceCause, string> = { war: "Waged war", conquest: "Took a province", brokenTreaty: "Broke a treaty", smuggling: "Smuggled goods", threat: "Made threats", desertion: "Left an ally alone", embargo: "Closed its markets" };
+const grievances: Record<GrievanceCause, string> = { war: "Waged war", conquest: "Took a province", brokenTreaty: "Broke a treaty", smuggling: "Smuggled goods", threat: "Made threats", desertion: "Left an ally alone", embargo: "Closed its markets", espionage: "Sent spies" };
 const interests: Record<InterestId, string> = { water: "Secure water", food: "Food supplies", stone: "Building stone", crystals: "Crystals", market: "Control of trade", border: "New land", claims: "Lost provinces", security: "Safe borders", learning: "New techniques", peace: "Lasting peace" };
 /** Pourquoi une cour a agi. Se lit après « because ». `{x}` : l'autre royaume. */
 const reasons: Record<DecisionReason, string> = {
@@ -50,6 +52,7 @@ const decisions = {
   war: (x: string) => `went to war with ${x}`, peace: (x: string) => `made peace with ${x}`, treaty: (x: string, treaty: string) => `signed with ${x}: ${treaty.toLowerCase()}`, summit: "called a summit of the thrones", refusal: (x: string, act: string) => `refused ${x}: ${act.toLowerCase()}`,
   recruit: (unit: string) => `is training ${unit}`, work: (land: string, work: string) => `began work in ${land}: ${work.toLowerCase()}`, expand: (land: string) => `sent envoys to ${land}`, study: (tech: string) => `is studying ${tech}`, lane: (x: string, good: string) => `opened a ${good.toLowerCase()} route with ${x}`,
   rivalry: (x: string) => `declared ${x} its rival`, complaint: (x: string, cause: string) => `accused ${x} before the Council of ${cause}`, vote: (x: string) => `voted on ${x} at the Council`, embassy: (x: string) => `opened an embassy with ${x}`, aid: (x: string) => `sent aid to ${x}`,
+  breach: (x: string, treaty: string) => `broke its word to ${x}: ${treaty.toLowerCase()}`, bloc: (x: string, kind: string) => `formed a ${kind.toLowerCase()} with ${x}`, embargo: (x: string) => `closed its markets to ${x}`, secret: "prepared something behind closed doors",
   newRuler: (name: string) => `crowned ${name}`, withdrew: (x: string, treaty: string) => `withdrew from a treaty with ${x}: ${treaty.toLowerCase()}`,
 };
 
@@ -115,11 +118,13 @@ const laneReasons: Record<LaneReason, string> = { surplus: "One side has more th
 const laneStatuses: Record<TradeLane["status"], string> = { active: "Active", disrupted: "Disrupted", blockaded: "Blockaded", suspended: "Suspended" };
 const needs: Record<RouteNeed["id"], string> = { access: "Open market", technology: "Transport technique", roads: "Roads along the way", accord: "Trade agreement or alliance", pilot: "A merchant to lead it" };
 
-export const grandTexts = {
+const englishGrandTexts = {
   council: { name: "Council of Thrones", causes, measures, stances, votes, replies, topics, refusals: councilRefusals, outcomes: { adopted: "Adopted", rejected: "Rejected", withdrawn: "Withdrawn" }, verdicts: { adopted: "The measure is adopted.", rejected: "The complaint is rejected.", withdrawn: "The complaint is withdrawn." } },
-  courts: { grievances, interests, reasons, decisions },
+  courts: { grievances, interests, reasons, decisions, others: "others", because: (kingdom: string, act: string, reason: string) => `${kingdom} ${act} because ${reason}.` },
   army: { traits, fames, dangers, categories, approaches, tactics, estimates, phases, consequences, endings },
   routes: { statuses, needs, laneReasons, laneStatuses },
   routeEvents,
   proposals: { reasons: proposalReasons, note: (kingdom: string, town: string, good: string, reason: string) => `${kingdom} proposes a trade route to ${town} for ${good}. ${reason}` },
 };
+export const grandTexts = live(englishGrandTexts, grandTextsFr);
+export type GrandTexts = Full<typeof englishGrandTexts>;

@@ -27,7 +27,6 @@
   .topbar .time { grid-area: time; }
   .topbar .affairs { grid-area: affairs; }
   .topbar .resources { grid-area: stock; }
-  .stage .world-button { top: 5rem; }
   .hosts > li > .facts { grid-template-columns: 1fr; gap: 0.9rem; }
 }
 
@@ -43,8 +42,11 @@
   .resource .tooltip { right: auto; left: 50%; }
   .topbar .time { gap: 0.35rem; min-width: 0; }
   .topbar .time-play { flex: none; }
-  .topbar .time-date { flex: 1; min-width: 0; padding-inline: 0.25rem; }
+  .topbar .time-date { min-width: 0; padding-inline: 0.25rem; }
+  .topbar .time { flex-wrap: wrap; }
+  .topbar .time-date { order: -1; flex: 1 0 100%; min-height: 1.75rem; }
   .topbar .time-date strong { overflow: hidden; font-size: 1rem; text-overflow: ellipsis; }
+  .topbar .time-date span { display: none; }
   .topbar .time-speeds button { min-width: 2rem; padding: 0 0.2rem; }
   .topbar .time-speeds span i { border-width: 4px 0 4px 5px; }
   .sidenav { flex-direction: row; padding: 0.4rem; border-top: 1px solid var(--gold); border-right: 0; overflow-x: auto; }

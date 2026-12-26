@@ -11,6 +11,7 @@ import { randomFor } from "@/core/world/seed";
 import { CARES, detectionOf, type Detection } from "./detection";
 import { expose } from "@/core/summat/exposure";
 import { isSummGood } from "@/core/summat/state";
+import { supply } from "@/core/statecraft/accords";
 import { openIncident } from "./incidents";
 import { bannedGoods, blackMarkets } from "./laws";
 
@@ -175,6 +176,7 @@ function settle(campaign: Campaign, operation: CovertOperation): Campaign {
   if (side === "sell") next = countTrade(receive(next, { gold: proceeds - share }, "sales"), { covert: proceeds - share });
   else next = countTrade(moveGood(spend(next, { gold: Math.min(share, next.stocks.gold) }, "purchases"), good, quantity), { covert: -share });
   next = creditMerchant(next, agentId, { fee: share, kingdomId, trip: true });
+  if (good === "summat" && side === "sell") next = supply(next, kingdomId, quantity, false);
   const profit = side === "sell" ? proceeds - share - spent : value - share - spent;
   next = { ...next, covert: { ...next.covert, done: next.covert.done + 1, profit: next.covert.profit + profit } };
   return note(next, "smuggled", { weight: 2, tone: "good", params: { good, quantity, side, profit, town: campaign.atlas.sites[operation.siteId]!.name, kingdom: kingdomOf(campaign.realm, kingdomId).name }, link });

@@ -46,6 +46,8 @@ export type NoticeContent =
   | { kind: "halted" }
   /** Partie d'avant la grande stratégie : armées, Concile et routes sur la carte. */
   | { kind: "enlarged" }
+  /** Partie d'avant la version 12 : villes unifiées, blocs et renseignement. */
+  | { kind: "modernised" }
   /** Partie d'avant le temps continu. */
   | { kind: "awakened" }
   /** Le temps n'a pas passé pendant l'absence du joueur. */
@@ -91,7 +93,7 @@ export type CampaignAction =
   | { type: "dismiss"; id: number };
 
 /** Messages qui restent affichés jusqu'à ce que le joueur les ait lus. */
-export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "converted", "enlarged", "awakened", "renewed", "notSaved"]);
+export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "converted", "enlarged", "modernised", "awakened", "renewed", "notSaved"]);
 
 /** Au-delà, les messages les plus anciens laissent la place. */
 const MAX_NOTICES = 4;

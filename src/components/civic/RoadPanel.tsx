@@ -19,7 +19,7 @@ const text = t.living.cities.roads;
 export const roadTitle = (campaign: Campaign, road: Road) => text.title(...endNames(campaign, road));
 const crossed = ({ atlas, realm }: Campaign, { tiles }: Road) => [...new Set(tiles.flatMap((tile) => { const land = atlas.provinces[tile]; return land ? (realm.lands[land]?.ownerId ?? []) : []; }))];
 /** Ce que change un aménagement : seulement ce qui bouge. */
-const gainsOf = (id: RoadUpgradeId) => { const { speed, safety, load } = ROAD_UPGRADES[id]; return [speed !== 0 && `${text.speed} ${formatSigned(speed)}%`, safety !== 0 && `${text.safety} ${formatSigned(-safety)}`, load !== 0 && `${text.load} ${formatSigned(load)}%`].filter(Boolean).join(", "); };
+const gainsOf = (id: RoadUpgradeId) => { const { speed, safety, load } = ROAD_UPGRADES[id]; return [speed !== 0 && `${text.speed} ${formatSigned(speed)}${t.percent}`, safety !== 0 && `${text.safety} ${formatSigned(-safety)}`, load !== 0 && `${text.load} ${formatSigned(load)}${t.percent}`].filter(Boolean).join(", "); };
 
 /** Une route de la carte. Elle existe sur ses cases, avec ou sans caravane. */
 export function RoadPanel({ road }: { road: Road }) {
@@ -45,7 +45,7 @@ export function RoadPanel({ road }: { road: Road }) {
           { label: text.length, value: text.tiles(tiles.length) },
           { label: text.owner, value: <KingdomLink id={ownerId} /> },
           { label: stageTexts.route.countries, value: <KingdomLinks ids={crossed(campaign, road)} /> },
-          ...(isOwn ? [{ label: text.upkeep, value: roadUpkeepOf(road) > 0 ? text.perWeek(formatTenth(roadUpkeepOf(road))) : text.free }, { label: text.speed, value: `${formatSigned(effect.speed)}%` }, { label: text.safety, value: formatSigned(-effect.safety) }, { label: text.load, value: `${formatSigned(effect.load)}%` }] : []),
+          ...(isOwn ? [{ label: text.upkeep, value: roadUpkeepOf(road) > 0 ? text.perWeek(formatTenth(roadUpkeepOf(road))) : text.free }, { label: text.speed, value: `${formatSigned(effect.speed)}${t.percent}` }, { label: text.safety, value: formatSigned(-effect.safety) }, { label: text.load, value: `${formatSigned(effect.load)}${t.percent}` }] : []),
         ]}
       />
       <section className="panel-section">
@@ -67,7 +67,7 @@ export function RoadPanel({ road }: { road: Road }) {
               {ROAD_UPGRADE_IDS.map((upgrade) => (
                 <li key={upgrade} data-built={upgrades.includes(upgrade)}>
                   <strong>{text.upgrades[upgrade].name}</strong><span>{text.upgrades[upgrade].text}</span>{gainsOf(upgrade) && <small>{gainsOf(upgrade)}</small>}
-                  {upgrades.includes(upgrade) ? <em><Icon name="check" size={16} />{text.built}</em> : <><Price cost={roadUpgradeCost(road, upgrade)} /><Order label={text.upgrade} fullLabel={`${text.upgrade}: ${text.upgrades[upgrade].name}`} refusal={refusal({ kind: "upgradeRoad", id, upgrade })} onOrder={() => act({ kind: "upgradeRoad", id, upgrade })} /></>}
+                  {upgrades.includes(upgrade) ? <em><Icon name="check" size={16} />{text.built}</em> : <><Price cost={roadUpgradeCost(road, upgrade)} /><Order label={text.upgrade} fullLabel={`${text.upgrade}${t.colon}${text.upgrades[upgrade].name}`} refusal={refusal({ kind: "upgradeRoad", id, upgrade })} onOrder={() => act({ kind: "upgradeRoad", id, upgrade })} /></>}
                 </li>
               ))}
             </ul>

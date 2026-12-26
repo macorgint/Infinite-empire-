@@ -11,11 +11,11 @@ import {
 import type { Remedy } from "@/core/economy";
 import type { DynastyTab } from "@/core/dynasty";
 import type { AdviceTarget } from "@/core/realm";
-import type { BuildingType, CharacterId, JournalLink, KingdomId, ProvinceId, Selection, SettlementId, UnitId, ViewId, WorkId } from "@/core/types";
+import type { CharacterId, JournalLink, KingdomId, ProvinceId, Selection, BuildingType, SettlementId, TechId, UnitId, ViewId, WorkId } from "@/core/types";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { MAP_FILTERS, MAP_MODES, type MapFilter, type MapMode } from "@/game/map/mapPlan";
 
-export const CAPITAL_TABS = ["city", "build", "growth", "cities"] as const;
+export const CAPITAL_TABS = ["overview", "build", "work", "model"] as const;
 export type CapitalTab = (typeof CAPITAL_TABS)[number];
 export const ECONOMY_TABS = ["overview", "production", "population", "treasury", "market", "council", "report"] as const;
 export type EconomyTab = (typeof ECONOMY_TABS)[number];
@@ -24,7 +24,7 @@ export const DYNASTY_TABS: readonly DynastyTab[] = ["ruler", "family", "houses",
 export const MILITARY_TABS = ["overview", "armies", "commanders", "recruit", "reports"] as const;
 export type MilitaryTab = (typeof MILITARY_TABS)[number];
 
-export const DIPLOMACY_TABS = ["courts", "council", "world"] as const;
+export const DIPLOMACY_TABS = ["courts", "blocs", "summat", "spies", "council", "world"] as const;
 export type DiplomacyTab = (typeof DIPLOMACY_TABS)[number];
 
 export const GOVERNMENT_TABS = ["factions", "council", "provinces"] as const;
@@ -46,6 +46,9 @@ export type Siting =
   | { purpose: "city"; landId: ProvinceId; tile: number | null }
   | { purpose: "work"; cityId: SettlementId; work: WorkId; tile: number | null };
 
+/** Fenêtres que l'on ouvre par-dessus n'importe quel écran. */
+export type GameWindow = "settingsOpen" | "worldOpen" | "developmentOpen";
+
 interface UiState {
   view: ViewId;
   capitalTab: CapitalTab;
@@ -60,7 +63,7 @@ interface UiState {
   diplomacyTab: DiplomacyTab;
   routeDraft: RouteDraft | null;
   siting: Siting | null;
-  /** Ville ouverte dans le bâtisseur ; nulle pour la première. */
+  /** Ville ouverte dans l'écran des villes ; nulle pour Memses. */
   cityId: SettlementId | null;
   /** Attaque que le joueur étudie avant de l'ordonner. */
   battlePlan: { armyId: string; landId: ProvinceId } | null;
@@ -80,8 +83,14 @@ interface UiState {
   treeFocus: CharacterId | null;
   briefingOpen: boolean;
   /** Bâtiment à montrer dans le catalogue, quand un conseil y renvoie. */
-  wantedBuilding: BuildingType | null;
+  wantedBuilding: BuildingType | WorkId | null;
+  /** Technique à montrer dans l'arbre, quand un chantier la demande. */
+  wantedTech: TechId | null;
   forecastOpen: boolean;
+  settingsOpen: boolean;
+  worldOpen: boolean;
+  /** Tous les conseils de développement, rangés par domaine. */
+  developmentOpen: boolean;
   /** Semaine où le joueur a mis de côté l'événement, la décision ou la succession ; la question suivante s'ouvre d'elle-même. */
   postponedEvent: number | null;
   selection: Selection | null;
@@ -98,7 +107,7 @@ interface UiState {
 
 type UiAction =
   | { type: "navigate"; view: ViewId }
-  | { type: "openCapital"; tab: CapitalTab; building: BuildingType | null }
+  | { type: "openCapital"; tab: CapitalTab; building: BuildingType | WorkId | null }
   | { type: "openEconomy"; tab: EconomyTab }
   | { type: "openDynasty"; tab: DynastyTab }
   | { type: "openPerson"; id: CharacterId | null }
@@ -115,10 +124,12 @@ type UiAction =
   | { type: "openDiplomacy"; tab: DiplomacyTab }
   | { type: "draftRoute"; draft: RouteDraft | null }
   | { type: "site"; siting: Siting | null }
-  | { type: "openCity"; id: SettlementId | null }
+  | { type: "openCity"; id: SettlementId | null; tab: CapitalTab; building: BuildingType | WorkId | null }
+  | { type: "openTech"; id: TechId }
   | { type: "planBattle"; plan: UiState["battlePlan"] }
   | { type: "showBriefing"; open: boolean }
   | { type: "showForecast"; open: boolean }
+  | { type: "showWindow"; window: GameWindow; open: boolean }
   | { type: "postponeEvent"; week: number | null }
   | { type: "select"; selection: Selection | null; fromMap?: boolean }
   | { type: "showOnMap"; selection: Selection }
@@ -130,7 +141,7 @@ type UiAction =
 
 const INITIAL_STATE: UiState = {
   view: "map",
-  capitalTab: "city",
+  capitalTab: "overview",
   economyTab: "overview",
   dynastyTab: "ruler",
   militaryTab: "overview",
@@ -152,7 +163,11 @@ const INITIAL_STATE: UiState = {
   treeFocus: null,
   briefingOpen: false,
   wantedBuilding: null,
+  wantedTech: null,
   forecastOpen: false,
+  settingsOpen: false,
+  worldOpen: false,
+  developmentOpen: false,
   postponedEvent: null,
   selection: null,
   infoOpen: false,
@@ -164,7 +179,7 @@ const INITIAL_STATE: UiState = {
 
 /** Ce qui se referme quand on change d'écran. */
 const CLOSED = {
-  infoOpen: false, openProvinceId: null, openKingdomId: null, wantedBuilding: null, forecastOpen: false, briefingOpen: false, warTargetId: null, battleId: null, marchingId: null, routeDraft: null, siting: null, battlePlan: null,
+  infoOpen: false, openProvinceId: null, openKingdomId: null, wantedBuilding: null, wantedTech: null, forecastOpen: false, briefingOpen: false, warTargetId: null, battleId: null, marchingId: null, routeDraft: null, siting: null, battlePlan: null,
 } as const;
 
 function reduce(state: UiState, action: UiAction): UiState {
@@ -172,7 +187,7 @@ function reduce(state: UiState, action: UiAction): UiState {
     case "navigate":
       return { ...state, ...CLOSED, view: action.view };
     case "openCapital":
-      return { ...state, ...CLOSED, view: "capital", capitalTab: action.tab, wantedBuilding: action.building };
+      return { ...state, ...CLOSED, view: "capital", capitalTab: action.tab, cityId: null, wantedBuilding: action.building };
     case "openEconomy":
       return { ...state, ...CLOSED, view: "economy", economyTab: action.tab };
     case "openDynasty":
@@ -210,7 +225,9 @@ function reduce(state: UiState, action: UiAction): UiState {
       if (action.siting === null) return { ...state, siting: null, infoOpen: false, selection: null };
       return state.view === "map" ? { ...state, siting: action.siting, routeDraft: null, marchingId: null, infoOpen: true } : { ...state, ...CLOSED, view: "map", siting: action.siting, infoOpen: true };
     case "openCity":
-      return { ...state, ...CLOSED, view: "capital", capitalTab: "cities", cityId: action.id };
+      return { ...state, ...CLOSED, view: "capital", capitalTab: action.tab, cityId: action.id, wantedBuilding: action.building };
+    case "openTech":
+      return { ...state, ...CLOSED, view: "technology", wantedTech: action.id };
     case "planBattle":
       return { ...state, battlePlan: action.plan };
     case "showInTree":
@@ -221,6 +238,8 @@ function reduce(state: UiState, action: UiAction): UiState {
       return { ...state, briefingOpen: action.open };
     case "showForecast":
       return { ...state, forecastOpen: action.open };
+    case "showWindow":
+      return { ...state, [action.window]: action.open };
     case "postponeEvent":
       return { ...state, postponedEvent: action.week };
     case "openProvince":
@@ -276,7 +295,7 @@ const linkAction = (link: JournalLink): UiAction => {
     case "tile":
       return { type: "showOnMap", selection: { kind: "tile", id: link.id } };
     case "view":
-      return link.view === "families" ? { type: "openDynasty", tab: "houses" } : link.view === "covert" ? { type: "openTrade", tab: "covert" } : { type: "navigate", view: link.view };
+      return link.view === "families" ? { type: "openDynasty", tab: "houses" } : link.view === "spies" || link.view === "blocs" ? { type: "openDiplomacy", tab: link.view } : link.view === "covert" ? { type: "openTrade", tab: "covert" } : { type: "navigate", view: link.view };
   }
 };
 
@@ -285,7 +304,7 @@ function destinationOf(remedy: Remedy): UiAction {
     case "build":
       return { type: "openCapital", tab: "build", building: remedy.type };
     case "expand":
-      return { type: "openCapital", tab: "growth", building: null };
+      return { type: "openCapital", tab: "overview", building: null };
     case "market":
       return { type: "openEconomy", tab: "market" };
     case "decree":
@@ -296,7 +315,7 @@ function destinationOf(remedy: Remedy): UiAction {
 
 interface GameUi extends UiState {
   navigate(view: ViewId): void;
-  openCapital(tab: CapitalTab, building?: BuildingType): void;
+  openCapital(tab: CapitalTab, building?: BuildingType | WorkId): void;
   openEconomy(tab: EconomyTab): void;
   openDynasty(tab: DynastyTab): void;
   /** Ouvre la fiche d'une personne, ou la ferme. */
@@ -317,13 +336,15 @@ interface GameUi extends UiState {
   draftRoute(draft: RouteDraft | null): void;
   /** Cherche une case sur la carte, ou abandonne. */
   site(siting: Siting | null): void;
-  /** Ouvre une ville dans le bâtisseur. */
-  openCity(id: SettlementId | null): void;
+  /** Ouvre une ville de l'empire, sur la rubrique et le bâtiment voulus. */
+  openCity(id: SettlementId | null, tab?: CapitalTab, building?: BuildingType | WorkId): void;
+  openTech(id: TechId): void;
   planBattle(plan: { armyId: string; landId: ProvinceId } | null): void;
   showBriefing(open: boolean): void;
   /** Ouvre l'écran où un conseil peut être suivi. */
   followRemedy(remedy: Remedy): void;
   showForecast(open: boolean): void;
+  showWindow(window: GameWindow, open: boolean): void;
   postponeEvent(week: number | null): void;
   select(selection: Selection | null): void;
   showOnMap(selection: Selection): void;
@@ -394,11 +415,13 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       openDiplomacy: (tab) => dispatch({ type: "openDiplomacy", tab }),
       draftRoute: (draft) => dispatch({ type: "draftRoute", draft }),
       site: (siting) => dispatch({ type: "site", siting }),
-      openCity: (id) => dispatch({ type: "openCity", id }),
+      openCity: (id, tab, building) => dispatch({ type: "openCity", id, tab: tab ?? "overview", building: building ?? null }),
+      openTech: (id) => dispatch({ type: "openTech", id }),
       planBattle: (plan) => dispatch({ type: "planBattle", plan }),
       showBriefing: (open) => dispatch({ type: "showBriefing", open }),
       followRemedy: (remedy) => dispatch(destinationOf(remedy)),
       showForecast: (open) => dispatch({ type: "showForecast", open }),
+      showWindow: (window, open) => dispatch({ type: "showWindow", window, open }),
       postponeEvent: (week) => dispatch({ type: "postponeEvent", week }),
       select: (target) => dispatch({ type: "select", selection: target }),
       showOnMap: (target) => dispatch({ type: "showOnMap", selection: target }),

@@ -1,0 +1,37 @@
+"use client";
+
+import { Dialog } from "@/components/dynasty/Dialog";
+import { CourtScene } from "@/components/dynasty/CourtScene";
+import { useDynasty } from "@/components/dynasty/useDynasty";
+import { mentorTexts } from "@/i18n/mentorTexts";
+import { useCampaign } from "@/state/CampaignProvider";
+import { LanguageChoice } from "./LanguageChoice";
+
+const { welcome: text } = mentorTexts;
+
+/** Premier écran d'une partie neuve : qui l'on est, ce que l'on peut faire, et le choix d'être guidé ou non. */
+export function WelcomeDialog() {
+  return useCampaign().campaign.mentor.welcomed ? null : <Welcome />;
+}
+
+function Welcome() {
+  const { act } = useCampaign();
+  const { ruler } = useDynasty();
+  const enter = (lessons: boolean) => act({ kind: "welcome", lessons });
+  return (
+    <Dialog className="welcome" labelledBy="welcome-title" onClose={() => enter(false)}>
+      <CourtScene people={[ruler]} tone="good" />
+      <div className="event-body">
+        <h2 id="welcome-title">{text.title}</h2>
+        <p><strong>{text.lead}</strong></p>
+        <p>{text.text}</p>
+        <p>{text.path}</p>
+        <LanguageChoice label={text.language} />
+        <div className="welcome-choices">
+          <button type="button" className="action" onClick={() => enter(true)}>{text.learn}</button>
+          <button type="button" className="text-button" onClick={() => enter(false)}>{text.alone}</button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

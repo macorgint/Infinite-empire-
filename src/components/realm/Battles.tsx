@@ -78,17 +78,17 @@ function BattleReport({ battle }: { battle: Battle }) {
           {([["attacker", attacker], ["defender", defender]] as const).map(([side, force]) => (
             <section key={side} className="battle-side" data-won={side === winner}>
               <h3><Banner id={force.kingdomId} />{nameOf(force)}</h3>
-              {force.allies.length > 0 && <p className="note">{text.allies}: {kingdomNames(realm, force.allies)}</p>}
+              {force.allies.length > 0 && <p className="note">{text.allies}{t.colon}{kingdomNames(realm, force.allies)}</p>}
               <dl className="lines">
                 {[
                   [text.commander, force.commander ?? text.nobody], [text.before, formatNumber(force.before)], [text.losses, formatNumber(force.before - force.after)], [text.survivors, formatNumber(force.after)],
                   [text.morale, `${Math.round(force.moraleBefore)} → ${Math.round(force.moraleAfter)}`],
                 ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
               </dl>
-              <p><strong>{more.plan}:</strong> {words.approaches[force.approach].name}</p>
-              {force.commanderTraits.length > 0 && <p><strong>{more.traits}:</strong> {force.commanderTraits.map((id) => words.traits[id].name).join(", ")}</p>}
-              {unitsOf(force.lost).length > 0 && <p><strong>{more.lostUnits}:</strong> {unitsOf(force.lost).map(([unit, men]) => `${formatNumber(men)} ${t.realm.units[unit].name}${men >= (force.troops[unit] ?? 0) ? ` (${more.destroyed})` : ""}`).join(", ")}</p>}
-              <p className="note">{describeTroops(force.troops)}{force.garrison > 0 && `. ${text.garrison}: ${formatNumber(force.garrison)}`}</p>
+              <p><strong>{more.plan}{t.colon}</strong>{words.approaches[force.approach].name}</p>
+              {force.commanderTraits.length > 0 && <p><strong>{more.traits}{t.colon}</strong>{force.commanderTraits.map((id) => words.traits[id].name).join(", ")}</p>}
+              {unitsOf(force.lost).length > 0 && <p><strong>{more.lostUnits}{t.colon}</strong>{unitsOf(force.lost).map(([unit, men]) => `${formatNumber(men)} ${t.realm.units[unit].name}${men >= (force.troops[unit] ?? 0) ? ` (${more.destroyed})` : ""}`).join(", ")}</p>}
+              <p className="note">{describeTroops(force.troops)}{force.garrison > 0 && `. ${text.garrison}${t.colon}${formatNumber(force.garrison)}`}</p>
             </section>
           ))}
         </div>
@@ -99,8 +99,8 @@ function BattleReport({ battle }: { battle: Battle }) {
               {phases.map(({ id, lead, cause, losses }) => (
                 <li key={id} data-side={lead}>
                   <strong>{words.phases[id]}</strong>
-                  <span>{lead === "even" ? more.even : more.lead(nameOf(lead === "attacker" ? attacker : defender))}. {more.decided}: {t.realm.battleFactors[cause].toLowerCase()}.</span>
-                  <small>{text.losses}: {nameOf(attacker)} {formatNumber(losses.attacker)}, {nameOf(defender)} {formatNumber(losses.defender)}</small>
+                  <span>{lead === "even" ? more.even : more.lead(nameOf(lead === "attacker" ? attacker : defender))}. {more.decided}{t.colon}{t.realm.battleFactors[cause].toLowerCase()}.</span>
+                  <small>{text.losses}{t.colon}{nameOf(attacker)} {formatNumber(losses.attacker)}, {nameOf(defender)} {formatNumber(losses.defender)}</small>
                 </li>
               ))}
             </ol>
@@ -111,7 +111,7 @@ function BattleReport({ battle }: { battle: Battle }) {
             <h3>{more.consequences}</h3>
             <ul className="plain-list">
               {consequences.map((id) => <li key={id}>{words.consequences[id]}</li>)}
-              {captured.gold + captured.food > 0 && <li>{more.captured}: {describeAmounts(captured)}</li>}
+              {captured.gold + captured.food > 0 && <li>{more.captured}{t.colon}{describeAmounts(captured)}</li>}
             </ul>
           </section>
         )}
@@ -119,7 +119,7 @@ function BattleReport({ battle }: { battle: Battle }) {
           <h3>{text.key}</h3>
           <ul className="battle-factors">
             {factors.map(({ id, side, percent }) => (
-              <li key={`${id}-${side}`} data-side={side}><strong>{t.realm.battleFactors[id]}</strong><span>{nameOf(side === "attacker" ? attacker : defender)}</span><b>+{Math.round(percent)}%</b></li>
+              <li key={`${id}-${side}`} data-side={side}><strong>{t.realm.battleFactors[id]}</strong><span>{nameOf(side === "attacker" ? attacker : defender)}</span><b>+{Math.round(percent)}{t.percent}</b></li>
             ))}
           </ul>
         </section>

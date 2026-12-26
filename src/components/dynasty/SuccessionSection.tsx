@@ -48,7 +48,7 @@ export function SuccessionSection() {
                   </PersonButton>
                   <span className="heir-claim"><small>{text.claim}</small> <b>{claimOf(dynasty, person, week)}</b></span>
                   {refusal === null ? (
-                    <button type="button" className="action" aria-label={`${text.designate}: ${person.name}`} onClick={() => command({ kind: "designate", id: person.id })}>{text.designate}</button>
+                    <button type="button" className="action" aria-label={`${text.designate}${t.colon}${person.name}`} onClick={() => command({ kind: "designate", id: person.id })}>{text.designate}</button>
                   ) : (
                     <span className="note">{refusal === "already" ? <strong>{text.designated}</strong> : text.refusals[refusal]}</span>
                   )}
@@ -64,7 +64,7 @@ export function SuccessionSection() {
       </section>
 
       <section className="tablet-inset">
-        <h3>{text.law}: {t.dynasty.laws[dynasty.law].name}</h3>
+        <h3>{text.law}{t.colon}{t.dynasty.laws[dynasty.law].name}</h3>
         <p>{t.dynasty.laws[dynasty.law].text}</p>
         <LawChange />
       </section>

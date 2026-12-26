@@ -1,3 +1,5 @@
+import { courtTextsFr } from "./fr/courtTexts";
+import { live, type Full } from "./language";
 
 import { CAPITAL_NAME } from "@/core/world";
 
@@ -5,8 +7,8 @@ import { CAPITAL_NAME } from "@/core/world";
 
 const weeks = (count: number) => (count === 1 ? "1 week" : `${count} weeks`);
 
-export const courtTexts = {
-  tabs: { courts: "Courts", council: "Council of Thrones", world: "World decisions" },
+const englishCourtTexts = {
+  tabs: { courts: "Courts", blocs: "Blocs", summat: "Summat", spies: "Espionage", council: "Council of Thrones", world: "World decisions" },
   sections: "Diplomacy sections",
   mood: {
     title: "What they think", trust: "Trust in your word", trustOf: (value: number) => (value >= 70 ? "Strong" : value >= 50 ? "Fair" : value >= 30 ? "Fragile" : "Broken"), grievances: "Grievances against you", ours: "Your grievances against them", none: "None", rivals: "Rivals", interests: "Interests", decisions: "Recent decisions",
@@ -28,7 +30,7 @@ export const courtTexts = {
   guide: {
     label: "First steps in grand strategy", done: "Done. Well played.", skip: "Next", finish: "Finish",
     steps: {
-      diploMap: { title: "Read the world", text: "The map has eight readings. The diplomatic one shows at a glance who likes you and who does not.", show: "Open the diplomatic map" },
+      diploMap: { title: "Read the world", text: "The map has several readings. The diplomatic one shows at a glance who likes you and who does not.", show: "Open the diplomatic map" },
       neighbour: { title: "Meet a neighbour", text: "Select a foreign province. The panel shows who rules it, what that ruler thinks, and what you can do there.", show: "Show a neighbour" },
       contact: { title: "Open a door", text: "Begin with official relations or an ambassador. Treaties come more easily afterwards.", show: "Open their court" },
       agreement: { title: "A first agreement", text: "Propose a trade agreement or a pact. Before you send it, you see the chance and every reason behind it.", show: "See the proposals" },
@@ -47,5 +49,7 @@ export const courtTexts = {
       complaints: { title: "The Council of Thrones", text: "Smuggling, broken treaties and unjust wars can be judged. Sanctions follow a vote, and every vote has reasons.", show: "Open the Council" },
     },
   },
-} as const;
+};
+export const courtTexts = live(englishCourtTexts, courtTextsFr);
+export type CourtTexts = Full<typeof englishCourtTexts>;
 

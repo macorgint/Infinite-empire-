@@ -120,7 +120,9 @@ describe("fonder une ville", () => {
   it("demande un rivage à un port et une étape à un chantier avancé", () => {
     const settled = live(founded, city.ready);
     expect(checkWorkOrder(settled, city.id, "tradeExchange")?.reason).toMatch(/stage|after/);
-    expect(checkWorkOrder(settled, memses, "academy")).toEqual({ reason: "memses" });
+    // Depuis la version 12, Memses bâtit les mêmes ouvrages que les autres villes, sauf ceux que la couronne y tient déjà.
+    expect(checkWorkOrder(settled, memses, "academy")?.reason).toMatch(/technology|after|stage/);
+    expect(checkWorkOrder(settled, memses, "royalMarket")).toEqual({ reason: "crown", type: "market" });
   });
 });
 

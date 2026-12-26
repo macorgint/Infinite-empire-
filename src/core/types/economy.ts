@@ -16,7 +16,7 @@ export type BaseSource =
   | "people" | "farms" | "industry" | "scribes" | "spoilage" | "evaporation"
   | "provinces" | "provinceCosts" | "armyPay" | "rations" | "tribute" | "reparations" | "merchants" | "nobles" | "embassies"
   | "boons" | "mines" | "research" | "caravans" | "workshops" | "customs"
-  | "cities" | "cityNeeds" | "cityUpkeep" | "roadCare" | "summatWorks"
+  | "understaffed" | "cities" | "cityNeeds" | "cityUpkeep" | "roadCare" | "summatWorks"
   | ModifierId;
 
 export type LineSource = BuildingType | BaseSource;

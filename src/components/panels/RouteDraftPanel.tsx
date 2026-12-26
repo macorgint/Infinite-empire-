@@ -173,7 +173,7 @@ function Cargo({ originId, siteId }: { originId: SettlementId | null; siteId: Se
           <Pick label={trade.plan.transport} value={transport} options={TRANSPORT_IDS.map((id) => [id, `${t.living.technology.transports[id].name}${canUse(campaign, id) ? "" : ` (${text.locked})`}`] as const)} onPick={(id) => setTransport(id as TransportId)} />
           <fieldset className="convoy-pick">
             <legend>{fleet.pick}</legend>
-            {free.map((caravan) => <label key={caravan.id} className="toggle"><input type="checkbox" checked={chosen.some(({ id }) => id === caravan.id)} disabled={chosen.length === 1 && chosen[0]!.id === caravan.id} onChange={(event) => setConvoy(event.target.checked ? [...chosen.map(({ id }) => id), caravan.id] : chosen.filter(({ id }) => id !== caravan.id).map(({ id }) => id))} /><span>{fleet.use(fleet.name(caravan.ordinal))}</span><small>{fleet.level} {caravan.level}, {Math.round(caravan.condition)}%</small></label>)}
+            {free.map((caravan) => <label key={caravan.id} className="toggle"><input type="checkbox" checked={chosen.some(({ id }) => id === caravan.id)} disabled={chosen.length === 1 && chosen[0]!.id === caravan.id} onChange={(event) => setConvoy(event.target.checked ? [...chosen.map(({ id }) => id), caravan.id] : chosen.filter(({ id }) => id !== caravan.id).map(({ id }) => id))} /><span>{fleet.use(fleet.name(caravan.ordinal))}</span><small>{fleet.level} {caravan.level}, {Math.round(caravan.condition)}{t.percent}</small></label>)}
             {free.length === 0 && <p className="note">{fleet.fresh(describeAmounts(CARAVAN_PRICE[transport]))}. {fleet.freshNote}</p>}
             {out.load && <p className="note">{fleet.limit(amountOf(out.load.good, fitting(capacity, out.load.good)))} {fleet.limitWhy}</p>}
           </fieldset>
@@ -187,7 +187,7 @@ function Cargo({ originId, siteId }: { originId: SettlementId | null; siteId: Se
       <section className="panel-section">
         <h3>{text.needs}</h3>
         <ul className="needs">
-          {needs.map(({ id, isMet, value }) => <li key={id} data-met={isMet}><Icon name={isMet ? "check" : "alert"} size={18} />{grandTexts.routes.needs[id]}{value !== null && ` (${value}%)`}<span>{isMet ? text.met : text.unmet}</span></li>)}
+          {needs.map(({ id, isMet, value }) => <li key={id} data-met={isMet}><Icon name={isMet ? "check" : "alert"} size={18} />{grandTexts.routes.needs[id]}{value !== null && ` (${value}${t.percent})`}<span>{isMet ? text.met : text.unmet}</span></li>)}
         </ul>
       </section>
       <section className="panel-section">
@@ -203,7 +203,7 @@ function Cargo({ originId, siteId }: { originId: SettlementId | null; siteId: Se
         {plan && (out.load || home.load) && <RouteEstimate plan={plan} order={order} />}
         {sells && others.length > 0 && good && (
           <details className="disclosure">
-            <summary>{trade.plan.best}: {goodName(good)}</summary>
+            <summary>{trade.plan.best}{t.colon}{goodName(good)}</summary>
             <ul className="best-markets">{others.map(({ site, price }) => <li key={site.id}><button type="button" className="text-button" onClick={() => draftRoute({ originId: originId ?? siteAtCapital(campaign), siteId: site.id, picking: null })}>{site.name}</button> <b>{formatPrice(price)}</b></li>)}</ul>
           </details>
         )}

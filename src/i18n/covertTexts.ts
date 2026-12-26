@@ -1,8 +1,10 @@
+import { covertTextsFr } from "./fr/covertTexts";
+import { live, type Full } from "./language";
 import type { AnswerView, BanCause, DetectionFactorId, MarketCause } from "@/core/covert";
 import type { CovertCare, CovertRoute, ForeignReaction, IncidentAnswer, IncidentOutcome, IncidentSeverity, RiskBand } from "@/core/types";
 import { inText } from "./inText";
 
-const bans: Record<BanCause, string> = { law: "forbidden by law", custom: "forbidden by custom", monopoly: "reserved for the throne", licence: "needs a trade treaty", embargo: "embargo", war: "war" };
+const bans: Record<BanCause, string> = { law: "forbidden by law", custom: "forbidden by custom", monopoly: "reserved for the throne", licence: "needs a trade treaty", embargo: "embargo", war: "war", suspended: "You suspended exports yourself" };
 const places: Record<MarketCause, string> = { free: "free town", border: "border town", remote: "remote post", unrest: "unrest", hub: "busy trading place", war: "a kingdom at war", embargo: "embargo", network: "your own network" };
 const bands: Record<RiskBand, string> = { low: "Low", moderate: "Moderate", high: "High", extreme: "Extreme" };
 const factors: Record<DetectionFactorId, string> = {
@@ -26,7 +28,7 @@ const outcomes: Record<IncidentOutcome, string> = { forgiven: "Forgotten", settl
 const proofs: Record<AnswerView["factors"][number]["id"], string> = { control: "Your control over the trade", relation: "Relations", ruler: "Diplomacy of the ruler", proof: "Strength of the case", reputation: "Commercial reputation", past: "Past affairs", agent: "Your agent", severity: "Gravity of the affair", need: "They need your goods" };
 const days = (count: number) => (count === 1 ? "1 day" : `${count} days`);
 
-export const covertTexts = {
+const englishCovertTexts = {
   intro: "Nothing here is written in the royal accounts by name. Profits are high, and so is the price of being caught. War never comes from smuggling alone.",
   bans, places, bands, factors, routes, cares, severities, reactions, answers, outcomes, proofs,
   incidents: "Affairs awaiting your answer", noIncidents: "No kingdom is asking questions.", answerIn: (count: number) => `Answer within ${days(count)}. Silence is an answer too.`, seized: (count: string, good: string, town: string) => `${count} ${inText(good)} seized near ${town}`, fine: "Compensation asked", told: "Kingdoms informed", held: "Your agent is held",
@@ -44,3 +46,5 @@ export const covertTexts = {
     embargoLifted: (kingdom: string, by: string) => (by === "ours" ? `Memses trades with ${kingdom} again.` : `${kingdom} opens its markets to Memses again.`), affairClosed: (kingdom: string, outcome: string) => `The smuggling affair with ${kingdom} is closed. Outcome: ${outcome.toLowerCase()}.`, tolerated: (good: string, kingdom: string) => `Officials of ${kingdom} kept a cargo of ${inText(good)} and chose to say nothing.`,
   },
 };
+export const covertTexts = live(englishCovertTexts, covertTextsFr);
+export type CovertTexts = Full<typeof englishCovertTexts>;

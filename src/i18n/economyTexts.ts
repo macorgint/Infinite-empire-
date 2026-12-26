@@ -1,3 +1,5 @@
+import { economyTextsFr } from "./fr/economyTexts";
+import { live, type Full } from "./language";
 import type { AlertId, DecreeRefusal, EconomicStatus, TradeRefusal } from "@/core/economy";
 import type {
   BaseSource, DecreeId, EconomicEventId, GrowthFactorId, GuideStep, LineGroup, ModifierId, ObjectiveId, ObjectiveTier, PriceFactorId,
@@ -51,7 +53,7 @@ const sources: Record<BaseSource, string> = {
   cityNeeds: "Needs of your cities",
   cityUpkeep: "Works of your cities",
   roadCare: "Trade roads",
-  summatWorks: "Summat facilities",
+  summatWorks: "Summat facilities", understaffed: "Posts without workers",
   cityWells: "Old city wells",
   oldQuarry: "Old quarry",
   veins: "Surface veins",
@@ -329,7 +331,7 @@ const guide: Record<GuideStep, { title: string; text: string; show: string }> = 
   },
 };
 
-export const economyTexts = {
+const englishEconomyTexts = {
   tabs: {
     overview: "Overview",
     production: "Production",
@@ -560,3 +562,5 @@ export const economyTexts = {
   preview: "Once finished, each week",
   noPreview: "No direct change to the weekly balance",
 };
+export const economyTexts = live(englishEconomyTexts, economyTextsFr);
+export type EconomyTexts = Full<typeof englishEconomyTexts>;

@@ -35,10 +35,10 @@ export function ResearchSection({ onOpenTree }: { onOpenTree: () => void }) {
         ) : <p>{text.none} <button type="button" className="text-button" onClick={onOpenTree}>{text.choose}</button></p>}
       </section>
       <section>
-        <h3>{text.pace}: {text.daily(formatTenth(daily))}</h3>
+        <h3>{text.pace}{t.colon}{text.daily(formatTenth(daily))}</h3>
         <dl className="lines reasons">
           {points.map(({ id, amount }) => <div key={id}><dt>{text.factors[id]}</dt><dd data-trend={amount < 0 ? "down" : "up"}>{amount > 0 ? "+" : ""}{formatTenth(amount)}</dd></div>)}
-          {percents.map(({ id, amount }) => <div key={id}><dt>{text.factors[id]}</dt><dd data-trend={amount < 0 ? "down" : "up"}>{formatSigned(amount)}%</dd></div>)}
+          {percents.map(({ id, amount }) => <div key={id}><dt>{text.factors[id]}</dt><dd data-trend={amount < 0 ? "down" : "up"}>{formatSigned(amount)}{t.percent}</dd></div>)}
         </dl>
         <p className="note">{insight > 0 ? text.insightText(formatNumber(insight)) : text.noInsight}</p>
       </section>
@@ -70,7 +70,7 @@ export function ResearchSection({ onOpenTree }: { onOpenTree: () => void }) {
         <h3>{text.queueTitle}</h3>
         {queue.length === 0 ? <p className="note">{text.queueEmpty}</p> : (
           <ol className="tech-queue">
-            {queue.map((id) => <li key={id}><TechGlyph tech={technology(id)} size={40} /><span>{text.technologies[id].name}</span><button type="button" className="text-button" aria-label={`${text.unqueue}: ${text.technologies[id].name}`} onClick={() => act({ kind: "queueTech", id })}>{text.dismiss}</button></li>)}
+            {queue.map((id) => <li key={id}><TechGlyph tech={technology(id)} size={40} /><span>{text.technologies[id].name}</span><button type="button" className="text-button" aria-label={`${text.unqueue}${t.colon}${text.technologies[id].name}`} onClick={() => act({ kind: "queueTech", id })}>{text.dismiss}</button></li>)}
           </ol>
         )}
       </section>

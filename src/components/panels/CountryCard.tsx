@@ -1,12 +1,13 @@
 "use client";
 
+import { t } from "@/i18n";
 import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
 import { GenderTag } from "@/components/dynasty/GenderTag";
-import { RelationTag } from "@/components/realm/LandAffairs";
+import { StandingTag } from "@/components/diplomacy/StandingTag";
 import { Banner, Balance } from "@/components/realm/parts";
 import { useRealm } from "@/components/realm/useRealm";
 import { ageAt } from "@/core/dynasty";
-import { activeTreaties, involves, kingdomOf, opinionsOf, relationStatus, rulerOfKingdom, scoreBetween } from "@/core/realm";
+import { activeTreaties, involves, kingdomOf, opinionsOf, rulerOfKingdom } from "@/core/realm";
 import type { KingdomId } from "@/core/types";
 import { describeTreaty, kingdomName, sovereignTitle } from "@/i18n/describeRealm";
 import { stageTexts } from "@/i18n/stageTexts";
@@ -28,12 +29,12 @@ export function CountryCard({ id }: { id: KingdomId }) {
           <strong><Banner id={id} />{kingdomName(realm, id)}</strong>
           <span>{sovereignTitle(kingdom, ruler)}, {ageAt(ruler, week)}</span>
           <GenderTag person={ruler} />
-          <RelationTag status={relationStatus(campaign, playerId, id)} score={scoreBetween(campaign, playerId, id)} />
+          <StandingTag id={id} />
         </div>
       </div>
       <Balance label={text.opinionRuler} value={Math.round(ofRuler)} />
       <Balance label={text.opinionState} value={Math.round(state)} />
-      <p className="note">{text.treaties}: {treaties.length === 0 ? text.noTreaty : treaties.map((treaty) => describeTreaty(realm, treaty, playerId).name).join(", ")}</p>
+      <p className="note">{text.treaties}{t.colon}{treaties.length === 0 ? text.noTreaty : treaties.map((treaty) => describeTreaty(realm, treaty, playerId).name).join(", ")}</p>
     </section>
   );
 }

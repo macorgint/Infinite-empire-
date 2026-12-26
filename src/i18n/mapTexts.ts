@@ -1,3 +1,5 @@
+import { mapTextsFr } from "./fr/mapTexts";
+import { live, type Full } from "./language";
 import type { BiomeId, DepositKind, DepositState, LandformId, LandmarkKind, Rarity, TileTrait } from "@/core/types";
 import type { MapFilter, MapMode } from "@/game/map/mapPlan";
 import { CURRENCY_NAME } from "./names";
@@ -63,6 +65,8 @@ export const newLandmarks: Pick<Record<LandmarkKind, { type: string; name: (prop
 const modes: Record<MapMode, { name: string; help: string }> = {
   political: { name: "Political", help: "Who rules each province" },
   diplomatic: { name: "Diplomatic", help: "What each court thinks of you" },
+  influence: { name: "Influence", help: "Who weighs in each province, whoever owns it" },
+  intelligence: { name: "Intelligence", help: "What your agents know, and what they do not" },
   military: { name: "Military", help: "Armies, walls, wars and mountain passes" },
   trade: { name: "Trade", help: "Routes, their state, and open markets" },
   economic: { name: "Economic", help: "What the land gives, and how calm it is" },
@@ -74,7 +78,13 @@ const modes: Record<MapMode, { name: string; help: string }> = {
 const filters: Record<MapFilter, { name: string; help: string }> = {
   powers: { name: "Kingdoms", help: "Every kingdom in its own colour." },
   claims: { name: "Claims", help: "Provinces that more than one throne calls its own. A claim gives a reason for war, or something to settle." },
-  relations: { name: "Relations", help: "From allied to at war." },
+  relations: { name: "Position", help: "Where each kingdom stands towards you." },
+  blocs: { name: "Blocs", help: "Kingdoms bound together by a shared interest." },
+  leading: { name: "Leading power", help: "The colour of the power that weighs most. The stronger the colour, the stronger its hold." },
+  yours: { name: "Your influence", help: "How much Nephar counts in each province." },
+  contested: { name: "Contested", help: "Regions where two powers weigh the same, and independent lands open to influence." },
+  coverage: { name: "Coverage", help: "Informants you have in each kingdom. In the dark areas, you know almost nothing." },
+  operations: { name: "Operations", help: "Your missions, the crises they caused, and the foreign agents you have uncovered." },
   treaties: { name: "Treaties", help: "The strongest promise between you and each kingdom." },
   trust: { name: "Trust", help: "How much they believe your word. It moves slowly." },
   control: { name: "Control", help: "Who holds the ground today." },
@@ -97,8 +107,10 @@ const filters: Record<MapFilter, { name: string; help: string }> = {
   knowledge: { name: "Surveyed lands", help: "Send expeditions towards the lands in amber and in shadow." },
 };
 
-export const mapTexts = {
+const englishMapTexts = {
   biomes, landforms, deposits, rarities, depositStates, traits, modes, filters,
+  spying: { mission: "Your agents are at work", crisis: "Demands an explanation", plot: "Foreign operation uncovered" },
+  spyingKnown: (count: number) => (count === 1 ? "1 foreign operation is known." : `${count} foreign operations are known.`),
   modeLabel: "Map mode",
   filterLabel: "Filter",
   poor: "Low",
@@ -149,3 +161,5 @@ export const mapTexts = {
   size: "Size",
   tileCount: (count: number) => `${count} tiles`,
 };
+export const mapTexts = live(englishMapTexts, mapTextsFr);
+export type MapTexts = Full<typeof englishMapTexts>;

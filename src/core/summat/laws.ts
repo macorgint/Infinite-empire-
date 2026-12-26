@@ -57,8 +57,10 @@ export function summatAccess(campaign: Campaign, kingdomId: KingdomId | null): S
   if (law === "legal" || kingdomId === null) return "open";
   if (isForbidden(law)) return "forbidden";
   const { realm } = campaign;
-  if (treatyBetween(realm, realm.playerId, kingdomId, "trade", "alliance", "vassalage") === undefined) return "treaty";
-  return law === "controlled" && !hasAuthority(campaign) ? "authority" : "open";
+  const accord = campaign.statecraft.accords.find((other) => other.kingdomId === kingdomId && other.until > campaign.day);
+  if (!accord && treatyBetween(realm, realm.playerId, kingdomId, "trade", "alliance", "vassalage") === undefined) return "treaty";
+  // Un partenariat d'État vaut garantie : la marchandise y voyage sous le sceau des deux couronnes.
+  return law === "controlled" && accord?.kind !== "partnership" && !hasAuthority(campaign) ? "authority" : "open";
 }
 export function summatBan(campaign: Campaign, kingdomId: KingdomId, good: GoodId): "law" | "licence" | null {
   if (!isSummGood(good)) return null;
@@ -93,7 +95,7 @@ export function reviewLaws(campaign: Campaign): { campaign: Campaign; hardened: 
   const relation = scoreBetween(campaign, realm.playerId, court.id);
   const isTrading = treatyBetween(realm, realm.playerId, court.id, "trade", "alliance") !== undefined;
   const harden = seized * 0.28 + (relation < -20 ? 0.12 : 0) + (industry.policy === "expansion" ? 0.06 : 0);
-  const soften = seized > 0 ? 0 : (isTrading ? 0.2 : 0) + (relation > 35 ? 0.14 : 0) + (industry.policy === "strict" ? 0.08 : 0);
+  const soften = seized > 0 ? 0 : (isTrading ? 0.2 : 0) + (campaign.statecraft.accords.some(({ kingdomId }) => kingdomId === court.id) ? 0.12 : 0) + (relation > 35 ? 0.14 : 0) + (industry.policy === "strict" ? 0.08 : 0);
   const random = randomFor(worldSeed, `summat-review-${week}`);
   if (law !== "prohibited" && random.chance(Math.min(0.75, harden))) {
     const next = setLaw(campaign, court.id, nextLaw(law, 1));

@@ -52,7 +52,7 @@ export function Affairs() {
 }
 
 function AffairsPanel({ affairs, onClose }: { affairs: readonly Affair[]; onClose: () => void }) {
-  const { campaign, status, endWeek, skipWeeks, restartGuides } = useCampaign();
+  const { campaign, status, endWeek, skipWeeks, restartGuides, act } = useCampaign();
   const { showForecast, showBriefing, openEconomy } = useGameUi();
   const [goal] = useObjectives();
   const { week } = t.economy;
@@ -90,7 +90,7 @@ function AffairsPanel({ affairs, onClose }: { affairs: readonly Affair[]; onClos
           <button type="button" className="bar-button" onClick={leave(() => showBriefing(true))}><Icon name="chronicle" size={20} />{t.realm.briefing.open}</button>
           <button type="button" className="bar-button" title={week.skipHelp} disabled={blocked} onClick={leave(skipWeeks)}><Icon name="forward" size={20} />{week.skip}</button>
           <button type="button" className="bar-button" disabled={blocked} onClick={leave(endWeek)}><Icon name="hourglass" size={20} />{week.end}</button>
-          <button type="button" className="bar-button" onClick={leave(restartGuides)}><Icon name="court" size={20} />{text.tutorial}</button>
+          <button type="button" className="bar-button" onClick={leave(() => { restartGuides(); act({ kind: "restartLessons" }); })}><Icon name="court" size={20} />{text.tutorial}</button>
         </div>
       </footer>
     </div>

@@ -17,6 +17,7 @@ import { NEW_CLOCK, isSoundClock } from "@/core/simulation/clock";
 import type { Campaign, World } from "@/core/types";
 import { enlarge, keepArms } from "./migrations/v10";
 import { civilize, equipRoutes, foresee, mend } from "./migrations/v11";
+import { foreseeStatecraft, mendStatecraft, modernise } from "./migrations/v12";
 import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
 
 export interface DecodedCampaign {
@@ -29,30 +30,35 @@ export interface DecodedCampaign {
   isEnlarged: boolean;
   /** Partie d'avant la version 11 : des villes, des routes et une industrie entrent dans le même monde. */
   isCivilized: boolean;
+  /** Partie d'avant la version 12 : la main-d'œuvre, la grande diplomatie et le renseignement rejoignent le même monde. */
+  isModernised: boolean;
   /** Une section abîmée a été refaite sans toucher au reste. */
   isMended: boolean;
 }
 
-const FORMATS = [1, 2, 3, 4, 5, 6, 7, CAMPAIGN_FORMAT];
+const FORMATS = [1, 2, 3, 4, 5, 6, 7, 8, CAMPAIGN_FORMAT];
 
 /** Relit une partie sauvegardée ; lève une erreur si elle est abîmée ou d'un autre monde. */
 export function decodeCampaign(text: string, world: World): DecodedCampaign {
   const raw = JSON.parse(text) as Campaign;
   const format = raw?.format;
   if (!FORMATS.includes(format)) throw new Error(`Format de partie inconnu : ${format}`);
-  const { campaign: saved, isMended } = mend(foresee(format < 7 ? enlarge(raw) : raw));
+  const first = mend(foresee(foreseeStatecraft(format < 7 ? enlarge(raw) : raw)));
+  const { campaign: saved, isMended: isRebuilt } = mendStatecraft(first.campaign);
+  const isMended = first.isMended || isRebuilt;
   if (saved.worldSeed !== world.seed) throw new Error("Cette partie appartient à un autre monde");
   const isSoundSave =
     isSound(saved, format === 1) && (format < 3 || isSoundDynasty(saved.dynasty)) && (format < 4 || isSoundRealm(saved.realm, saved)) &&
     (format < 5 || isSoundExploration(saved.exploration, saved, format)) && (format < 6 || isSoundLiving(saved));
   if (!isSoundSave) throw new Error("La partie sauvegardée est abîmée");
   const atlas = createAtlas(world);
-  const flags = { isUpgraded: format < 4, isAwakened: format < 6, isEnlarged: format < 7, isCivilized: format < CAMPAIGN_FORMAT, isMended };
+  const flags = { isUpgraded: format < 4, isAwakened: format < 6, isEnlarged: format < 7, isCivilized: format < 8, isModernised: format < CAMPAIGN_FORMAT, isMended };
   // La carte se rhabille avec les villes et les routes que la partie a bâties.
-  if (format === CAMPAIGN_FORMAT) { const campaign = redress({ ...saved, atlas }); return { campaign: isMended ? equipRoutes(campaign) : campaign, ...flags }; }
-  if (format === 7) return { campaign: civilize({ ...saved, format: CAMPAIGN_FORMAT, atlas }), ...flags };
-  if (format === 6) return { campaign: civilize(keepArms({ ...saved, format: CAMPAIGN_FORMAT, atlas })), ...flags };
-  return { campaign: civilize(keepArms(awaken({ ...upgrade(withLivingParts(saved), world), atlas }))), ...flags };
+  if (format === CAMPAIGN_FORMAT) { const campaign = redress({ ...saved, atlas }); return { campaign: isMended ? modernise(equipRoutes(campaign)) : campaign, ...flags }; }
+  if (format === 8) { const campaign = redress({ ...saved, format: CAMPAIGN_FORMAT, atlas }); return { campaign: modernise(isMended ? equipRoutes(campaign) : campaign), ...flags }; }
+  if (format === 7) return { campaign: modernise(civilize({ ...saved, format: CAMPAIGN_FORMAT, atlas })), ...flags };
+  if (format === 6) return { campaign: modernise(civilize(keepArms({ ...saved, format: CAMPAIGN_FORMAT, atlas }))), ...flags };
+  return { campaign: modernise(civilize(keepArms(awaken({ ...upgrade(withLivingParts(saved), world), atlas })))), ...flags };
 }
 
 /** Mène une ancienne partie jusqu'au format 5, sans rien lui retirer. */

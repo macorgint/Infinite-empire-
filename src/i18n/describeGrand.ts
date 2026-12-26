@@ -1,10 +1,11 @@
-import type { Campaign, CouncilCause, CouncilMeasure, Decision, DiplomaticActionId, GoodId, KingdomId, LandWorkId, TechId, TreatyKind, UnitId } from "@/core/types";
+import type { BlocKind, Campaign, CouncilCause, CouncilMeasure, Decision, DiplomaticActionId, GoodId, KingdomId, LandWorkId, TechId, TreatyKind, UnitId } from "@/core/types";
 import type { CouncilRefusal } from "@/core/council";
 import { describeAmounts } from "./capitalTexts";
 import { fill } from "./describeDynasty";
 import { kingdomName } from "./describeRealm";
 import { goodName } from "./goodNames";
 import { grandTexts } from "./grandTexts";
+import { statecraftTexts } from "./statecraftTexts";
 import { technologyTexts } from "./technologyTexts";
 import { t } from ".";
 
@@ -32,10 +33,14 @@ export function describeDecision({ realm }: Campaign, kingdomId: KingdomId, { ki
       case "vote": return say.vote(x);
       case "embassy": return say.embassy(x);
       case "aid": return say.aid(x);
+      case "breach": return say.breach(x, t.realm.treaties[detail as TreatyKind].name);
+      case "bloc": return say.bloc(x, statecraftTexts.blocs.kinds[detail as BlocKind].name);
+      case "embargo": return say.embargo(x);
+      case "secret": return say.secret;
       case "newRuler": return targetId ? say.withdrew(x, t.realm.treaties[detail as TreatyKind].name) : say.newRuler(detail!);
     }
   };
-  return `${kingdomName(realm, kingdomId)} ${act()} because ${fill(courts.reasons[reason], { x: x || "others" })}.`;
+  return courts.because(kingdomName(realm, kingdomId), act(), fill(courts.reasons[reason], { x: x || courts.others }));
 }
 
 /** Détails des nouvelles du Concile, prêts à entrer dans une phrase. */

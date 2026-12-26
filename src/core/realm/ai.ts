@@ -23,6 +23,9 @@ import { decide } from "./decisions";
 import { hasPower } from "./science";
 import { APPROACHES_OF_BATTLE } from "./tactics";
 import { bindingTreaties } from "./treaties";
+import { dependencyOf } from "@/core/statecraft/dependency";
+import { influenceOn } from "@/core/statecraft/influence";
+import { blocDefenders, sharedBlocs } from "@/core/statecraft/state";
 import { COMPANY, UNIT_IDS, unitDefinition } from "./units";
 import { REDRESS, checkWar, declareWar, justificationOf, scoreFor, warObjectives } from "./wars";
 import { wearinessOf } from "./weariness";
@@ -161,7 +164,7 @@ function expand(campaign: Campaign, id: KingdomId, random: Random): Campaign {
   if (landsOf(realm, id).length >= Math.min(reachCap(campaign, id), 3 + Math.round(TEMPERS[kingdom.behaviour].growth * 3))) return campaign;
   const near = new Set(landOf(realm, campaign.capital.provinceId).links.map((link) => link.id));
   const [best] = borderLands(realm, id).filter((land) => land.ownerId === null && (week >= NEAR_MEMSES_AFTER || !near.has(land.id)) && checkAnnex(campaign, id, land.id) === null)
-    .map((land) => ({ land, worth: land.strategicValue + (land.claims.includes(id) ? 30 : 0) + (kingdom.ambition === "secureWater" ? land.water * 0.5 : 0) + random.range(0, 25) }))
+    .map((land) => ({ land, worth: land.strategicValue + (land.claims.includes(id) ? 30 : 0) + (kingdom.ambition === "secureWater" ? land.water * 0.5 : 0) + influenceOn(campaign, land.id, id) * 0.3 + random.range(0, 25) }))
     .sort((a, b) => b.worth - a.worth);
   if (!best) return campaign;
   const result = annex(campaign, id, best.land.id);
@@ -193,8 +196,8 @@ function considerWar(campaign: Campaign, id: KingdomId, outlook: Outlook, random
     const relation = scoreBetween(campaign, id, other);
     const claimed = landsOf(realm, other).find(({ claims, id: landId }) => claims.includes(id) && !isPlayerSeat(campaign, landId));
     const isWeak = rival.crisisUntil !== null || enemiesOf(realm, other).length > 0;
-    const greed = -relation + (claimed ? 25 : 0) + (isWeak && kingdom.behaviour === "opportunistic" ? 30 : isWeak ? 8 : 0) + (kingdom.ambition === "expandBorders" || (kingdom.ambition === "restoreClaims" && claimed) ? 12 : 0) - bindingTreaties(realm, id, other).length * 40;
-    const defenders = [other, ...alliesOf(realm, other), ...(overlordOf(realm, other) ? [overlordOf(realm, other)!] : [])].filter((ally) => ally !== id);
+    const greed = -relation + (claimed ? 25 : 0) + (isWeak && kingdom.behaviour === "opportunistic" ? 30 : isWeak ? 8 : 0) + (kingdom.ambition === "expandBorders" || (kingdom.ambition === "restoreClaims" && claimed) ? 12 : 0) - bindingTreaties(realm, id, other).length * 40 - sharedBlocs(campaign, id, other).length * 35 - (other === playerId ? dependencyOf(campaign, id).score * 0.4 : 0);
+    const defenders = [...new Set([other, ...alliesOf(realm, other), ...blocDefenders(campaign, other), ...(overlordOf(realm, other) ? [overlordOf(realm, other)!] : [])])].filter((ally) => ally !== id);
     const ratio = outlook.strength / Math.max(1, sum(defenders.map((ally) => strengthOf(campaign, ally) * (ally === other ? 1 : 0.7))));
     return greed > 24 / temper.war && ratio > clamp(1.45 / temper.war, 1.1, 2.2) ? [{ other, claimed, greed: greed * Math.min(2, ratio) }] : [];
   }).sort((a, b) => b.greed - a.greed);

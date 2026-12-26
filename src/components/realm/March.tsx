@@ -36,7 +36,7 @@ export function MarchOrders({ army, landId, onDone }: { army: Army; landId: Prov
       {route && (
         <>
           <p>{route.path.length > 1 ? text.route(weeksText(Math.ceil(route.weeks)), list.format(route.path.slice(0, -1).map((id) => landName(realm, id)))) : text.eta(weeksText(Math.ceil(route.weeks)))}</p>
-          <p className="note">{words.terrain}: {t.terrains[land.terrain]}. {words.supplies[isWar ? "poor" : holder === playerId ? "good" : "fair"]}.</p>
+          <p className="note">{words.terrain}{t.colon}{t.terrains[land.terrain]}. {words.supplies[isWar ? "poor" : holder === playerId ? "good" : "fair"]}.</p>
         </>
       )}
       {isWar && <p className="warning"><Icon name="alert" size={18} />{text.danger}</p>}

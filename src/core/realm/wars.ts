@@ -9,6 +9,7 @@ import {
   alliesOf, areAtWar, clamp, kingdomOf, landOf, landsOf, nameOfKingdom, openWars, overlordOf, sideOf, sum, thisWeek, treatyBetween,
 } from "./query";
 import { aggrieve, grievancesAgainst, remember, scoreBetween, shiftTrust } from "./relations";
+import { blocDefenders } from "@/core/statecraft/state";
 import { bindingTreaties, breakTreaty, mustDefend, settleRoutes } from "./treaties";
 import { wearinessOf } from "./weariness";
 
@@ -102,12 +103,15 @@ export interface WarPreview {
   reputation: number;
 }
 
+/** Tenu de défendre un autre royaume, par traité ou par bloc. */
+export const isPledged = (campaign: Campaign, id: KingdomId, victim: KingdomId): boolean => mustDefend(campaign.realm, id, victim) || blocDefenders(campaign, victim).includes(id);
+
 /** Tout ce que la déclaration entraînerait, pour le dire avant qu'elle ne soit faite. */
 export function previewWar(campaign: Campaign, attacker: KingdomId, defender: KingdomId, objective: WarObjective, landId: ProvinceId | null): WarPreview {
   const { realm } = campaign;
   const justification = justificationOf(realm, attacker, defender, objective, landId);
   const others = Object.values(realm.kingdoms).filter(({ id, fallenWeek }) => id !== attacker && id !== defender && fallenWeek === null).map(({ id }) => id);
-  const foes = others.filter((id) => mustDefend(realm, id, defender) && !mustDefend(realm, id, attacker) && (id === realm.playerId || willJoin(campaign, id, defender, attacker, true)));
+  const foes = others.filter((id) => isPledged(campaign, id, defender) && !isPledged(campaign, id, attacker) && (id === realm.playerId || willJoin(campaign, id, defender, attacker, true)));
   const friends = others.filter((id) => !foes.includes(id) && id !== realm.playerId && (overlordOf(realm, id) === attacker || (alliesOf(realm, id).includes(attacker) && willJoin(campaign, id, attacker, defender, false))));
   const broken = bindingTreaties(realm, attacker, defender);
   return {

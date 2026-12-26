@@ -59,7 +59,7 @@ export function CaravansSection() {
         <h3>{roads.list}</h3>
         {network.length === 0 ? <p className="note">{roads.none}</p> : (
           <ul className="ledger">
-            {network.map((road) => { const state = roadState(campaign, road); return <li key={road.id}><div><strong>{roadTitle(campaign, road)}</strong><span>{roads.kinds[roadKind(road)].name}. {roads.tiles(road.tiles.length)}. {roads.condition} {Math.round(road.condition)}%.</span></div><span className="road-badge" data-state={state}>{roads.states[state].name}</span><button type="button" className="action" onClick={() => showOnMap({ kind: "road", id: road.id })}><Icon name="locate" size={20} />{roads.show}</button></li>; })}
+            {network.map((road) => { const state = roadState(campaign, road); return <li key={road.id}><div><strong>{roadTitle(campaign, road)}</strong><span>{roads.kinds[roadKind(road)].name}. {roads.tiles(road.tiles.length)}. {roads.condition} {Math.round(road.condition)}{t.percent}.</span></div><span className="road-badge" data-state={state}>{roads.states[state].name}</span><button type="button" className="action" onClick={() => showOnMap({ kind: "road", id: road.id })}><Icon name="locate" size={20} />{roads.show}</button></li>; })}
           </ul>
         )}
       </section>
@@ -85,7 +85,7 @@ function CaravanRow({ view }: { view: CaravanView }) {
       </dl>
       <Meter label={text.condition} value={Math.round(caravan.condition)} max={100} tone={caravan.condition < 40 ? "carnelian" : "gold"} />
       <div className="army-orders">
-        {isMoving && <button type="button" className="action" onClick={() => showOnMap({ kind: "caravan", id: caravan.id })} aria-label={`${text.onMap}: ${text.name(caravan.ordinal)}, ${from}`}><Icon name="locate" size={20} />{text.onMap}</button>}
+        {isMoving && <button type="button" className="action" onClick={() => showOnMap({ kind: "caravan", id: caravan.id })} aria-label={`${text.onMap}${t.colon}${text.name(caravan.ordinal)}, ${from}`}><Icon name="locate" size={20} />{text.onMap}</button>}
         <details className="disclosure"><summary>{stageTexts.route.manage}</summary><CaravanOrders caravan={caravan} /></details>
       </div>
     </article>

@@ -76,9 +76,9 @@ function OwnRoute({ route }: { route: CaravanRoute }) {
         items={[
           { label: text.from, value: <TownLink id={from} /> },
           { label: text.to, value: <TownLink id={siteId} /> },
-          { label: text.goods, value: <><span className="stacked">{text.out}: <LoadText load={exports} /></span><span className="stacked">{text.back}: <LoadText load={imports} /></span></> },
+          { label: text.goods, value: <><span className="stacked">{text.out}{t.colon}<LoadText load={exports} /></span><span className="stacked">{text.back}{t.colon}<LoadText load={imports} /></span></> },
           { label: text.balance, value: <><b data-trend={earned < spent ? "down" : "up"}>{formatSigned(earned - spent)}</b><small>{trade.routes.trips(trips)}{robbed > 0 ? `, ${trade.routes.robbed(robbed)}` : ""}</small></> },
-          { label: text.security, value: <>{securityOf(campaign, route)}%<small><RiskBadge risk={risk} /></small></> },
+          { label: text.security, value: <>{securityOf(campaign, route)}{t.percent}<small><RiskBadge risk={risk} /></small></> },
         ]}
       />
       <LawNotice kingdomId={owner} goods={[exports?.good, imports?.good]} />
@@ -91,7 +91,7 @@ function OwnRoute({ route }: { route: CaravanRoute }) {
             { label: text.transport, value: t.living.technology.transports[transport].name },
             { label: text.capacity, value: text.load(formatNumber(routeCapacity(campaign, route))) },
             { label: text.frequency, value: text.every(cycleDays(days)) },
-            { label: text.revenue, value: last ? <>{formatSigned(last.revenue)}<small>{t.living.trade.plan.profit}: {formatSigned(last.revenue - last.costs)}</small></> : "–" },
+            { label: text.revenue, value: last ? <>{formatSigned(last.revenue)}<small>{t.living.trade.plan.profit}{t.colon}{formatSigned(last.revenue - last.costs)}</small></> : "–" },
             { label: text.upkeep, value: text.perWeek(formatNumber(routeUpkeep({ trade: { ...campaign.trade, routes: [route], posts: [] } }))) },
             { label: text.tariffs, value: text.percent(tollOf(campaign, owner)) },
             { label: text.guards, value: trade.guards[guard].name },
@@ -141,7 +141,7 @@ function Convoy({ route }: { route: CaravanRoute }) {
       {convoy.length === 0 && <p className="warning"><Icon name="alert" size={18} />{trade.waits.caravan}</p>}
       <ul className="link-list">
         {convoy.map((caravan) => <li key={caravan.id}><button type="button" onClick={() => select({ kind: "caravan", id: caravan.id })}><strong>{fleet.name(caravan.ordinal)}</strong><span>{fleet.statuses[caravanStatus(campaign, caravan)]}, {fleet.capacity.toLowerCase()} {formatNumber(capacityOf(campaign, caravan))}</span></button></li>)}
-        {road && <li><button type="button" onClick={() => select({ kind: "road", id: road.id })}><strong>{roads.kinds[roadKind(road)].name}</strong><span>{roads.states[roadState(campaign, road)].name}, {roads.condition.toLowerCase()} {Math.round(road.condition)}%</span></button></li>}
+        {road && <li><button type="button" onClick={() => select({ kind: "road", id: road.id })}><strong>{roads.kinds[roadKind(road)].name}</strong><span>{roads.states[roadState(campaign, road)].name}, {roads.condition.toLowerCase()} {Math.round(road.condition)}{t.percent}</span></button></li>}
       </ul>
       <button type="button" className="text-button" onClick={() => openTrade("caravans")}>{fleet.assign}</button>
     </section>
@@ -209,7 +209,7 @@ function Proposal({ proposal }: { proposal: RouteProposal }) {
     <>
       <PanelHeading title={campaign.atlas.sites[siteId]!.name} subtitle={<StatusBadge status="proposed" />} />
       <p className="lead">{grandTexts.proposals.note(kingdomName(campaign.realm, kingdomId), campaign.atlas.sites[siteId]!.name, inText(goodName((exports ?? imports)!.good)), grandTexts.proposals.reasons[reason])}</p>
-      <Facts items={[{ label: text.goods, value: <><span className="stacked">{text.out}: <LoadText load={exports} /></span><span className="stacked">{text.back}: <LoadText load={imports} /></span></> }, { label: text.countries, value: <KingdomLinks ids={plan ? crossed(campaign, plan.path) : [kingdomId]} /> }]} />
+      <Facts items={[{ label: text.goods, value: <><span className="stacked">{text.out}{t.colon}<LoadText load={exports} /></span><span className="stacked">{text.back}{t.colon}<LoadText load={imports} /></span></> }, { label: text.countries, value: <KingdomLinks ids={plan ? crossed(campaign, plan.path) : [kingdomId]} /> }]} />
       {plan && <RouteEstimate plan={plan} order={order} />}
       <section className="tablet-inset">
         <h3>{text.costs}</h3>

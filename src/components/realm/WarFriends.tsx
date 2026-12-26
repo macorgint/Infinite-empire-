@@ -1,6 +1,6 @@
 "use client";
 
-import { AID, HELP_COST, checkHelp, foreignKingdoms, relationStatus, scoreBetween, sideOf } from "@/core/realm";
+import { AID, HELP_COST, checkHelp, foreignKingdoms, scoreBetween, sideOf } from "@/core/realm";
 import { missingFor } from "@/core/economy";
 import type { War } from "@/core/types";
 import { t } from "@/i18n";
@@ -8,7 +8,7 @@ import { describeAmounts } from "@/i18n/capitalTexts";
 import { kingdomName } from "@/i18n/describeRealm";
 import { describeStateRefusal } from "@/i18n/describeStateActs";
 import { stageTexts } from "@/i18n/stageTexts";
-import { RelationTag } from "./LandAffairs";
+import { StandingTag } from "@/components/diplomacy/StandingTag";
 import { KingdomLink, Order } from "./parts";
 import { useRealm } from "./useRealm";
 
@@ -32,15 +32,15 @@ export function WarFriends({ war }: { war: War }) {
         {companions.map((id) => (
           <li key={id}>
             <KingdomLink id={id} />
-            <Order label={text.aid} fullLabel={`${text.aid}: ${kingdomName(realm, id)}`} refusal={missing && t.realm.missing(describeAmounts(missing))} onOrder={() => order({ kind: "sendAid", to: id })} />
+            <Order label={text.aid} fullLabel={`${text.aid}${t.colon}${kingdomName(realm, id)}`} refusal={missing && t.realm.missing(describeAmounts(missing))} onOrder={() => order({ kind: "sendAid", to: id })} />
           </li>
         ))}
         {others.map(({ id }) => {
           const refusal = checkHelp(campaign, war.id, playerId, id);
           return (
             <li key={id}>
-              <span><KingdomLink id={id} /> <RelationTag status={relationStatus(campaign, playerId, id)} score={scoreBetween(campaign, playerId, id)} /></span>
-              <Order label={text.ask} fullLabel={`${text.ask}: ${kingdomName(realm, id)}`} refusal={refusal && describeStateRefusal(campaign, { about: "help", refusal })} onOrder={() => order({ kind: "askHelp", warId: war.id, friend: id })} />
+              <span><KingdomLink id={id} /> <StandingTag id={id} /></span>
+              <Order label={text.ask} fullLabel={`${text.ask}${t.colon}${kingdomName(realm, id)}`} refusal={refusal && describeStateRefusal(campaign, { about: "help", refusal })} onOrder={() => order({ kind: "askHelp", warId: war.id, friend: id })} />
             </li>
           );
         })}

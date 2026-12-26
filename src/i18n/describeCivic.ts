@@ -8,6 +8,7 @@ import { describeAmounts } from "./capitalTexts";
 import { cityTexts as c } from "./cityTexts";
 import { summatTexts as s } from "./summatTexts";
 import { technologyTexts } from "./technologyTexts";
+import { describeShortage } from "./workforceTexts";
 
 const missing = (amounts: Parameters<typeof describeAmounts>[0]) => t.refusals.missing(describeAmounts(amounts));
 const techName = (id: keyof typeof technologyTexts.technologies) => technologyTexts.technologies[id].name;
@@ -20,6 +21,8 @@ export function describeWork(refusal: WorkRefusalV11): string {
     case "stage": return text.stage(c.stages[refusal.stage].name);
     case "technology": return text.technology(techName(refusal.id));
     case "after": return text.after(c.works[refusal.work].name);
+    case "workforce": return describeShortage(refusal.missing);
+    case "crown": return text.crown(t.buildings[refusal.type].name);
     default: return text[refusal.reason];
   }
 }

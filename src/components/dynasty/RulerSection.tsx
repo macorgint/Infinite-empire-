@@ -177,7 +177,7 @@ function Abdication({ name, onConfirm }: { name: string; onConfirm: () => void }
   const { dynasty, week } = useDynasty();
   const refusal = checkAbdication(dynasty, week);
   const heir = heirOf(dynasty);
-  if (refusal || !heir) return <p className="note">{text.abdicate}: {text.abdicationRefusals[refusal ?? "heir"]}</p>;
+  if (refusal || !heir) return <p className="note">{text.abdicate}{t.colon}{text.abdicationRefusals[refusal ?? "heir"]}</p>;
   return (
     <ConfirmButton
       key={name} label={text.abdicate} warning={`${text.abdicateHelp} ${t.dynasty.succession.heir(characterOf(dynasty, heir.id).name)}.`}

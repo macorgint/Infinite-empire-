@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { BlocsSection } from "@/components/diplomacy/BlocsSection";
+import { SpiesSection } from "@/components/diplomacy/SpiesSection";
+import { StandingTag } from "@/components/diplomacy/StandingTag";
+import { SummatDiplomacy } from "@/components/diplomacy/SummatDiplomacy";
 import { CouncilSection } from "@/components/realm/CouncilSection";
 import { KingdomSheet } from "@/components/realm/KingdomSheet";
-import { RelationTag } from "@/components/realm/LandAffairs";
 import { Banner } from "@/components/realm/parts";
 import { OfferCard, TreatyList } from "@/components/realm/Treaties";
 import { WorldDecisions } from "@/components/realm/WorldDecisions";
@@ -24,7 +27,7 @@ type Sort = (typeof SORTS)[number];
 export function DiplomacyView() {
   const { realm } = useRealm();
   const { openKingdomId, diplomacyTab, openDiplomacy } = useGameUi();
-  const Section = { courts: Courts, council: CouncilSection, world: WorldDecisions }[diplomacyTab];
+  const Section = { courts: Courts, blocs: BlocsSection, summat: SummatDiplomacy, spies: SpiesSection, council: CouncilSection, world: WorldDecisions }[diplomacyTab];
   const opened = openKingdomId === null ? undefined : realm.kingdoms[openKingdomId];
   return (
     // La clé ramène le défilement en haut d'un royaume à l'autre.
@@ -68,7 +71,7 @@ function Courts() {
         </div>
         <ul className="courts">{kingdoms.map(({ kingdom }) => <li key={kingdom.id}><Court kingdom={kingdom} distance={hops.get(kingdom.capitalId) ?? 0} /></li>)}</ul>
       </section>
-      {fallen.length > 0 && <p className="note">{text.fallen}: {fallen.map(({ id }) => kingdomName(realm, id)).join(", ")}</p>}
+      {fallen.length > 0 && <p className="note">{text.fallen}{t.colon}{fallen.map(({ id }) => kingdomName(realm, id)).join(", ")}</p>}
     </>
   );
 }
@@ -80,7 +83,7 @@ function Court({ kingdom, distance }: { kingdom: Kingdom; distance: number }) {
   const foes = openWars(realm, id).length;
   return (
     <button type="button" className="court" data-relation={relationStatus(campaign, playerId, id)} onClick={() => openKingdom(id)}>
-      <span className="court-title"><strong><Banner id={id} />{kingdomName(realm, id)}</strong><RelationTag status={relationStatus(campaign, playerId, id)} score={scoreBetween(campaign, playerId, id)} /></span>
+      <span className="court-title"><strong><Banner id={id} />{kingdomName(realm, id)}</strong><StandingTag id={id} /></span>
       <span className="court-ruler">{sovereignName(campaign, id)}</span>
       <span>{t.realm.behaviours[kingdom.behaviour].name}. {t.realm.briefing.provinces(landsOf(realm, id).length)}. {text.distance(distance)}.</span>
       <span>{compareStrength(strengthOf(campaign, playerId), strengthOf(campaign, id))}{foes > 0 && `. ${t.realm.briefing.wars(foes)}`}</span>

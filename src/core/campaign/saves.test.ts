@@ -45,6 +45,39 @@ describe("vraies sauvegardes de la version 9", () => {
   }
 });
 
+describe("vraies sauvegardes des versions 10 et 11", () => {
+  for (const name of ["v10-commercial", "v10-scientific", "v11-commercial", "v11-expansionist"]) {
+    it(`${name} garde tout, reçoit ses métiers et continue`, () => {
+      const text = read(name);
+      const old = JSON.parse(text) as Campaign;
+      const { campaign, isModernised } = decodeCampaign(text, world);
+      expect(isModernised).toBe(true);
+      for (const key of ["day", "stocks", "capital", "worldSeed", "journal"] as const) expect(campaign[key]).toEqual(old[key]);
+      expect(campaign.research.done).toEqual(old.research.done);
+      expect(Object.keys(campaign.dynasty.characters)).toEqual(Object.keys(old.dynasty.characters));
+      expect(campaign.trade.routes.map(({ id }) => id)).toEqual(old.trade.routes.map(({ id }) => id));
+      if (name.startsWith("v11")) {
+        const city = ({ cities }: Campaign) => cities.list.map(({ id, name: called, homes }) => ({ id, called, homes }));
+        const work = ({ cities }: Campaign) => cities.works.map(({ id, type, level, cityId }) => ({ id, type, level, cityId }));
+        expect(city(campaign)).toEqual(city(old));
+        expect(work(campaign)).toEqual(work(old));
+      }
+      // Les nouveautés partent de rien, et personne n'impose les leçons à un souverain établi.
+      expect(campaign.statecraft).toMatchObject({ blocs: [], accords: [], bans: [] });
+      expect(campaign.intelligence).toMatchObject({ agents: [], missions: [] });
+      expect(campaign.mentor).toMatchObject({ welcomed: true, active: false });
+      const people = Object.values(campaign.workforce.capital).reduce((sum, count) => sum + count, 0);
+      expect(Math.abs(people - campaign.capital.population)).toBeLessThan(12);
+      const again = decodeCampaign(encodeCampaign(campaign), world);
+      expect(again.isModernised).toBe(false);
+      expect(again.campaign).toEqual(campaign);
+      let next = campaign;
+      for (let week = 0; week < 4; week++) next = advanceWeek(next).campaign;
+      expect(decodeCampaign(encodeCampaign(next), world).campaign).toEqual(next);
+    });
+  }
+});
+
 describe("premier jour d'une partie", () => {
   it.each(SEEDS)("n'a aucune route de commerce, à Memses ni ailleurs (%s)", (seed) => {
     const campaign = startCampaign(worlds.get(seed)!);

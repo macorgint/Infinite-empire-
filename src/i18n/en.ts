@@ -40,7 +40,7 @@ const resources: Record<ResourceId, { name: string; description: string }> = {
 
 const views: Record<ViewId, { label: string; title: string; subtitle: string }> = {
   map: { label: "World Map", title: "World Map", subtitle: "The lands of Nephar" },
-  capital: { label: "Capital", title: CAPITAL_NAME, subtitle: "Imperial capital of Nephar" },
+  capital: { label: "Cities", title: "City Management", subtitle: "Every city of Nephar, managed the same way" },
   provinces: { label: "Provinces", title: "Provinces", subtitle: "Lands known to the crown" },
   economy: { label: "Economy", title: "Imperial Economy", subtitle: "Stores, people, accounts and trade" },
   dynasty: { label: "Dynasty", title: "House Akhemar", subtitle: "Rulers, family, court and heirs" },
@@ -275,6 +275,9 @@ const categories: Record<DispatchCategory, string> = {
 /** Tous les textes fixes de l'interface. Une traduction reprend cette même structure. */
 export const en = {
   locale: "en-US",
+  /** Ponctuation : le français écarte le deux-points et le pour-cent. */
+  colon: ": ",
+  percent: "%",
   brand: "Infinite Empire",
   resources,
   views,

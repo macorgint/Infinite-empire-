@@ -1,3 +1,5 @@
+import { livingTextsFr } from "./fr/livingTexts";
+import { live, type Full } from "./language";
 import { aimTexts } from "./aimTexts";
 import { familyTexts } from "./familyTexts";
 import { explorationTexts } from "./explorationTexts";
@@ -20,7 +22,7 @@ const upcoming: Record<UpcomingKind, string> = {
 };
 
 /** Textes du temps continu et du registre des nouvelles. */
-export const livingTexts = {
+const englishLivingTexts = {
   aims: aimTexts,
   exploration: explorationTexts,
   family: familyTexts,
@@ -72,3 +74,6 @@ export const livingTexts = {
     unread: (count: number) => `${count} unread`,
   },
 };
+/** Les domaines voisins ont leur propre traduction ; ce qui est écrit ici a besoin de la sienne. */
+export type LivingTexts = Full<Pick<typeof englishLivingTexts, "time" | "refusals" | "journal">>;
+export const livingTexts = live(englishLivingTexts, livingTextsFr);

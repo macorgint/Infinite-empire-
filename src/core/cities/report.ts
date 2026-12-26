@@ -2,6 +2,9 @@ import { FOOD_PER_HEAD, WATER_PER_HEAD } from "@/core/economy/consumption";
 import { boonOf } from "@/core/empire/boons";
 import { clamp } from "@/core/realm/query";
 import type { Campaign, City, CityId, CityStage, PeopleId, ResourceAmounts, ResourceId, SpecialityId, Work, WorkCategory, WorkEffectId } from "@/core/types";
+import { reportCapital } from "@/core/capital/effects";
+import { presenceOf } from "./catalogue";
+import { staffPlan, type StaffPlan } from "./labour";
 import { depositsNear } from "./suitability";
 import { PEOPLE, cityById, effectSum, levelsOf, memsesId, ownerOfCity, peopleOf, stageOf, worksOf } from "./state";
 import { CITY_STAGES, CROPS, SYNERGIES, WORKS, isField, isPlant, workDefinition } from "./works";
@@ -29,6 +32,8 @@ export interface CityReport {
   /** Postes ouverts par métier, et habitants capables de les tenir. */
   jobs: Readonly<Record<PeopleId, number>>;
   jobCount: number;
+  /** Qui travaille, où, et ce qui manque. */
+  staff: StaffPlan;
   employment: number;
   services: { given: number; needed: number };
   slots: { used: number; total: number };
@@ -47,11 +52,13 @@ export interface CityReport {
 }
 
 const NOTHING: Readonly<Record<ResourceId, number>> = { gold: 0, food: 0, water: 0, stone: 0, influence: 0, crystals: 0 };
-const NO_JOBS = Object.fromEntries(PEOPLE.map((id) => [id, 0])) as Record<PeopleId, number>;
 const done = (works: readonly Work[]) => works.filter(({ level }) => level > 0);
 
 /** Renfort venu des ouvrages voisins, en pour cent. */
 export const synergyOf = (works: readonly Work[], { type }: Pick<Work, "type">): number => SYNERGIES.reduce((sum, { a, b, percent }) => sum + (a === type && levelsOf(works, b) > 0 ? percent : 0), 0);
+
+/** Le même renfort, bâtiments de la couronne compris. */
+const synergyAt = (campaign: Campaign, cityId: CityId, { type }: Pick<Work, "type">): number => SYNERGIES.reduce((sum, { a, b, percent }) => sum + (a === type && presenceOf(campaign, cityId, b) > 0 ? percent : 0), 0);
 
 const SPECIALITY: Readonly<Partial<Record<WorkCategory, SpecialityId>>> = {
   agricultural: "agricultural", summ: "agricultural", commercial: "commercial", industrial: "industrial", summat: "industrial", military: "military", scientific: "scientific", religious: "religious", administrative: "administrative",
@@ -100,14 +107,12 @@ function buildReport(campaign: Campaign, id: CityId): CityReport {
   const population = city ? peopleOf(city) : Math.round(capital.population);
   const built = done(works);
 
-  const jobs = { ...NO_JOBS };
-  for (const { type, level } of built) for (const [group, count] of Object.entries(workDefinition(type).jobs) as [PeopleId, number][]) jobs[group] += count * level;
-  // Les petits métiers qu'aucun ouvrage ne porte : la ville vit déjà d'elle-même.
-  if (city) { jobs.workers += Math.round(city.homes * 0.2); jobs.farmers += Math.round(city.homes * 0.14); jobs.artisans += Math.round(city.homes * 0.05); jobs.merchants += Math.round(city.homes * 0.04); }
+  const staff = staffPlan(campaign, id);
+  const { jobs } = staff;
   const jobCount = PEOPLE.reduce((sum, group) => sum + jobs[group], 0);
   const workforce = population * WORKFORCE;
-  const ready = (group: PeopleId) => (city ? city.people[group] * WORKFORCE * 1.6 : Infinity);
-  const housing = city ? city.homes + effectSum(built, "housing") : population;
+  const rates = new Map(staff.posts.map((post) => [post.id, post.rate]));
+  const housing = city ? city.homes + effectSum(built, "housing") : reportCapital(capital).housing;
   const services = { given: 8 + effectSum(built, "services"), needed: Math.round((population / 260) * (0.8 + stage * 0.25)) };
 
   // L'eau : la province en donne, les puits et les condensateurs en ajoutent, les cultures et les maisons en prennent.
@@ -120,11 +125,9 @@ function buildReport(campaign: Campaign, id: CityId): CityReport {
   const bonus = effectSum(built, "output");
   const calm = land.revoltSince !== null || land.occupierId !== null ? 0.3 : 1;
   const outputs = built.map((work): WorkOutput => {
-    const { jobs: posts, yields, category } = workDefinition(work.type);
-    const wanted = (Object.entries(posts) as [PeopleId, number][]).map(([group, count]) => [group, count * work.level] as const);
-    const all = wanted.reduce((sum, [, count]) => sum + count, 0);
-    const staffing = all === 0 ? 1 : wanted.reduce((sum, [group, count]) => sum + count * Math.min(1, ready(group) / Math.max(1, jobs[group])), 0) / all;
-    const synergy = synergyOf(built, work);
+    const { yields, category } = workDefinition(work.type);
+    const staffing = work.paused ? 0 : (rates.get(work.id) ?? 1);
+    const synergy = synergyAt(campaign, id, work);
     const isCrop = CROPS.includes(work.type);
     const soil = isCrop ? 0.5 + work.soil / 200 : 1;
     const water = isCrop || workDefinition(work.type).water >= 8 ? waterShare : 1;
@@ -142,7 +145,7 @@ function buildReport(campaign: Campaign, id: CityId): CityReport {
   const needs = city ? { food: population * FOOD_PER_HEAD * (1 - local), water: population * WATER_PER_HEAD * (1 - Math.min(0.9, 0.4 + land.water / 180)) } : { food: 0, water: 0 };
   const crops = works.filter(({ type, level }) => level > 0 && CROPS.includes(type));
   const soil = crops.length > 0 ? Math.round(crops.reduce((sum, work) => sum + work.soil, 0) / crops.length) : null;
-  const employment = city ? clamp(jobCount / Math.max(1, workforce), 0, 1) : 1;
+  const employment = clamp(jobCount / Math.max(1, workforce), 0, 1);
   const warnings: CityWarning[] = [];
   if (city) {
     if (isOwn && campaign.economy.streaks.food > 0) warnings.push("food");
@@ -151,10 +154,11 @@ function buildReport(campaign: Campaign, id: CityId): CityReport {
     if (services.given < services.needed * 0.7) warnings.push("services");
     if (city.stability < 35) warnings.push("unrest");
   }
+  if (!city && population > housing * 0.95) warnings.push("housing");
   if (demand > supply) warnings.push("water");
   if (soil !== null && soil < 55) warnings.push("soil");
   return {
-    cityId: id, stage, population, housing: Math.round(housing), jobs, jobCount: Math.round(jobCount), employment, services,
+    cityId: id, stage, population, housing: Math.round(housing), jobs, jobCount: Math.round(jobCount), staff, employment, services,
     slots: { used: works.filter(({ tile }) => tile === null).length, total: room.slots }, lands: { used: works.filter(({ tile }) => tile !== null).length, total: room.lands },
     outputs, tax, upkeep, yields, needs, water: { supply, demand }, soil, speciality: city ? specialityOf(campaign, city, works) : null, warnings,
   };

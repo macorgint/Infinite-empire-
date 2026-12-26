@@ -100,7 +100,7 @@ function Stall({ good }: { good: TradeGood }) {
       )}
       <details className="disclosure">
         <summary>
-          {text.why}: {text.usual(formatPrice(GOODS[good].price))}
+          {text.why}{t.colon}{text.usual(formatPrice(GOODS[good].price))}
         </summary>
         {factors.length === 0 ? (
           <p className="note">{text.noFactors}</p>
@@ -109,7 +109,7 @@ function Stall({ good }: { good: TradeGood }) {
             {factors.map(({ id, points }) => (
               <div key={id}>
                 <dt>{t.economy.priceFactors[id]}</dt>
-                <dd>{formatSigned(points)}%</dd>
+                <dd>{formatSigned(points)}{t.percent}</dd>
               </div>
             ))}
           </dl>
@@ -132,7 +132,7 @@ function Stall({ good }: { good: TradeGood }) {
         {[order("buy"), order("sell")].map(({ side, amount, blocked, label }) => (
           <div key={side} className="order">
             <button
-              type="button" className="action" aria-disabled={amount === 0} aria-label={`${label}: ${name}`}
+              type="button" className="action" aria-disabled={amount === 0} aria-label={`${label}${t.colon}${name}`}
               onClick={() => exchange({ side, good, quantity: amount || quantity })}
             >
               {label}
@@ -142,7 +142,7 @@ function Stall({ good }: { good: TradeGood }) {
         ))}
       </div>
       <p className="note">
-        {text.left}: {text.leftBuySell(formatAmount(good, canBuy), formatAmount(good, canSell))}
+        {text.left}{t.colon}{text.leftBuySell(formatAmount(good, canBuy), formatAmount(good, canSell))}
       </p>
     </article>
   );

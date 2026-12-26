@@ -1,3 +1,5 @@
+import { summatTextsFr } from "./fr/summatTexts";
+import { live, type Full } from "./language";
 import type { DelegationRisk, PlantStatus, ScaleRefusal, SummatAccess } from "@/core/summat";
 import type { DemandFactorId, NetworkStance, PlantScale, SummFactorId, SummRating, SummatAffairId, SummatLaw, SummatOrigin, SummatPolicy } from "@/core/types";
 
@@ -27,7 +29,7 @@ const statuses: Record<PlantStatus, Named> = {
   noSumm: named("Waiting for Summ", "There is no Summ in store. Plant Summ fields or wait for the harvest."), noCrystals: named("Waiting for crystals", "No crystal is available above your reserves."), full: named("Storage full", "Sell Summat or build secure storage."), noWorkers: named("Waiting for workers", "The city has too few artisans."), authority: named("Not allowed", "This scale is not possible here."), unrest: named("Stopped", "Unrest keeps the workers away."),
 };
 const origins: Record<SummatOrigin, string> = { official: "an official export", licensed: "licensed private traders", merchants: "private merchants acting illegally", network: "a smuggling network", state: "an operation of your crown" };
-const demand: Record<DemandFactorId, string> = { population: "Population", wealth: "Wealth", cities: "Cities", culture: "Custom", availability: "Already supplied", attitude: "Attitude of the court", enforcement: "Strict police" };
+const demand: Record<DemandFactorId, string> = { population: "Population", wealth: "Wealth", cities: "Cities", culture: "Custom", availability: "Already supplied", attitude: "Attitude of the court", enforcement: "Strict police", shortage: "Shortage since you closed your depots" };
 const risks: Record<DelegationRisk, string> = { seizure: "The cargo can be seized at the border.", diplomacy: "A discovery would hurt relations and may bring sanctions.", road: "The road is long.", shortage: "You do not have enough Summat in store yet." };
 
 interface AffairText { title: string; text: (kingdom: string) => string; choices: Record<string, Named> }
@@ -43,7 +45,7 @@ const affairs: Record<SummatAffairId, AffairText> = {
   stateRegulation: { title: "State regulation", text: () => "Your administrators want limits on Summat exports before a scandal forces them on you.", choices: { adopt: named("Adopt quotas", "The policy becomes Controlled Export Quotas."), audit: named("Pay for an audit", "Suspicion falls in every kingdom."), decline: named("Decline", "The administrators are disappointed.") } },
 };
 
-export const summatTexts = {
+const englishSummatTexts = {
   ratings, factors, laws, access, policies, stances, scales, statuses, origins, demand, risks, affairs,
   scaleRefusals: { refinery: "Only an Industrial Summat Refinery can work at this scale.", authority: "Build a State Summat Authority first." } satisfies Record<ScaleRefusal, string>,
   title: "Summat industry", lore: "Summ is a rare plant. Crystals are a rare mineral. Only a processing facility can join them into Summat.", recipe: "Recipe", batch: (summ: number, crystals: number, summat: string) => `${summ} Summ and ${crystals} crystal make ${summat} Summat`, facility: "Processing Facility", summ: "Summ", crystals: "Crystals", summat: "Summat",
@@ -68,4 +70,6 @@ export const summatTexts = {
   notes: {
     law: (kingdom: string, law: string) => `${kingdom} changes its law on Summat: ${law}.`, policy: (policy: string) => `New Summat policy: ${policy}.`, delegation: (name: string, kingdom: string, count: number, law: string) => `${name} arrives from ${kingdom} to buy ${count} Summat. Law there: ${law}.`, affair: (title: string, kingdom: string) => `${title}${kingdom ? ` with ${kingdom}` : ""}. A decision awaits you.`,
   },
-} satisfies Record<string, unknown>;
+};
+export const summatTexts = live(englishSummatTexts, summatTextsFr);
+export type SummatTexts = Full<typeof englishSummatTexts>;

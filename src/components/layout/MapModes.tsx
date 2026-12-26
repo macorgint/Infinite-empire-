@@ -7,17 +7,20 @@ import { DepositIcon } from "@/components/ui/DepositIcon";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { surveyShare } from "@/core/exploration";
 import { foreignKingdoms } from "@/core/realm";
-import type { BiomeId, DepositKind, Rarity, RelationStatus } from "@/core/types";
+import { reachAbroad } from "@/core/statecraft";
+import type { BiomeId, DepositKind, Rarity } from "@/core/types";
 import { OWNERSHIP_COLORS } from "@/game/config/allegiance";
 import { BIOME_COLORS } from "@/game/map/ground/palette";
 import {
-  ACCESS_COLORS, CLAIM_COLORS, HIDDEN_COLOR, KNOWLEDGE_COLORS, LAW_COLORS, LENS_COLORS, MAP_FILTERS, MAP_MODES, MILITARY_COLORS, RELATION_COLORS, SCALE_COLORS, STABILITY_COLORS, TREATY_COLORS, type EconomicLens, type MapFilter, type MapMode,
+  ACCESS_COLORS, CLAIM_COLORS, HIDDEN_COLOR, KNOWLEDGE_COLORS, LAW_COLORS, LENS_COLORS, MAP_FILTERS, MAP_MODES, MILITARY_COLORS, BLOC_COLORS, CONTEST_COLORS, SPY_COLORS, STANDING_COLORS, SCALE_COLORS, STABILITY_COLORS, TREATY_COLORS, type EconomicLens, type MapFilter, type MapMode,
 } from "@/game/map/mapPlan";
 import { SUMM_COLORS } from "@/game/map/civicPlan";
 import { RARITY_COLORS } from "@/game/map/resourceIcons";
 import { ROUTE_COLORS, knownLanes } from "@/game/map/routePlan";
 import { t } from "@/i18n";
 import { kingdomName } from "@/i18n/describeRealm";
+import { intelligenceTexts } from "@/i18n/intelligenceTexts";
+import { statecraftTexts } from "@/i18n/statecraftTexts";
 import { stageTexts } from "@/i18n/stageTexts";
 import { useGameUi } from "@/state/GameUiProvider";
 
@@ -27,7 +30,7 @@ const { legend } = stageTexts;
 const { scale } = t.realm.modes;
 
 export const MODE_ICONS: Readonly<Record<MapMode, IconName>> = {
-  political: "court", diplomatic: "diplomacy", military: "military", trade: "trade", economic: "economy", technology: "technology", terrain: "terrain", exploration: "exploration",
+  political: "court", diplomatic: "diplomacy", influence: "influence", trade: "trade", military: "military", intelligence: "covert", economic: "economy", technology: "technology", terrain: "terrain", exploration: "exploration",
 };
 const DEPOSIT_KINDS: readonly DepositKind[] = ["gold", "grain", "sandstone", "water", "sanctum", "crystals", "obsidian", "salt"];
 const LAND_BIOMES: readonly BiomeId[] = ["deepDesert", "dunes", "rocky", "highlands", "mountains", "volcanic", "fertile", "oasis", "steppe", "salt", "canyon", "basin", "coast", "crystal", "lake", "sea"];
@@ -116,11 +119,36 @@ function SummatLegend() {
   return <><Samples items={samplesOf(LAW_COLORS, nameOf(summat.laws))} /><Lines items={[{ kind: "exposed", label: summat.exposed }]} /><button type="button" className="legend-action" onClick={() => openTrade("summat")}><Icon name="works" size={16} />{summat.title}</button></>;
 }
 
+function BlocsLegend() {
+  const { campaign } = useRealm();
+  const { openDiplomacy } = useGameUi();
+  const { blocs } = campaign.statecraft;
+  const kinds = [...new Set(blocs.map(({ kind }) => kind))];
+  return <>{kinds.length === 0 ? <p>{statecraftTexts.blocs.none}</p> : <Samples items={kinds.map((kind) => ({ color: BLOC_COLORS[kind], label: `${statecraftTexts.blocs.kinds[kind].name}: ${blocs.filter((bloc) => bloc.kind === kind).map(({ name }) => name).join(", ")}` }))} />}<button type="button" className="legend-action" onClick={() => openDiplomacy("blocs")}><Icon name="diplomacy" size={16} />{statecraftTexts.blocs.title}</button></>;
+}
+function InfluenceNote() {
+  const { campaign, playerId } = useRealm();
+  const { lands, leading, contested } = reachAbroad(campaign, playerId);
+  const words = statecraftTexts.influence;
+  return <p>{words.reach}{t.colon}{words.lands(lands)}. {words.leadingCount(leading)}. {words.contestedCount(contested)}.</p>;
+}
+function SpiesLegend() {
+  const { campaign } = useRealm();
+  const { openDiplomacy } = useGameUi();
+  return <><p>{campaign.intelligence.plots.some(({ known }) => known) ? text.spyingKnown(campaign.intelligence.plots.filter(({ known }) => known).length) : intelligenceTexts.noPlots}</p><button type="button" className="legend-action" onClick={() => openDiplomacy("spies")}><Icon name="covert" size={16} />{intelligenceTexts.title}</button></>;
+}
+
 function Details({ filter }: { filter: MapFilter }): ReactNode {
   switch (filter) {
     case "powers": return <PowersLegend />;
     case "claims": return <Samples items={samplesOf(CLAIM_COLORS, legend.claims)} />;
-    case "relations": return <Samples items={[{ color: MILITARY_COLORS.own, label: scale.yours }, ...samplesOf<RelationStatus>(RELATION_COLORS, t.realm.relations)]} />;
+    case "relations": return <Samples items={[{ color: MILITARY_COLORS.own, label: scale.yours }, ...samplesOf(STANDING_COLORS, nameOf(statecraftTexts.standings))]} />;
+    case "blocs": return <BlocsLegend />;
+    case "leading": return <PowersLegend />;
+    case "yours": return <><Scale colors={SCALE_COLORS.influence} low={text.poor} high={text.rich} /><InfluenceNote /></>;
+    case "contested": return <><Samples items={[{ color: CONTEST_COLORS.contested, label: statecraftTexts.influence.contested }, { color: CONTEST_COLORS.vulnerable, label: statecraftTexts.influence.vulnerable }]} /><InfluenceNote /></>;
+    case "coverage": return <><Scale colors={SCALE_COLORS.coverage} low={text.poor} high={text.rich} /><SpiesLegend /></>;
+    case "operations": return <><Samples items={samplesOf(SPY_COLORS, text.spying)} /><SpiesLegend /></>;
     case "treaties": return <Samples items={samplesOf(TREATY_COLORS, legend.treaties)} />;
     case "trust": return <Scale colors={SCALE_COLORS.trust} low={legend.low} high={legend.high} />;
     case "control":

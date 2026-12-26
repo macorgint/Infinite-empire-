@@ -29,7 +29,7 @@ export const landName = (realm: Realm, id: ProvinceId): string => landOf(realm, 
 export const sovereignTitle = ({ government }: Pick<Kingdom, "government">, { gender, name }: Character): string => `${t.realm.governments[government][gender]} ${name}`;
 export const sovereignName = (campaign: Campaign, id: KingdomId): string => sovereignTitle(kingdomOf(campaign.realm, id), rulerOfKingdom(campaign, id));
 
-const ordinalOf = (ordinal: number) => t.realm.ordinals[ordinal - 1] ?? `${ordinal}th`;
+const ordinalOf = (ordinal: number) => t.realm.ordinals[ordinal - 1] ?? t.realm.farOrdinal(ordinal);
 export const armyOrdinal = (ordinal: number): string => t.realm.army(ordinalOf(ordinal));
 export const armyName = (realm: Realm, { kingdomId, ordinal, name }: Pick<Army, "kingdomId" | "ordinal"> & Partial<Pick<Army, "name">>): string =>
   name ? name : kingdomId === realm.playerId ? armyOrdinal(ordinal) : t.realm.foreignArmy(armyOrdinal(ordinal), kingdomOf(realm, kingdomId).name);
@@ -99,7 +99,7 @@ export function describeTerm(realm: Realm, term: PeaceTerm): string {
 export function describeTermFor(realm: Realm, term: PeaceTerm, viewer: KingdomId): string {
   const text = describeTerm(realm, term);
   const gains = term.kind === "land" ? term.to === viewer : term.kind === "reparations" ? term.from !== viewer : null;
-  return gains === null ? text : `${gains ? t.realm.war.demand : t.realm.war.concede}: ${text}`;
+  return gains === null ? text : `${gains ? t.realm.war.demand : t.realm.war.concede}${t.colon}${text}`;
 }
 
 export function describeOffer({ realm }: Campaign, { from, content }: Offer): { title: string; lines: readonly string[] } {
@@ -141,7 +141,7 @@ export function describeNews({ realm }: Campaign, { kind, kingdoms, landId, deta
   if (kind === "armyArrived" || kind === "armyStarving") values.army = armyOrdinal(Number(detail));
   if (kind === "workDone") values.work = t.realm.works[detail as LandWorkId].name;
   if (kind === "councilCase" || kind === "councilVerdict") Object.assign(values, councilNews(detail!));
-  if (kind === "embassyOpened") values.post = detail === "embassy" ? "an embassy" : "an ambassador";
+  if (kind === "embassyOpened") values.post = t.realm.posts[detail === "embassy" ? "embassy" : "ambassador"];
   if (kind === "laneOpened") values.good = inText(goodName(detail as GoodId));
   if (kind === "summit") values.topic = grandTexts.council.topics[detail as SummitTopic].name;
   if (kind === "siegeEnded") values.ending = grandTexts.army.endings[detail as SiegeOutcome];

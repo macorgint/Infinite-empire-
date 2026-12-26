@@ -154,7 +154,7 @@ describe("croissance de la capitale", () => {
 describe("sauvegarde", () => {
   it("relit une partie en cours, chantier compris", () => {
     const ordered = pass(accept(orderConstruction(fresh, home, "market")), 2).campaign;
-    expect(decodeCampaign(encodeCampaign(ordered), world)).toEqual({ campaign: ordered, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false });
+    expect(decodeCampaign(encodeCampaign(ordered), world)).toEqual({ campaign: ordered, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false });
   });
 
   it("refuse une partie abîmée ou d'un autre monde", () => {

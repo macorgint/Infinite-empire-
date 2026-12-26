@@ -5,8 +5,8 @@ import { t } from "@/i18n";
 import { Icon } from "./Icon";
 
 /** Feuille de parchemin commune à toutes les vues du tableau de bord impérial. */
-export function ViewSheet({ view, action, children }: { view: ViewId; action?: ReactNode; children: ReactNode }) {
-  const { title, subtitle } = t.views[view];
+export function ViewSheet({ view, action, heading, children }: { view: ViewId; action?: ReactNode; /** Remplace le titre de la vue. */ heading?: { title: string; subtitle: string }; children: ReactNode }) {
+  const { title, subtitle } = heading ?? t.views[view];
   return (
     <article className="sheet" aria-labelledby={`${view}-title`}>
       <header className="sheet-header">

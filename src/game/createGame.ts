@@ -1,11 +1,13 @@
 import * as Phaser from "phaser";
 import type { World } from "@/core/types";
+import type { Quality } from "@/state/settings";
 import { COLORS } from "./config/constants";
 import { PreloadScene } from "./scenes/PreloadScene";
 import { WorldScene } from "./scenes/WorldScene";
 
-/** Au-delà de 2, le gain de netteté ne justifie plus le coût de rendu. */
-const MAX_PIXEL_RATIO = 2;
+/** Finesse du dessin selon le réglage du joueur. Au-delà de 2, le gain ne se voit que sur de très bons écrans. */
+const MAX_PIXEL_RATIO: Readonly<Record<Quality, number>> = { light: 1, standard: 2, high: 3 };
+export interface GameOptions { quality: Quality; motion: boolean }
 
 export interface GameHandle {
   /** Suspend le rendu quand la carte est cachée par une autre vue. */
@@ -13,8 +15,8 @@ export interface GameHandle {
   destroy(): void;
 }
 
-export function createGame(parent: HTMLElement, world: World): GameHandle {
-  const pixelRatio = Math.min(MAX_PIXEL_RATIO, Math.max(1, window.devicePixelRatio));
+export function createGame(parent: HTMLElement, world: World, { quality, motion }: GameOptions): GameHandle {
+  const pixelRatio = Math.min(MAX_PIXEL_RATIO[quality], Math.max(1, window.devicePixelRatio));
   const measure = () => ({
     width: Math.max(1, Math.round(parent.clientWidth * pixelRatio)),
     height: Math.max(1, Math.round(parent.clientHeight * pixelRatio)),
@@ -27,9 +29,11 @@ export function createGame(parent: HTMLElement, world: World): GameHandle {
     // Rendu à la densité réelle de l'écran : la carte reste nette sur tablette.
     scale: { mode: Phaser.Scale.NONE, zoom: 1 / pixelRatio, ...measure() },
     render: { mipmapFilter: "LINEAR_MIPMAP_LINEAR" },
+    // Une petite machine garde des images régulières plutôt que nombreuses.
+    ...(quality === "light" && { fps: { limit: 30 } }),
     // Aucun son pour le moment : évite les avertissements d'autoplay.
     audio: { noAudio: true },
-    callbacks: { preBoot: (instance) => instance.registry.set({ pixelRatio, world }) },
+    callbacks: { preBoot: (instance) => instance.registry.set({ pixelRatio, world, motion }) },
     scene: [PreloadScene, WorldScene],
   });
 

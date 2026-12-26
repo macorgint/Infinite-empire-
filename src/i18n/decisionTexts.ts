@@ -1,3 +1,5 @@
+import { decisionTextsFr } from "./fr/decisionTexts";
+import { live, type Full } from "./language";
 import type { DecisionId } from "@/core/types";
 
 export interface DecisionText {
@@ -9,7 +11,7 @@ export interface DecisionText {
 }
 
 /** Récits des décisions royales. Les conséquences chiffrées sont écrites par le jeu, à partir des règles. */
-export const decisionTexts: Record<DecisionId, DecisionText> = {
+const englishDecisionTexts: Record<DecisionId, DecisionText> = {
   noblePrivileges: {
     title: "The price of old names",
     text: "{noble} speaks for the old families. They will fill part of the treasury today if their estates pay less tax in the seasons to come.",
@@ -323,3 +325,5 @@ export const decisionTexts: Record<DecisionId, DecisionText> = {
     },
   },
 };
+export const decisionTexts = live(englishDecisionTexts, decisionTextsFr);
+export type DecisionTexts = Full<typeof englishDecisionTexts>;

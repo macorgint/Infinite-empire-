@@ -7,6 +7,7 @@ import { TECH_BRANCHES, costOfTech, knows, layoutTechs, pathTo, statusOfTech } f
 import type { TechBranch, TechId } from "@/core/types";
 import { t } from "@/i18n";
 import { useCampaign } from "@/state/CampaignProvider";
+import { useGameUi } from "@/state/GameUiProvider";
 import { TechDetail } from "./TechDetail";
 import { BranchSign, TechGlyph } from "./TechGlyph";
 
@@ -19,9 +20,10 @@ const AGES = [1, 2, 3, 4, 5] as const;
 /** L'arbre des techniques : dix bandes, cinq âges, et les chemins déjà parcourus. */
 export function TechTree() {
   const { campaign } = useCampaign();
+  const { wantedTech } = useGameUi();
   const { research } = campaign;
   const [branch, setBranch] = useState<TechBranch | null>(null);
-  const [selected, setSelected] = useState<TechId | null>(research.current);
+  const [selected, setSelected] = useState<TechId | null>(wantedTech ?? research.current);
   const [zoom, setZoom] = useState(3);
   const { frame, handlers, unlessDragged } = usePan();
   const detail = useRef<HTMLDivElement>(null);
@@ -29,7 +31,7 @@ export function TechTree() {
   const path = useMemo(() => new Set(selected ? pathTo(campaign, selected) : []), [campaign, selected]);
 
   // Seul un choix du joueur amène la fiche sous ses yeux : l'écran s'ouvre sur l'arbre.
-  const isChosen = useRef(false);
+  const isChosen = useRef(wantedTech !== null);
   useEffect(() => {
     if (isChosen.current) detail.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);

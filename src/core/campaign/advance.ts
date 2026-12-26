@@ -10,10 +10,12 @@ import { advanceCovertDay, advanceCovertWeek, isBanned } from "@/core/covert";
 import { refreshBoons } from "@/core/empire/boons";
 import { advanceExpeditions, advanceExploration } from "@/core/exploration";
 import { advanceFamilies, settleProposals } from "@/core/families";
+import { advanceIntelligenceDay, advanceIntelligenceWeek } from "@/core/intelligence";
 import { gather, notesSince } from "@/core/journal";
 import { advanceRealm } from "@/core/realm";
 import { advanceResearch } from "@/core/research/research";
 import { advanceRoads } from "@/core/roads";
+import { advanceStatecraft } from "@/core/statecraft";
 import { advanceIndustryWeek } from "@/core/summat";
 import { advanceTradeDay, advanceTradeWeek } from "@/core/trade";
 import type { Campaign, ChronicleEntry, CompletionEvent, JournalEntry, NewsItem, ObjectiveId, ResourceId, Stocks, WeekReport } from "@/core/types";
@@ -67,7 +69,7 @@ export function advanceDay(campaign: Campaign, day = campaign.day): WeekOutcome 
 }
 
 /** Ce qui avance chaque jour. L'ordre est fixe, et chaque système ne passe qu'une fois. */
-const liveDay = (campaign: Campaign): Campaign => refreshBoons(advanceResearch(settleProposals(advanceCovertDay(advanceTradeDay(advanceCitiesDay(advanceExpeditions(campaign)))))));
+const liveDay = (campaign: Campaign): Campaign => refreshBoons(advanceResearch(settleProposals(advanceIntelligenceDay(advanceCovertDay(advanceTradeDay(advanceCitiesDay(advanceExpeditions(campaign))))))));
 
 /** Clôt la semaine : la production, le marché, la dynastie, les royaumes et les familles y avancent ensemble, dans cet ordre. */
 function closeWeek(lived: Campaign, before: Campaign): WeekOutcome {
@@ -116,7 +118,7 @@ function closeWeek(lived: Campaign, before: Campaign): WeekOutcome {
   next = advanceTradeWeek(next, campaign, (kingdomId, good) => isBanned(next, kingdomId, good));
   // Les villes et les routes vivent, puis l'industrie range sa semaine : ses matières ont été payées par le bilan.
   next = advanceIndustryWeek(advanceRoads(advanceCitiesWeek(next)), campaign, flows.crystals.income);
-  next = advanceCovertWeek(next);
+  next = advanceIntelligenceWeek(advanceCovertWeek(advanceStatecraft(next)));
   const claimed = claimProgress(advanceAims(next));
   const known = new Set(before.dynasty.chronicle.map(({ id }) => id));
   const chronicle = claimed.campaign.dynasty.chronicle.filter(({ id }) => !known.has(id));

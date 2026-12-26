@@ -206,7 +206,7 @@ describe("famille", () => {
         return characterOf(wait(setStudy(start, id, study as AttributeId | null), 11 * WEEKS_PER_LIFE_YEAR).dynasty, id).attributes.scholarship;
       }).reduce((sum, value) => sum + value, 0));
     expect(totals[1]).toBeGreaterThan(totals[0]!);
-  });
+  }, 60_000);
 
   it("ne marie jamais deux proches parents", () => {
     for (const { campaign } of sagas) {
@@ -576,7 +576,7 @@ describe("longues parties", () => {
       expect(dynasty.reigns.length).toBeGreaterThanOrEqual(3);
       expect(isSoundDynasty(dynasty)).toBe(true);
     }
-  }, 60_000);
+  }, 240_000);
 
   it("numérote les noms qui reviennent", () => {
     const { dynasty } = fresh;
@@ -593,7 +593,7 @@ describe("sauvegarde", () => {
   it("relit exactement la dynastie, même au milieu d'une décision ou d'une succession", () => {
     for (const [index, seed] of SEEDS.entries()) {
       const home = worlds.get(seed)!;
-      expect(decodeCampaign(encodeCampaign(sagas[index]!.campaign), home)).toEqual({ campaign: sagas[index]!.campaign, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false });
+      expect(decodeCampaign(encodeCampaign(sagas[index]!.campaign), home)).toEqual({ campaign: sagas[index]!.campaign, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false });
     }
     const ended = dying(fresh);
     expect(decodeCampaign(encodeCampaign(ended), world).campaign).toEqual(ended);

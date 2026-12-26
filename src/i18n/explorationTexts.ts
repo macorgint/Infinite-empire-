@@ -1,3 +1,5 @@
+import { explorationTextsFr } from "./fr/explorationTexts";
+import { live, type Full } from "./language";
 import type { Compass } from "@/core/atlas";
 import type { ExplorerSkill } from "@/core/exploration";
 import type {
@@ -120,7 +122,7 @@ const mysteries: Record<MysteryId, MysteryText> = {
   },
 };
 
-export const explorationTexts = {
+const englishExplorationTexts = {
   tabs: { expeditions: "Expeditions", discoveries: "Discoveries", mysteries: "Mysteries", deposits: "Deposits" },
   sections: "Exploration sections",
   expedition: "Expedition",
@@ -164,7 +166,7 @@ export const explorationTexts = {
     arrived: (land: string) => `They reach their goal in ${land}.`, province: (land: string) => `${land} is fully surveyed.`, site: (site: string) => `They find ${site}.`,
     studied: (site: string) => `The study of ${site} is complete.`, trouble: (trouble: string) => `They are delayed by ${trouble}.`, mystery: (mystery: string, stage: string) => `${mystery}: ${stage.toLowerCase()}.`,
   },
-  nowhere: "open country",
+  nowhere: "open country", oldPlace: "an old place", deposit: (kind: string) => `${kind} deposit`,
   noDiscoveries: "Nothing has been found yet. Expeditions write their discoveries here.",
   discoveredBy: (name: string, day: number) => `${name}, day ${day}`,
   foundOn: (day: number) => `Day ${day}`,
@@ -185,3 +187,5 @@ export const explorationTexts = {
   },
   insight: "insight", prestige: "prestige",
 };
+export const explorationTexts = live(englishExplorationTexts, explorationTextsFr);
+export type ExplorationTexts = Full<typeof englishExplorationTexts>;
