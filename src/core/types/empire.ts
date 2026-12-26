@@ -10,5 +10,7 @@ export type EmpireEffectId =
   | "caravanSpeed" | "caravanLoad" | "caravanSafety" | "tradeIncome" | "cover"
   | "schooling"
   | "armyPower" | "armyUpkeep" | "recruitCost" | "marchSpeed"
+  /** Besoins en vivres d'une armée, pertes soignées, travaux de siège, part du hasard retirée et ordre dans les rangs. */
+  | "supplyThrift" | "fieldMedicine" | "siegePower" | "foresight" | "drill"
   | "buildingCost" | "provinceYield" | "diplomacy";
 export type Boons = Readonly<Partial<Record<EmpireEffectId, number>>>;

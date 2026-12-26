@@ -9,7 +9,7 @@ import { assignScholar, fundResearch, queueResearch, startResearch, studyRelic, 
 import { answerIncident, isBanned, launchOperation, recallOperation, type AnswerRefusal, type CovertOrder, type CovertRefusal } from "@/core/covert";
 import { refreshBoons } from "@/core/empire/boons";
 import {
-  acceptOffer, closePost, closeRoute, declineOffer, marketOwner, openPost, openRoute, pauseRoute, pressKingdom, proposeContract, sellAtHome, setCustoms, setLine, toggleEmbargo,
+  acceptOffer, acceptProposal, adjustRoute, closePost, closeRoute, declineOffer, declineProposal, marketOwner, openPost, openRoute, pauseRoute, pressKingdom, proposeContract, renameRoute, sellAtHome, setCustoms, setLine, toggleEmbargo,
   type ContractRefusal, type LeverageRefusal, type PostRefusal, type Proposal, type RouteOrder, type RouteRefusal, type SaleRefusal,
 } from "@/core/trade";
 import type { AdvancedGood, CustomsPolicy, IncidentAnswer, KingdomId, SettlementId } from "@/core/types";
@@ -39,6 +39,10 @@ export type LivingAct =
   | { kind: "openRoute"; order: RouteOrder }
   | { kind: "pauseRoute"; id: string }
   | { kind: "closeRoute"; id: string }
+  | { kind: "renameRoute"; id: string; name: string }
+  | { kind: "adjustRoute"; id: string; change: Pick<RouteOrder, "exports" | "imports" | "guard" | "merchantId"> }
+  | { kind: "acceptProposal"; id: string }
+  | { kind: "declineProposal"; id: string }
   | { kind: "acceptOffer"; id: string; carrier: Carrier }
   | { kind: "declineOffer"; id: string }
   | { kind: "proposeContract"; proposal: Proposal; carrier: Carrier }
@@ -110,6 +114,18 @@ function perform(campaign: Campaign, act: LivingAct): LivingResult {
       return done(pauseRoute(campaign, act.id));
     case "closeRoute":
       return done(closeRoute(campaign, act.id));
+    case "renameRoute":
+      return done(renameRoute(campaign, act.id, act.name));
+    case "adjustRoute": {
+      const siteId = campaign.trade.routes.find(({ id }) => id === act.id)?.siteId;
+      return adjustRoute(campaign, act.id, act.change, (good) => siteId !== undefined && isBanned(campaign, marketOwner(campaign, siteId), good));
+    }
+    case "acceptProposal": {
+      const siteId = campaign.trade.proposals.find(({ id }) => id === act.id)?.siteId;
+      return acceptProposal(campaign, act.id, (good) => siteId !== undefined && isBanned(campaign, marketOwner(campaign, siteId), good));
+    }
+    case "declineProposal":
+      return done(declineProposal(campaign, act.id));
     case "acceptOffer": {
       const offer = campaign.trade.offers.find(({ id }) => id === act.id);
       return acceptOffer(campaign, act.id, act.carrier, (good) => isBanned(campaign, offer?.kingdomId ?? null, good));

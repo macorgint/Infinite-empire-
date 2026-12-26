@@ -1,10 +1,10 @@
 import type { Campaign } from "@/core/types";
-import { TECHNOLOGIES } from "./technologies";
 
-/** Techniques que maîtriserait un royaume étranger, estimées d'après son âge, son souverain et ses villes. */
-export function foreignLearning({ realm, day }: Campaign, kingdomId: string): number {
+/** Techniques que maîtrise vraiment un royaume étranger. */
+export const foreignLearning = ({ realm }: Pick<Campaign, "realm">, kingdomId: string): number => realm.kingdoms[kingdomId]!.techs.length;
+/** Savoir qu'un royaume avait au même âge avant que chaque cour ne tienne ses propres travaux. */
+export function formerLearning({ realm, day }: Pick<Campaign, "realm" | "day">, kingdomId: string): number {
   const kingdom = realm.kingdoms[kingdomId]!;
-  const seat = realm.lands[kingdom.capitalId]!;
-  const pace = 0.5 + (kingdom.ruler?.attributes.scholarship ?? 4) * 0.06 + seat.development * 0.08;
-  return Math.min(TECHNOLOGIES.length - 8, Math.floor((day / 90) * pace));
+  const pace = 0.5 + (kingdom.ruler?.attributes.scholarship ?? 4) * 0.06 + realm.lands[kingdom.capitalId]!.development * 0.08;
+  return Math.min(44, Math.floor((day / 90) * pace));
 }

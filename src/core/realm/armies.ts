@@ -1,15 +1,14 @@
 import { houseServants, isHouseMember, isTravelling } from "@/core/empire/duties";
 import { eligibleCourtiers } from "@/core/dynasty/court";
 import { record, withDynasty } from "@/core/dynasty/edit";
-import type { Army, Campaign, Character, CharacterId, KingdomId, ProvinceId, Realm, ResourceAmounts, TechId, Troops, UnitId } from "@/core/types";
-import { knows } from "@/core/research/effects";
-import { foreignLearning } from "@/core/research/foreign";
+import type { Army, BattleApproach, Campaign, Character, CharacterId, KingdomId, ProvinceId, Realm, ResourceAmounts, TechId, Troops, UnitId } from "@/core/types";
 import { techForUnit } from "@/core/research/technologies";
 import { missingOf, pay } from "./accounts";
 import { editArmy, editKingdom, editRealm, removeArmy, report, takeRealmId, withRealm } from "./edit";
 import { GOVERNMENTS } from "./governments";
 import { facilitiesOf } from "./lands";
 import { areAtWar, armiesIn, armiesOf, clamp, kingdomOf, landOf, menIn, siegeAt, thisWeek, unitsOf } from "./query";
+import { hasPower, masters } from "./science";
 import { COMPANY, UNIT_IDS, addTroops, takeTroops, unitDefinition } from "./units";
 
 /* ---------- Lever des troupes ---------- */
@@ -21,9 +20,6 @@ export type RecruitRefusal =
   | { reason: "resources"; missing: ResourceAmounts }
   | { reason: "queue" }
   | { reason: "land" };
-
-/** Savoir à partir duquel un royaume étranger lève les armes les plus avancées. */
-const FOREIGN_MASTERY = 26;
 
 /** Levées menées de front : deux, et une de plus par niveau d'instruction. */
 export const recruitSlots = (campaign: Campaign, id: KingdomId): number => 2 + facilitiesOf(campaign, id).training;
@@ -45,7 +41,7 @@ export function checkRecruit(campaign: Campaign, id: KingdomId, landId: Province
   const facilities = facilitiesOf(campaign, id);
   const lacking = unitDefinition(unit).requires.find(({ type, level }) => facilities[type] < level);
   const tech = techForUnit(unit);
-  if (tech && !(id === realm.playerId ? knows(campaign.research, tech) : foreignLearning(campaign, id) >= FOREIGN_MASTERY)) return { reason: "technology", id: tech };
+  if (tech && !masters(campaign, id, tech)) return { reason: "technology", id: tech };
   if (lacking) return { reason: "requirement", ...lacking };
   if (!canMuster(campaign, id, landId)) return { reason: "land" };
   if (realm.recruits.filter(({ kingdomId }) => kingdomId === id).length >= recruitSlots(campaign, id)) return { reason: "queue" };
@@ -54,6 +50,9 @@ export function checkRecruit(campaign: Campaign, id: KingdomId, landId: Province
   const missing = missingOf(campaign, id, recruitCost(campaign, id, unit, men));
   return missing && { reason: "resources", missing };
 }
+
+/** Semaines d'instruction : une doctrine modulaire en fait gagner une. */
+export const recruitWeeks = (campaign: Campaign, id: KingdomId, unit: UnitId): number => Math.max(1, unitDefinition(unit).weeks - (hasPower(campaign, id, "quickMuster") ? 1 : 0));
 
 export type RecruitResult = { ok: true; campaign: Campaign } | { ok: false; refusal: RecruitRefusal };
 
@@ -64,7 +63,7 @@ export function recruit(campaign: Campaign, id: KingdomId, landId: ProvinceId, u
   const paid = pay(campaign, id, recruitCost(campaign, id, unit, men));
   const [orderId, counted] = takeRealmId(paid.realm, "levy");
   const realm = editKingdom(counted, id, { manpower: kingdomOf(counted, id).manpower - men });
-  return { ok: true, campaign: editRealm(paid, { ...realm, recruits: [...realm.recruits, { id: orderId, kingdomId: id, landId, unit, men, start: week, until: week + unitDefinition(unit).weeks }] }) };
+  return { ok: true, campaign: editRealm(paid, { ...realm, recruits: [...realm.recruits, { id: orderId, kingdomId: id, landId, unit, men, start: week, until: week + recruitWeeks(campaign, id, unit) }] }) };
 }
 
 /** Rappelle une levée : les hommes rentrent chez eux, la moitié du prix est perdue. */
@@ -104,7 +103,7 @@ function blend({ troops, morale, experience }: Army, men: number, theirs: number
 export function formArmy(realm: Realm, kingdomId: KingdomId, landId: ProvinceId, troops: Troops, patch: Partial<Army> = {}): [Army, Realm] {
   const [id, counted] = takeRealmId(realm, "army");
   const ordinal = kingdomOf(counted, kingdomId).armiesRaised + 1;
-  const army: Army = { id, kingdomId, ordinal, commanderId: null, landId, troops, morale: 60, supply: 100, experience: 0, route: [], progress: 0, rallyUntil: 0, order: null, ...patch };
+  const army: Army = { id, kingdomId, ordinal, commanderId: null, landId, troops, morale: 60, supply: 100, experience: 0, route: [], progress: 0, rallyUntil: 0, order: null, name: null, approach: "balanced", ...patch };
   const next = editKingdom(counted, kingdomId, { armiesRaised: ordinal });
   return [army, { ...next, armies: { ...next.armies, [id]: army } }];
 }
@@ -185,12 +184,32 @@ export function splitArmy(campaign: Campaign, armyId: string, detached: Troops):
   const part = Object.fromEntries(unitsOf(detached).map(([id, men]) => [id, Math.min(men, army.troops[id] ?? 0)])) as Troops;
   const rest = takeTroops(army.troops, part);
   if (menIn(part) < COMPANY / 2 || menIn(rest) < COMPANY / 2) return campaign;
-  const { morale, supply, experience, rallyUntil } = army;
-  const [, next] = formArmy(editArmy(realm, armyId, { troops: rest }), army.kingdomId, army.landId, part, { morale, supply, experience, rallyUntil });
+  const { morale, supply, experience, rallyUntil, approach } = army;
+  const [, next] = formArmy(editArmy(realm, armyId, { troops: rest }), army.kingdomId, army.landId, part, { morale, supply, experience, rallyUntil, approach });
   return withRealm(campaign, next);
 }
 
 export const halfOf = (troops: Troops): Troops => Object.fromEntries(UNIT_IDS.map((id) => [id, Math.floor((troops[id] ?? 0) / 2)] as const).filter(([, men]) => men > 0));
+
+const NAME_LENGTH = 32;
+/** Donne un nom à une armée ; un nom vide lui rend son rang. */
+export function renameArmy(campaign: Campaign, armyId: string, name: string): Campaign {
+  const clean = name.replace(/\s+/g, " ").trim().slice(0, NAME_LENGTH);
+  return withRealm(campaign, editArmy(campaign.realm, armyId, { name: clean === "" ? null : clean }));
+}
+export const setBattleApproach = (campaign: Campaign, armyId: string, approach: BattleApproach): Campaign => withRealm(campaign, editArmy(campaign.realm, armyId, { approach }));
+
+/** Licencie une partie d'une armée. Il en reste toujours une demi-compagnie : pour tout renvoyer, on dissout. */
+export function disbandUnits(campaign: Campaign, armyId: string, leaving: Troops): Campaign {
+  const { realm } = campaign;
+  const army = realm.armies[armyId];
+  if (!army || !isIdle(realm, army)) return campaign;
+  const part = Object.fromEntries(unitsOf(leaving).map(([id, men]) => [id, Math.min(men, army.troops[id] ?? 0)])) as Troops;
+  const rest = takeTroops(army.troops, part);
+  if (menIn(part) === 0 || menIn(rest) < COMPANY / 2) return campaign;
+  const isHome = landOf(realm, army.landId).ownerId === army.kingdomId;
+  return withRealm(campaign, editKingdom(editArmy(realm, armyId, { troops: rest }), army.kingdomId, { manpower: Math.round(kingdomOf(realm, army.kingdomId).manpower + menIn(part) * (isHome ? 0.8 : 0.3)) }));
+}
 
 /** Renvoie les hommes chez eux : ils redeviennent disponibles, sauf loin de la patrie. */
 export function disbandArmy(campaign: Campaign, armyId: string): Campaign {

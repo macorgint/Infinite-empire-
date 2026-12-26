@@ -8,6 +8,7 @@ import { landmarkName, regionName } from "@/i18n/worldNames";
 import { useGameUi } from "@/state/GameUiProvider";
 import { useWorld } from "@/state/WorldProvider";
 import { Actions } from "./Actions";
+import { LandContext } from "./LandContext";
 import { PanelHeading } from "./PanelHeading";
 
 /** Lieu géographique remarquable : montagne, lac, ruines, emplacement libre… */
@@ -27,6 +28,7 @@ export function LandmarkPanel({ landmark, province }: { landmark: Landmark; prov
           { label: t.info.ownership, value: <LandHolder landId={province.id} /> },
         ]}
       />
+      <LandContext landId={province.id} />
       <Actions
         actions={[
           {

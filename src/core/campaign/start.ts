@@ -13,7 +13,7 @@ import { NEW_CLOCK } from "@/core/simulation/clock";
 import type { Building, BuildingType, Campaign, CapitalLand, ProvinceId, Stocks, World } from "@/core/types";
 import { createWorldIndex } from "@/core/world";
 
-export const CAMPAIGN_FORMAT = 6;
+export const CAMPAIGN_FORMAT = 7;
 
 /** Ce que possède le joueur au premier jour, dans tous les mondes. */
 export const STARTING_EMPIRE: {

@@ -7,6 +7,7 @@ import { t } from "@/i18n";
 import { nameOf } from "@/i18n/describeDynasty";
 import { useGameUi } from "@/state/GameUiProvider";
 import { CharacterPortrait } from "./CharacterPortrait";
+import { GenderTag } from "./GenderTag";
 import { useDynasty } from "./useDynasty";
 
 /** Portrait et nom d'une personne ; un appui ouvre sa fiche. */
@@ -24,6 +25,7 @@ export function PersonButton({ person, children }: { person: Character; children
       </span>
       <span className="person-text">
         <strong>{name}</strong>
+        <GenderTag person={person} />
         {children}
       </span>
     </button>

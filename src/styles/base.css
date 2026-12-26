@@ -62,7 +62,7 @@ button:disabled {
   outline-offset: 2px;
 }
 
-:is(.topbar, .sidenav, .dispatches, .map-controls) :focus-visible {
+:is(.topbar, .sidenav, .map-controls) :focus-visible {
   outline-color: var(--gold-bright);
 }
 
@@ -87,8 +87,7 @@ button:disabled {
 .stage,
 .info-scroll,
 .sheet,
-.sidenav,
-.dispatches ul {
+.sidenav {
   scrollbar-width: thin;
   scrollbar-color: var(--gold) transparent;
 }

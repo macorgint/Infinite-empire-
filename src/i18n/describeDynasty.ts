@@ -173,7 +173,7 @@ export function describeEntry(dynasty: Dynasty, entry: ChronicleEntry): { title:
       return say({ title, text: typeof past === "string" ? past : past[luck ?? "win"] }, more);
     }
     case "warDeclared": case "warSuffered": case "peace": case "victory": case "defeat": case "conquest": case "landJoined": case "landLost": case "alliance": case "treaty": case "treatyBroken":
-    case "vassal": case "submission": case "governor": case "commander": case "factionCrisis": case "factionCalm": case "revolt": case "reform": case "sacked": case "realmEvent":
+    case "vassal": case "submission": case "governor": case "commander": case "factionCrisis": case "factionCalm": case "revolt": case "reform": case "sacked": case "realmEvent": case "generalDefected":
       return say(t.realm.entries[kind], realmValues(entry, name));
     default:
       return say(entries[kind]);

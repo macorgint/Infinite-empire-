@@ -40,6 +40,7 @@ export function RulerSection() {
         <div className="reign-facts">
           <Facts
             items={[
+              { label: t.dynasty.genderLabel, value: t.dynasty.genders[ruler.gender] },
               { label: t.dynasty.aged, value: <>{t.dynasty.years(age)} <Explain name={t.dynasty.aged}>{text.calendar}</Explain></> },
               { label: text.reign, value: text.reigning(seasonsBetween(reign.startWeek, week)) },
               { label: text.since, value: describeSeason(reign.startWeek) },

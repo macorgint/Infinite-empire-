@@ -14,7 +14,7 @@ export type BaseSource =
   | "season" | "morale" | "thirst" | "arrears" | "farming" | "refining"
   | "ruler" | "court" | "salaries"
   | "people" | "farms" | "industry" | "scribes" | "spoilage" | "evaporation"
-  | "provinces" | "provinceCosts" | "armyPay" | "rations" | "tribute" | "reparations" | "merchants" | "nobles"
+  | "provinces" | "provinceCosts" | "armyPay" | "rations" | "tribute" | "reparations" | "merchants" | "nobles" | "embassies"
   | "boons" | "mines" | "research" | "caravans" | "workshops" | "customs"
   | ModifierId;
 

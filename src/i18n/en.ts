@@ -498,7 +498,7 @@ export const en = {
     sold: (quantity: string, name: string, total: string) => `You sold ${quantity} ${name} for ${total} ${currency}.`,
     decreed: (name: string, duration: string) => `${name} is in force for ${duration}.`,
     answered: (title: string, effects: string) => `${title}: ${effects}.`,
-    awakened: "Time now flows day by day. Press play in the bar below to begin, and pause whenever you want. Your city, family, realm and stores are exactly as you left them.",
+    awakened: "Time now flows day by day. Press play in the bar at the top to begin, and pause whenever you want. Your city, family, realm and stores are exactly as you left them.",
     stood: "Time stood still while you were away. Press play when you are ready.",
     halted: "Time has stopped so that you can read this.",
     notSaved: "This browser refused to save your progress.",

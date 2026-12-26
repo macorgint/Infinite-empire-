@@ -10,7 +10,7 @@ import { iconKey, paintIcon, type IconLook } from "./resourceIcons";
 const SIZE = { resources: 34, other: 27, summary: 27 } as const;
 /** Hors du plan des ressources, les gisements n'apparaissent que de près. */
 const QUIET_ZOOM = 0.85;
-const QUIET_MODES: ReadonlySet<MapMode> = new Set(["political", "terrain", "economic"]);
+const QUIET_MODES: ReadonlySet<MapMode> = new Set(["political", "terrain", "economic", "exploration", "trade"]);
 /** Symboles au plus dans le résumé d'une province. */
 const SUMMARY = 3;
 
@@ -43,11 +43,11 @@ export class DepositLayer {
 
   show(plan: MapPlan, zoom: number): void {
     this.plan = plan;
-    const signature = [plan.mode, plan.unsurveyed.join(), ...plan.deposits.map(({ id, state }) => `${id}${state}`)].join("|");
+    const signature = [plan.mode, plan.showsDeposits, plan.unsurveyed.join(), ...plan.deposits.map(({ id, state }) => `${id}${state}`)].join("|");
     if (signature !== this.signature) {
       this.signature = signature;
       for (const { image } of [...this.near, ...this.far]) image.destroy();
-      const isResources = plan.mode === "resources";
+      const isResources = plan.showsDeposits;
       this.near = isResources || QUIET_MODES.has(plan.mode) ? plan.deposits.map((deposit) => this.createMark(deposit, isResources)) : [];
       this.far = isResources ? this.summaries(plan) : [];
     }
@@ -55,7 +55,7 @@ export class DepositLayer {
   }
 
   setZoom(zoom: number): void {
-    const isResources = this.plan?.mode === "resources";
+    const isResources = this.plan?.showsDeposits ?? false;
     const showNear = zoom >= (isResources ? DETAIL.deposit : QUIET_ZOOM);
     for (const [marks, visible] of [[this.near, showNear], [this.far, !showNear]] as const) {
       for (const { image, position, offset, size } of marks) {
@@ -67,7 +67,7 @@ export class DepositLayer {
 
   /** Emprises que les noms doivent éviter. */
   obstacles(zoom: number): LabelBox[] {
-    if (this.plan?.mode !== "resources") return [];
+    if (!this.plan?.showsDeposits) return [];
     return this.shown().map(({ position, offset, size }) => ({ x: position.x * zoom + offset.x, y: position.y * zoom + offset.y, width: size, height: size }));
   }
 
@@ -125,6 +125,6 @@ export class DepositLayer {
   private image(look: IconLook & { id?: DepositId }, alpha: number): Phaser.GameObjects.Image {
     const key = iconKey(look);
     if (!this.scene.textures.exists(key)) this.scene.textures.addCanvas(key, paintIcon(look));
-    return this.scene.add.image(0, 0, key).setDepth(this.plan?.mode === "resources" ? 20.5 : 8).setAlpha(alpha);
+    return this.scene.add.image(0, 0, key).setDepth(this.plan?.showsDeposits ? 20.5 : 8).setAlpha(alpha);
   }
 }

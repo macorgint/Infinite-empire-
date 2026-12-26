@@ -52,6 +52,8 @@ export function describeUpcoming(campaign: Campaign, { kind, day, params }: Upco
     case "caravan": return text.trade.upcoming[params.stage === "outbound" ? "outbound" : "inbound"](String(params.town));
     case "contract": return text.trade.upcoming.contract(goodName(params.good as GoodId), String(params.kingdom));
     case "smuggling": return params.stage === "answer" ? text.trade.upcoming.answer(String(params.kingdom)) : text.trade.upcoming[params.stage === "outbound" ? "covertOut" : "covertIn"](String(params.town));
+    case "route": return time.route(String(params.town));
+    case "council": return time.council(String(params.kingdom));
     case "tech": return text.technology.technologies[params.tech as TechId].name;
   }
 }

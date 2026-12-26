@@ -1,5 +1,5 @@
 import type { BiomeId, DepositKind, DepositState, LandformId, LandmarkKind, Rarity, TileTrait } from "@/core/types";
-import type { EconomicLens, MapMode } from "@/game/map/mapPlan";
+import type { MapFilter, MapMode } from "@/game/map/mapPlan";
 import { CURRENCY_NAME } from "./names";
 
 const biomes: Record<BiomeId, { name: string; description: string }> = {
@@ -45,8 +45,8 @@ const traits: Record<TileTrait, { name: string; why: string }> = {
   highGround: { name: "High ground", why: "It stands above most tiles around it, which suits a fortress." },
   waterSource: { name: "Water source", why: "Enough water for a city or a resting army." },
   farmland: { name: "Farmland", why: "Soil good enough to feed more than its own people." },
-  tradeRoute: { name: "Trade route", why: "Caravans already travel through this tile." },
-  junction: { name: "Crossing of roads", why: "Several caravan roads meet here." },
+  tradeRoute: { name: "Old road", why: "A paved road from another age. Any caravan would travel faster here." },
+  junction: { name: "Crossing of roads", why: "Several old roads meet here. A good place for a future trade route." },
   borderland: { name: "Border tile", why: "Land outside this realm starts on the next tile." },
   seaAccess: { name: "Sea access", why: "It touches the coast." },
   richVein: { name: "Rich deposit", why: "One of the best deposits of its kind." },
@@ -62,25 +62,43 @@ export const newLandmarks: Pick<Record<LandmarkKind, { type: string; name: (prop
 
 const modes: Record<MapMode, { name: string; help: string }> = {
   political: { name: "Political", help: "Who rules each province" },
-  terrain: { name: "Terrain", help: "The land itself, with its hexagonal tiles" },
-  resources: { name: "Resources", help: "Deposits you know about" },
-  economic: { name: "Economic", help: "What each tile can give" },
+  diplomatic: { name: "Diplomatic", help: "What each court thinks of you" },
   military: { name: "Military", help: "Armies, walls, wars and mountain passes" },
-  diplomatic: { name: "Diplomatic", help: "How each kingdom sees you" },
-  stability: { name: "Stability", help: "Calm and restless provinces" },
+  trade: { name: "Trade", help: "Routes, their state, and open markets" },
+  economic: { name: "Economic", help: "What the land gives, and how calm it is" },
+  technology: { name: "Technology", help: "How far each kingdom has gone in science" },
+  terrain: { name: "Terrain", help: "The land itself, with its hexagonal tiles" },
+  exploration: { name: "Exploration", help: "What you know, and what still waits" },
 };
 
-const lenses: Record<EconomicLens, { name: string; help: string }> = {
+const filters: Record<MapFilter, { name: string; help: string }> = {
+  powers: { name: "Kingdoms", help: "Every kingdom in its own colour." },
+  claims: { name: "Claims", help: "Provinces that more than one throne calls its own. A claim gives a reason for war, or something to settle." },
+  relations: { name: "Relations", help: "From allied to at war." },
+  treaties: { name: "Treaties", help: "The strongest promise between you and each kingdom." },
+  trust: { name: "Trust", help: "How much they believe your word. It moves slowly." },
+  control: { name: "Control", help: "Who holds the ground today." },
+  walls: { name: "Walls", help: "The darker the colour, the harder the siege." },
+  all: { name: "All routes", help: "Yours and those of the kingdoms you know. No route exists on the first day." },
+  own: { name: "Yours", help: "Only the routes of your empire, and those proposed to you." },
+  foreign: { name: "Foreign", help: "Routes that other kingdoms opened between themselves." },
   production: { name: "Potential", help: "What soil, deposits and roads could produce" },
   fertility: { name: "Fertility", help: "How well crops grow" },
   water: { name: "Water", help: "How much water is within reach" },
   development: { name: "Development", help: "Infrastructure of each province today" },
+  resources: { name: "Resources", help: "Deposits you know about, including strategic ones" },
+  stability: { name: "Stability", help: "Calm and restless provinces" },
+  level: { name: "Knowledge", help: "All the techniques a kingdom has mastered." },
+  arms: { name: "Military science", help: "Only what serves armies, walls and weapons." },
+  land: { name: "Land", help: "Relief, biomes, water and old roads." },
+  deposits: { name: "Deposits", help: "The land, with every deposit you know." },
+  knowledge: { name: "Surveyed lands", help: "Send expeditions towards the lands in amber and in shadow." },
 };
 
 export const mapTexts = {
-  biomes, landforms, deposits, rarities, depositStates, traits, modes, lenses,
+  biomes, landforms, deposits, rarities, depositStates, traits, modes, filters,
   modeLabel: "Map mode",
-  lensLabel: "Economic view",
+  filterLabel: "Filter",
   poor: "Low",
   rich: "High",
   tiles: {

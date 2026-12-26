@@ -1,4 +1,4 @@
-import type { AdvancedGood, Funding, TechBranch, TechId, TransportId } from "@/core/types";
+import type { AdvancedGood, Funding, MilitaryPower, TechBranch, TechId, TransportId } from "@/core/types";
 import type { ScienceFactorId, TechStatus } from "@/core/research";
 
 interface TechText { name: string; text: string; story: string }
@@ -67,6 +67,28 @@ const technologies: Record<TechId, TechText> = {
   longRangeExploration: tech("The Far Kit", "Shelters, stills and guides made for a year away from any road.", "Everything in the kit has two uses, except the bell."),
   deepSpaceSignals: tech("The Long Voice", "Signals cross the planet, and the dark beyond it.", "Something answered once. It was our own voice, returned after four years from an unknown direction."),
   orbitalInfrastructure: tech("The High Harbour", "A first permanent platform above the world.", "Its lamps can be seen from every kingdom. Diplomats call it the most expensive letter ever sent."),
+  focusedLight: tech("Focused Light", "Lenses that carry a killing beam across a valley.", "The first lens lit a cooking fire two dunes away. Nobody had asked it to."),
+  pulseSystems: tech("Pulse Systems", "Capacitors that release a month of light in one breath.", "The testing ground is now a lake of glass. Children skate on it in winter."),
+  resonanceWeapons: tech("Resonance Weapons", "Small flying voices that shake a formation apart.", "A choir master found the note. He asked that his name never be linked to it."),
+  mirrorShields: tech("Mirror Shields", "Surfaces that give an attack back to its sender.", "The first soldier to carry one asked for a comb as well."),
+  compositePlates: tech("Composite Plates", "Layers of crystal, cloth and metal that share a blow.", "The inventor wore the first set to dinner, every day, for a year."),
+  hoverArmour: tech("Hover Armour", "Armoured riders that never touch the sand.", "The dunes keep no tracks of them. Neither do the enemy reports."),
+  walkerEngineering: tech("Walker Engineering", "Legs of alloy for ground where wheels give up.", "The first walker refused to climb the palace steps. The engineers called it modest."),
+  sentinelPlatforms: tech("Sentinel Platforms", "Moving bastions that carry their own shade and shield.", "A platform was once left on guard by mistake. It held an empty pass for six weeks."),
+  adaptiveShells: tech("Adaptive Shells", "Armour that learns from each hit and hardens before the next.", "Old shells are kept in a hall. Their scars are read like letters."),
+  modularWeapons: tech("Modular Weapons", "One frame, many tools. A soldier changes role in a minute.", "The parts fit so well that the armouries lost count of what they owned."),
+  reinforcedWorks: tech("Reinforced Works", "Deep foundations, blast curtains and the charges that defeat them.", "The same guild builds the walls and the charges. It never says which are better."),
+  tacticalPrediction: tech("Tactical Prediction", "Engines that play a battle a thousand times before dawn.", "It lost its first game to a shepherd. The shepherd now advises the general staff."),
+  battlefieldCoordination: tech("Battlefield Coordination", "Every company hears the same order at the same instant.", "The silence of the first drill frightened the horses more than any trumpet."),
+  droneNetworks: tech("Drone Networks", "A thousand small eyes that agree on what they see.", "They are called home at dusk by a bell that only they can hear."),
+  supplyNetworks: tech("Supply Networks", "Depots, tallies and wells placed where an army will need them.", "A clerk redrew the map in meals instead of days. The generals never went back."),
+  guidedConvoys: tech("Guided Convoys", "Caravans that follow a beacon and warn each other of danger.", "The beacons sing at night. Travellers use them to find sleep as well as the way."),
+  expeditionaryLogistics: tech("Expeditionary Logistics", "Everything an army needs, carried by the army itself.", "The motto of the corps is short: nobody walks back for salt."),
+  battlefieldMedicine: tech("Battlefield Medicine", "Tents, thread and calm hands close to the line.", "The first surgeon asked for silence and was given a drummer. It worked."),
+  medicalNetworks: tech("Medical Networks", "Healers linked from the front to the great infirmaries.", "A wound seen at noon is discussed in Memses before evening."),
+  crystalResonance: tech("Crystal Resonance", "Old crystals hold a pattern. Struck gently, they give it back.", "The oldest one repeats a single word. Scholars disagree about its politeness."),
+  lostNepharianEngineering: tech("Lost Nepharian Engineering", "Joints without mortar, cranes without rope, as the ancestors made them.", "The plans were on the back of a poem. The poem was better known."),
+  precursorTechnology: tech("Precursor Technology", "A complete machine of the first builders, understood at last.", "It had been working all along. It was only waiting to be asked."),
 };
 
 const branches: Record<TechBranch, { name: string; text: string }> = {
@@ -74,12 +96,24 @@ const branches: Record<TechBranch, { name: string; text: string }> = {
   materials: { name: "Materials and Industry", text: "Stone, building costs and processed goods." },
   transport: { name: "Transportation and Logistics", text: "Caravans, provinces and movement." },
   agriculture: { name: "Agriculture and Environment", text: "Food and water in a dry world." },
-  military: { name: "Military Engineering", text: "Armies, defence and new troops." },
+  military: { name: "Military Engineering", text: "Defence, works and the art of war." },
+  arms: { name: "Advanced Weapons", text: "Light, pulse and resonance." },
+  armoured: { name: "Armoured Units", text: "Plates, walkers and moving bastions." },
   medicine: { name: "Medicine and Biology", text: "Longer lives and hardier people." },
   computing: { name: "Computing and Reasoning Engines", text: "Administration, research and intelligence." },
   archaeology: { name: "Archaeology and Ancient Technology", text: "What the first builders knew. Needs discoveries." },
   architecture: { name: "Architecture and Cities", text: "Homes, prosperity and monuments." },
   space: { name: "Space and Far Exploration", text: "Sight, expeditions and prestige." },
+};
+
+const powers: Record<MilitaryPower, { name: string; text: string }> = {
+  forecast: { name: "Battle forecast", text: "Estimates before a battle also show expected losses." },
+  fieldHospital: { name: "Field hospitals", text: "Part of the wounded return to the ranks after a battle." },
+  supplyDepots: { name: "Supply depots", text: "Armies near your land lose less supply." },
+  breachCharges: { name: "Breach charges", text: "Siege engines open walls faster." },
+  convoyGuard: { name: "Guarded convoys", text: "Bandits hesitate before attacking your routes." },
+  rearguard: { name: "Rearguard", text: "Your armies retreat with fewer losses." },
+  quickMuster: { name: "Quick muster", text: "New troops are ready one week sooner." },
 };
 
 const goods: Record<AdvancedGood, { name: string; text: string }> = {
@@ -118,10 +152,10 @@ const funding: Record<Funding, { name: string; text: string }> = {
 };
 
 export const technologyTexts = {
-  technologies, branches, goods, transports, factors, statuses, funding,
+  technologies, branches, powers, goods, transports, factors, statuses, funding,
   tabs: { tree: "Technology tree", research: "Research", known: "Known techniques" },
   sections: "Technology sections",
-  intro: "Ten traditions of science. No branch is required, and each one leads the empire somewhere else.",
+  intro: "Twelve traditions of science. No branch is required, and each one leads the empire somewhere else.",
   hint: "Drag to move. Choose a technique to see what it opens. The turquoise lines are paths you have already travelled.",
   allBranches: "All branches", showBranch: "Show",
   ages: { 1: "Foundations", 2: "Craft", 3: "Mastery", 4: "Frontier", 5: "Wonder" },
@@ -144,6 +178,7 @@ export const technologyTexts = {
   ours: "Your empire", leaders: "Learning of the known world", leaderNote: "Estimates from envoys and merchants.",
   unlock: {
     building: (name: string) => `New building: ${name}`, level: (name: string) => `${name}: one more level`, unit: (name: string) => `New troops: ${name}`,
+    power: (name: string) => `New military ability: ${name}`,
     good: (name: string) => `New goods: ${name}`, transport: (name: string) => `New transport: ${name}`,
   },
   refusals: {

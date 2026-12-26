@@ -89,6 +89,17 @@ export class CameraController {
     if (next === 0) this.glideTo({}, 250);
   }
 
+  /** Cadre un tracé entier dans la place que le panneau laisse libre, sans jamais trop s'approcher. */
+  frame(points: readonly { x: number; y: number }[], duration = 700): void {
+    if (points.length === 0) return;
+    const [xs, ys] = [points.map(({ x }) => x), points.map(({ y }) => y)];
+    const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const [width, height] = [this.scene.scale.width / this.pixelRatio, this.scene.scale.height / this.pixelRatio];
+    // La légende et les commandes occupent les bords.
+    const zoom = Math.min(CAMERA.focusZoom, (width - this.inset - 340) / Math.max(1, right - left), (height - 260) / Math.max(1, bottom - top));
+    this.focusOn({ x: (left + right) / 2, y: (top + bottom) / 2 }, zoom, duration);
+  }
+
   /** Place un lieu au centre de la zone restée visible. */
   focusOn({ x, y }: Point, zoom = this.view.zoom, duration?: number): void {
     this.glideTo({ x: x + this.inset / 2 / zoom, y, zoom }, duration);

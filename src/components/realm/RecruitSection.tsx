@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
-import { COMPANY, UNITS, canMuster, checkRecruit, kingdomOf, landsOf, manpowerCap, menOf, armyCosts, recruitCost, recruitSlots, type UnitDefinition } from "@/core/realm";
+import { COMPANY, UNITS, UNIT_CATEGORIES, canMuster, checkRecruit, kingdomOf, landsOf, manpowerCap, menOf, armyCosts, recruitCost, recruitSlots, recruitWeeks, type UnitDefinition } from "@/core/realm";
 import type { ProvinceId, UnitId } from "@/core/types";
 import { formatNumber, formatTenth, t } from "@/i18n";
 import { describeRecruitRefusal, landName, unitRequirements, weeksText } from "@/i18n/describeRealm";
+import { grandTexts } from "@/i18n/grandTexts";
 import { useGameUi } from "@/state/GameUiProvider";
 import { Explain } from "@/components/dynasty/Explain";
 import { Order, Pick, Price } from "./parts";
@@ -31,7 +32,7 @@ export function ForcesSummary() {
   );
 }
 
-/** Instruction en cours, puis les huit armes et ce que chacune fait bien. */
+/** Instruction en cours, puis les quatorze armes, par famille, et ce que chacune fait bien. */
 export function RecruitSection() {
   const { campaign, realm, playerId, week, order } = useRealm();
   const { recruiting } = useGameUi();
@@ -59,7 +60,12 @@ export function RecruitSection() {
       <section>
         <h3>{text.order}</h3>
         {places.length > 1 && <Pick label={text.where} value={landId} options={places.map(({ id, name }) => [id, name])} onPick={setPlace} />}
-        <ul className="units">{UNITS.map((unit) => <li key={unit.id}><UnitCard unit={unit} landId={landId} /></li>)}</ul>
+        {UNIT_CATEGORIES.map((category) => (
+          <section key={category} className="unit-category">
+            <h4>{grandTexts.army.categories[category]}</h4>
+            <ul className="units">{UNITS.filter((unit) => unit.category === category).map((unit) => <li key={unit.id}><UnitCard unit={unit} landId={landId} /></li>)}</ul>
+          </section>
+        ))}
       </section>
     </>
   );
@@ -73,7 +79,8 @@ const describeEdge = ({ beats, terrain }: UnitDefinition): readonly string[] => 
 function UnitCard({ unit, landId }: { unit: UnitDefinition; landId: ProvinceId }) {
   const { campaign, playerId, order } = useRealm();
   const [companies, setCompanies] = useState(1);
-  const { id, role, attack, defence, speed, siege, capacity, weeks, upkeep, requires } = unit;
+  const { id, role, attack, defence, speed, siege, capacity, upkeep, requires, range, discipline, hunger } = unit;
+  const weeks = recruitWeeks(campaign, playerId, id);
   const men = companies * COMPANY;
   const refusal = checkRecruit(campaign, playerId, landId, id, men);
   const { name, role: about } = t.realm.units[id];
@@ -82,10 +89,10 @@ function UnitCard({ unit, landId }: { unit: UnitDefinition; landId: ProvinceId }
       <header><h4>{name}</h4><span>{t.realm.roles[role]}</span></header>
       <p>{about}</p>
       <dl className="unit-stats">
-        {[[text.attack, attack], [text.defence, defence], [text.speed, formatTenth(speed)], [text.siege, formatTenth(siege)]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        {[[text.attack, attack], [text.defence, defence], [text.speed, formatTenth(speed)], [text.siege, formatTenth(siege)], [text.range, range], [text.discipline, discipline], [text.hunger, `${formatTenth(hunger)}×`]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       {describeEdge(unit).length > 0 && <p className="effect">{describeEdge(unit).join(". ")}</p>}
-      <p className="note">{text.capacity}: {formatNumber(capacity)}{requires.length > 0 && `. ${text.requirement}: ${unitRequirements(id)}`}</p>
+      <p className="note">{text.capacity}: {formatNumber(capacity)}{(requires.length > 0 || unitRequirements(id) !== "") && `. ${text.requirement}: ${unitRequirements(id)}`}</p>
       <div className="quantity">
         <button type="button" className="round-button" aria-label={`− ${name}`} disabled={companies <= 1} onClick={() => setCompanies(companies - 1)}><Icon name="minus" size={18} /></button>
         <output>{t.realm.men(formatNumber(men))}</output>

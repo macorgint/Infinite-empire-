@@ -26,9 +26,10 @@ button.kingdom-link:hover { color: var(--turquoise-dark); }
 
 /* Couleur d'une relation, avec toujours son nom à côté. */
 [data-relation="friendly"] { --stance: #2f8f4e; }
-[data-relation="cooperative"] { --stance: #6f9a35; }
+[data-relation="allied"] { --stance: #1f7a8c; }
+[data-relation="cordial"] { --stance: #6f9a35; }
 [data-relation="neutral"] { --stance: var(--gold); }
-[data-relation="suspicious"] { --stance: #c97722; }
+[data-relation="wary"] { --stance: #c97722; }
 [data-relation="hostile"] { --stance: var(--carnelian); }
 [data-relation="atWar"] { --stance: #6d1420; }
 .relation { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; white-space: nowrap; }

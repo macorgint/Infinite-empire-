@@ -8,7 +8,8 @@ import { DETAIL, CAMERA } from "../config/constants";
 import { GroundPainter } from "./ground/GroundPainter";
 import { groundSource } from "./ground/fields";
 import { tilesIn } from "./hexArt";
-import { ECONOMIC_LENSES, LENS_COLORS, MAP_MODES, createMapPlan, lensColor } from "./mapPlan";
+import { knownLanes } from "./routePlan";
+import { ECONOMIC_LENSES, LENS_COLORS, MAP_FILTERS, MAP_MODES, createMapPlan, lensColor } from "./mapPlan";
 import { createRealmTracer, createTerritories, roundLoop, traceLoops } from "./territories";
 
 // Seul le navigateur connaît Path2D ; les contours eux-mêmes se vérifient sans lui.
@@ -121,7 +122,7 @@ describe("plans de la carte", () => {
     const { washes } = plan(fresh, "diplomatic");
     expect(Object.keys(washes)).toHaveLength(Object.values(fresh.realm.lands).filter(({ ownerId }) => ownerId !== null).length);
     expect(plan(fresh, "military").washes[SEAT]).toBeDefined();
-    expect(plan(fresh, "stability").washes[SEAT]).toBeDefined();
+    expect(plan(fresh, "economic", "stability").washes[SEAT]).toBeDefined();
   });
 });
 
@@ -192,7 +193,29 @@ describe("peinture du sol", () => {
     // Une tuile d'écran prend environ un quart de seconde ; la marge couvre une machine chargée.
     expect(performance.now() - start).toBeLessThan(3_000);
     const mark = performance.now();
-    for (let run = 0; run < 20; run++) plan(fresh, "resources");
+    for (let run = 0; run < 20; run++) plan(fresh, "economic", "resources");
     expect((performance.now() - mark) / 20).toBeLessThan(60);
+  });
+});
+
+describe("lectures de la version 10", () => {
+  it("chaque lecture et chacun de ses filtres donne un plan complet", () => {
+    for (const mode of MAP_MODES) {
+      for (const filter of MAP_FILTERS[mode]) {
+        const drawn = createMapPlan(fresh, index, mode, filter);
+        expect(drawn, `${mode}/${filter}`).toBeDefined();
+        expect(JSON.stringify(drawn), `${mode}/${filter}`).not.toMatch(/undefined|NaN/);
+      }
+    }
+  });
+
+  it("une lecture sans filtre choisi prend la première", () => {
+    for (const mode of MAP_MODES) expect(plan(fresh, mode)).toEqual(createMapPlan(fresh, index, mode, MAP_FILTERS[mode][0]));
+  });
+});
+
+describe("routes sur la carte", () => {
+  it("aucune ligne ne se dessine au premier jour", () => {
+    expect(knownLanes(fresh)).toEqual([]);
   });
 });

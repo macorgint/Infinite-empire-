@@ -4,17 +4,17 @@ import type { Campaign, KingdomId, ProvinceId, Realm, Treaty, TreatyKind, War } 
 import { editRealm, editTreaty, report, takeRealmId, withRealm } from "./edit";
 import { GOVERNMENTS } from "./governments";
 import {
-  activeTreaties, areAtWar, areComrades, distanceToSeat, hopsIn, involves, kingdomOf, landsOf, nameOfKingdom, openWars, otherParty, overlordOf, sum, thisWeek, treatyBetween,
+  activeTreaties, areAtWar, areComrades, hopsIn, involves, kingdomOf, landsOf, nameOfKingdom, openWars, otherParty, overlordOf, sum, thisWeek, treatyBetween,
 } from "./query";
-import { shame } from "./relations";
+import { shame, shiftTrust } from "./relations";
 
 /** Durée d'un traité, en semaines ; nulle quand il n'a pas de terme. */
 export const TREATY_WEEKS: Readonly<Record<TreatyKind, number | null>> = {
-  nonAggression: 45, alliance: null, defensivePact: 60, militaryAccess: 36, trade: 60, vassalage: null, marriage: null, truce: 27, reparations: 27,
+  nonAggression: 45, alliance: null, defensivePact: 60, militaryAccess: 36, trade: 60, vassalage: null, marriage: null, truce: 27, reparations: 27, science: 54, passage: 36,
 };
 /** Relation perdue quand on reprend sa parole. */
 export const BREACH_WEIGHT: Readonly<Record<TreatyKind, number>> = {
-  nonAggression: 24, alliance: 30, defensivePact: 22, militaryAccess: 8, trade: 14, vassalage: 34, marriage: 26, truce: 36, reparations: 24,
+  nonAggression: 24, alliance: 30, defensivePact: 22, militaryAccess: 8, trade: 14, vassalage: 34, marriage: 26, truce: 36, reparations: 24, science: 10, passage: 6,
 };
 const LASTING: ReadonlySet<TreatyKind> = new Set(["marriage"]);
 const ENDED_KEPT = 24;
@@ -22,14 +22,14 @@ const ENDED_KEPT = 24;
 /** Part du revenu qu'un vassal verse à son suzerain. */
 export const TRIBUTE_SHARE = 0.18;
 
-/** Revenu que chaque partie tire d'un accord de commerce, selon les deux économies et la route. */
+/** Revenu que deux royaumes tireraient chacun d'une route commune, selon les deux économies et la route. */
 export function tradeRevenue(campaign: Campaign, a: KingdomId, b: KingdomId): number {
   const { realm, capital } = campaign;
   const weightOf = (id: KingdomId) => (id === realm.playerId ? 4 + capital.level * 2 : 0) + sum(landsOf(realm, id).map(({ development, traits }) => 1 + development * 1.5 + (traits.includes("crossroads") ? 2 : 0)));
   const distance = hopsIn(realm, kingdomOf(realm, a).capitalId).get(kingdomOf(realm, b).capitalId) ?? 8;
   const traders = [a, b].map((id) => (id === realm.playerId ? 0 : GOVERNMENTS[kingdomOf(realm, id).government].trade));
   // Les caravanes se partagent entre les partenaires : une dixième route rapporte moins que la première.
-  const busy = Math.max(...[a, b].map((id) => activeTreaties(realm, id).filter(({ kind }) => kind === "trade").length));
+  const busy = Math.max(...[a, b].map((id) => realm.lanes.filter(({ from, to }) => from === id || to === id).length));
   return Math.max(4, Math.round((1 / (1 + Math.max(0, busy - 2) * 0.15)) * (6 + Math.sqrt(weightOf(a) * weightOf(b)) * 0.9) * (1.15 - distance * 0.07) * (1 + sum(traders) / 200)));
 }
 
@@ -40,7 +40,8 @@ export function sign(campaign: Campaign, kind: TreatyKind, parties: readonly [Ki
   if (treatyBetween(campaign.realm, ...parties, kind)) return campaign;
   const [id, counted] = takeRealmId(campaign.realm, "treaty");
   const weeks = options.weeks ?? TREATY_WEEKS[kind];
-  const weekly = options.weekly ?? (kind === "trade" ? tradeRevenue(campaign, ...parties) : 0);
+  // Un accord de commerce ouvre les marchés et baisse les droits : les routes, elles, restent à créer.
+  const weekly = options.weekly ?? 0;
   const treaty: Treaty = { id, kind, parties, start: week, end: weeks === null ? null : week + weeks, weekly, status: "active", brokenBy: null, endedWeek: null };
   let realm: Realm = { ...counted, treaties: [...counted.treaties, treaty] };
   // Une alliance contient déjà ce que promettent les pactes plus modestes.
@@ -50,8 +51,8 @@ export function sign(campaign: Campaign, kind: TreatyKind, parties: readonly [Ki
   if (kind !== "truce" && kind !== "reparations") {
     realm = report(realm, week, isOurs ? "treatySigned" : "treatyAbroad", "diplomacy", { weight: isOurs ? 2 : 1, tone: isOurs ? "good" : "plain", kingdoms: parties, detail: kind });
   }
+  if (kind !== "truce" && kind !== "reparations") realm = shiftTrust(realm, ...parties, 4);
   let next = withRealm(campaign, realm);
-  if (kind === "trade" && isOurs) next = openRoute(next, treaty);
   if (isOurs && (kind === "alliance" || kind === "vassalage" || kind === "trade" || kind === "defensivePact" || kind === "nonAggression")) {
     const other = nameOfKingdom(realm, otherParty(treaty, playerId));
     const event = kind === "alliance" ? "alliance" : kind === "vassalage" ? (parties[0] === playerId ? "vassal" : "submission") : "treaty";
@@ -65,24 +66,11 @@ const dropWeaker = (realm: Realm, [a, b]: readonly [KingdomId, KingdomId], week:
   treaties: realm.treaties.map((treaty) => (treaty.status === "active" && kinds.includes(treaty.kind) && involves(treaty, a) && involves(treaty, b) ? { ...treaty, status: "expired", endedWeek: week } : treaty)),
 });
 
-/** Ouvre la route de caravanes d'un accord : le trésor la compte avec les autres routes. */
-function openRoute(campaign: Campaign, treaty: Treaty): Campaign {
-  const { realm, economy } = campaign;
-  const partner = kingdomOf(realm, otherParty(treaty, realm.playerId));
-  const seat = kingdomOf(realm, realm.playerId);
-  return {
-    ...campaign,
-    economy: {
-      ...economy,
-      routes: [...economy.routes, {
-        id: treaty.id, kind: partner.kind === "local" ? "independent" : "foreign", from: seat.seatId, to: partner.seatId, partner: partner.id,
-        exports: {}, imports: {}, revenue: treaty.weekly, risk: Math.min(90, distanceToSeat(realm, realm.lands[partner.capitalId]!, realm.playerId) * 12), status: "active",
-      }],
-    },
-  };
-}
-
-/** Accorde les routes du trésor avec les traités : une route sans accord disparaît, une route en guerre s'interrompt. */
+/**
+ * Accorde les anciennes routes du trésor avec les traités. Depuis la version 10, un accord n'ouvre plus
+ * de route : celles des parties plus anciennes vivent jusqu'au terme de leur traité.
+ * Une route sans accord disparaît, une route en guerre s'interrompt.
+ */
 export function settleRoutes(campaign: Campaign): Campaign {
   const { economy, realm } = campaign;
   const routes = economy.routes.flatMap((route) => {
@@ -148,7 +136,9 @@ export function mayEnter(realm: Realm, id: KingdomId, landId: ProvinceId): boole
   const { ownerId, occupierId } = realm.lands[landId]!;
   const holder = occupierId ?? ownerId;
   if (holder === null || holder === id || (ownerId !== null && ownerId === id)) return true;
-  return areAtWar(realm, id, holder) || areComrades(realm, id, holder) || treatyBetween(realm, id, holder, "alliance", "militaryAccess", "vassalage") !== undefined;
+  return areAtWar(realm, id, holder) || areComrades(realm, id, holder) || treatyBetween(realm, id, holder, "alliance", "militaryAccess", "vassalage") !== undefined
+    // Le droit de passage n'engage que celui qui l'offre : il vient en premier dans le traité.
+    || activeTreaties(realm, id).some(({ kind, parties }) => kind === "passage" && parties[0] === holder && parties[1] === id);
 }
 
 export const isInWar = (realm: Realm, war: War, id: KingdomId): boolean => openWars(realm, id).includes(war);

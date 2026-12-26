@@ -5,11 +5,22 @@ import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import { shortageOf } from "@/components/economy/stockState";
 import type { ResourceId, ResourceStock } from "@/core/types";
-import { formatAmount, formatChange, t } from "@/i18n";
+import { summarizeRealm } from "@/core/selectors";
+import { formatAmount, formatChange, formatNumber, t } from "@/i18n";
+import { stageTexts } from "@/i18n/stageTexts";
 import { useCampaign } from "@/state/CampaignProvider";
+import { useGameUi } from "@/state/GameUiProvider";
+import { useWorld } from "@/state/WorldProvider";
+import { Affairs } from "./Affairs";
+import { TimeControls } from "./TimeControls";
 
-export function ResourceBar() {
-  const { stocks } = useCampaign();
+const { top } = stageTexts;
+
+/** Barre du haut : le temps, les réserves, la population et les affaires qui attendent. */
+export function TopBar() {
+  const { stocks, campaign } = useCampaign();
+  const { world } = useWorld();
+  const { openEconomy } = useGameUi();
   const [openId, setOpenId] = useState<ResourceId | null>(null);
 
   // Au doigt, l'info-bulle s'ouvre d'un appui et se ferme au suivant.
@@ -28,6 +39,7 @@ export function ResourceBar() {
   return (
     <header className="topbar">
       <h1 className="brand">{t.brand}</h1>
+      <TimeControls />
       <ul className="resources" aria-label={t.resourceBar.label}>
         {stocks.map((stock) => (
           <ResourceItem
@@ -37,7 +49,17 @@ export function ResourceBar() {
             onToggle={() => setOpenId(openId === stock.id ? null : stock.id)}
           />
         ))}
+        <li className="resource" data-resource="people">
+          <button type="button" title={top.populationText} onClick={() => openEconomy("population")}>
+            <Icon name="people" size={28} />
+            <span className="resource-text">
+              <span className="resource-name">{top.population}</span>
+              <span className="resource-value">{formatNumber(summarizeRealm(world.settlements, campaign).population)}</span>
+            </span>
+          </button>
+        </li>
       </ul>
+      <Affairs />
     </header>
   );
 }

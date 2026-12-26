@@ -55,7 +55,7 @@ const sources: Record<BaseSource, string> = {
   taxes: "Taxes",
   crownLands: "Crown lands",
   oreSales: "Ore and salt sales",
-  tolls: "Road tolls",
+  embassies: "Ambassadors and embassies", tolls: "Road tolls",
   boons: "Discoveries and techniques",
   mines: "Open deposits",
   research: "Research funding",

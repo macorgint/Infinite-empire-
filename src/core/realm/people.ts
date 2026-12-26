@@ -1,3 +1,5 @@
+import { unsettleThrone } from "./court";
+import { decideIn } from "./decisions";
 import { drawAdult } from "@/core/dynasty/generation";
 import { ageHealth } from "@/core/dynasty/health";
 import { ADULT_AGE, ageAt, isBirthday } from "@/core/dynasty/time";
@@ -71,7 +73,8 @@ export function succeed(campaign: Campaign, id: KingdomId): Campaign {
     stability: clamp(kingdom.stability - (isShaken ? succession : 4), 5, 100), crisisUntil: isShaken ? week + CRISIS_WEEKS : kingdom.crisisUntil,
   });
   realm = report(realm, week, isShaken ? "successionCrisis" : "newRuler", "politics", { weight: isShaken ? 2 : 1, kingdoms: [id], detail: next.name });
-  return withRealm(campaign, realm);
+  realm = decideIn(realm, week, id, "newRuler", isShaken ? "unrest" : "temper", null, next.name);
+  return unsettleThrone(withRealm(campaign, realm), id, isShaken);
 }
 
 /** Anniversaires des cours étrangères : les mêmes règles de santé que dans la dynastie du joueur. */

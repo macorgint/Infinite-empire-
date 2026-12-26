@@ -6,7 +6,7 @@ import type { UnitId } from "./geopolitics";
 import type { AdvancedGood, TransportId } from "./trade";
 
 export type TechBranch =
-  | "energy" | "materials" | "transport" | "agriculture" | "military" | "medicine" | "computing" | "archaeology" | "architecture" | "space";
+  | "energy" | "materials" | "transport" | "agriculture" | "military" | "arms" | "armoured" | "medicine" | "computing" | "archaeology" | "architecture" | "space";
 
 export type TechId =
   | "solarCollection" | "crystalCells" | "atmosphericEnergy" | "powerGrid" | "crystalConversion" | "experimentalReactors"
@@ -18,6 +18,13 @@ export type TechId =
   | "predictiveAdministration" | "scientificSimulation" | "imperialNetworks" | "autonomousIndustry" | "strategicIntelligence" | "councilOfVoices"
   | "materialAnalysis" | "ancientEngineering" | "forgottenInfrastructure" | "preDynasticArchives" | "lostEnergy"
   | "climateBuildings" | "monumentalEngineering" | "urbanNetworks" | "selfSustainingCity"
+  | "focusedLight" | "pulseSystems" | "resonanceWeapons" | "mirrorShields"
+  | "compositePlates" | "hoverArmour" | "walkerEngineering" | "sentinelPlatforms" | "adaptiveShells"
+  | "modularWeapons" | "reinforcedWorks"
+  | "tacticalPrediction" | "battlefieldCoordination" | "droneNetworks"
+  | "supplyNetworks" | "guidedConvoys" | "expeditionaryLogistics"
+  | "battlefieldMedicine" | "medicalNetworks"
+  | "crystalResonance" | "lostNepharianEngineering" | "precursorTechnology"
   | "orbitalObservation" | "longRangeExploration" | "deepSpaceSignals" | "orbitalInfrastructure";
 
 export type TechTier = 1 | 2 | 3 | 4 | 5;
@@ -29,7 +36,11 @@ export type TechUnlock =
   | { kind: "level"; type: BuildingType }
   | { kind: "unit"; unit: UnitId }
   | { kind: "good"; good: AdvancedGood }
-  | { kind: "transport"; transport: TransportId };
+  | { kind: "transport"; transport: TransportId }
+  /** Pouvoir militaire nouveau : une façon d'agir, pas un chiffre. */
+  | { kind: "power"; power: MilitaryPower };
+
+export type MilitaryPower = "forecast" | "fieldHospital" | "supplyDepots" | "breachCharges" | "convoyGuard" | "rearguard" | "quickMuster";
 
 /** Règle d'une technique. Son nom et son histoire sont dans les textes de l'interface. */
 export interface Technology {

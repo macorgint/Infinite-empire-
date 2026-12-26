@@ -82,7 +82,7 @@ export function foundHouses(dynasty: Dynasty, seed: string, week: number): { dyn
     const elder = add({ age: age + 26, origin, focus, strength: 1 });
     next = editCharacter(next, elder.id, { deathWeek: week - random.int(20, 90), health: 0 });
     const head = add({ age, origin, focus, strength: 1, parents: [elder.id], opinion: random.int(0, 18) });
-    const partner = add({ gender: head.gender === "woman" ? "man" : "woman", age: age - random.int(0, 6), origin: random.pick(KINDS).origin, opinion: random.int(-4, 14) }, { spouse: head.id });
+    const partner = add({ gender: head.gender === "female" ? "male" : "female", age: age - random.int(0, 6), origin: random.pick(KINDS).origin, opinion: random.int(-4, 14) }, { spouse: head.id });
     next = editCharacter(next, head.id, { spouse: partner.id });
     add({ age: age - random.int(5, 11), origin, focus: random.pick(["scholarship", "military", "charisma"] as const), parents: [elder.id] });
     for (let child = 0; child < 3; child++) {

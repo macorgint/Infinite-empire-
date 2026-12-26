@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BattleList } from "@/components/realm/Battles";
+import { WarFriends } from "@/components/realm/WarFriends";
 import { Balance, Choices, KingdomLinks, Order, Price, Why } from "@/components/realm/parts";
 import { useRealm } from "@/components/realm/useRealm";
 import { Facts } from "@/components/ui/Facts";
@@ -9,18 +10,19 @@ import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import { ViewSheet } from "@/components/ui/ViewSheet";
 import {
-  TERMS_COST, acceptsTerms, armiesIn, assaultRatio, judgePeace, kingdomOf, openWars, possibleTerms, scoreFor, siegeWeeks, sideOf, termPrice, warScore, wearinessOf,
+  TERMS_COST, acceptsTerms, armiesIn, reliefNear, assaultRatio, judgePeace, kingdomOf, openWars, possibleTerms, scoreFor, siegeWeeks, sideOf, termPrice, warScore, wearinessOf,
 } from "@/core/realm";
 import { missingFor } from "@/core/economy";
 import type { PeaceTerm, Siege, SiegeDefence, SiegeTactic, War, WearinessCause } from "@/core/types";
 import { formatNumber, formatTenth, formatSigned, t } from "@/i18n";
 import { describeAmounts } from "@/i18n/capitalTexts";
-import { describeTerm, describeTermFor, kingdomName, landName, weeksText } from "@/i18n/describeRealm";
+import { stageTexts } from "@/i18n/stageTexts";
+import { armyName, describeTerm, describeTermFor, kingdomName, landName, weeksText } from "@/i18n/describeRealm";
 import { useGameUi } from "@/state/GameUiProvider";
 
 const text = t.realm.war;
 const TACTICS: readonly SiegeTactic[] = ["blockade", "engines"];
-const DEFENCES: readonly SiegeDefence[] = ["hold", "ration", "harass"];
+const DEFENCES: readonly SiegeDefence[] = ["hold", "ration", "harass", "evacuate"];
 
 /** Guerres en cours, sièges et négociations. */
 export function WarView() {
@@ -114,6 +116,7 @@ function WarCard({ war }: { war: War }) {
         </div>
         {ownLead === playerId ? <Negotiation war={war} foeId={foeLead} campaign={campaign} /> : <p className="note">{text.ally(kingdomName(realm, ownLead))}</p>}
       </div>
+      <WarFriends war={war} />
       <h4>{text.sieges}</h4>
       {sieges.length === 0 ? <p className="note">{text.noSieges}</p> : sieges.map((siege) => <SiegeCard key={siege.id} siege={siege} war={war} />)}
       {battles.length > 0 && <><h4>{text.battles}</h4><BattleList battles={battles.slice(0, 5)} /></>}
@@ -160,6 +163,7 @@ function SiegeCard({ siege, war }: { siege: Siege; war: War }) {
   const isStorming = camp.some(({ order: given }) => given === "assault");
   const missing = missingFor(campaign.stocks, TERMS_COST);
   const wouldAccept = acceptsTerms(campaign, siege);
+  const relief = reliefNear(realm, siege);
   return (
     <article className="siege">
       <h5>{landName(realm, landId)}</h5>
@@ -168,6 +172,7 @@ function SiegeCard({ siege, war }: { siege: Siege; war: War }) {
         <Meter label={text.breach} value={Math.round(breach)} max={100} tone="carnelian" />
         <Meter label={text.stores} value={Math.round(stores)} max={100} tone="gold" />
       </div>
+      {relief.length > 0 && <p className={isOurs ? "warning" : "note"}>{stageTexts.siege.relief(relief.map((army) => armyName(realm, army)).join(", "))}</p>}
       {isOurs && (
         <>
           <Choices label={text.tactic} options={TACTICS.map((option) => ({ id: option, ...t.realm.siegeTactics[option] }))} current={tactic} onChoose={(next) => order({ kind: "siegeTactic", siegeId: id, tactic: next })} />

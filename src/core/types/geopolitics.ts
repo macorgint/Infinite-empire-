@@ -1,5 +1,9 @@
+import type { MilitaryTrait } from "./commanders";
+import type { Council } from "./council";
 import type { Character, CharacterId } from "./dynasty";
+import type { TechId } from "./research";
 import type { ResourceId, Stocks } from "./resources";
+import type { GoodId } from "./trade";
 import type { CultureId, DevelopmentLevel, NaturalBarrier, PowerId, PowerKind, ProvinceId, SettlementId, StrategicTrait, TerrainType } from "./world";
 
 /*
@@ -112,25 +116,84 @@ export interface Kingdom {
   lastPeace: number | null;
   armiesRaised: number;
   fallenWeek: number | null;
+  /** Techniques d'un royaume étranger ; celles du joueur restent dans sa recherche. */
+  techs: readonly TechId[];
+  study: { id: TechId; points: number } | null;
+  /** Dernières décisions et leurs raisons : une cour étrangère n'agit jamais sans motif. */
+  decisions: readonly Decision[];
+}
+
+export type DecisionKind = "war" | "peace" | "treaty" | "refusal" | "recruit" | "work" | "expand" | "study" | "lane" | "rivalry" | "complaint" | "vote" | "embassy" | "aid" | "newRuler";
+export type DecisionReason =
+  | "claim" | "weakNeighbour" | "ambition" | "threat" | "sharedEnemy" | "friendship" | "need" | "weariness" | "victory" | "defeat" | "distrust" | "grievance" | "wealth" | "temper"
+  | "defence" | "unrest" | "relation" | "interest" | "obligation" | "strength" | "commerce" | "policy" | "aggression";
+export interface Decision {
+  week: number;
+  kind: DecisionKind;
+  reason: DecisionReason;
+  targetId: KingdomId | null;
+  detail: string | null;
 }
 
 /* ---------- Relations et traités ---------- */
 
-export type RelationStatus = "friendly" | "cooperative" | "neutral" | "suspicious" | "hostile" | "atWar";
+export type RelationStatus = "allied" | "friendly" | "cordial" | "neutral" | "wary" | "hostile" | "atWar";
 /** Souvenirs, qui s'effacent. */
 export type MemoryCause =
   | "envoy" | "gift" | "refusal" | "warning" | "threat" | "demand" | "yielded" | "ultimatum" | "brokenTreaty" | "war" | "conquest"
-  | "aid" | "desertion" | "settlement" | "event" | "expansion" | "intrigue" | "wedding" | "commerce" | "smuggling" | "embargo";
+  | "aid" | "desertion" | "settlement" | "event" | "expansion" | "intrigue" | "wedding" | "commerce" | "smuggling" | "embargo" | "embassy" | "council" | "rivalry";
 /** Situations, recalculées chaque fois. */
 export type SituationCause =
-  | "temper" | "culture" | "rivalry" | "trade" | "friendship" | "alliance" | "kinship" | "vassalage" | "sharedEnemy" | "claims" | "border" | "fear" | "reputation" | "science";
+  | "temper" | "culture" | "oldRivalry" | "trust" | "trade" | "friendship" | "alliance" | "kinship" | "vassalage" | "sharedEnemy" | "claims" | "border" | "fear" | "reputation" | "science";
 export type RelationCause = MemoryCause | SituationCause;
+
+export type GrievanceCause = "war" | "conquest" | "brokenTreaty" | "smuggling" | "threat" | "desertion" | "embargo";
+/** Tort précis, avec son auteur : il fonde une plainte, une réparation ou une guerre. */
+export interface Grievance {
+  cause: GrievanceCause;
+  /** Royaume qui a causé le tort. */
+  by: KingdomId;
+  week: number;
+  /** De 1 à 30. */
+  weight: number;
+}
 
 export interface Relation {
   marks: readonly Mark<MemoryCause>[];
+  /** Confiance dans la parole donnée, de 0 à 100. Elle bouge bien plus lentement que l'humeur. */
+  trust: number;
+  grievances: readonly Grievance[];
 }
 
-export type TreatyKind = "nonAggression" | "alliance" | "defensivePact" | "militaryAccess" | "trade" | "vassalage" | "marriage" | "truce" | "reparations";
+/** Présence diplomatique d'un royaume chez un autre. */
+export interface Embassy {
+  from: KingdomId;
+  to: KingdomId;
+  /** Un ambassadeur parle et écoute ; une ambassade s'installe et dure. */
+  kind: "ambassador" | "embassy";
+  since: number;
+}
+export interface Rivalry {
+  by: KingdomId;
+  against: KingdomId;
+  since: number;
+}
+
+export type LaneReason = "surplus" | "shortage" | "ambition" | "friendship";
+/** Route commerciale entre deux royaumes étrangers. Aucune n'existe au premier jour. */
+export interface TradeLane {
+  id: string;
+  from: KingdomId;
+  to: KingdomId;
+  good: GoodId;
+  opened: number;
+  /** Revenu de chacun, par semaine. */
+  weekly: number;
+  reason: LaneReason;
+  status: "active" | "disrupted" | "blockaded" | "suspended";
+}
+
+export type TreatyKind = "nonAggression" | "alliance" | "defensivePact" | "militaryAccess" | "trade" | "vassalage" | "marriage" | "truce" | "reparations" | "science" | "passage";
 
 export interface Treaty {
   id: string;
@@ -150,11 +213,14 @@ export interface Treaty {
 export type DiplomaticActionId =
   | "envoy" | "gift" | "inquire" | "nonAggression"
   | "alliance" | "defensivePact" | "militaryAccess" | "trade" | "requestVassal" | "offerVassal" | "settleClaims" | "marriage" | "breakTreaty" | "integrateVassal"
-  | "warning" | "demandLand" | "threaten" | "ultimatum";
+  | "warning" | "demandLand" | "threaten" | "ultimatum"
+  | "establishRelations" | "sendAmbassador" | "openEmbassy" | "recallAmbassador" | "offerAccess" | "scientificCooperation" | "technologyExchange" | "demandReparations"
+  | "declareRivalry" | "endRivalry";
 
 /* ---------- Armées ---------- */
 
-export type UnitId = "infantry" | "desertGuard" | "archers" | "heavy" | "cavalry" | "scouts" | "engineers" | "royalGuard" | "sentinels" | "lancers";
+export type UnitId = "infantry" | "desertGuard" | "archers" | "heavy" | "cavalry" | "scouts" | "engineers" | "royalGuard" | "sentinels" | "lancers"
+  | "pulseArtillery" | "aegisWalkers" | "solarBastions" | "resonanceDrones";
 export type Troops = Readonly<Partial<Record<UnitId, number>>>;
 
 export interface Army {
@@ -178,7 +244,22 @@ export interface Army {
   rallyUntil: number;
   /** Ordre donné pour l'arrivée : prendre une terre libre, ou donner l'assaut. */
   order: "seize" | "assault" | null;
+  /** Nom donné par le joueur ; nul, l'armée porte son rang. */
+  name: string | null;
+  /** Façon de combattre si l'ennemi se présente. */
+  approach: BattleApproach;
 }
+
+export type BattleApproach = "assault" | "balanced" | "defensive" | "flank" | "ranged" | "withdraw";
+export type BattlePhaseId = "opening" | "clash" | "turn" | "outcome";
+export interface BattlePhase {
+  id: BattlePhaseId;
+  lead: "attacker" | "defender" | "even";
+  /** Ce qui a décidé la phase. */
+  cause: BattleFactorId;
+  losses: { attacker: number; defender: number };
+}
+export type BattleConsequence = "landOpen" | "siegeBroken" | "armyShattered" | "retreat" | "warTurned" | "commanderFamed" | "withdrawn" | "stalemate";
 
 export interface Recruitment {
   id: string;
@@ -191,7 +272,8 @@ export interface Recruitment {
 }
 
 export type BattleFactorId =
-  | "numbers" | "composition" | "commander" | "morale" | "experience" | "supply" | "terrain" | "crossing" | "walls" | "homeland" | "fortune" | "doctrine" | "science";
+  | "numbers" | "composition" | "commander" | "morale" | "experience" | "supply" | "terrain" | "crossing" | "walls" | "homeland" | "fortune" | "doctrine" | "science"
+  | "tactics" | "range" | "discipline";
 
 export interface BattleSide {
   kingdomId: KingdomId | null;
@@ -205,6 +287,11 @@ export interface BattleSide {
   moraleBefore: number;
   moraleAfter: number;
   power: number;
+  approach: BattleApproach;
+  /** Hommes perdus par type d'unité. */
+  lost: Troops;
+  commanderId: CharacterId | null;
+  commanderTraits: readonly MilitaryTrait[];
 }
 
 export interface Battle {
@@ -218,10 +305,14 @@ export interface Battle {
   winner: "attacker" | "defender";
   /** Ce qui a le plus compté, en pour cent d'avantage pour un camp. */
   factors: readonly { id: BattleFactorId; side: "attacker" | "defender"; percent: number }[];
+  phases: readonly BattlePhase[];
+  /** Butin du vainqueur. */
+  captured: { gold: number; food: number };
+  consequences: readonly BattleConsequence[];
 }
 
 export type SiegeTactic = "blockade" | "engines";
-export type SiegeDefence = "hold" | "ration" | "harass";
+export type SiegeDefence = "hold" | "ration" | "harass" | "evacuate";
 
 export interface Siege {
   id: string;
@@ -236,11 +327,14 @@ export interface Siege {
   stores: number;
   tactic: SiegeTactic;
   defence: SiegeDefence;
+  /** Courage des assiégés, de 0 à 100 : à zéro, ils ouvrent les portes. */
+  resolve: number;
 }
 
 /* ---------- Guerres ---------- */
 
-export type WarObjective = "conquest" | "claim" | "vassalize" | "breakAlliance" | "defendAlly" | "repel" | "independence";
+export type WarObjective = "conquest" | "claim" | "vassalize" | "breakAlliance" | "defendAlly" | "repel" | "independence"
+  | "resourceDispute" | "retaliation" | "liberation" | "enforceTreaty" | "punish";
 export type PeaceTerm =
   | { kind: "white" }
   | { kind: "land"; landId: ProvinceId; to: KingdomId }
@@ -309,7 +403,7 @@ export interface Faction {
 
 export type RealmEventId =
   | "allianceRequest" | "landReturn" | "proudGovernor" | "militaryFunding" | "priestlyOpposition" | "merchantMission" | "neighbourCrisis" | "generalTriumph"
-  | "borderShadows" | "autonomyPlea" | "marriageProposal" | "rivalPeace" | "refugees" | "tradeFair" | "borderClash" | "vassalPlea";
+  | "borderShadows" | "autonomyPlea" | "marriageProposal" | "rivalPeace" | "refugees" | "tradeFair" | "borderClash" | "vassalPlea" | "restlessGeneral";
 export interface RealmEvent {
   id: RealmEventId;
   week: number;
@@ -324,7 +418,7 @@ export type NewsKind =
   | "warDeclared" | "warJoined" | "peace" | "battleWon" | "battleLost" | "battleAbroad" | "siegeBegun" | "siegeLifted" | "landTaken" | "landLost" | "landTakenAbroad"
   | "landAnnexed" | "landAnnexedAbroad" | "treatySigned" | "treatyAbroad" | "treatyBroken" | "treatyEnded" | "offer" | "newRuler" | "successionCrisis" | "crisisOver"
   | "kingdomFell" | "vassalFreed" | "unrest" | "revolt" | "revoltCrushed" | "landSeceded" | "landIntegrated" | "governorNamed" | "governorPlot" | "factionWarning" | "factionCrisis"
-  | "factionCalm" | "factionDemand" | "troopsReady" | "armyArrived" | "armyStarving" | "workDone" | "reform" | "sacked" | "event" | "threatened" | "surveyed";
+  | "factionCalm" | "factionDemand" | "troopsReady" | "relationsOpened" | "embassyOpened" | "embassyClosed" | "rivalryDeclared" | "laneOpened" | "councilCase" | "councilVerdict" | "summit" | "aidSent" | "siegeEnded" | "commanderFamed" | "claimInherited" | "routeProposed" | "armyArrived" | "armyStarving" | "workDone" | "reform" | "sacked" | "event" | "threatened" | "surveyed";
 
 export interface NewsItem {
   id: string;
@@ -347,7 +441,10 @@ export interface Mission {
   until: number;
 }
 
-export type RealmGuideStep = "lands" | "diplomacy" | "armies" | "war" | "government";
+/** Les cinq premiers conseils se lisent sur leur écran ; les suivants forment les leçons de grande stratégie. */
+export type RealmGuideStep =
+  | "lands" | "diplomacy" | "armies" | "war" | "government"
+  | "diploMap" | "neighbour" | "contact" | "agreement" | "firstRoute" | "recruits" | "army" | "commander" | "marchOrder" | "terrain" | "battle" | "arms" | "complaints";
 
 export interface Realm {
   playerId: KingdomId;
@@ -367,6 +464,12 @@ export interface Realm {
   wars: readonly War[];
   missions: readonly Mission[];
   factions: Readonly<Record<FactionId, Faction>>;
+  /** Paires de royaumes qui ont noué des relations officielles, sous la clé `a|b`. */
+  contacts: readonly string[];
+  embassies: readonly Embassy[];
+  rivalries: readonly Rivalry[];
+  lanes: readonly TradeLane[];
+  council: Council;
   /** Dernier usage de chaque ordre, pour laisser du temps entre deux. */
   cooldowns: Readonly<Record<string, number>>;
   event: RealmEvent | null;

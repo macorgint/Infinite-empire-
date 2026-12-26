@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import type { Point, ProvinceId, SettlementId } from "@/core/types";
+import type { Point, ProvinceId } from "@/core/types";
 import { COLORS } from "../config/constants";
 import { ArmyToken, type Anchor } from "./ArmyToken";
 import type { LabelBox } from "./labelLayout";
@@ -12,17 +12,19 @@ const SIGN_RISE = 34;
 interface Places {
   province(id: ProvinceId): Point | undefined;
   camp(id: ProvinceId): Anchor | undefined;
-  settlement(id: SettlementId): Point | undefined;
   /** Cols entre deux montagnes : les portes d'une campagne. */
   passes: readonly Point[];
 }
 
-/** Armées, trajets, sièges et caravanes : tout ce qui bouge d'une semaine à l'autre, au-dessus du terrain. */
+/** Armées, trajets et sièges : tout ce qui bouge d'une semaine à l'autre, au-dessus du terrain. */
 export class PlanOverlay {
   private readonly lines: Phaser.GameObjects.Graphics;
   private readonly signs: Phaser.GameObjects.Graphics;
   private tokens: ArmyToken[] = [];
   private plan: MapPlan | null = null;
+  private selected: string | null = null;
+  /** Marche que le joueur étudie, étape par étape, avant de l'ordonner. */
+  private planned: readonly ProvinceId[] | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -36,8 +38,8 @@ export class PlanOverlay {
   show(plan: MapPlan, zoom: number): void {
     this.plan = plan;
     this.tokens.forEach((token) => token.destroy());
-    // Le plan économique ne garde que les armées du joueur : il reste lisible.
-    const armies = plan.mode === "economic" ? plan.armies.filter(({ isOwn }) => isOwn) : plan.armies;
+    // Les plans de la richesse et du savoir ne gardent que les armées du joueur : il reste lisible.
+    const armies = plan.mode === "economic" || plan.mode === "trade" || plan.mode === "technology" ? plan.armies.filter(({ isOwn }) => isOwn) : plan.armies;
     this.tokens = armies.flatMap((army) => {
       const camp = this.places.camp(army.landId);
       return camp ? [new ArmyToken(this.scene, army, camp, this.pixelRatio)] : [];
@@ -55,9 +57,24 @@ export class PlanOverlay {
     return this.tokens.filter(({ shown }) => shown).map((token) => token.labelBox(zoom));
   }
 
-  /** Province de l'armée sous le pointeur. */
-  provinceOfArmy(point: Point, zoom: number): ProvinceId | null {
-    return this.tokens.find((token) => token.contains(point, zoom))?.army.landId ?? null;
+  /** Armée sous le pointeur. */
+  armyAt(point: Point, zoom: number): string | null {
+    return this.tokens.find((token) => token.contains(point, zoom))?.army.id ?? null;
+  }
+
+  positionOfArmy(id: string): Point | undefined {
+    const army = this.plan?.armies.find((other) => other.id === id);
+    return army && this.places.province(army.landId);
+  }
+
+  select(armyId: string | null, zoom: number): void {
+    this.selected = armyId;
+    this.draw(zoom);
+  }
+
+  preview(path: readonly ProvinceId[] | null, zoom: number): void {
+    this.planned = path;
+    this.draw(zoom);
   }
 
   private draw(zoom: number): void {
@@ -66,11 +83,9 @@ export class PlanOverlay {
     this.signs.clear();
     if (!plan) return;
     const unit = 1 / zoom;
-    for (const { from, to, isOpen } of plan.routes) {
-      const [start, end] = [this.places.settlement(from), this.places.settlement(to)];
-      if (start && end) this.caravan(start, end, isOpen, unit);
-    }
-    for (const { path, isOwn, isEnemy } of plan.armies) {
+    if (this.planned) this.march(this.planned.flatMap((id) => this.places.province(id) ?? []), COLORS.cream, unit);
+    for (const { id, landId, path, isOwn, isEnemy } of plan.armies) {
+      if (id === this.selected) this.halo(landId, unit);
       if (path.length < 2 || !(isOwn || isEnemy)) continue;
       const points = path.flatMap((id) => this.places.province(id) ?? []);
       this.march(points, isOwn ? COLORS.goldBright : Phaser.Display.Color.HexStringToColor(MILITARY_COLORS.enemy).color, unit);
@@ -81,6 +96,14 @@ export class PlanOverlay {
       const position = this.places.province(sign.landId);
       if (position) this.sign(sign, position, unit);
     }
+  }
+
+  /** L'armée choisie se tient sur un disque doré. */
+  private halo(landId: ProvinceId, unit: number): void {
+    const camp = this.places.camp(landId);
+    if (!camp) return;
+    const y = camp.position.y + (camp.drop?.(1 / unit) ?? 30) * unit;
+    this.lines.fillStyle(COLORS.goldBright, 0.28).fillEllipse(camp.position.x, y, 130 * unit, 58 * unit).lineStyle(2 * unit, COLORS.goldBright, 0.9).strokeEllipse(camp.position.x, y, 130 * unit, 58 * unit);
   }
 
   private dashed(from: Point, to: Point, dash: number, gap: number, width: number, color: number, alpha: number): void {
@@ -106,16 +129,6 @@ export class PlanOverlay {
     const corner = (turn: number, reach: number) => new Phaser.Math.Vector2(end.x + Math.cos(angle + turn) * reach * unit, end.y + Math.sin(angle + turn) * reach * unit);
     const [tip, left, right] = [corner(0, 11), corner(2.5, 12), corner(-2.5, 12)];
     this.lines.fillStyle(color).fillTriangle(tip.x, tip.y, left.x, left.y, right.x, right.y).lineStyle(1.5 * unit, COLORS.navy).strokeTriangle(tip.x, tip.y, left.x, left.y, right.x, right.y);
-  }
-
-  private caravan(from: Point, to: Point, isOpen: boolean, unit: number): void {
-    // Une route légèrement courbe se distingue d'une frontière et d'une marche.
-    const middle = { x: (from.x + to.x) / 2 + (to.y - from.y) * 0.12, y: (from.y + to.y) / 2 - (to.x - from.x) * 0.12 };
-    const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(from.x, from.y), new Phaser.Math.Vector2(middle.x, middle.y), new Phaser.Math.Vector2(to.x, to.y));
-    const points = curve.getPoints(24);
-    this.lines.lineStyle(4 * unit, COLORS.navy, 0.45).strokePoints(points);
-    this.lines.lineStyle(1.8 * unit, isOpen ? 0x5fe6da : 0xe06a55, 0.95).strokePoints(points);
-    for (const point of points.filter((_, index) => index % 6 === 0)) this.lines.fillStyle(COLORS.cream).fillCircle(point.x, point.y, 2.4 * unit);
   }
 
   /** Deux versants et le passage au milieu. */

@@ -8,24 +8,35 @@ import { TEMPERS } from "./governments";
 import {
   alliesOf, areAtWar, clamp, kingdomOf, landOf, landsOf, nameOfKingdom, openWars, overlordOf, sideOf, sum, thisWeek, treatyBetween,
 } from "./query";
-import { remember, scoreBetween } from "./relations";
+import { aggrieve, grievancesAgainst, remember, scoreBetween, shiftTrust } from "./relations";
 import { bindingTreaties, breakTreaty, mustDefend, settleRoutes } from "./treaties";
 import { wearinessOf } from "./weariness";
 
 /* ---------- Déclarer ---------- */
 
 /** Raison valable d'une guerre, aux yeux des autres. */
-export type Justification = "claim" | "insult" | "allyAttacked" | "none";
+export type Justification = "claim" | "insult" | "allyAttacked" | "grievance" | "mandate" | "interest" | "none";
 
 /** Prix d'une guerre, en influence : une bonne raison convainc les nobles, son absence se paie. */
-const COST: Readonly<Record<Justification, number>> = { claim: 12, insult: 18, allyAttacked: 0, none: 35 };
+const COST: Readonly<Record<Justification, number>> = { claim: 12, insult: 18, allyAttacked: 0, grievance: 14, mandate: 6, interest: 26, none: 35 };
 
 export function justificationOf(realm: Realm, attacker: KingdomId, defender: KingdomId, objective: WarObjective, landId: ProvinceId | null): Justification {
   if (objective === "defendAlly") return "allyAttacked";
+  // Une condamnation du Concile vaut toutes les raisons.
+  if (objective !== "conquest" && objective !== "vassalize" && hasMandate(realm, defender)) return "mandate";
+  if (objective === "retaliation" || objective === "enforceTreaty" || objective === "punish" || objective === "liberation") return "grievance";
   if (landId && landOf(realm, landId).claims.includes(attacker)) return "claim";
   const marks = realm.relations[attacker < defender ? `${attacker}|${defender}` : `${defender}|${attacker}`]?.marks ?? [];
-  return marks.some(({ cause, amount }) => (cause === "brokenTreaty" || cause === "threat" || cause === "ultimatum" || cause === "intrigue") && amount <= -12) ? "insult" : "none";
+  return marks.some(({ cause, amount }) => (cause === "brokenTreaty" || cause === "threat" || cause === "ultimatum" || cause === "intrigue") && amount <= -12) ? "insult" : objective === "resourceDispute" ? "interest" : "none";
 }
+
+/** Semaines pendant lesquelles une condamnation du Concile autorise une guerre. */
+const MANDATE_WEEKS = 27;
+export const hasMandate = ({ council, week }: Realm, id: KingdomId): boolean => council.cases.some(({ accusedId, outcome, closes }) => accusedId === id && outcome === "adopted" && week - closes <= MANDATE_WEEKS);
+/** Ressources pour lesquelles on se bat. */
+const PRECIOUS: readonly Land["mainResource"][] = ["crystals", "water", "stone"];
+/** Buts qui réparent un tort : ils s'achèvent par des réparations plutôt que par des terres. */
+export const REDRESS: readonly WarObjective[] = ["retaliation", "enforceTreaty", "punish"];
 
 export type WarRefusal =
   | { reason: "atWar" | "truce" | "vassal" | "fallen" | "objective" | "exhausted" }
@@ -42,7 +53,15 @@ export function warObjectives(realm: Realm, attacker: KingdomId, defender: Kingd
   const claimed = targets.filter(({ claims }) => claims.includes(attacker));
   const mine = new Set(landsOf(realm, attacker).map(({ id }) => id));
   const reachable = targets.filter(({ id, links }) => !claimed.some((land) => land.id === id) && (links.some((link) => mine.has(link.id)) || targets.length === 1 || links.some((link) => landOf(realm, link.id).ownerId === null)));
+  const wrongs = grievancesAgainst(realm, attacker, defender);
+  const wanted = [...reachable].filter(({ mainResource }) => PRECIOUS.includes(mainResource)).sort((a, b) => b.strategicValue - a.strategicValue || a.id.localeCompare(b.id))[0];
+  const captive = targets.find(({ formerOwnerId, takenWeek }) => formerOwnerId !== null && takenWeek !== null && formerOwnerId !== attacker && formerOwnerId !== defender && kingdomOf(realm, formerOwnerId).fallenWeek === null);
   return [
+    ...(wrongs.some(({ cause }) => cause === "brokenTreaty" || cause === "desertion") ? [{ objective: "enforceTreaty" as const, landId: null }] : []),
+    ...(wrongs.some(({ cause }) => cause !== "brokenTreaty" && cause !== "desertion") ? [{ objective: "retaliation" as const, landId: null }] : []),
+    ...(hasMandate(realm, defender) ? [{ objective: "punish" as const, landId: null }] : []),
+    ...(captive ? [{ objective: "liberation" as const, landId: captive.id }] : []),
+    ...(wanted ? [{ objective: "resourceDispute" as const, landId: wanted.id }] : []),
     ...claimed.map(({ id }) => ({ objective: "claim" as const, landId: id })),
     ...reachable.map(({ id }) => ({ objective: "conquest" as const, landId: id })),
     ...(overlordOf(realm, defender) === null ? [{ objective: "vassalize" as const, landId: null }] : []),
@@ -93,11 +112,15 @@ export function previewWar(campaign: Campaign, attacker: KingdomId, defender: Ki
   const broken = bindingTreaties(realm, attacker, defender);
   return {
     justification, broken, friends, foes, cost: warCost(campaign, attacker, defender, objective, landId),
-    legitimacy: justification === "none" ? -6 : justification === "claim" ? 1 : 0, reputation: (justification === "none" ? -6 : -1) - broken.length * 4,
+    legitimacy: justification === "none" ? -6 : justification === "interest" ? -3 : justification === "claim" || justification === "mandate" ? 1 : 0,
+    reputation: (justification === "none" ? -6 : justification === "interest" ? -3 : justification === "mandate" ? 1 : -1) - broken.length * 4,
   };
 }
 
 const NO_TOLL: WarToll = { losses: 0, battlesWon: 0, landsTaken: 0 };
+
+/** Tort que laisse une guerre, selon la raison qu'on en donne. */
+const WRONG: Readonly<Record<Justification, number>> = { none: 26, interest: 18, insult: 10, claim: 9, grievance: 7, allyAttacked: 4, mandate: 2 };
 
 /** Déclare une guerre. Les traités qui l'interdisaient sont rompus, et chacun choisit son camp. */
 export function declareWar(campaign: Campaign, attacker: KingdomId, defender: KingdomId, objective: WarObjective, landId: ProvinceId | null = null):
@@ -119,6 +142,7 @@ export function declareWar(campaign: Campaign, attacker: KingdomId, defender: Ki
   };
   let realm: Realm = { ...counted, wars: [...counted.wars, war], offers: counted.offers.filter(({ from }) => !(attackers.includes(from) || defenders.includes(from)) || !(attackers.includes(playerId) || defenders.includes(playerId))) };
   for (const a of attackers) for (const d of defenders) realm = remember(realm, a, d, "war", justification === "none" ? -30 : -22);
+  realm = aggrieve(realm, attacker, defender, "war", WRONG[justification], week);
   const isOurs = attackers.includes(playerId) || defenders.includes(playerId);
   realm = report(realm, week, "warDeclared", "military", { weight: isOurs ? 3 : 2, tone: defenders.includes(playerId) ? "bad" : "plain", kingdoms: [attacker, defender], landId, detail: objective });
   // Celui qu'un traité obligeait et qui ne vient pas perd son honneur.
@@ -159,6 +183,46 @@ export function joinWar(campaign: Campaign, warId: string, id: KingdomId, side: 
   for (const enemy of enemies) realm = remember(realm, id, enemy, "war", -20);
   realm = remember(realm, id, friend, "aid", 25);
   return settleRoutes(withRealm(next, report(realm, week, "warJoined", "military", { weight: 2, kingdoms: [id, friend] })));
+}
+
+/* ---------- Appeler, aider ---------- */
+
+export const HELP_COST: ResourceAmounts = { influence: 10 };
+export const AID: ResourceAmounts = { gold: 150, food: 200 };
+const HELP_REST = 9;
+export type HelpRefusal = { reason: "noWar" | "involved" | "asked" | "unwilling" } | { reason: "resources"; missing: ResourceAmounts };
+
+/** Royaumes que le belligérant peut appeler, et ceux qui viendraient. */
+export function checkHelp(campaign: Campaign, warId: string, by: KingdomId, friend: KingdomId): HelpRefusal | null {
+  const { realm } = campaign;
+  const war = realm.wars.find(({ id }) => id === warId);
+  if (!war || war.end !== null || sideOf(war, by) === null) return { reason: "noWar" };
+  if (sideOf(war, friend) !== null || kingdomOf(realm, friend).fallenWeek !== null) return { reason: "involved" };
+  if (thisWeek(campaign) - (realm.cooldowns[`help:${warId}:${friend}`] ?? -HELP_REST) < HELP_REST) return { reason: "asked" };
+  const missing = missingOf(campaign, by, HELP_COST);
+  return missing && { reason: "resources", missing };
+}
+export function askHelp(campaign: Campaign, warId: string, by: KingdomId, friend: KingdomId): { ok: true; campaign: Campaign; joined: boolean } | { ok: false; refusal: HelpRefusal } {
+  const refusal = checkHelp(campaign, warId, by, friend);
+  if (refusal) return { ok: false, refusal };
+  const war = campaign.realm.wars.find(({ id }) => id === warId)!;
+  const side = sideOf(war, by)!;
+  const enemy = side === "attacker" ? war.defenderId : war.attackerId;
+  let next = pay(campaign, by, HELP_COST);
+  next = withRealm(next, { ...next.realm, cooldowns: { ...next.realm.cooldowns, [`help:${warId}:${friend}`]: thisWeek(campaign) } });
+  const joined = willJoin(campaign, friend, by, enemy, side === "defender");
+  if (joined) return { ok: true, joined, campaign: joinWar(next, warId, friend, side) };
+  return { ok: true, joined, campaign: withRealm(next, remember(next.realm, by, friend, "refusal", -3)) };
+}
+/** Envoie de l'or et des vivres à un royaume en guerre : aider sans se battre. */
+export function sendAid(campaign: Campaign, from: KingdomId, to: KingdomId): { ok: true; campaign: Campaign } | { ok: false; refusal: HelpRefusal } {
+  if (openWars(campaign.realm, to).length === 0 || areAtWar(campaign.realm, from, to)) return { ok: false, refusal: { reason: "noWar" } };
+  const missing = missingOf(campaign, from, AID);
+  if (missing) return { ok: false, refusal: { reason: "resources", missing } };
+  const next = pay(pay(campaign, from, AID), to, Object.fromEntries(Object.entries(AID).map(([id, amount]) => [id, -amount])));
+  let realm = shiftTrust(remember(next.realm, from, to, "aid", 12), from, to, 3);
+  for (const enemy of openWars(realm, to).flatMap((war) => (sideOf(war, to) === "attacker" ? war.defenders : war.attackers))) realm = remember(realm, from, enemy, "aid", -5);
+  return { ok: true, campaign: withRealm(next, report(realm, thisWeek(campaign), "aidSent", "diplomacy", { tone: "good", kingdoms: [from, to] })) };
 }
 
 /* ---------- Mesurer ---------- */

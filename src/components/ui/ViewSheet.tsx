@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SubNav } from "@/components/layout/SubNav";
 import type { ViewId } from "@/core/types";
 import { t } from "@/i18n";
 import { Icon } from "./Icon";
@@ -18,6 +19,7 @@ export function ViewSheet({ view, action, children }: { view: ViewId; action?: R
         </div>
         {action}
       </header>
+      <SubNav view={view} />
       {children}
     </article>
   );

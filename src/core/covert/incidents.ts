@@ -7,6 +7,7 @@ import { note } from "@/core/journal";
 import { withRealm } from "@/core/realm/edit";
 import { alliesOf, areAtWar, clamp, foreignKingdoms, kingdomOf } from "@/core/realm/query";
 import { remember, scoreBetween } from "@/core/realm/relations";
+import { denounceSmuggling, withdrawCase } from "@/core/council/council";
 import { activeAgreements, endAgreement } from "@/core/trade/contracts";
 import { CATALOGUE } from "@/core/trade/goods";
 import { dependenceOf } from "@/core/trade/markets";
@@ -84,6 +85,8 @@ export function openIncident(campaign: Campaign, operation: CovertOperation): Ca
   // Les contrats qui exigent une conduite irréprochable tombent aussitôt.
   for (const agreement of activeAgreements(next)) if (agreement.kingdomId === kingdomId && agreement.conditions.includes("clean")) next = endAgreement(next, agreement.id, "broken");
   next = applyReaction(next, incident);
+  // Un tort grave laisse une trace entre les deux cours, et peut finir devant le Concile.
+  next = denounceSmuggling(next, kingdomId, id, severity, reaction === "denounce" || reaction === "coalition" || (reaction === "complain" && severity !== "minor"));
   return note(next, "smugglersCaught", { weight: severity === "minor" ? 2 : 3, tone: "bad", params: { good, quantity, kingdom, reaction, days: ANSWER_DAYS }, link: COVERT });
 }
 
@@ -175,6 +178,8 @@ function conclude(campaign: Campaign, incident: Incident, answer: IncidentAnswer
     case "silence": outcome = "punished"; bond(-4 - heavy * 2); honour(-3); break;
   }
   if (outcome === "punished" || outcome === "scandal") next = punish(next, incident, outcome === "scandal");
+  // Une affaire réglée entre les deux cours n'a plus à être jugée par les autres.
+  if (outcome === "settled" || outcome === "forgiven") next = withdrawCase(next, incident.id);
   const closed: Incident = { ...incident, answer, outcome, answerBy: null };
   next = { ...next, covert: { ...next.covert, incidents: next.covert.incidents.map((other) => (other.id === incident.id ? closed : other)) } };
   return note(next, "affairClosed", { weight: 2, tone: outcome === "punished" || outcome === "scandal" ? "bad" : "good", params: { kingdom: kingdomOf(next.realm, kingdomId).name, outcome, answer }, link: COVERT });

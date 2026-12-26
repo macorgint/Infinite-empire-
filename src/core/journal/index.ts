@@ -15,7 +15,7 @@ export const TOPIC_OF: Readonly<Record<Exclude<JournalKind, "chronicle" | "news"
   lifeStage: "family", traitGained: "family", educationDone: "family", bondChanged: "family", familyWish: "family", familyWishMet: "family", familyWishLost: "family", marriageProposed: "family",
   marriageMade: "family", marriageRefused: "family", familyHead: "family", plotBegun: "family", plotFound: "family", plotDone: "family", plotEnded: "family", lawChanged: "family",
   techDone: "technology", researchIdle: "technology", insight: "technology", branchDone: "technology",
-  caravanIn: "trade", routeOpened: "trade", routeStopped: "trade", caravanRobbed: "trade", contractSigned: "trade", contractEnded: "trade", contractBroken: "trade", marketMoved: "trade", contractOffer: "trade", postOpened: "trade", merchantRenowned: "trade", leverageUsed: "trade",
+  caravanIn: "trade", routeOpened: "trade", routeStopped: "trade", routeBuilding: "trade", routeEvent: "trade", routeProposal: "trade", caravanRobbed: "trade", contractSigned: "trade", contractEnded: "trade", contractBroken: "trade", marketMoved: "trade", contractOffer: "trade", postOpened: "trade", merchantRenowned: "trade", leverageUsed: "trade",
   smuggled: "covert", smugglersCaught: "covert", denounced: "covert", sanctioned: "covert", embargoed: "covert", embargoLifted: "covert", affairClosed: "covert", tolerated: "covert",
   goalMet: "dynasty",
 };
@@ -41,7 +41,7 @@ export function note(campaign: Campaign, kind: Exclude<JournalKind, "chronicle" 
   return { ...campaign, journal: append(journal, { day, topic: TOPIC_OF[kind], kind, weight, tone, params, link, ref: null, key: key ?? null }) };
 }
 
-const SAD: ReadonlySet<ChronicleEntry["kind"]> = new Set(["death", "crisis", "ailing", "shortage", "defeat", "landLost", "warSuffered", "factionCrisis", "revolt", "sacked", "treatyBroken"]);
+const SAD: ReadonlySet<ChronicleEntry["kind"]> = new Set(["death", "crisis", "ailing", "shortage", "defeat", "landLost", "warSuffered", "factionCrisis", "revolt", "sacked", "generalDefected", "treatyBroken"]);
 
 /** Recopie les grandes nouvelles de la maison et du royaume : le registre les cite, la chronique garde leur texte. */
 export function gather(campaign: Campaign, chronicle: readonly ChronicleEntry[], news: readonly NewsItem[]): Campaign {

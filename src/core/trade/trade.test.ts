@@ -3,13 +3,14 @@ import { advanceDay, advanceWeek, decodeCampaign, encodeCampaign } from "@/core/
 import { ignoring } from "@/core/campaign/bots";
 import { planWeek } from "@/core/economy";
 import { availablePeople, dutyOf } from "@/core/empire/duties";
-import { relationFactors, sign } from "@/core/realm";
-import { ME, fresh, world } from "@/core/realm/fixtures";
+import { declareWar, relationFactors, sign } from "@/core/realm";
+import { ME, fresh, muster, world } from "@/core/realm/fixtures";
 import { completeTech, pathTo } from "@/core/research";
 import type { Agreement, Campaign, CaravanRoute, Load } from "@/core/types";
 import {
-  ADVANCED_GOODS, CATALOGUE, GOOD_IDS, NO_TRADE, RECIPES, acceptOffer, accessTo, availableMerchants, checkRoute, closeRoute, commercialReputation, cycleDays, demandAt, dependenceOf, feeOf, heldOf, homeWorth, judgeProposal,
+  ADVANCED_GOODS, CATALOGUE, GOOD_IDS, NO_TRADE, RECIPES, acceptOffer, accessTo, availableMerchants, checkRoute, closeRoute, commercialReputation, cycleDays, demandAt, depart, dependenceOf, feeOf, heldOf, homeWorth, judgeProposal,
   knownMarkets, lineSlots, marketOwner, maxRoutes, openPost, openRoute, pauseRoute, placeOf, planRoute, pressKingdom, priceAt, privateTrade, proposeContract, readLines, sanction, sellAtHome, setCustoms, setLine, tollOf, toggleEmbargo, travelDays,
+  acceptProposal, declineProposal, orderOfProposal, routeStatus, securityOf,
   type RouteOrder,
 } from ".";
 import { openMap } from "./testing";
@@ -24,7 +25,12 @@ const must = <T extends { ok: boolean }>(result: T): Extract<T, { ok: true }>["c
   if (!result.ok) throw new Error(JSON.stringify(result));
   return (result as never as { campaign: never }).campaign;
 };
-const open = (campaign: Campaign, more: Partial<RouteOrder> = {}): Campaign => must(openRoute(campaign, order(near.id, more)));
+/** Ouvre une route dont les étapes sont déjà bâties, pour suivre ses caravanes dès le premier jour. */
+const open = (campaign: Campaign, more: Partial<RouteOrder> = {}): Campaign => {
+  const built = must(openRoute(campaign, order(near.id, more)));
+  const { id } = built.trade.routes.at(-1)!;
+  return depart({ ...built, trade: { ...built.trade, routes: built.trade.routes.map((held) => (held.id === id ? { ...held, ready: built.day, arrives: built.day } : held)) } }, id);
+};
 const live = (campaign: Campaign, days: number, watch: (campaign: Campaign) => void = () => undefined): Campaign => {
   let next = campaign;
   for (let day = 0; day < days; day++) {
@@ -288,7 +294,9 @@ describe("marchands", () => {
 
 describe("commerce et politique", () => {
   it("rapproche les royaumes, crée une dépendance et donne un levier", () => {
-    const start = calm(open({ ...rich, trade: { ...rich.trade, goods: { goldwork: 900 } } }, { exports: { good: "goldwork", quantity: 40 } }));
+    const opened = calm(open({ ...rich, trade: { ...rich.trade, goods: { goldwork: 900 } } }, { exports: { good: "goldwork", quantity: 40 } }));
+    // Un incident tout récent : la route vit ensuite sans litige, et seul l'échange compte.
+    const start: Campaign = { ...opened, trade: { ...opened.trade, routes: opened.trade.routes.map((held) => ({ ...held, events: [{ id: "demand" as const, day: opened.day, gold: 0 }] })) } };
     const after = live(start, 40);
     expect(relationFactors(after, ME, partner).some(({ id, points }) => id === "commerce" && points > 0)).toBe(true);
     expect(dependenceOf(after, partner)).toBeGreaterThan(0);
@@ -323,5 +331,48 @@ describe("sauvegarde", () => {
     const load: Load = { good: "goldwork", quantity: Number.NaN };
     const broken = { ...rich, trade: { ...rich.trade, routes: [{ ...route(open(rich)), exports: load }] } };
     expect(() => decodeCampaign(encodeCampaign(broken), world)).toThrow();
+  });
+});
+
+describe("état d'une route", () => {
+  it("se construit d'abord : aucune caravane ne part avant la dernière étape", () => {
+    const built = must(openRoute(rich, order(near.id)));
+    expect(routeStatus(built, route(built))).toBe("construction");
+    const { ready } = route(built);
+    expect(ready).toBeGreaterThan(built.day);
+    const finished = live(calm(built), ready - built.day + 1);
+    expect(routeStatus(finished, route(finished))).toBe("active");
+    expect(route(finished).trips).toBe(0);
+    expect(securityOf(finished, route(finished))).toBeGreaterThan(50);
+  });
+
+  it("dit une pause, un incident, un marché fermé et un blocus ennemi", () => {
+    const active = open(calm(rich));
+    expect(routeStatus(active, { ...route(active), stage: "paused" })).toBe("suspended");
+    expect(routeStatus(active, { ...route(active), waiting: "goods" })).toBe("disrupted");
+    const banned = toggleEmbargo(active, partner);
+    expect(routeStatus(banned, route(banned))).toBe("suspended");
+    const war = declareWar(active, ME, partner, "conquest", null);
+    const atWar = war.ok ? war.campaign : { ...active, realm: { ...active.realm, wars: [{ ...active.realm.wars[0]!, id: "w", attackerId: ME, defenderId: partner, attackers: [ME], defenders: [partner], end: null }] } };
+    const crossed = active.atlas.provinces[route(active).path[1]!]!;
+    const [, raided] = muster(atWar, partner, crossed, { cavalry: 400 });
+    expect(routeStatus(raided, route(raided))).toBe("blockaded");
+  });
+});
+
+describe("propositions venues d'ailleurs", () => {
+  const base = open(rich);
+  const proposed: Campaign = { ...base, trade: { ...base.trade, routes: [], proposals: [{ id: "p", kingdomId: partner, siteId: near.id, exports: { good: "goldwork", quantity: 10 }, imports: null, reason: "shortage", week: 0 }] as unknown as Campaign["trade"]["proposals"] } };
+
+  it("n'ouvrent une route que si le joueur accepte", () => {
+    expect(proposed.trade.routes).toEqual([]);
+    const accepted = must(acceptProposal(proposed, "p"));
+    expect(accepted.trade.routes).toHaveLength(1);
+    expect(accepted.trade.proposals).toEqual([]);
+    expect(route(accepted)).toMatchObject({ siteId: orderOfProposal(proposed.trade.proposals[0]!).siteId });
+    expect(acceptProposal(accepted, "p").ok).toBe(false);
+    const declined = declineProposal(proposed, "p");
+    expect(declined.trade.routes).toEqual([]);
+    expect(declined.trade.proposals).toEqual([]);
   });
 });

@@ -1,10 +1,11 @@
 import type { AppointmentRefusal, DynastyMatter, DynastyTab, DynastyTier, HealthState, ImprovementRefusal, Kinship, MarriageRefusal, Relationship } from "@/core/dynasty";
 import type {
   AbilityId, AccessionKind, AmbitionId, AttributeId, CourtRole, DynastyGuideStep, DynastyObjectiveId, EpithetId, OriginId, RealmBonus, SuccessionLaw,
-  SuccessionPath, TraitId,
+  Gender, SuccessionPath, TraitId,
 } from "@/core/types";
 import { CAPITAL_NAME } from "@/core/world";
 
+const GENDERS: Record<Gender, string> = { male: "Male", female: "Female" };
 const seasons = (count: number) => `${count} ${count === 1 ? "season" : "seasons"}`;
 const years = (count: number) => `${count} ${count === 1 ? "year" : "years"}`;
 
@@ -233,7 +234,10 @@ export const dynastyTexts = {
   growth: { experience: (amount: string) => `${amount}% experience gained`, prestige: (amount: string) => `${amount}% prestige gained` },
   age: (age: number) => `${years(age)} old`,
   aged: "Age",
-  portrait: (name: string, age: number) => `Placeholder portrait of ${name}, aged ${age}`,
+  portrait: (name: string, age: number, gender: string) => `Portrait of ${name}, ${gender.toLowerCase()}, aged ${age}`,
+  gender: (gender: Gender) => `Gender: ${GENDERS[gender]}`,
+  genderLabel: "Gender",
+  genders: GENDERS,
   open: (name: string) => `Open the record of ${name}`,
   close: "Close",
   explain: (name: string) => `What is ${name}?`,

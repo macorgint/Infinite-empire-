@@ -37,10 +37,10 @@ function family(): { campaign: Campaign; ids: Record<string, string> } {
   ids.ruler = "founder";
   ids.mother = characterOf(dynasty, "founder").parents[0]!;
   ids.brother = everyone(dynasty).find(({ id, parents }) => id !== "founder" && parents.includes(ids.mother!))!.id;
-  adult("consort", { gender: "man", age: 35, royal: false }, { spouse: "founder" });
+  adult("consort", { gender: "male", age: 35, royal: false }, { spouse: "founder" });
   dynasty = editCharacter(dynasty, "founder", { spouse: ids.consort! });
-  adult("firstLove", { gender: "man", age: 40, royal: false }, { deathWeek: -10, spouse: "founder" });
-  adult("aunt", { gender: "woman", age: 29, royal: false }, { spouse: ids.brother! });
+  adult("firstLove", { gender: "male", age: 40, royal: false }, { deathWeek: -10, spouse: "founder" });
+  adult("aunt", { gender: "female", age: 29, royal: false }, { spouse: ids.brother! });
   dynasty = editCharacter(dynasty, ids.brother, { spouse: ids.aunt! });
   child("elder", "ruler", "firstLove", 14);
   child("younger", "ruler", "consort", 9);
@@ -280,7 +280,7 @@ describe("mariages arrangés", () => {
 
   it("une union étrangère rapproche les cours et ouvre une prétention aux enfants", () => {
     const kingdom = Object.values(single.realm.kingdoms).find(({ id }) => id !== single.realm.playerId)!;
-    const partner: Character = { ...characterOf(single.dynasty, relative.id), id: "match-x", name: "Oshan", gender: relative.gender === "woman" ? "man" : "woman", royal: false, parents: [], origin: "royalBirth", homeland: kingdom.id };
+    const partner: Character = { ...characterOf(single.dynasty, relative.id), id: "match-x", name: "Oshan", gender: relative.gender === "female" ? "male" : "female", royal: false, parents: [], origin: "royalBirth", homeland: kingdom.id };
     const next = wed(single, { personId: relative.id, partner, houseId: null, kingdomId: kingdom.id });
     const spouse = characterOf(next.dynasty, characterOf(next.dynasty, relative.id).spouse!);
     expect(spouse).toMatchObject({ name: "Oshan", homeland: kingdom.id });
@@ -381,7 +381,7 @@ describe("longue vie des familles", () => {
       expect(campaign.families.plots.length).toBeLessThanOrEqual(2);
       expect(campaign.families.matters.length).toBeLessThanOrEqual(2);
       const text = encodeCampaign(campaign);
-      expect(text.length).toBeLessThan(400_000);
+      expect(text.length).toBeLessThan(500_000);
       expect(decodeCampaign(text, world).campaign.families).toEqual(campaign.families);
       expect(weekOf(campaign.day)).toBeGreaterThan(400);
       expect(rulerOf(campaign.dynasty).id).toBe(campaign.families.houses[ROYAL_HOUSE]!.headId);

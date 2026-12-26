@@ -16,9 +16,9 @@ export function isSoundDynasty(dynasty: Dynasty | undefined): boolean {
   const people = Object.entries(characters);
   return (
     isNumber(dynasty.nextId) && reigns.length > 0 &&
-    people.every(([id, { id: own, birthWeek, health, opinion, attributes, aptitudes, traits, parents, spouse }]) =>
+    people.every(([id, { id: own, gender, birthWeek, health, opinion, attributes, aptitudes, traits, parents, spouse }]) =>
       id === own && [birthWeek, health, opinion].every(isNumber) && ATTRIBUTES.every((key) => isNumber(attributes[key]) && isNumber(aptitudes[key])) &&
-      traits.every((trait) => TRAIT_IDS.includes(trait)) && parents.every(exists) && exists(spouse)) &&
+      (gender === "male" || gender === "female") && traits.every((trait) => TRAIT_IDS.includes(trait)) && parents.every(exists) && exists(spouse)) &&
     reigns.every(({ rulerId, legitimacy, prestige, reputation, experience, level, points, abilities, ambition }) =>
       exists(rulerId) && [legitimacy, prestige, reputation, experience, level, points].every(isNumber) &&
       abilities.every((id) => ABILITIES.some((ability) => ability.id === id)) && AMBITIONS.some(({ id }) => id === ambition.id)) &&

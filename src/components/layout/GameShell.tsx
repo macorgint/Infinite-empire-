@@ -6,6 +6,7 @@ import { PersonDialog } from "@/components/dynasty/PersonDialog";
 import { SuccessionDialog } from "@/components/dynasty/SuccessionDialog";
 import { GameLoader } from "@/components/game/GameLoader";
 import { MapPlanBridge } from "@/components/game/MapPlanBridge";
+import { BattlePlanDialog } from "@/components/realm/BattlePlan";
 import { BattleDialog } from "@/components/realm/Battles";
 import { DeclareWarDialog } from "@/components/realm/DeclareWarDialog";
 import { RealmEventDialog } from "@/components/realm/RealmEventDialog";
@@ -14,15 +15,14 @@ import { t } from "@/i18n";
 import { GameUiProvider, useGameUi } from "@/state/GameUiProvider";
 import { CampaignProvider } from "@/state/CampaignProvider";
 import { WorldProvider, useWorld } from "@/state/WorldProvider";
-import { DispatchBar } from "./DispatchBar";
 import { EventDialog } from "./EventDialog";
 import { GuideTip } from "./GuideTip";
 import { InfoPanel } from "./InfoPanel";
 import { MapOverlay } from "./MapOverlay";
 import { Notices } from "./Notices";
-import { ResourceBar } from "./ResourceBar";
 import { SideNav } from "./SideNav";
-import { WeekBar } from "./WeekBar";
+import { StageQuestion } from "./StageQuestion";
+import { TopBar } from "./TopBar";
 
 /** Interface HTML disposée autour de la zone de jeu Phaser. */
 export function GameShell() {
@@ -40,17 +40,16 @@ function Shell() {
     <GameUiProvider key={session}>
       <CampaignProvider>
       <div className="shell">
-        <ResourceBar />
+        <TopBar />
         <SideNav />
         <Stage />
-        <WeekBar />
         <InfoPanel />
-        <DispatchBar />
         <EventDialog />
         <SuccessionDialog />
         <DecisionDialog />
         <RealmEventDialog />
         <DeclareWarDialog />
+        <BattlePlanDialog />
         <BattleDialog />
         <PersonDialog />
         <BriefingDialog />
@@ -62,11 +61,11 @@ function Shell() {
 
 /** La carte reste montée sous les autres vues : elle garde sa position et son zoom. */
 function Stage() {
-  const { view } = useGameUi();
+  const { view, infoOpen } = useGameUi();
   const onMap = view === "map";
   const View = onMap ? null : DASHBOARD_VIEWS[view];
   return (
-    <main className="stage" aria-label={t.views[view].label}>
+    <main className="stage" data-info={infoOpen} aria-label={t.views[view].label}>
       <div className="map-layer" data-hidden={!onMap}>
         <GameLoader active={onMap} />
         <MapPlanBridge />
@@ -75,6 +74,7 @@ function Stage() {
       {View && <View key={view} />}
       <div className="stage-messages">
         <Notices />
+        <StageQuestion />
         <GuideTip />
       </div>
     </main>

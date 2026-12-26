@@ -8,7 +8,7 @@ import { alliesOf, clamp, holderOf, isPlayerSeat, kingdomOf, landOf, landsOf, na
 import { remember } from "./relations";
 import { strengthOf } from "./combat";
 import { settleRoutes, sign, endTreaty, mayEnter } from "./treaties";
-import { scoreFor } from "./wars";
+import { REDRESS, scoreFor } from "./wars";
 import { wearinessOf } from "./weariness";
 
 /** Poids d'une province dans une négociation, en points de guerre. */
@@ -17,7 +17,7 @@ export function landPrice(realm: Realm, land: Land, buyer: KingdomId): number {
   const isLast = land.ownerId !== null && landsOf(realm, land.ownerId).length === 1;
   const base = 14 + land.strategicValue * 0.18 + land.development * 5 + (isSeat ? 14 : 0) + (isLast ? 20 : 0);
   // Une terre déjà perdue, ou réclamée de longue date, se cède plus facilement.
-  return Math.round(base * (land.occupierId === buyer ? 0.75 : 1.5) * (land.claims.includes(buyer) ? 0.75 : 1));
+  return Math.round(base * (land.occupierId === buyer || (land.occupierId !== null && land.formerOwnerId === buyer) ? 0.75 : 1.5) * (land.claims.includes(buyer) ? 0.75 : 1));
 }
 
 /** Ce que coûte une clause à celui qui l'accepte ; négatif quand elle lui profite. */
@@ -42,7 +42,7 @@ export function termPrice(realm: Realm, term: PeaceTerm, payer: KingdomId): numb
 }
 
 export interface PeaceFactor {
-  id: "score" | "weariness" | "strength" | "temper" | "length" | "terms" | "otherWars";
+  id: "score" | "weariness" | "strength" | "temper" | "length" | "terms" | "otherWars" | "excess" | "redress";
   points: number;
 }
 
@@ -72,12 +72,19 @@ export function judgePeace(campaign: Campaign, war: War, judge: KingdomId, terms
     // Personne ne signe le premier jour, et personne ne veut se battre pour toujours.
     { id: "length", points: weeks < 5 ? (weeks - 5) * 4 : Math.min(18, Math.round((weeks - 5) * 0.6)) },
     { id: "otherWars", points: realm.wars.filter((candidate) => candidate.end === null && candidate.id !== war.id && sideOf(candidate, judge)).length * 10 },
+    // Une petite victoire ne donne pas droit à un empire.
+    { id: "excess", points: -40 * Math.max(0, terms.filter((term) => term.kind === "land" && landOf(realm, term.landId).ownerId === judge).length - landLimit(-score)) },
+    // Réparer un tort connu coûte moins que céder à la force seule.
+    { id: "redress", points: REDRESS.includes(war.objective) && judge === war.defenderId && terms.some(({ kind }) => kind === "reparations") && !terms.some(({ kind }) => kind === "land") ? 8 : 0 },
     { id: "terms", points: -sum(terms.map((term) => termPrice(realm, term, judge))) },
   ];
   const kept = factors.filter(({ points }) => points !== 0);
   const total = sum(kept.map(({ points }) => points));
   return { accepts: total > 0, total, factors: kept };
 }
+
+/** Provinces qu'un avantage de guerre permet d'exiger. */
+export const landLimit = (score: number): number => (score < 20 ? 1 : score < 55 ? 2 : score < 80 ? 3 : 4);
 
 /** Clauses qu'un belligérant peut mettre sur la table. */
 export function possibleTerms(campaign: Campaign, war: War, by: KingdomId): readonly PeaceTerm[] {
@@ -93,7 +100,10 @@ export function possibleTerms(campaign: Campaign, war: War, by: KingdomId): read
     ...(overlordOf(realm, by) === other ? [{ kind: "independence" as const, vassalId: by }] : []),
   ];
   const offer: PeaceTerm[] = [{ kind: "reparations", from: by, weekly: 12, weeks: 27 }, ...(overlordOf(realm, by) === null && overlordOf(realm, other) === null ? [{ kind: "vassalage" as const, overlordId: other, vassalId: by }] : [])];
-  return [...take, ...demand, ...give, ...offer];
+  // Libérer une terre, c'est la rendre à celui qui l'a perdue.
+  const freed = war.landId && war.objective === "liberation" && by === war.attackerId ? landOf(realm, war.landId) : null;
+  const free: PeaceTerm[] = freed?.formerOwnerId && freed.ownerId === other ? [{ kind: "land", landId: freed.id, to: freed.formerOwnerId }] : [];
+  return [...free, ...take, ...demand, ...give, ...offer];
 }
 
 /** Un belligérant principal signe pour tout son camp. */

@@ -1,0 +1,105 @@
+/* La grande stratégie : panneaux de la carte, batailles, commandants, routes et Concile. */
+
+/* ---------- Panneau d'une terre ---------- */
+.country-card { display: grid; gap: 0.6rem; margin-bottom: 1rem; padding: 0.8rem 0.9rem; border: 1px solid rgb(125 92 34 / 0.45); border-top: 5px solid var(--turquoise-dark); background: rgb(255 248 224 / 0.6); }
+.country-head { display: grid; grid-template-columns: 4.8rem minmax(0, 1fr); align-items: center; gap: 0.8rem; }
+.country-head > div { display: grid; gap: 0.1rem; line-height: 1.25; }
+.country-head strong { font: 400 1.2rem/1.2 var(--display); }
+.actions .action { justify-content: flex-start; text-align: left; }
+.action small { display: block; font: 500 0.92rem/1.2 var(--body); opacity: 0.85; }
+.closed-actions { display: grid; }
+.closed-actions div { padding-block: 0.4rem; border-top: 1px solid rgb(125 92 34 / 0.3); }
+.closed-actions dt { font-weight: 700; }
+.closed-actions dd { color: var(--ink-soft); }
+.info .even-split, .info .split { grid-template-columns: 1fr; }
+.info .unit-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* ---------- Armées ---------- */
+.army-standing { display: grid; gap: 0.75rem; }
+.name-form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; margin-block: 0.5rem; }
+.name-form .pick { flex: 1 1 11rem; }
+.pick input[type="text"] { width: 100%; min-width: 0; min-height: 2.75rem; padding: 0 0.7rem; border: 1px solid var(--gold-dark); border-radius: 3px; background: #fbf4df; color: var(--ink); font: inherit; }
+.unit-category { display: grid; gap: 0.7rem; margin-top: 1.2rem; }
+.sheet .unit-stats { grid-template-columns: repeat(auto-fit, minmax(4.2rem, 1fr)); }
+.assign { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem 1rem; }
+
+.commander-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); gap: 1.1rem; margin-top: 0.6rem; }
+.commander-list > li { padding: 0.9rem 1rem 1rem; border: 1px solid rgb(125 92 34 / 0.45); border-top: 5px solid var(--gold); background: rgb(255 248 224 / 0.6); }
+.commander-list .action { justify-self: start; }
+.career { display: grid; gap: 0.7rem; }
+.military-traits { display: grid; gap: 0.5rem; }
+.military-traits li { display: grid; padding: 0.45rem 0.7rem; border-left: 4px solid var(--gold); background: rgb(255 248 224 / 0.6); line-height: 1.3; }
+.military-traits [data-trend="up"] { color: #3f6127; }
+.military-traits [data-trend="down"] { color: var(--carnelian-dark); }
+
+/* ---------- Batailles ---------- */
+.battle-plan { width: min(52rem, calc(100vw - 1.5rem)); }
+.plan-estimate { --mood: var(--gold-dark); display: grid; justify-items: center; gap: 0.15rem; padding: 0.8rem 1rem; border-block: 3px double var(--mood); text-align: center; }
+.plan-estimate strong { color: var(--mood); font: 400 1.9rem/1.1 var(--display); }
+.plan-estimate[data-tone="good"] { --mood: var(--turquoise-dark); }
+.plan-estimate[data-tone="bad"] { --mood: var(--carnelian-dark); }
+.choices small[data-tone="good"] { color: var(--turquoise-dark); font-weight: 700; }
+.choices small[data-tone="bad"] { color: var(--carnelian-dark); font-weight: 700; }
+.choices small[data-tone="even"] { color: var(--gold-dark); font-weight: 700; }
+.battle-phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; }
+.battle-phases li { display: grid; align-content: start; gap: 0.15rem; padding: 0.6rem 0.8rem; border-top: 4px solid var(--gold); background: rgb(255 248 224 / 0.6); line-height: 1.3; }
+
+/* ---------- Routes de commerce ---------- */
+.route-status { --route: var(--ink-soft); display: inline-flex; align-items: center; gap: 0.45rem; color: var(--ink); font-weight: 700; white-space: nowrap; }
+.route-status::before { content: ""; width: 1.4rem; border-top: 4px solid var(--route); }
+.route-status[data-status="active"] { --route: #1d9c92; }
+.route-status[data-status="construction"] { --route: #c49a2c; }
+.route-status[data-status="construction"]::before, .route-status[data-status="proposed"]::before, .route-status[data-status="disrupted"]::before { border-top-style: dashed; }
+.route-status[data-status="proposed"] { --route: #8559b8; }
+.route-status[data-status="disrupted"] { --route: #c97722; }
+.route-status[data-status="blockaded"] { --route: #a8291b; }
+.route-status[data-status="suspended"]::before, .route-status[data-status="closed"]::before { border-top-style: dotted; }
+
+.routes-ledger > li { align-items: start; }
+.route-goods, .route-balance { line-height: 1.3; }
+.route-balance { text-align: right; font-weight: 700; }
+.route-balance small { display: block; color: var(--ink-soft); font-weight: 400; }
+
+.route-steps { display: grid; gap: 0.5rem; counter-reset: step; }
+.route-steps li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.2rem 0.7rem; min-height: 3.2rem; padding: 0.4rem 0.8rem; border: 1px solid rgb(125 92 34 / 0.45); background: rgb(255 248 224 / 0.6); counter-increment: step; line-height: 1.25; }
+.route-steps small { display: block; color: var(--ink-soft); font-weight: 400; }
+.route-steps .text-button { min-height: 2.2rem; }
+.route-steps li::before { content: counter(step); display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--navy-700); color: var(--gold-bright); font: 400 1.05rem/1 var(--display); }
+.route-steps li[data-current="true"] { border-color: var(--turquoise-dark); box-shadow: inset 0 0 0 2px var(--turquoise-dark); }
+.picking { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.7rem; font-weight: 700; }
+.picking .icon { flex: none; color: var(--turquoise-dark); }
+.direction { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--gold-dark); border-radius: 3px; }
+.direction button { min-height: 2.75rem; padding: 0 0.3rem; background: rgb(255 248 224 / 0.75); }
+.direction button + button { border-left: 1px solid rgb(125 92 34 / 0.45); }
+.direction button[aria-pressed="true"] { background: var(--navy-700); color: var(--gold-bright); }
+.needs { display: grid; gap: 0.3rem; }
+.needs li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; }
+.needs li .icon { color: #4a7136; }
+.needs li span { color: var(--ink-soft); }
+.needs li[data-met="false"] :is(.icon, span) { color: var(--carnelian-dark); font-weight: 700; }
+.route-events { display: grid; }
+.route-events li { padding-block: 0.45rem; border-top: 1px solid rgb(125 92 34 / 0.3); line-height: 1.3; }
+.route-events small { display: block; color: var(--ink-soft); }
+
+/* ---------- Concile ---------- */
+.council-cases { display: grid; gap: 1rem; }
+.council-case { display: grid; gap: 0.65rem; padding: 0.9rem 1.05rem 1rem; border: 1px solid rgb(125 92 34 / 0.45); border-top: 5px solid var(--navy-600); background: rgb(255 248 224 / 0.6); }
+.tally { display: flex; height: 0.9rem; border: 1px solid var(--gold-dark); overflow: hidden; }
+.tally i { flex-basis: 0; min-width: 0; }
+.tally i[data-stance="for"] { background: var(--turquoise); }
+.tally i[data-stance="against"] { background: var(--carnelian); }
+.tally i[data-stance="abstain"] { background: var(--sand-deep); }
+.tally-legend { display: flex; justify-content: space-between; gap: 1rem; font-weight: 700; }
+.tally-legend [data-stance="for"], .voices [data-stance="for"] strong { color: var(--turquoise-dark); }
+.tally-legend [data-stance="against"], .voices [data-stance="against"] strong { color: var(--carnelian-dark); }
+.tally-legend [data-stance="abstain"] { color: var(--ink-soft); }
+.voices { display: grid; margin-top: 0.4rem; }
+.voices li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; padding-block: 0.35rem; border-top: 1px solid rgb(125 92 34 / 0.3); }
+.voices small { grid-column: 1 / -1; color: var(--ink-soft); }
+.council-replies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.7rem; margin-top: 0.4rem; }
+.council-replies li { display: grid; align-content: start; gap: 0.35rem; padding: 0.7rem 0.8rem; border: 1px solid var(--gold-dark); }
+
+@media (max-width: 640px) {
+  .direction { grid-template-columns: 1fr; }
+  .direction button + button { border-top: 1px solid rgb(125 92 34 / 0.45); border-left: 0; }
+}

@@ -7,7 +7,7 @@ import { receive, spend, missingFor } from "@/core/economy/inventory";
 import type { Campaign, CouncilActId, Faction, FactionCause, FactionDemandId, FactionId, ResourceAmounts } from "@/core/types";
 import { changeMorale } from "./armies";
 import { addMark, editLand, fadeMarks, report, setCooldown, withRealm } from "./edit";
-import { clamp, landsOf, menOf, openWars, sum, thisWeek } from "./query";
+import { activeTreaties, clamp, landsOf, menOf, openWars, sum, thisWeek } from "./query";
 import { FACTION_IDS } from "./state";
 import { wearinessOf } from "./weariness";
 
@@ -56,7 +56,7 @@ function situation(campaign: Campaign, id: FactionId): readonly FactionFactor[] 
       ];
     case "merchants":
       return [
-        { id: "commerce", points: Math.min(16, economy.routes.filter(({ status }) => status === "active").length * 5 + level("market") * 2) - 3 },
+        { id: "commerce", points: Math.min(16, openRoads(campaign) * 5 + level("market") * 2) - 3 },
         { id: "taxes", points: tax === "high" ? -8 : tax === "low" ? 5 : 0 },
         { id: "war", points: (isAtWar ? -8 : 0) - weary * 0.08 },
         { id: "temper", points: (has("pragmatic") ? 5 : 0) + (has("innovative") ? 3 : 0) + (has("impulsive") ? -3 : 0) },
@@ -79,9 +79,15 @@ export function factionFactors(campaign: Campaign, id: FactionId): readonly Fact
 
 export const factionTarget = (campaign: Campaign, id: FactionId): number => clamp(50 + sum(factionFactors(campaign, id).map(({ points }) => points)), 0, 100);
 
+/** Commerce ouvert : les caravanes en marche, les accords signés et les anciennes routes du trésor. */
+function openRoads({ trade, economy, realm }: Campaign): number {
+  const accords = activeTreaties(realm, realm.playerId).filter(({ kind }) => kind === "trade").length;
+  return trade.routes.filter(({ stage }) => stage !== "paused").length + Math.max(accords, economy.routes.filter(({ status }) => status === "active").length);
+}
+
 /** Part de pouvoir vers laquelle tend un groupe. */
 function influenceTarget(campaign: Campaign, id: FactionId): number {
-  const { realm, economy, capital } = campaign;
+  const { realm, capital } = campaign;
   const level = (type: string) => capital.buildings.reduce((best, building) => (building.type === type ? Math.max(best, building.level) : best), 0);
   switch (id) {
     case "nobility":
@@ -91,7 +97,7 @@ function influenceTarget(campaign: Campaign, id: FactionId): number {
     case "army":
       return 24 + Math.min(30, menOf(realm, realm.playerId) / 150) + openWars(realm, realm.playerId).length * 6;
     case "merchants":
-      return 28 + economy.routes.length * 6 + level("market") * 4;
+      return 28 + openRoads(campaign) * 6 + level("market") * 4;
     case "people":
       return 45 + capital.level * 3;
   }

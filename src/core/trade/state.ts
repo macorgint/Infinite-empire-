@@ -3,7 +3,7 @@ import { CATALOGUE, isBasic } from "./goods";
 
 export const EMPTY_WEEK: TradeWeek = { sales: 0, purchases: 0, transport: 0, fees: 0, duties: 0, covert: 0 };
 export const NO_TRADE: Trade = {
-  nextId: 1, goods: {}, lines: [null], routes: [], offers: [], agreements: [], posts: [], pressure: {}, flows: {}, merchants: {}, customs: "fair", marks: [], sanctions: [], embargoes: [], leverage: {}, week: EMPTY_WEEK, history: [],
+  nextId: 1, goods: {}, lines: [null], routes: [], proposals: [], closed: [], offers: [], agreements: [], posts: [], pressure: {}, flows: {}, merchants: {}, customs: "fair", marks: [], sanctions: [], embargoes: [], leverage: {}, week: EMPTY_WEEK, history: [],
 };
 export const TRADE_HISTORY = 24;
 
@@ -16,8 +16,9 @@ export function isSoundTrade(trade: Trade | undefined, { dynasty, realm }: Pick<
   const isLoad = (load: { good: string; quantity: number } | null) => load === null || (load.good in CATALOGUE && isNumber(load.quantity) && load.quantity >= 0);
   return (
     Object.entries(trade.goods).every(([id, amount]) => id in CATALOGUE && !isBasic(id as never) && isNumber(amount) && amount >= 0) && trade.lines.every((good) => good === null || good in CATALOGUE) &&
-    trade.routes.every(({ path, days, start, arrives, exports, imports, cargo, merchantId, earned, spent }) => path.length > 0 && [days, start, arrives, earned, spent].every(isNumber) && [exports, imports, cargo].every(isLoad) && person(merchantId)) &&
+    trade.routes.every(({ path, days, start, arrives, exports, imports, cargo, merchantId, earned, spent, ready, events }) => path.length > 0 && Array.isArray(events) && [days, start, arrives, earned, spent, ready].every(isNumber) && [exports, imports, cargo].every(isLoad) && person(merchantId)) &&
     [...trade.offers, ...trade.agreements].every(({ kingdomId, good, quantity, price, interval }) => kingdomId in realm.kingdoms && good in CATALOGUE && [quantity, price, interval].every((value) => isNumber(value) && value > 0)) &&
+    trade.proposals.every(({ kingdomId, exports, imports, until }) => kingdomId in realm.kingdoms && [exports, imports].every(isLoad) && isNumber(until)) && trade.closed.every(({ earned, spent }) => isNumber(earned) && isNumber(spent)) &&
     trade.sanctions.every(({ kingdomId, until }) => kingdomId in realm.kingdoms && isNumber(until)) && trade.embargoes.every((id) => id in realm.kingdoms) &&
     Object.keys(trade.merchants).every(person) && Object.values(trade.flows).every(isNumber) && trade.marks.every(({ amount }) => isNumber(amount)) && Object.values(trade.week).every(isNumber)
   );

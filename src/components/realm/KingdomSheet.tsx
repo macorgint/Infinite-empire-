@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AttributeList } from "@/components/dynasty/AttributeList";
 import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
+import { GenderTag } from "@/components/dynasty/GenderTag";
 import { TraitList } from "@/components/dynasty/TraitList";
 import { Facts } from "@/components/ui/Facts";
 import { Icon } from "@/components/ui/Icon";
@@ -19,6 +20,7 @@ import { formatNumber, t } from "@/i18n";
 import { describeSeason } from "@/i18n/describeDynasty";
 import { compareStrength, describeDiplomaticRefusal, describeMen, describeNews, describeTreaty, kingdomName, landName, sovereignTitle, weeksText } from "@/i18n/describeRealm";
 import { useGameUi } from "@/state/GameUiProvider";
+import { CourtDecisions, CourtMood } from "./CourtMood";
 import { RelationTag } from "./LandAffairs";
 import { Balance, Banner, KingdomLinks, Order, Pick, Price, Reasons, Why } from "./parts";
 import { TreatyList } from "./Treaties";
@@ -68,9 +70,10 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
     <div className="split">
       <div className="stack">
         <section className="sovereign">
-          <span className="naos"><CharacterPortrait dynasty={campaign.dynasty} person={ruler} week={week} /></span>
+          <span className="naos"><CharacterPortrait dynasty={campaign.dynasty} person={ruler} week={week} station="sovereign" culture={culture} /></span>
           <div>
             <h4>{sovereignTitle(kingdom, ruler)}</h4>
+            <p><GenderTag person={ruler} /></p>
             <p>{text.house(kingdom.house)}, {t.dynasty.years(ageAt(ruler, week))}</p>
             <p className="note">{years > 0 ? text.rules(t.dynasty.years(years)) : text.justCrowned}</p>
             {crisisUntil !== null && <p className="warning"><Icon name="alert" size={18} />{text.crisis}</p>}
@@ -86,7 +89,7 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
             { label: text.personality, value: <>{t.realm.behaviours[behaviour].name}<small>{t.realm.behaviours[behaviour].text}</small></> },
             { label: text.ambition, value: t.realm.ambitions[ambition] },
             { label: text.priority, value: t.realm.priorities[priority] },
-            { label: text.heir, value: heir ? <>{heir.name}<small>{t.dynasty.years(ageAt(heir, week))}</small></> : text.noHeir },
+            { label: text.heir, value: heir ? <>{heir.name}<small>{t.dynasty.gender(heir.gender)}, {t.dynasty.years(ageAt(heir, week))}</small></> : text.noHeir },
             { label: text.culture, value: t.cultures[culture].name },
             { label: text.population, value: formatNumber(sum(lands.map((land) => populationOfLand(campaign, land)))) },
             { label: text.profile, value: [...new Set(wealth)].join(", ") },
@@ -122,6 +125,7 @@ function Relations({ kingdom: { id } }: { kingdom: Kingdom }) {
           <Balance label={t.realm.diplomacy.relation} value={scoreBetween(campaign, playerId, id)} />
           <p className="note">{text.relationHelp}</p>
         </section>
+        <CourtMood id={id} />
         <section>
           <h4>{text.reasons}</h4>
           <Reasons items={relationFactors(campaign, playerId, id).map((factor) => ({ id: factor.id, label: t.realm.relationCauses[factor.id], points: factor.points }))} />
@@ -132,6 +136,7 @@ function Relations({ kingdom: { id } }: { kingdom: Kingdom }) {
           <h4>{t.realm.diplomacy.treatyHistory}</h4>
           <TreatyList treaties={activeTreaties(realm, playerId).filter((treaty) => involves(treaty, id))} />
         </section>
+        <CourtDecisions id={id} />
         <section>
           <h4>{text.history}</h4>
           {news.length === 0 ? <p className="note">{text.nothing}</p> : <ul className="moments">{news.map((item) => <li key={item.id}><small>{describeSeason(item.week)}</small><strong>{describeNews(campaign, item)}</strong></li>)}</ul>}

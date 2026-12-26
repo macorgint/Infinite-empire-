@@ -6,7 +6,7 @@ import { earn } from "./accounts";
 import { releaseOfficer, disbandArmy } from "./armies";
 import { editKingdom, editLand, report, withRealm } from "./edit";
 import { armiesOf, clamp, hopsIn, isPlayerSeat, kingdomOf, landOf, landsOf, nameOfKingdom, thisWeek, vassalsOf, activeTreaties } from "./query";
-import { alarmNeighbours, remember } from "./relations";
+import { aggrieve, alarmNeighbours, remember } from "./relations";
 import { endTreaty, settleRoutes } from "./treaties";
 
 /** Comment une province a changé de mains : chaque voie a son prix. */
@@ -46,6 +46,7 @@ export function transferLand(campaign: Campaign, landId: ProvinceId, to: Kingdom
   if (to !== null) {
     realm = alarmNeighbours(next, to, landId, alarm);
     if (from) realm = remember(realm, to, from, "conquest", how === "ceded" ? -14 : how === "annexed" || how === "inherited" ? 0 : -22);
+    if (from && (how === "conquered" || how === "claimed" || how === "seized")) realm = aggrieve(realm, to, from, "conquest", how === "claimed" ? 12 : 22, week);
     const ours = to === playerId || from === playerId;
     const kind = to === playerId ? (from ? "landTaken" : "landAnnexed") : from === playerId ? "landLost" : from ? "landTakenAbroad" : "landAnnexedAbroad";
     realm = report(realm, week, kind, "politics", { weight: ours ? 3 : 1, tone: to === playerId ? "good" : from === playerId ? "bad" : "plain", kingdoms: from ? [to, from] : [to], landId, detail: how });

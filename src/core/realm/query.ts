@@ -144,5 +144,5 @@ export const nameOfKingdom = (realm: Realm, id: KingdomId): string => kingdomOf(
 /** Le joueur connaît les forces exactes de ses proches, de ses ennemis et de ceux qu'il a fait observer. */
 export function reportsOn({ realm, day }: Campaign, id: KingdomId): boolean {
   const { playerId } = realm;
-  return id === playerId || kingdomOf(realm, id).knownUntil > weekOf(day) || treatyBetween(realm, playerId, id, "alliance", "vassalage", "defensivePact") !== undefined || areAtWar(realm, playerId, id);
+  return id === playerId || kingdomOf(realm, id).knownUntil > weekOf(day) || realm.embassies.some(({ from, to, kind }) => from === playerId && to === id && kind === "embassy") || treatyBetween(realm, playerId, id, "alliance", "vassalage", "defensivePact") !== undefined || areAtWar(realm, playerId, id);
 }

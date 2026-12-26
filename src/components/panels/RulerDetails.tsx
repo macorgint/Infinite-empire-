@@ -26,6 +26,7 @@ export function RulerDetails() {
       </div>
       <Facts
         items={[
+          { label: t.dynasty.genderLabel, value: t.dynasty.genders[ruler.gender] },
           { label: t.dynasty.aged, value: t.dynasty.years(ageAt(ruler, week)) },
           { label: text.healthLabel, value: t.dynasty.health[healthStateOf(ruler.health)].name },
           { label: text.reign, value: text.reigning(seasonsBetween(reign.startWeek, week)) },

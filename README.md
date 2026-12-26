@@ -38,17 +38,17 @@ Dans la page, vérifiez que :
 1. la carte apparaît, centrée sur Memses ;
 2. glisser à la souris ou au doigt déplace la carte ;
 3. la molette, le pincement et les boutons + et − changent le zoom ;
-4. un clic sur une ville ou une province met à jour le panneau de droite ;
-5. un clic dans le voile de tempête ou sur la croix revient à la fiche du souverain ;
+4. un clic sur une ville, une province, une armée ou une route ouvre son panneau à droite, avec les ordres possibles ;
+5. un clic dans le voile de tempête ou sur la croix referme ce panneau ;
 6. chaque bouton du menu ouvre sa vue ;
-7. une dépêche en bas de l'écran ouvre le lieu ou la vue concernés ;
+7. « Affairs », en haut à droite, classe ce qui attend une réponse et ouvre le lieu ou la vue concernés ;
 8. le bouton « Seed » de la carte ouvre l'aperçu et le choix d'un nouveau monde ;
 9. recharger la page redonne le même monde et les mêmes chantiers ;
 10. « Capital », puis « Construction » : un bâtiment lancé retire son coût, avance à chaque fin de semaine puis s'achève ;
 11. un ordre impossible explique pourquoi ;
 12. « Provinces » ouvre la fiche complète de chaque province ; on ne peut construire qu'à Memses ;
-13. « Forecast » annonce la semaine suivante, et « End week » donne exactement ce résultat ;
-14. deux appuis très rapides sur « End week » ne closent qu'une semaine ;
+13. « Affairs », puis « Forecast » annonce la semaine suivante, et « Finish week » donne exactement ce résultat ;
+14. deux appuis très rapides sur « Finish week » ne closent qu'une semaine ;
 15. « Economy » : les sept onglets s'ouvrent, et un achat ou une vente change aussitôt les réserves ;
 16. la carte redevient nette une à deux secondes après chaque changement de zoom ;
 17. « Dynasty » : les six onglets s'ouvrent, et un appui sur une personne de l'arbre ouvre sa fiche ;
@@ -56,22 +56,25 @@ Dans la page, vérifiez que :
 19. « Royal court » : nommer ou renvoyer un ministre change les gains affichés en haut de l'écran ;
 20. une décision royale arrive dans les premières semaines ; elle arrête le temps jusqu'à la réponse ;
 21. « Ruler », puis « Abdicate » (dès 50 ans, avec un héritier adulte) montre une succession sans attendre la mort du souverain ;
-22. les sept plans de la carte (« Political », « Terrain », « Resources », « Economic », « Military », « Diplomatic », « Stability ») changent ses couleurs et sa légende ;
+22. les huit plans de la carte (« Political », « Diplomatic », « Military », « Trade », « Economic », « Technology », « Terrain », « Exploration ») changent ses couleurs, sa légende et ses filtres ;
 23. « Diplomacy » : ouvrir un royaume montre son souverain, son avis sur vous avec ses raisons, et ce que vous pouvez lui proposer ;
 24. « Provinces » : une terre libre voisine se colonise, une cité indépendante s'intègre par la diplomatie ;
 25. « Military » : recruter coûte des ressources et des hommes ; « Move », puis une province de la carte, trace la marche ;
 26. « Declare war » montre toutes les conséquences avant de confirmer ; « War » suit ensuite le siège, la lassitude et la paix ;
 27. « Government » : cinq factions, huit décisions et un gouverneur par province ;
 28. au-delà de 60 % de zoom, un clic choisit une case et montre son terrain, ses gisements et ses atouts ; un second clic ouvre sa province ;
-29. « Resources » : les gisements connus ont leur symbole, et un « ? » marque les provinces jamais parcourues ;
-30. « Economic » : les quatre lectures (« Potential », « Fertility », « Water », « Development ») changent la carte ;
+29. « Economic » : les gisements connus ont leur symbole, et un « ? » marque les provinces jamais parcourues ;
+30. « Economic » : ses filtres changent la carte ;
 31. le bouton rond lance le temps : la date avance, les quatre allures se choisissent, espace met en pause ;
 32. « Exploration » : une expédition préparée apparaît sur la carte, avance chaque jour et dégage les terres inconnues ;
 33. « Dynasty », puis « Family » et « Great houses » : éducation des enfants, attitude des maisons et mariages ;
 34. « Technology » : choisir une technique, régler le budget et nommer des savants change la durée annoncée ;
-35. « Trade », puis « Routes » : le bénéfice prévu s'affiche avant l'envoi, et la caravane se suit sur la carte ;
+35. une nouvelle partie n'a aucune route ; « Trade », puis « New trade route » : les deux bouts se choisissent sur la carte, coût, danger et bénéfice s'affichent avant de confirmer, et la route apparaît en construction ;
 36. « Black market » : chaque affaire montre son risque et ses causes ; découverte, elle ouvre un incident à régler ;
-37. « Dynasty », puis « Goals » : la manière de régner change les desseins proposés.
+37. « Dynasty », puis « Goals » : la manière de régner change les desseins proposés ;
+38. « Study the battle first » montre l'avantage estimé, ses raisons et six plans de bataille ; le rapport explique ensuite l'issue ;
+39. « Diplomacy », puis « Council of Thrones » : plaintes, votes et leurs raisons, sommets ;
+40. chaque personne affiche « Gender: Male » ou « Gender: Female », et garde le même portrait partout.
 
 ## La capitale
 
@@ -233,6 +236,37 @@ dans `src/i18n/`. TypeScript signale ce qui manque.
 **Anciennes parties** : une sauvegarde d'avant la version 9 garde sa ville, sa dynastie, ses royaumes et ses terres parcourues.
 Les nouveaux systèmes y commencent au repos.
 
+## La grande stratégie
+
+La version 10 fait de la carte le centre du jeu. Elle a été construite par étapes : genre et portraits, règles (diplomatie, Concile,
+unités, commandants, batailles, routes, savoir des royaumes), sauvegardes, puis interface.
+
+| Réglage | Fichier |
+| --- | --- |
+| Genre enregistré, portraits et traits de famille | `src/core/types/dynasty.ts`, `src/core/dynasty/generation.ts`, `src/components/dynasty/` |
+| Confiance, torts, rivalités, ambassades | `src/core/realm/relations.ts`, `diplomacy.ts` |
+| Vie des cours étrangères et motifs de leurs décisions | `src/core/realm/court.ts`, `decisions.ts` |
+| Concile : plaintes, votes, sanctions, sommets | `src/core/council/` |
+| Unités et catégories | `src/core/realm/units.ts` |
+| Façons de combattre | `src/core/realm/tactics.ts` |
+| Caractères, expérience et danger des commandants | `src/core/realm/commanders.ts` |
+| Techniques des autres royaumes, échanges de savoir | `src/core/realm/learning.ts`, `science.ts` |
+| Routes entre royaumes étrangers | `src/core/realm/lanes.ts` |
+| État, propositions et incidents des routes | `src/core/trade/status.ts`, `proposals.ts`, `routeEvents.ts` |
+| Plans, filtres et lignes de la carte | `src/game/map/mapPlan.ts`, `routePlan.ts` |
+| Panneaux ouverts depuis la carte | `src/components/panels/` |
+| Didacticiel en treize leçons | `src/components/layout/GrandGuide.tsx` |
+| Passage des anciennes parties | `src/core/campaign/migrations/v10.ts` |
+| Textes | `grandTexts.ts`, `courtTexts.ts`, `stageTexts.ts` dans `src/i18n/` |
+
+**Aucune route au départ** : une nouvelle partie n'a aucune route de commerce, ni à Memses ni entre les autres royaumes.
+Le joueur trace les siennes. Les royaumes n'en ouvrent entre eux que plus tard, quand un manque, un surplus ou une amitié le justifie.
+
+**Anciennes parties** : une sauvegarde de la version 9 garde tout. Une copie d'avant la conversion reste dans
+`infinite-empire.campaign.before-v10`. Le genre déjà noté est conservé (« man » devient « male »), et les accords
+de commerce que des royaumes étrangers avaient déjà signés deviennent des routes visibles, au même revenu.
+Deux vraies sauvegardes de la version 9 servent de tests (`src/core/campaign/saves/`).
+
 ## Le monde généré
 
 Chaque monde naît d'une **graine**, un court texte comme `KARU` ou `7QK2-M9XD`.
@@ -289,7 +323,7 @@ src/
     dynasty/          Souverain, arbre, succession, cour, chronique, portraits et fenêtres royales
     economy/          Tableau de bord : réserves, trésor, marché, conseil, bilan
     game/             Chargement de Phaser dans React
-    layout/           Structure de l'écran : ressources, menu, fin de semaine, événements, dépêches
+    layout/           Structure de l'écran : temps et réserves, affaires, menu, plans de la carte, annonces, didacticiel
     province/         Fiche complète d'une province
     realm/            Royaumes, traités, armées, batailles et affaires d'État
     panels/           Contenu du panneau d'information
@@ -302,6 +336,7 @@ src/
     economy/          Production, consommation, population, trésor, marché, événements, objectifs
     dynasty/          Personnages, famille, succession, cour, décisions, chronique
     realm/            Royaumes, diplomatie, armées, guerres, occupation, factions
+    council/          Concile des trônes : plaintes, votes, sanctions, sommets
     simulation/       Horloge et moments prévus
     atlas/            Terrains à traverser et itinéraires
     exploration/      Terres parcourues, expéditions, découvertes et mystères

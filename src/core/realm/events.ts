@@ -6,9 +6,10 @@ import { reportCapital } from "@/core/capital/effects";
 import { missingFor, receive, spend } from "@/core/economy/inventory";
 import { withResidents } from "@/core/economy/population";
 import type { Campaign, FactionId, KingdomId, ProvinceId, RealmEvent, RealmEventId, ResourceAmounts } from "@/core/types";
-import { changeMorale } from "./armies";
+import { assignCommander, changeMorale } from "./armies";
 import { annexTerms, transferLand } from "./conquest";
-import { editKingdom, editLand, editRealm, withRealm } from "./edit";
+import { editArmy, editKingdom, editLand, editRealm, withRealm } from "./edit";
+import { scaleTroops } from "./units";
 import { moveFaction } from "./factions";
 import { governorLoyalty, recallGovernor, setApproach } from "./governance";
 import { judgePeace, makePeace } from "./peace";
@@ -16,13 +17,15 @@ import {
   areNeighbours, borderLands, clamp, foreignKingdoms, hopsIn, isPlayerSeat, kingdomOf, landOf, landsOf, nearKingdoms, openWars, realmRandom, sideOf, thisWeek, treatyBetween, vassalsOf,
 } from "./query";
 import { remember, scoreBetween } from "./relations";
+import { marketOwner } from "@/core/trade/markets";
+import { dangerOf } from "./commanders";
 import { sign } from "./treaties";
 import { joinWar } from "./wars";
 import { wearinessOf } from "./weariness";
 
 /** Suites d'un choix qui dépassent les chiffres. L'interface a une phrase pour chacune. */
 export type RealmAct =
-  | "joinWar" | "returnLand" | "dropClaim" | "recallGovernor" | "grantAutonomy" | "merchantMission" | "supportHeir" | "gainClaim" | "marriage" | "whitePeace" | "reveal";
+  | "joinWar" | "returnLand" | "dropClaim" | "recallGovernor" | "grantAutonomy" | "merchantMission" | "supportHeir" | "gainClaim" | "marriage" | "whitePeace" | "reveal" | "dismissGeneral" | "defyGeneral";
 
 export interface RealmChoice {
   id: string;
@@ -230,9 +233,10 @@ export const REALM_EVENTS: readonly RealmEventRule[] = [
   },
   {
     id: "tradeFair", topic: "trade", weight: 3,
-    cast: ({ economy }) => {
-      const route = economy.routes.find(({ status }) => status === "active");
-      return route?.partner ? { kingdomId: route.partner } : null;
+    cast: (campaign) => {
+      const { trade, realm } = campaign;
+      const partner = trade.routes.filter(({ trips }) => trips > 0).map(({ siteId }) => marketOwner(campaign, siteId)).find((id) => id !== null && id !== realm.playerId && kingdomOf(realm, id).fallenWeek === null);
+      return partner ? { kingdomId: partner } : null;
     },
     choices: [
       { id: "invest", cost: { gold: 90 }, relation: 9, factions: { merchants: 10 }, prestige: 2 },
@@ -266,6 +270,21 @@ export const REALM_EVENTS: readonly RealmEventRule[] = [
       { id: "refuse", relation: -12 },
     ],
   },
+  {
+    // Un chef ne menace le trône que s'il a un nom ou des hommes, et de vraies raisons d'en vouloir au souverain.
+    id: "restlessGeneral", topic: "war", weight: 9,
+    cast: (campaign) => {
+      const { realm, dynasty } = campaign;
+      const army = Object.values(realm.armies).find(({ kingdomId, commanderId }) => kingdomId === realm.playerId && commanderId !== null && dynasty.characters[commanderId] !== undefined && dangerOf(campaign, dynasty.characters[commanderId]!).level !== "none");
+      return army ? { characterId: army.commanderId, landId: army.landId } : null;
+    },
+    choices: [
+      { id: "reward", cost: { gold: 140 }, opinion: 22, factions: { army: 6, nobility: -3 } },
+      { id: "promise", cost: { influence: 14 }, opinion: 13, factions: { nobility: -5 } },
+      { id: "dismiss", act: "dismissGeneral", opinion: -18, morale: -8, factions: { army: -9 }, legitimacy: 2 },
+      { id: "defy", act: "defyGeneral", opinion: -8, legitimacy: -1 },
+    ],
+  },
 ];
 
 export const realmEventRule = (id: RealmEventId): RealmEventRule => REALM_EVENTS.find((rule) => rule.id === id)!;
@@ -297,6 +316,8 @@ export function drawRealmEvent(campaign: Campaign): Campaign {
   const event: RealmEvent = { id: drawn.rule.id, week, kingdomId: null, landId: null, characterId: null, ...drawn.cast };
   return editRealm(campaign, { event, eventLog: [...realm.eventLog, { id: event.id, week }].slice(-40) });
 }
+
+const ledBy = (realm: Campaign["realm"], id: string | null) => Object.values(realm.armies).find(({ kingdomId, commanderId }) => kingdomId === realm.playerId && commanderId !== null && commanderId === id);
 
 export type RealmAnswer = { ok: true; campaign: Campaign } | { ok: false; missing: ResourceAmounts };
 
@@ -332,7 +353,7 @@ export function answerRealmEvent(campaign: Campaign, id: RealmEventId, choiceId:
   return { ok: true, campaign: withDynasty(next, record(next.dynasty, week, "realmEvent", 1, who, `${id}|${choiceId}|${names.join("|")}`)) };
 }
 
-function perform(campaign: Campaign, { kingdomId, landId }: RealmEvent, act: RealmAct, week: number): Campaign {
+function perform(campaign: Campaign, { kingdomId, landId, characterId }: RealmEvent, act: RealmAct, week: number): Campaign {
   const { realm } = campaign;
   const { playerId } = realm;
   const claimOf = (id: ProvinceId) => landOf(realm, id).claims;
@@ -365,6 +386,21 @@ function perform(campaign: Campaign, { kingdomId, landId }: RealmEvent, act: Rea
     case "whitePeace": {
       const war = openWars(realm, playerId).find((entry) => [entry.attackerId, entry.defenderId].includes(kingdomId!) && [entry.attackerId, entry.defenderId].includes(playerId));
       return war ? makePeace(campaign, war.id, [{ kind: "white" }]) : campaign;
+    }
+    case "dismissGeneral": {
+      const army = ledBy(realm, characterId);
+      const result = army ? assignCommander(campaign, army.id, null) : null;
+      return result?.ok ? result.campaign : campaign;
+    }
+    case "defyGeneral": {
+      // Mépriser un chef puissant et déçu a un prix : s'il est vraiment dangereux, il part avec une partie des hommes.
+      const army = ledBy(realm, characterId);
+      const person = characterId ? campaign.dynasty.characters[characterId] : undefined;
+      if (!army || !person || dangerOf(campaign, person).level !== "serious") return campaign;
+      const next = withRealm(campaign, editArmy(realm, army.id, { commanderId: null, troops: scaleTroops(army.troops, 0.65), morale: clamp(army.morale - 20, 5, 100) }));
+      const { court } = next.dynasty;
+      const dynasty = court.commander === person.id ? { ...next.dynasty, court: { ...court, commander: null } } : next.dynasty;
+      return withDynasty(next, record(changeStanding(dynasty, { legitimacy: -6, prestige: -4 }), week, "generalDefected", 3, [person.id], landOf(realm, army.landId).name));
     }
     case "reveal":
       return withRealm(campaign, editKingdom(realm, kingdomId!, { knownUntil: week + 27 }));

@@ -5,6 +5,7 @@ const classes: Record<GoodClass, string> = { basic: "Basic goods", processed: "P
 const stages: Record<RouteStage, string> = { outbound: "On the way out", inbound: "On the way home", waiting: "In Memses", paused: "Paused" };
 const waits: Record<WaitReason, string> = {
   goods: "The goods for this caravan are missing in Memses.", gold: "There is not enough cobalt to pay for the journey.", closed: "The market is closed to Memses for now.", schedule: "This delivery is done. The caravan waits for the next one.",
+  blockade: "Enemy armies hold the road.", trouble: "An incident on the road holds the next caravan.",
 };
 const guards: Record<GuardId, { name: string; text: string }> = {
   none: { name: "No guards", text: "Costs nothing. Bandits notice too." }, escort: { name: "Escort", text: "A few riders. Risk 10 points lower." }, company: { name: "Armed company", text: "A real troop. Risk 20 points lower." },
@@ -44,7 +45,7 @@ export const tradeTexts = {
     active: "Active routes", slots: (count: number, max: number) => `${count} of ${max} routes. Contract caravans do not count.`, none: "No caravan is on the road. Prepare the first one below.",
     exports: "Carries", imports: "Brings back", empty: "Nothing", arrive: (count: number) => `arrives in ${days(count)}`, home: (count: number) => `home in ${days(count)}`, trips: (count: number) => (count === 1 ? "1 journey" : `${count} journeys`),
     total: "Since the opening", last: "Last journey", risk: "Risk", broker: "Hired broker", contract: "Contract caravan", robbed: (count: number) => `attacked ${count === 1 ? "once" : `${count} times`}`,
-    pause: "Pause", resume: "Resume", pausing: "Keep going", close: "Close route", closing: "Closes on return", closeWarning: "The caravan finishes its journey first. Opening the route again costs 60 cobalt.", closeConfirm: "Close it", keep: "Keep it",
+    pause: "Pause", resume: "Resume", pausing: "Keep going", close: "Close route", closing: "Closes on return", closeWarning: "The caravan finishes its journey first. What was spent to build it is lost.", closeConfirm: "Close it", keep: "Keep it",
     treaties: "Treaty routes", treatiesNote: "Trade treaties bring steady income without caravans to manage.",
   },
   plan: {
@@ -80,11 +81,13 @@ export const tradeTexts = {
     caravanRobbed: (town: string, share: number) => `Bandits attack the ${town} caravan and take ${share}% of the cargo.`, contractSigned: (kingdom: string, good: string, count: number, interval: number) => `Contract signed with ${kingdom}: ${good.toLowerCase()}, ${count} deliveries, one every ${interval} days.`,
     contractEnded: (kingdom: string, good: string) => `Every delivery of ${good.toLowerCase()} for ${kingdom} has been made. Your word is worth more today.`, contractBroken: (kingdom: string, good: string, why: string) => (why === "suspended" ? `Politics end the ${good.toLowerCase()} contract with ${kingdom}.` : `${kingdom} ends the ${good.toLowerCase()} contract after too many missed deliveries.`),
     contractOffer: (kingdom: string, good: string, name: string, side: string) => `${name ? `${name} brings an offer: ` : ""}${kingdom} would like to ${side === "sell" ? "buy" : "sell"} ${good.toLowerCase()} on contract.`, marketMoved: (town: string, good: string, percent: number) => `${good} is wanted in ${town}: ${percent}% above its usual value.`,
+    routeBuilding: (town: string, count: number) => `Work begins on the route to ${town}. It opens in ${days(count)}.`,
     postOpened: (town: string) => `Your trading post opens in ${town}.`, merchantRenowned: (name: string, kingdom: string) => `${name} has become a respected voice in ${kingdom}.`, leverageUsed: (kingdom: string, gold: string) => `${kingdom} cannot do without your goods. It pays ${gold} cobalt and drops its sanctions.`,
   },
   upcoming: { outbound: (town: string) => `A caravan reaches ${town}`, inbound: (town: string) => `A caravan returns from ${town}`, contract: (good: string, kingdom: string) => `${good} due for ${kingdom}`, answer: (kingdom: string) => `Last day to answer ${kingdom}`, covertOut: (town: string) => `A covert convoy reaches ${town}`, covertIn: (town: string) => `A covert convoy returns from ${town}` },
   refusals: {
     nothingToTrade: "Choose something to carry or to bring back.", unknownTown: "This town is not on your maps.", noPath: "No road leads there.", marketClosed: "This market is closed to Memses.", untaught: "This transport is not known yet.", tooHeavy: "The load is too heavy for this transport.", merchantBusy: "This person already has other duties.",
+    sameTown: "Choose two different towns.", foreignOrigin: "One end of the route must belong to you.", roadsNeeded: "Rail needs roads along at least 40% of the way.", accordNeeded: "This transport needs a trade agreement, an alliance or a vassalage with the owner of the town.", pilotNeeded: "This transport needs a merchant to lead it.",
     routeLimit: "Every route is taken. Raise the Royal Market or the capital.", restrictedGood: "The law of this kingdom forbids this good.", offerGone: "This offer is no longer open.", agreementLimit: "Four contracts at a time is the most your scribes can follow.", unwilling: "They refuse these terms. Try another price.",
     postOpen: "You already have a post here.", postUnwelcome: "This kingdom does not trust you enough for a post.", postLimit: "Raise the Royal Market to keep more posts.", independentKingdom: "They do not depend on your goods enough.", pressedRecently: "You pressed them recently. Wait two seasons.", atWarTrade: "You are at war.", embargoStands: "Your embargo already stands.",
     nothingHeld: "There is none in store.", operationLimit: "Two covert convoys at a time is the most that stays secret.", affairClosed: "This affair is closed.", noAgent: "No agent of yours is involved.", notPlausible: "After several affairs, no one would believe it.",

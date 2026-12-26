@@ -1,76 +1,4 @@
 /* Cycle économique : barre de fin de semaine, prévision, événements et conseils */
-.weekbar {
-  grid-area: week;
-  position: relative;
-  z-index: 15;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  min-width: 0;
-  padding: 0.5rem 0.9rem;
-  border-top: 1px solid var(--gold);
-  background: linear-gradient(var(--navy-700), var(--navy-800));
-}
-
-.status {
-  --state: #9fd6a0;
-  display: flex;
-  flex: 1 1 14rem;
-  align-items: center;
-  gap: 0.65rem;
-  min-width: 0;
-  min-height: 2.9rem;
-  padding: 0 0.6rem;
-  border-left: 4px solid var(--state);
-  border-radius: 2px;
-}
-
-.status[data-tone="warning"] { --state: #f1c661; }
-.status[data-tone="critical"] { --state: #f0957a; }
-.status:hover { background: rgb(255 255 255 / 0.07); }
-.status .icon { color: var(--state); }
-
-.status-text {
-  display: grid;
-  min-width: 0;
-  line-height: 1.2;
-}
-
-.status-text strong {
-  font: 400 1.12rem/1.2 var(--display);
-}
-
-.status-reason {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--cream-soft);
-  line-height: 1.15;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.weekbar-goal {
-  flex: 0 1 11rem;
-  min-width: 0;
-}
-
-.weekbar-goal .meter-legend span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.weekbar-goal .meter-track {
-  height: 5px;
-  background-color: rgb(255 255 255 / 0.16);
-}
-
-.weekbar-actions {
-  display: flex;
-  flex: none;
-  gap: 0.5rem;
-}
-
 .bar-button,
 .end-week {
   display: inline-flex;
@@ -104,7 +32,6 @@
   background: linear-gradient(#8fdcd3, var(--turquoise-bright));
 }
 
-.weekbar :focus-visible,
 .guide :focus-visible {
   outline-color: var(--gold-bright);
 }
@@ -134,8 +61,8 @@
 
 .forecast {
   position: absolute;
-  right: 0.9rem;
-  bottom: calc(100% + 0.6rem);
+  top: calc(100% + 0.9rem);
+  right: 0;
   display: grid;
   gap: 0.8rem;
   width: min(27rem, calc(100vw - 1.5rem));
@@ -658,8 +585,7 @@ button.choice:hover { background: var(--parchment-light); }
 .guide header span { color: var(--turquoise-bright); }
 .guide h2 { color: var(--gold-bright); font-size: 1.2rem; }
 .guide footer { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.guide[data-shown="true"] :is(p, .text-button) { display: none; }
-.guide[data-shown="true"] footer { justify-content: flex-end; }
+.guide[data-shown="true"] p { display: none; }
 .guide .text-button { color: var(--turquoise-bright); }
 
 .notice-link {
@@ -677,36 +603,10 @@ button.choice:hover { background: var(--parchment-light); }
   font-weight: 700;
 }
 
-/* Fenêtre d'ordinateur moyenne et tablette */
-@media (max-width: 1560px) {
-  .skip-button span { display: none; }
-}
-
-@media (max-width: 1240px) {
-  .weekbar-goal { display: none; }
-}
-
-@media (max-width: 960px) {
-  .forecast-button span, .briefing-button span { display: none; }
-}
-
+/* Téléphone */
 @media (max-width: 640px) {
-  .weekbar { gap: 0.4rem; padding: 0.4rem 0.5rem; }
-  .status { flex-basis: 0; gap: 0.4rem; padding: 0 0.3rem 0 0.45rem; }
-  .status-reason { display: none; }
-  .status-text strong { font-size: 1rem; }
-  .weekbar-actions { gap: 0.35rem; }
   .bar-button { padding: 0 0.6rem; }
   .end-week { padding: 0 0.75rem; }
-  .end-week .icon { display: none; }
-  .forecast { right: 0.75rem; left: 0.75rem; width: auto; }
-  /* Le téléphone garde sa place pour la vue : une dépêche y tient sur une ligne. */
-  .dispatches ul { padding-block: 0.4rem; }
-  .dispatch { flex-basis: 15rem; }
-  .dispatch-open { padding-block: 0.2rem; }
-  .dispatch-text strong + span { display: none; }
-  .dispatch-text em { display: block; margin: 0; }
-  .dispatch .seal { width: 1.9rem; height: 1.9rem; }
   .sheet { gap: 1rem; padding-top: 1rem; }
   .tabs { top: -1rem; }
   .sheet-header { gap: 0.75rem; padding-bottom: 0.6rem; }

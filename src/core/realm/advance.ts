@@ -16,6 +16,10 @@ import { fadeRelations } from "./relations";
 import { advanceSieges, resolveBattles, seizeFreeLands } from "./sieges";
 import { expireTreaties } from "./treaties";
 import { driftWeariness } from "./weariness";
+import { advanceCouncil } from "@/core/council/council";
+import { watchOwnThrone } from "./court";
+import { settleLanes } from "./lanes";
+import { advanceLearning } from "./learning";
 import { WEEKS_PER_SEASON } from "@/core/calendar";
 
 const WARS_KEPT = 20;
@@ -29,11 +33,12 @@ export function advanceRealm(campaign: Campaign): Campaign {
   if (campaign.realm.week >= week) return campaign;
   let next = settlePosts(editRealm(campaign, { week }));
   // 2. Royaumes étrangers : cours, revenus et hommes.
-  next = ageSovereigns(next);
+  next = watchOwnThrone(ageSovereigns(next));
   for (const { id } of foreignKingdoms(next.realm)) next = collectIncome(next, id);
   next = withRealm(next, standingKingdoms(next.realm).reduce((realm, { id }) => growManpower(realm, next, id), next.realm));
   // 3. Relations : les souvenirs s'effacent, les traités et les offres arrivent à terme.
   next = expireOffers(expireTreaties(withRealm(next, fadeRelations(next.realm))));
+  next = advanceLearning(advanceCouncil(settleLanes(next)));
   // 4. Décisions des souverains, avec les mêmes ordres que le joueur.
   next = governAll(next);
   next = finishRecruits(next);

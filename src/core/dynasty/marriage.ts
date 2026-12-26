@@ -45,7 +45,7 @@ export function welcomeSuitors(dynasty: Dynasty, seed: string, week: number): Dy
   const random = dynastyRandom(seed, `suitors-${week}-${dynasty.reigns.length}`);
   const ruler = rulerOf(dynasty);
   const age = ageAt(ruler, week);
-  const other = ruler.gender === "woman" ? "man" : "woman";
+  const other = ruler.gender === "female" ? "male" : "female";
   let next: Dynasty = { ...dynasty, suitors: [] };
   random.shuffle(HOUSES).slice(0, SUITOR_COUNT).forEach((origin, index) => {
     const [suitor, counted] = createAdult(next, random, week, {
@@ -90,9 +90,9 @@ export function marry(campaign: Campaign, suitorId: CharacterId): Campaign {
 export function canHaveChild(dynasty: Dynasty, person: Character, week: number): boolean {
   if (!person.spouse || !isAlive(person)) return false;
   const partner = characterOf(dynasty, person.spouse);
-  const mother = person.gender === "woman" ? person : partner;
-  const father = person.gender === "woman" ? partner : person;
-  if (!isAlive(partner) || mother.gender !== "woman" || father.gender !== "man") return false;
+  const mother = person.gender === "female" ? person : partner;
+  const father = person.gender === "female" ? partner : person;
+  if (!isAlive(partner) || mother.gender !== "female" || father.gender !== "male") return false;
   const age = ageAt(mother, week);
   if (age < FERTILE.from || age > FERTILE.to || !isAdult(father, week) || ageAt(father, week) > 62) return false;
   const children = childrenOf(dynasty, person.id);
@@ -139,7 +139,7 @@ export function weddingOf(dynasty: Dynasty, seed: string, week: number, person: 
   const random = dynastyRandom(seed, `wedding-${week}-${person.id}`);
   const origin = random.pick(HOUSES);
   const [partner, counted] = createAdult(dynasty, random, week, {
-    gender: person.gender === "woman" ? "man" : "woman", age: clamp(ageAt(person, week) + random.int(-4, 3), 19, 45), origin, focus: DOWRIES[origin]!.focus,
+    gender: person.gender === "female" ? "male" : "female", age: clamp(ageAt(person, week) + random.int(-4, 3), 19, 45), origin, focus: DOWRIES[origin]!.focus,
   });
   return record(join(addCharacters(counted, partner), person.id, partner.id), week, "marriage", 2, [person.id, partner.id]);
 }

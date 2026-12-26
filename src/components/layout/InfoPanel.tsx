@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { ArmyPanel } from "@/components/panels/ArmyPanel";
 import { LandmarkPanel } from "@/components/panels/LandmarkPanel";
 import { ProvincePanel } from "@/components/panels/ProvincePanel";
+import { RouteDraftPanel } from "@/components/panels/RouteDraftPanel";
+import { RoutePanel } from "@/components/panels/RoutePanel";
 import { SettlementPanel } from "@/components/panels/SettlementPanel";
 import { TilePanel } from "@/components/panels/TilePanel";
 import { UnknownPanel } from "@/components/panels/UnknownPanel";
@@ -10,6 +13,7 @@ import { ThronePanel } from "@/components/panels/ThronePanel";
 import { Icon } from "@/components/ui/Icon";
 import { isKnownTile, landsInSight, shareKnown, tilesInSight, tilesOfProvinces } from "@/core/exploration";
 import type { Selection } from "@/core/types";
+import type { WorldIndex } from "@/core/world";
 import { tileIndex } from "@/core/world/hex";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { t } from "@/i18n";
@@ -17,22 +21,16 @@ import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { useWorld } from "@/state/WorldProvider";
 
-/** Même seuil que dans `responsive.css` : en dessous, le panneau recouvre la carte. */
-const OVERLAY_QUERY = "(max-width: 960px)";
-
 export function InfoPanel() {
   const { selection, infoOpen, closeInfo, openProvinceId } = useGameUi();
   const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const overlay = window.matchMedia(OVERLAY_QUERY);
-    const send = () => {
-      const right = infoOpen && overlay.matches ? (panelRef.current?.offsetWidth ?? 0) : 0;
-      gameEvents.emit("map:inset", { right });
-    };
+    // Le panneau recouvre la carte : elle recentre ce qu'elle montre dans la place qui reste.
+    const send = () => gameEvents.emit("map:inset", { right: infoOpen ? (panelRef.current?.offsetWidth ?? 0) : 0 });
     send();
-    overlay.addEventListener("change", send);
-    return () => overlay.removeEventListener("change", send);
+    window.addEventListener("resize", send);
+    return () => window.removeEventListener("resize", send);
   }, [infoOpen]);
 
   return (
@@ -40,7 +38,6 @@ export function InfoPanel() {
       ref={panelRef}
       className="info"
       data-open={infoOpen}
-      data-selected={selection !== null}
       aria-label={t.info.label}
     >
       <button type="button" className="info-close" aria-label={t.info.close} onClick={closeInfo}>
@@ -59,7 +56,7 @@ export function InfoPanel() {
 function useHiddenTile(selection: Selection | null): number | null {
   const { campaign } = useCampaign();
   const { atlas, exploration } = campaign;
-  if (!selection) return null;
+  if (!selection || selection.kind === "army" || selection.kind === "route" || selection.kind === "lane") return null;
   if (selection.kind === "province") {
     if (landsInSight(campaign).has(selection.id) || shareKnown(campaign, selection.id) > 0) return null;
     return tilesOfProvinces(atlas).get(selection.id)?.[0] ?? null;
@@ -70,6 +67,17 @@ function useHiddenTile(selection: Selection | null): number | null {
 
 function PanelContent({ selection }: { selection: Selection | null }) {
   const { index } = useWorld();
+  const { campaign } = useCampaign();
+  const { marchingId, routeDraft } = useGameUi();
+  const army = selection?.kind === "army" ? campaign.realm.armies[selection.id] : undefined;
+  if (routeDraft) return <RouteDraftPanel draft={routeDraft} />;
+  if (selection?.kind === "route" || selection?.kind === "lane") return <RoutePanel id={selection.id} />;
+  // Une armée en attente d'ordre vise la province où se tient l'autre.
+  if (army && marchingId === null) return <ArmyPanel army={army} />;
+  return <PlacePanel index={index} selection={army ? { kind: "province", id: army.landId } : selection?.kind === "army" ? null : selection} />;
+}
+
+function PlacePanel({ index, selection }: { index: WorldIndex; selection: Selection | null }) {
   const hidden = useHiddenTile(selection);
   if (hidden !== null) return <UnknownPanel tile={hidden} />;
   // Une case de mer ou d'îlot n'a pas de province, mais elle se lit quand même.

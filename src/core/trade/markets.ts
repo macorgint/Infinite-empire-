@@ -14,6 +14,9 @@ export const marketLand = ({ atlas, realm }: Pick<Campaign, "atlas" | "realm">, 
 /** Royaume qui tient cette ville aujourd'hui ; nul pour une ville libre. */
 export const marketOwner = (campaign: Pick<Campaign, "atlas" | "realm">, siteId: SettlementId): KingdomId | null => holderOf(marketLand(campaign, siteId));
 
+/** Lieu de Memses : le départ ordinaire des routes. */
+export const siteAtCapital = ({ atlas }: Pick<Campaign, "atlas">): SettlementId => Object.values(atlas.sites).find(({ kind, tile }) => kind === "settlement" && tile === atlas.capitalTile)!.id;
+
 /** Villes connues où une caravane peut se rendre. */
 export function knownMarkets(campaign: Campaign): readonly Site[] {
   const { atlas, realm } = campaign;
@@ -36,7 +39,7 @@ export function accessTo(campaign: Campaign, kingdomId: KingdomId | null): Marke
   if (areAtWar(realm, realm.playerId, kingdomId) || trade.embargoes.includes(kingdomId) || isSanctioned(campaign, kingdomId, "embargo", "suspension")) return "closed";
   if (treatyBetween(realm, realm.playerId, kingdomId, "trade", "alliance", "vassalage")) return "open";
   const status = relationStatus(campaign, realm.playerId, kingdomId);
-  return status === "hostile" ? "closed" : status === "suspicious" ? "limited" : "open";
+  return status === "hostile" ? "closed" : status === "wary" ? "limited" : "open";
 }
 export const isWorse = (a: MarketAccess, b: MarketAccess): boolean => RANK[a] > RANK[b];
 

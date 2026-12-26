@@ -1,10 +1,12 @@
-import type { Boons, BuildingType, MysteryId, TechBranch, TechId, TechTier, TechUnlock, Technology } from "@/core/types";
+import type { Boons, BuildingType, MilitaryPower, MysteryId, TechBranch, TechId, TechTier, TechUnlock, Technology, UnitId } from "@/core/types";
 
 export const TECH_BRANCHES: readonly TechBranch[] = [
-  "energy", "materials", "transport", "agriculture", "military", "medicine", "computing", "archaeology", "architecture", "space",
+  "energy", "materials", "transport", "agriculture", "military", "arms", "armoured", "medicine", "computing", "archaeology", "architecture", "space",
 ];
 
 const building = (type: BuildingType): TechUnlock => ({ kind: "building", type });
+const unit = (id: UnitId): TechUnlock => ({ kind: "unit", unit: id });
+const power = (id: MilitaryPower): TechUnlock => ({ kind: "power", power: id });
 const level = (type: BuildingType): TechUnlock => ({ kind: "level", type });
 
 interface Extra { unlocks?: readonly TechUnlock[]; mystery?: MysteryId; lane?: 0 | 1 }
@@ -34,6 +36,9 @@ export const TECHNOLOGIES: readonly Technology[] = [
   tech("transport", 2, "desertRail", ["autonomousCargo"], { provinceYield: 5, connectivity: 8 }, { unlocks: [{ kind: "transport", transport: "rail" }, level("roads")] }),
   tech("transport", 3, "hoverTransport", ["autonomousCargo"], { marchSpeed: 10, expeditionSpeed: 6 }, { unlocks: [{ kind: "transport", transport: "hover" }] }),
   tech("transport", 4, "magneticTransit", ["desertRail"], { caravanSpeed: 20, provinceYield: 8, connectivity: 12 }),
+  tech("transport", 2, "supplyNetworks", ["autonomousCargo"], { supplyThrift: 15 }, { lane: 1, unlocks: [power("supplyDepots")] }),
+  tech("transport", 3, "guidedConvoys", ["autonomousCargo"], { caravanSafety: 8, caravanLoad: 10 }, { lane: 1, unlocks: [power("convoyGuard")] }),
+  tech("transport", 4, "expeditionaryLogistics", ["supplyNetworks"], { supplyThrift: 20, marchSpeed: 8 }, { lane: 1 }),
   tech("transport", 5, "atmosphericFlight", ["hoverTransport", "magneticTransit"], { expeditionSpeed: 25, sight: 1 }, { unlocks: [{ kind: "transport", transport: "air" }] }),
 
   tech("agriculture", 1, "precisionIrrigation", [], { farming: 12, waterEfficiency: 6 }),
@@ -44,16 +49,31 @@ export const TECHNOLOGIES: readonly Technology[] = [
   tech("agriculture", 5, "desertRestoration", ["aquiferCare", "climateFarming"], { farming: 18, provinceYield: 10, stability: 4, prosperity: 6 }),
 
   tech("military", 1, "protectiveArmour", [], { armyPower: 5 }),
-  tech("military", 2, "reconDrones", ["protectiveArmour"], { sight: 1 }, { unlocks: [{ kind: "unit", unit: "sentinels" }] }),
+  tech("military", 2, "reconDrones", ["protectiveArmour"], { sight: 1 }, { unlocks: [unit("sentinels")] }),
   tech("military", 2, "siegeEngineering", ["protectiveArmour"], { recruitCost: 8, armyPower: 3 }, { lane: 1, unlocks: [level("training")] }),
   tech("military", 3, "energyShields", ["protectiveArmour", "crystalCells"], { security: 22, armyUpkeep: 8 }),
-  tech("military", 4, "energyWeapons", ["energyShields", "siegeEngineering"], { armyPower: 6 }, { unlocks: [{ kind: "unit", unit: "lancers" }, { kind: "good", good: "armaments" }] }),
-  tech("military", 5, "strategicDefence", ["energyWeapons", "reconDrones"], { security: 30, armyPower: 8, armyUpkeep: 10, stability: 4 }),
+  tech("military", 3, "modularWeapons", ["protectiveArmour"], { recruitCost: 8, armyUpkeep: 5 }, { lane: 1, unlocks: [power("quickMuster")] }),
+  tech("military", 4, "reinforcedWorks", ["siegeEngineering"], { security: 15, siegePower: 20 }, { unlocks: [power("breachCharges")] }),
+  tech("military", 5, "strategicDefence", ["reinforcedWorks", "energyShields"], { security: 30, armyPower: 8, armyUpkeep: 10, stability: 4 }),
+
+  tech("arms", 1, "focusedLight", [], { armyPower: 3 }, { unlocks: [unit("archers")] }),
+  tech("arms", 2, "pulseSystems", ["focusedLight"], { siegePower: 10 }, { unlocks: [unit("pulseArtillery")] }),
+  tech("arms", 3, "resonanceWeapons", ["focusedLight"], { foresight: 10 }, { unlocks: [unit("resonanceDrones")] }),
+  tech("arms", 4, "energyWeapons", ["pulseSystems"], { armyPower: 6 }, { unlocks: [unit("lancers"), { kind: "good", good: "armaments" }] }),
+  tech("arms", 5, "mirrorShields", ["energyWeapons", "energyShields"], { security: 25, armyPower: 5, fieldMedicine: 10 }, { unlocks: [level("walls")] }),
+
+  tech("armoured", 1, "compositePlates", [], { drill: 5 }, { unlocks: [unit("heavy")] }),
+  tech("armoured", 2, "hoverArmour", ["compositePlates"], { marchSpeed: 6 }, { unlocks: [unit("cavalry")] }),
+  tech("armoured", 3, "walkerEngineering", ["compositePlates"], { armyPower: 3 }, { unlocks: [unit("aegisWalkers")] }),
+  tech("armoured", 4, "sentinelPlatforms", ["walkerEngineering"], { security: 18 }, { unlocks: [unit("solarBastions")] }),
+  tech("armoured", 5, "adaptiveShells", ["sentinelPlatforms", "hoverArmour"], { armyPower: 6, fieldMedicine: 12, drill: 10 }, { unlocks: [power("rearguard")] }),
 
   tech("medicine", 1, "diagnostics", [], { health: 6 }, { unlocks: [building("infirmary")] }),
   tech("medicine", 2, "regeneration", ["diagnostics"], { health: 8 }, { unlocks: [{ kind: "good", good: "medicines" }] }),
   tech("medicine", 3, "adaptation", ["diagnostics"], { expeditionSafety: 8, marchSpeed: 5, housing: 800 }),
   tech("medicine", 4, "genetics", ["regeneration"], { schooling: 10, farming: 8, health: 6 }),
+  tech("medicine", 2, "battlefieldMedicine", ["diagnostics"], { fieldMedicine: 15 }, { lane: 1, unlocks: [power("fieldHospital")] }),
+  tech("medicine", 4, "medicalNetworks", ["battlefieldMedicine"], { fieldMedicine: 15, health: 5 }, { lane: 1 }),
   tech("medicine", 5, "syntheticOrgans", ["genetics"], { health: 20, prosperity: 6 }, { unlocks: [level("infirmary")] }),
 
   tech("computing", 1, "predictiveAdministration", [], { administration: 12, gold: 8 }),
@@ -61,6 +81,9 @@ export const TECHNOLOGIES: readonly Technology[] = [
   tech("computing", 3, "imperialNetworks", ["predictiveAdministration"], { provinceYield: 8, diplomacy: 6, influence: 1 }, { unlocks: [level("administration")] }),
   tech("computing", 3, "autonomousIndustry", ["scientificSimulation"], { refining: 8, stone: 15 }, { lane: 1, unlocks: [{ kind: "good", good: "equipment" }] }),
   tech("computing", 4, "strategicIntelligence", ["imperialNetworks"], { cover: 12, armyPower: 4, diplomacy: 6 }),
+  tech("computing", 2, "tacticalPrediction", ["predictiveAdministration"], { foresight: 15 }, { lane: 1, unlocks: [power("forecast")] }),
+  tech("computing", 4, "battlefieldCoordination", ["tacticalPrediction"], { drill: 12, armyPower: 4 }, { lane: 1 }),
+  tech("computing", 5, "droneNetworks", ["battlefieldCoordination"], { sight: 1, foresight: 15, security: 12 }, { lane: 1 }),
   tech("computing", 5, "councilOfVoices", ["strategicIntelligence", "autonomousIndustry"], { research: 15, administration: 20, gold: 45 }),
 
   tech("archaeology", 1, "materialAnalysis", [], { research: 4, expeditionSafety: 4 }),
@@ -68,6 +91,10 @@ export const TECHNOLOGIES: readonly Technology[] = [
   tech("archaeology", 3, "forgottenInfrastructure", ["materialAnalysis"], { caravanSpeed: 15, connectivity: 10, expeditionSpeed: 10 }, { mystery: "lostRoads" }),
   tech("archaeology", 3, "preDynasticArchives", ["materialAnalysis"], { research: 12, culture: 15, schooling: 6 }, { lane: 1, mystery: "sealedArchive" }),
   tech("archaeology", 4, "lostEnergy", ["materialAnalysis"], { refining: 14, crystals: 3, gold: 25 }, { mystery: "ancientEngine", unlocks: [level("sunwell")] }),
+
+  tech("archaeology", 2, "crystalResonance", ["materialAnalysis"], { crystalStorage: 20, crystals: 1 }, { lane: 1 }),
+  tech("archaeology", 4, "lostNepharianEngineering", ["ancientEngineering"], { buildingCost: 8, siegePower: 15 }, { lane: 1 }),
+  tech("archaeology", 5, "precursorTechnology", ["lostEnergy", "crystalResonance"], { research: 18, armyPower: 5, culture: 10 }, { unlocks: [level("observatory")] }),
 
   tech("architecture", 1, "climateBuildings", [], { housing: 1_200, waterEfficiency: 5 }),
   tech("architecture", 2, "monumentalEngineering", ["climateBuildings"], { culture: 12, influence: 1 }, { unlocks: [level("temple")] }),
