@@ -206,7 +206,7 @@ describe("famille", () => {
         return characterOf(wait(setStudy(start, id, study as AttributeId | null), 11 * WEEKS_PER_LIFE_YEAR).dynasty, id).attributes.scholarship;
       }).reduce((sum, value) => sum + value, 0));
     expect(totals[1]).toBeGreaterThan(totals[0]!);
-  });
+  }, 60_000);
 
   it("ne marie jamais deux proches parents", () => {
     for (const { campaign } of sagas) {

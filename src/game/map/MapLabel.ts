@@ -35,8 +35,8 @@ export interface LabelOptions {
 /** Nom posé sur la carte, de taille constante à l'écran. */
 export class MapLabel {
   private readonly text: Phaser.GameObjects.Text;
-  private readonly width: number;
-  private readonly height: number;
+  private width: number;
+  private height: number;
   private offset: Point = OFFSETS[0]!;
 
   constructor(
@@ -65,6 +65,13 @@ export class MapLabel {
 
   get priority(): number {
     return this.options.priority;
+  }
+
+  /** Le même lieu, dit dans une autre langue. */
+  rename(name: string): void {
+    this.text.setText(STYLES[this.options.style].upper ? name.toUpperCase() : name);
+    this.width = this.text.width;
+    this.height = this.text.height;
   }
 
   isInRange(zoom: number): boolean {

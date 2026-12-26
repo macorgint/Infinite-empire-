@@ -3,6 +3,7 @@ import type { CultureId, Landmark, Point, ProvinceId, Selection, Settlement, Til
 import { createWorldIndex, type WorldIndex } from "@/core/world";
 import { TILE_COUNT, centerOf, cornersOf, tileAt, tileId, tileIndex } from "@/core/world/hex";
 import { isPass } from "@/core/world/tiles";
+import { subscribeLanguage } from "@/i18n/language";
 import { landmarkName, regionName } from "@/i18n/worldNames";
 import { gameEvents } from "../bridge/gameEvents";
 import { powerColor } from "../config/allegiance";
@@ -302,6 +303,14 @@ export class WorldScene extends Phaser.Scene {
       texture.context.clearRect(0, 0, canvas.width, canvas.height);
       texture.draw(0, 0, canvas);
     }
+  }
+
+  /** Un changement de langue redit les noms communs de la carte ; les noms propres restent. */
+  private renameLabels(): void {
+    [...this.regionLabels].forEach((label, index) => label.rename(splitName(regionName(this.world.regions[index]!))));
+    for (const { landmark, label } of this.landmarkLabels) label.rename(landmarkName(landmark));
+    this.labelZoom = 0;
+    this.applyZoom(this.view.zoom);
   }
 
   private createLabels(pixelRatio: number): void {
@@ -652,6 +661,7 @@ export class WorldScene extends Phaser.Scene {
     const onResize = () => this.view.refresh();
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
     const unsubscribers = [
+      subscribeLanguage(() => this.renameLabels()),
       gameEvents.on("camera:zoom", ({ direction }) => this.view.zoomStep(direction)),
       gameEvents.on("camera:reset", () =>
         this.view.glideTo({ ...this.index.capital.position, zoom: CAMERA.initialZoom }),

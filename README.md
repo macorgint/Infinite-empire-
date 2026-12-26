@@ -44,9 +44,9 @@ Dans la page, vérifiez que :
 7. « Affairs », en haut à droite, classe ce qui attend une réponse et ouvre le lieu ou la vue concernés ;
 8. le bouton « Seed » de la carte ouvre l'aperçu et le choix d'un nouveau monde ;
 9. recharger la page redonne le même monde et les mêmes chantiers ;
-10. « Capital », puis « Construction » : un bâtiment lancé retire son coût, avance à chaque fin de semaine puis s'achève ;
+10. « Empire », puis « Construction » : un bâtiment lancé retire son coût, avance à chaque fin de semaine puis s'achève ;
 11. un ordre impossible explique pourquoi ;
-12. « Provinces » ouvre la fiche complète de chaque province ; on ne peut construire qu'à Memses ;
+12. « Provinces » ouvre la fiche complète de chaque province ;
 13. « Affairs », puis « Forecast » annonce la semaine suivante, et « Finish week » donne exactement ce résultat ;
 14. deux appuis très rapides sur « Finish week » ne closent qu'une semaine ;
 15. « Economy » : les sept onglets s'ouvrent, et un achat ou une vente change aussitôt les réserves ;
@@ -56,7 +56,7 @@ Dans la page, vérifiez que :
 19. « Royal court » : nommer ou renvoyer un ministre change les gains affichés en haut de l'écran ;
 20. une décision royale arrive dans les premières semaines ; elle arrête le temps jusqu'à la réponse ;
 21. « Ruler », puis « Abdicate » (dès 50 ans, avec un héritier adulte) montre une succession sans attendre la mort du souverain ;
-22. les huit plans de la carte (« Political », « Diplomatic », « Military », « Trade », « Economic », « Technology », « Terrain », « Exploration ») changent ses couleurs, sa légende et ses filtres ;
+22. les dix plans de la carte (« Political », « Diplomatic », « Influence », « Trade », « Military », « Intelligence », « Economic », « Technology », « Terrain », « Exploration ») changent ses couleurs, sa légende et ses filtres ;
 23. « Diplomacy » : ouvrir un royaume montre son souverain, son avis sur vous avec ses raisons, et ce que vous pouvez lui proposer ;
 24. « Provinces » : une terre libre voisine se colonise, une cité indépendante s'intègre par la diplomatie ;
 25. « Military » : recruter coûte des ressources et des hommes ; « Move », puis une province de la carte, trace la marche ;
@@ -80,7 +80,15 @@ Dans la page, vérifiez que :
 43. une route confirmée se dessine au sol, et sa caravane la parcourt ; en pause, elle s'arrête ;
 44. un appui sur une route ou une caravane ouvre son panneau : améliorer, réparer, rappeler, confier à une autre route ;
 45. « Economic », puis « Summ & crystals » : seules quelques terres portent le Summ, et un champ ne se pose pas ailleurs ;
-46. « Trade », puis « Summat industry » : recette, cristaux, politique, lois étrangères et acheteurs.
+46. « Trade », puis « Summat industry » : recette, cristaux, politique, lois étrangères et acheteurs ;
+47. une nouvelle partie s'ouvre sur l'accueil : langue, dix leçons ou exploration libre ;
+48. « Empire » : Memses et chaque ville partagent « Overview », « Construction », « Workforce » et « City Builder » ;
+49. « Construction » : une fiche montre chaque condition, remplie ou non, et le chemin vers ce qui manque ;
+50. « City Builder » : un chantier lancé paraît sur la maquette, et un bâtiment touché ouvre sa fiche ;
+51. « Workforce » : encourager un métier ou donner la priorité à un bâtiment change les postes pourvus ;
+52. « Diplomacy » : blocs, accords sur le Summat, agents et missions, avec les chances et leurs raisons ;
+53. les plans « Influence » et « Intelligence » colorent la carte et proposent leurs actions ;
+54. la roue dentée ouvre les paramètres : passer en français change tout l'écran aussitôt, et le choix reste après un rechargement.
 
 ## La capitale
 
@@ -303,6 +311,35 @@ Ses routes ouvertes reçoivent un tracé et une caravane, les capitales étrang�
 La version 10 ne contenait ni Summ ni Summat. Si une partie porte malgré tout une ancienne « plantation de Summat », elle devient un champ de Summ.
 Une section abîmée repart de zéro sans toucher au reste.
 
+## Villes, diplomatie et langue
+
+La version 12 donne à toutes les villes le même écran, aux cours une politique qui se passe du joueur, et au jeu deux langues.
+
+| Réglage | Fichier |
+| --- | --- |
+| Métiers, postes, priorités et équipes de chantier | `src/core/cities/labour.ts` |
+| Catalogue commun et rôles tenus par la couronne | `src/core/cities/catalogue.ts`, `src/components/city/options.ts` |
+| Maquette de la ville | `src/game/city/`, `src/components/city/CityModel.tsx` |
+| Huit positions diplomatiques | `src/core/statecraft/standing.ts` |
+| Blocs, influence, ruptures et fractures | `src/core/statecraft/blocs.ts`, `influence.ts`, `geopolitics.ts` |
+| Accords sur le Summat, dépendance, suspensions | `src/core/statecraft/accords.ts`, `dependency.ts` |
+| Agents, missions, crises et complots étrangers | `src/core/intelligence/` |
+| Accueil, leçons et conseils | `src/core/mentor/`, `src/components/mentor/` |
+| Paramètres et langue | `src/state/settings.ts`, `src/i18n/language.ts` |
+| Passage des anciennes parties | `src/core/campaign/migrations/v12.ts` |
+
+**Main-d'œuvre** : chaque habitant a un métier, sept sur dix travaillent, et chaque poste prend une seule personne.
+Un bâtiment mal pourvu produit moins. Un chantier qualifié attend que son équipe existe.
+
+**Langues** : l'anglais est la langue de départ. Les textes anglais sont dans `src/i18n/*Texts.ts` et `en.ts`, les français dans `src/i18n/fr/`.
+Chaque dictionnaire passe par `live()`, qui lit la langue au moment d'afficher ; un texte français absent laisse voir l'anglais.
+Un nouveau texte s'ajoute des deux côtés : le compilateur signale un oubli, et `french.test.ts` refuse une phrase restée en anglais ou un nom propre traduit.
+Une constante de module ne doit garder qu'un groupe de textes, jamais une phrase : elle resterait dans la langue du chargement.
+La langue vit dans le navigateur, hors des sauvegardes.
+
+**Anciennes parties** : une sauvegarde de la version 11 garde tout, et une copie reste à côté. Ses habitants reçoivent les métiers que demandent ses bâtiments.
+Les blocs, accords et agents partent de rien. L'accueil ne s'impose pas à une partie déjà commencée.
+
 ## Le monde généré
 
 Chaque monde naît d'une **graine**, un court texte comme `KARU` ou `7QK2-M9XD`.
@@ -355,6 +392,9 @@ src/
   app/                Page et mise en page Next.js
   components/
     civic/            Villes, ouvrages, routes, caravanes et industrie du Summat
+    city/             Gestion commune des villes : vue d'ensemble, construction, main-d'œuvre, maquette
+    diplomacy/        Blocs, accords sur le Summat, renseignement
+    mentor/           Accueil, leçons, conseils et paramètres
     aims/, covert/, exploration/, journal/, technology/, trade/   Écrans de la civilisation vivante
     capital/          Écran de la capitale : ville, chantiers, croissance
     dynasty/          Souverain, arbre, succession, cour, chronique, portraits et fenêtres royales
@@ -375,6 +415,9 @@ src/
     realm/            Royaumes, diplomatie, armées, guerres, occupation, factions
     cities/, roads/   Villes et routes posées sur la carte
     summat/           Summ, Summat, lois et contrebande
+    statecraft/       Positions, blocs, influence, accords et dépendance
+    intelligence/     Agents, missions, crises et complots
+    mentor/           Leçons et conseils
     council/          Concile des trônes : plaintes, votes, sanctions, sommets
     simulation/       Horloge et moments prévus
     atlas/            Terrains à traverser et itinéraires
@@ -391,10 +434,11 @@ src/
   game/
     assets/           Liste des images à charger
     bridge/           Messages échangés entre l'interface et Phaser
+    city/             Dessin de la maquette de ville
     config/           Couleurs, tailles, réglages de caméra
     map/              Dessin du monde, niveaux de détail, villes et caméra
     scenes/           Scènes Phaser
-  i18n/               Textes fixes de l'interface
+  i18n/               Textes de l'interface, en anglais ; `fr/` porte le français
   services/           Génération en arrière-plan et sauvegarde locale
   state/              Monde et partie en cours, vue ouverte et sélection
   styles/             Styles, couleurs et polices
@@ -406,8 +450,6 @@ La carte est une pyramide de tuiles à cinq niveaux de finesse (`src/game/map/Ti
 Le sol est calculé pixel par pixel dans des processus parallèles (`src/game/map/ground/`) : un milieu, des couleurs dans `palette.ts` et un motif dans `GroundPainter.ts`.
 Les routes, frontières, arbres et lieux sont ensuite tracés par `MapPainter.ts`, sur deux couches : une conquête ne repeint que les frontières.
 Les seuils de zoom (royaume, province, case) sont dans `DETAIL` (`src/game/config/constants.ts`), les symboles des gisements dans `resourceIcons.ts`.
-
-Pour traduire l'interface, copiez `src/i18n/en.ts`, puis choisissez la langue dans `src/i18n/index.ts`.
 
 ## Polices
 
