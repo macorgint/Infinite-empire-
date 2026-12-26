@@ -11,11 +11,11 @@ import {
 import type { Remedy } from "@/core/economy";
 import type { DynastyTab } from "@/core/dynasty";
 import type { AdviceTarget } from "@/core/realm";
-import type { BuildingType, CharacterId, JournalLink, KingdomId, ProvinceId, Selection, SettlementId, UnitId, ViewId } from "@/core/types";
+import type { BuildingType, CharacterId, JournalLink, KingdomId, ProvinceId, Selection, SettlementId, UnitId, ViewId, WorkId } from "@/core/types";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { MAP_FILTERS, MAP_MODES, type MapFilter, type MapMode } from "@/game/map/mapPlan";
 
-export const CAPITAL_TABS = ["city", "build", "growth"] as const;
+export const CAPITAL_TABS = ["city", "build", "growth", "cities"] as const;
 export type CapitalTab = (typeof CAPITAL_TABS)[number];
 export const ECONOMY_TABS = ["overview", "production", "population", "treasury", "market", "council", "report"] as const;
 export type EconomyTab = (typeof ECONOMY_TABS)[number];
@@ -30,7 +30,7 @@ export type DiplomacyTab = (typeof DIPLOMACY_TABS)[number];
 export const GOVERNMENT_TABS = ["factions", "council", "provinces"] as const;
 export type GovernmentTab = (typeof GOVERNMENT_TABS)[number];
 
-export const TRADE_TABS = ["routes", "market", "contracts", "partners", "covert"] as const;
+export const TRADE_TABS = ["routes", "caravans", "market", "contracts", "summat", "partners", "covert"] as const;
 export type TradeTab = (typeof TRADE_TABS)[number];
 
 /** Route que le joueur prépare sur la carte. Rien n'existe dans la partie avant sa confirmation. */
@@ -40,6 +40,11 @@ export interface RouteDraft {
   /** Bout que le prochain appui sur la carte désigne. */
   picking: "origin" | "destination" | null;
 }
+
+/** Case que le joueur cherche sur la carte : pour une ville nouvelle, ou pour un ouvrage. */
+export type Siting =
+  | { purpose: "city"; landId: ProvinceId; tile: number | null }
+  | { purpose: "work"; cityId: SettlementId; work: WorkId; tile: number | null };
 
 interface UiState {
   view: ViewId;
@@ -54,6 +59,9 @@ interface UiState {
   filters: Readonly<Record<MapMode, MapFilter>>;
   diplomacyTab: DiplomacyTab;
   routeDraft: RouteDraft | null;
+  siting: Siting | null;
+  /** Ville ouverte dans le bâtisseur ; nulle pour la première. */
+  cityId: SettlementId | null;
   /** Attaque que le joueur étudie avant de l'ordonner. */
   battlePlan: { armyId: string; landId: ProvinceId } | null;
   /** Royaume étranger dont la fiche est ouverte dans la vue Diplomatie. */
@@ -106,6 +114,8 @@ type UiAction =
   | { type: "setFilter"; mode: MapMode; filter: MapFilter }
   | { type: "openDiplomacy"; tab: DiplomacyTab }
   | { type: "draftRoute"; draft: RouteDraft | null }
+  | { type: "site"; siting: Siting | null }
+  | { type: "openCity"; id: SettlementId | null }
   | { type: "planBattle"; plan: UiState["battlePlan"] }
   | { type: "showBriefing"; open: boolean }
   | { type: "showForecast"; open: boolean }
@@ -130,6 +140,8 @@ const INITIAL_STATE: UiState = {
   filters: Object.fromEntries(MAP_MODES.map((mode) => [mode, MAP_FILTERS[mode][0]])) as UiState["filters"],
   diplomacyTab: "courts",
   routeDraft: null,
+  siting: null,
+  cityId: null,
   battlePlan: null,
   openKingdomId: null,
   warTargetId: null,
@@ -152,7 +164,7 @@ const INITIAL_STATE: UiState = {
 
 /** Ce qui se referme quand on change d'écran. */
 const CLOSED = {
-  infoOpen: false, openProvinceId: null, openKingdomId: null, wantedBuilding: null, forecastOpen: false, briefingOpen: false, warTargetId: null, battleId: null, marchingId: null, routeDraft: null, battlePlan: null,
+  infoOpen: false, openProvinceId: null, openKingdomId: null, wantedBuilding: null, forecastOpen: false, briefingOpen: false, warTargetId: null, battleId: null, marchingId: null, routeDraft: null, siting: null, battlePlan: null,
 } as const;
 
 function reduce(state: UiState, action: UiAction): UiState {
@@ -193,6 +205,12 @@ function reduce(state: UiState, action: UiAction): UiState {
     case "draftRoute":
       if (action.draft === null) return { ...state, routeDraft: null, infoOpen: false, selection: null };
       return state.view === "map" ? { ...state, routeDraft: action.draft, marchingId: null, mapMode: "trade", infoOpen: true } : { ...state, ...CLOSED, view: "map", routeDraft: action.draft, mapMode: "trade", infoOpen: true };
+    case "site":
+      // Chercher une case montre la carte ; y renoncer laisse le joueur où il est.
+      if (action.siting === null) return { ...state, siting: null, infoOpen: false, selection: null };
+      return state.view === "map" ? { ...state, siting: action.siting, routeDraft: null, marchingId: null, infoOpen: true } : { ...state, ...CLOSED, view: "map", siting: action.siting, infoOpen: true };
+    case "openCity":
+      return { ...state, ...CLOSED, view: "capital", capitalTab: "cities", cityId: action.id };
     case "planBattle":
       return { ...state, battlePlan: action.plan };
     case "showInTree":
@@ -214,8 +232,8 @@ function reduce(state: UiState, action: UiAction): UiState {
       };
     case "select":
       // Pendant le choix d'une ville, la route en préparation écoute la carte elle-même ; un appui égaré ne la fait pas perdre.
-      if (state.routeDraft && action.fromMap) return state;
-      return { ...state, selection: action.selection, infoOpen: action.selection !== null, routeDraft: null };
+      if ((state.routeDraft || state.siting) && action.fromMap) return state;
+      return { ...state, selection: action.selection, infoOpen: action.selection !== null, routeDraft: null, siting: null };
     case "showOnMap":
       return {
         ...state, ...CLOSED,
@@ -227,7 +245,7 @@ function reduce(state: UiState, action: UiAction): UiState {
     case "showThrone":
       return { ...state, selection: null, infoOpen: true };
     case "closeInfo":
-      return { ...state, selection: null, infoOpen: false, routeDraft: null };
+      return { ...state, selection: null, infoOpen: false, routeDraft: null, siting: null };
     case "dismissDispatch":
       return { ...state, dismissedDispatches: [...state.dismissedDispatches, action.id] };
   }
@@ -297,6 +315,10 @@ interface GameUi extends UiState {
   openDiplomacy(tab: DiplomacyTab): void;
   /** Prépare une route sur la carte, ou abandonne. */
   draftRoute(draft: RouteDraft | null): void;
+  /** Cherche une case sur la carte, ou abandonne. */
+  site(siting: Siting | null): void;
+  /** Ouvre une ville dans le bâtisseur. */
+  openCity(id: SettlementId | null): void;
   planBattle(plan: { armyId: string; landId: ProvinceId } | null): void;
   showBriefing(open: boolean): void;
   /** Ouvre l'écran où un conseil peut être suivi. */
@@ -371,6 +393,8 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       setFilter: (mode, filter) => dispatch({ type: "setFilter", mode, filter }),
       openDiplomacy: (tab) => dispatch({ type: "openDiplomacy", tab }),
       draftRoute: (draft) => dispatch({ type: "draftRoute", draft }),
+      site: (siting) => dispatch({ type: "site", siting }),
+      openCity: (id) => dispatch({ type: "openCity", id }),
       planBattle: (plan) => dispatch({ type: "planBattle", plan }),
       showBriefing: (open) => dispatch({ type: "showBriefing", open }),
       followRemedy: (remedy) => dispatch(destinationOf(remedy)),

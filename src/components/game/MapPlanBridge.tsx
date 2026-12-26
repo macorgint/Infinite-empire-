@@ -7,6 +7,9 @@ import { pathTo } from "@/core/trade";
 import type { Campaign } from "@/core/types";
 import { centerOf } from "@/core/world/hex";
 import { gameEvents } from "@/game/bridge/gameEvents";
+import { DAY_LENGTH } from "@/core/simulation";
+import { bestSites, tilesFor } from "@/core/cities";
+import { SITE_COLORS, createCivicPlan, createConvoys, summCells, type CellPlan } from "@/game/map/civicPlan";
 import { createLivePlan } from "@/game/map/livePlan";
 import { createMapPlan } from "@/game/map/mapPlan";
 import { createRouteLines } from "@/game/map/routePlan";
@@ -38,7 +41,7 @@ export function MapPlanBridge() {
   const { index } = useWorld();
   const { campaign: current } = useCampaign();
   const campaign = useMapCampaign(current);
-  const { mapMode, filters, marchingId, selection, routeDraft } = useGameUi();
+  const { mapMode, filters, marchingId, selection, routeDraft, siting } = useGameUi();
   const filter = filters[mapMode];
 
   const plan = useMemo(() => createMapPlan(campaign, index, mapMode, filter), [campaign, index, mapMode, filter]);
@@ -49,6 +52,25 @@ export function MapPlanBridge() {
 
   const lines = useMemo(() => createRouteLines(current, index, mapMode, filter), [current, index, mapMode, filter]);
   useMapFeed(useMemo(() => () => gameEvents.emit("routes:changed", { lines, isBold: mapMode === "trade" }), [lines, mapMode]));
+
+  // Villes, ouvrages et routes changent rarement : un jour ordinaire ne les fait pas repeindre.
+  const { cities, roads, industry } = current;
+  const ripe = cities.list.filter(({ ready }) => ready <= current.day).length + roads.list.filter(({ ready }) => ready <= current.day).length * 1_000 + current.trade.routes.length * 1_000_000;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `ripe` dit quand un jour change vraiment la carte.
+  const civic = useMemo(() => createCivicPlan({ ...campaign, day: current.day, trade: current.trade, atlas: current.atlas, cities, roads, industry }, index, filter), [campaign, cities, roads, industry, index, filter, ripe]);
+  useMapFeed(useMemo(() => () => gameEvents.emit("civic:changed", { plan: civic }), [civic]));
+
+  const { paused, speed } = current.clock;
+  const convoys = useMemo(() => createConvoys(current, index), [current, index]);
+  useMapFeed(useMemo(() => () => gameEvents.emit("convoys:changed", { convoys, pace: paused ? null : DAY_LENGTH[speed] }), [convoys, paused, speed]));
+
+  const cells = useMemo((): readonly CellPlan[] => {
+    if (siting?.purpose === "city") return bestSites(campaign, siting.landId, 999).map(({ tile, rating }) => ({ tile, color: SITE_COLORS[rating], alpha: 0.55 }));
+    if (siting) return tilesFor(current, siting.cityId, siting.work).map((tile, rank) => ({ tile, color: SITE_COLORS[rank < 3 ? "excellent" : rank < 9 ? "good" : "average"], alpha: 0.5 }));
+    return filter === "summ" ? summCells(campaign) : [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- le jour seul ne change pas la valeur d'une case.
+  }, [campaign, siting, filter, cities]);
+  useMapFeed(useMemo(() => () => gameEvents.emit("cells:changed", { cells, chosen: siting?.tile ?? null, isPicking: siting !== null }), [cells, siting]));
 
   const target = selection && (selection.kind === "army" ? campaign.realm.armies[selection.id]?.landId : index.provinceOf(selection)?.id);
   const march = useMemo(() => {

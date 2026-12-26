@@ -11,6 +11,10 @@ import type { Anchor } from "../map/ArmyToken";
 import { CameraController } from "../map/CameraController";
 import { FogLayer } from "../map/FogLayer";
 import type { LivePlan } from "../map/livePlan";
+import { CivicLayer } from "../map/CivicLayer";
+import { paintCity } from "../map/cityArt";
+import type { CityPlan, CivicPlan } from "../map/civicPlan";
+import { ConvoyLayer } from "../map/ConvoyLayer";
 import { TravellerLayer } from "../map/TravellerLayer";
 import { DepositLayer } from "../map/DepositLayer";
 import { LANDMARK_REACH, paintLandmark } from "../map/landmarkArt";
@@ -39,6 +43,8 @@ const LABEL_BELOW: Partial<Record<Landmark["kind"], number>> = {
 
 /** Une ville plus proche que cela du nom de la province partagerait sa place avec l'armée, en unités du monde. */
 const NEAR_TOWN = 190;
+/** Taille d'une ville selon son âge, en unités du monde. */
+const CITY_SIZE = [84, 104, 132, 164] as const;
 /** Écart entre la plaque d'une ville et l'enseigne d'une armée, en pixels CSS. */
 const ARMY_GAP = 18;
 
@@ -73,6 +79,12 @@ export class WorldScene extends Phaser.Scene {
   private fog!: FogLayer;
   private travellers!: TravellerLayer;
   private live: LivePlan | null = null;
+  private civic!: CivicLayer;
+  private convoys!: ConvoyLayer;
+  private civicPlan: CivicPlan | null = null;
+  private roadSignature = "";
+  /** Le joueur désigne une case : tout appui en rend une. */
+  private isPicking = false;
   private provinceLabels = new Map<MapLabel, ProvinceId>();
   private pixelRatio = 1;
   private labels: MapLabel[] = [];
@@ -118,6 +130,8 @@ export class WorldScene extends Phaser.Scene {
     this.deposits = new DepositLayer(this, (id) => this.index.province(id)?.label, (tile) => this.index.settlementAt(tile) !== undefined);
     this.fog = new FogLayer(this, this.world, reducedMotion);
     this.travellers = new TravellerLayer(this, pixelRatio, reducedMotion);
+    this.civic = new CivicLayer(this);
+    this.convoys = new ConvoyLayer(this, reducedMotion);
     this.createLabels(pixelRatio);
 
     this.view = new CameraController(this, { width, height }, pixelRatio, reducedMotion, (zoom) => {
@@ -152,6 +166,50 @@ export class WorldScene extends Phaser.Scene {
     this.deposits.show(plan, this.view.zoom);
     this.labelZoom = 0;
     this.applyZoom(this.view.zoom);
+  }
+
+  /** Villes, ouvrages et routes : une ville naît, une autre grandit, une route paraît. */
+  private showCivic(plan: CivicPlan): void {
+    this.civicPlan = plan;
+    const signature = plan.roads.map(({ id, kind, state, upgrades, points }) => `${id}${kind}${state}${upgrades.length}.${points.length}`).join();
+    if (signature !== this.roadSignature) {
+      this.roadSignature = signature;
+      this.painter.setRoads(plan.roads);
+      this.tiles.refreshPlan();
+    }
+    const founded = new Set(plan.cities.filter(({ isFounded }) => isFounded).map(({ id }) => id));
+    const natives = new Set(this.world.settlements.map(({ id }) => id));
+    this.markers = this.markers.filter((marker) => {
+      const isKept = natives.has(marker.settlement.id) || founded.has(marker.settlement.id);
+      if (!isKept) marker.destroy();
+      return isKept;
+    });
+    for (const city of plan.cities) this.showCity(city);
+    this.civic.show(plan);
+    this.labelZoom = 0;
+    this.applyZoom(this.view.zoom);
+    if (this.selection) this.showSelection(this.selection, false);
+  }
+
+  private showCity({ id, name, position, landId, color, isFounded, isOwn, look }: CityPlan): void {
+    let marker = this.markers.find(({ settlement }) => settlement.id === id);
+    // Memses a son propre dessin, bâtiment par bâtiment.
+    if (marker?.settlement.type === "capital") return;
+    if (!marker) {
+      const settlement: Settlement = { id, name, type: "city", provinceId: landId, position, population: 0, development: 1, mainResource: "food" };
+      marker = new SettlementMarker(this, settlement, this.cityTexture(look), color, false, this.pixelRatio);
+      this.markers.push(marker);
+      this.markers.sort((a, b) => a.settlement.position.y - b.settlement.position.y);
+    }
+    marker.setColor(color);
+    // Une vieille ville garde son visage tant qu'elle n'a pas changé d'âge.
+    if (isFounded || look.stage >= 3 || (isOwn && look.quarters.length > 0)) marker.setLook(this.cityTexture(look), Math.max(look.isSeat ? 118 : 0, look.isRising ? 78 : CITY_SIZE[look.stage - 1]!));
+  }
+
+  private cityTexture(look: CityPlan["look"]): string {
+    const key = `city-${look.culture}-${look.isRising ? "camp" : look.stage}-${look.isSeat ? "seat" : ""}-${look.quarters.join("")}`;
+    this.addTexture(key, () => paintCity(look));
+    return key;
   }
 
   /** Brouillard et voyageurs du jour. Les noms ne se redisposent que si une terre sort de l'ombre. */
@@ -285,6 +343,8 @@ export class WorldScene extends Phaser.Scene {
     this.routes.setZoom(zoom);
     this.deposits.setZoom(zoom);
     this.travellers.setZoom(zoom);
+    this.civic.setZoom(zoom);
+    this.convoys.setZoom(zoom);
     for (const { landmark, art } of this.landmarkLabels) art?.setVisible(zoom >= DETAIL.majorLandmark && !this.isSecret(landmark));
     // Redisposer les noms à chaque image ferait clignoter la carte pendant un zoom.
     if (Math.abs(zoom / (this.labelZoom || 1e-6) - 1) < 0.03) return;
@@ -370,9 +430,9 @@ export class WorldScene extends Phaser.Scene {
       const isClick = !dragging && pointer.downElement === canvas && pointer.leftButtonReleased();
       if (isClick || (!dragging && pointer.wasTouch && pointer.downElement === canvas)) {
         const point = this.view.toWorld(pointer);
-        const caravan = this.travellers.pickRoute(point);
-        const link = caravan ? null : this.travellers.pick(point);
-        if (caravan) gameEvents.emit("map:selected", { selection: { kind: "route", id: caravan } });
+        const convoy = this.isPicking ? null : this.convoys.pick(point);
+        const link = convoy || this.isPicking ? null : this.travellers.pick(point);
+        if (convoy) gameEvents.emit("map:selected", { selection: convoy.owner === "own" ? { kind: "caravan", id: convoy.id } : { kind: "lane", id: convoy.routeId } });
         else if (link) gameEvents.emit("map:opened", { link });
         else gameEvents.emit("map:selected", { selection: this.choose(pointer) });
       }
@@ -407,6 +467,7 @@ export class WorldScene extends Phaser.Scene {
     const target = this.pick(pointer);
     if (target?.kind === "tile" && this.isUnknownAt(this.view.toWorld(pointer))) return target;
     if (target?.kind !== "tile" || this.selection?.kind !== "tile" || this.selection.id !== target.id) return target;
+    if (this.isPicking) return target;
     const province = this.index.provinceOf(target);
     return province ? { kind: "province", id: province.id } : target;
   }
@@ -414,6 +475,7 @@ export class WorldScene extends Phaser.Scene {
   /** La ville la plus proche du pointeur, sinon un gisement, un lieu, puis la case de près ou la province de loin. */
   private pick(pointer: Point): Selection | null {
     const world = this.view.toWorld(pointer);
+    if (this.isPicking) { const tile = tileAt(world.x, world.y); return tile === -1 ? null : { kind: "tile", id: tileId(tile) }; }
     const army = this.overlay.armyAt(world, this.view.zoom);
     if (army) return { kind: "army", id: army };
     let nearest: { id: string; distance: number } | null = null;
@@ -424,8 +486,12 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     if (nearest) return { kind: "settlement", id: nearest.id };
+    const work = this.civic.pick(world);
+    if (work) return { kind: "work", id: work };
     const route = this.routes.pick(world);
     if (route) return route;
+    const road = this.roadAt(world);
+    if (road) return { kind: "road", id: road };
     // Sous le brouillard, une case ne dit que sa place.
     if (this.isUnknownAt(world)) return { kind: "tile", id: tileId(tileAt(world.x, world.y)) };
     const deposit = this.deposits.pick(world, this.view.zoom);
@@ -438,6 +504,13 @@ export class WorldScene extends Phaser.Scene {
     }
     const province = this.index.provinceAt(world.x, world.y);
     return province ? { kind: "province", id: province.id } : null;
+  }
+
+  /** Route tracée sous le pointeur, même quand plus aucune caravane n'y passe. */
+  private roadAt(point: Point): string | null {
+    const reach = 9 / this.view.zoom;
+    const touches = (a: Point, b: Point) => { const [dx, dy] = [b.x - a.x, b.y - a.y]; const share = Phaser.Math.Clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(point.x - a.x - dx * share, point.y - a.y - dy * share) <= reach; };
+    return this.view.zoom < DETAIL.regionMax ? null : (this.civicPlan?.roads.find(({ points }) => points.some((to, rank) => rank > 0 && touches(points[rank - 1]!, to)))?.id ?? null);
   }
 
   private pickLandmark(point: Point): Landmark | undefined {
@@ -480,7 +553,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawProvinceHighlight();
   }
 
-  private showSelection(selection: Selection | null): void {
+  private showSelection(selection: Selection | null, isNew = true): void {
     this.selection = selection;
     this.markers.forEach((marker) =>
       marker.setState({
@@ -489,8 +562,11 @@ export class WorldScene extends Phaser.Scene {
     );
     this.drawProvinceHighlight();
     this.overlay.select(selection?.kind === "army" ? selection.id : null, this.view.zoom);
-    this.routes.select(selection);
-    if (selection && selection.kind !== "province") {
+    const lit = selection?.kind === "road" ? (this.civicPlan?.roads.find(({ id }) => id === selection.id)?.points ?? null) : selection?.kind === "caravan" || selection?.kind === "lane" ? this.convoys.pathOf(selection.id) : null;
+    this.routes.select(selection, lit);
+    this.convoys.select(selection && (selection.kind === "caravan" || selection.kind === "route" || selection.kind === "lane") ? selection.id : null);
+    this.civic.select(selection?.kind === "work" ? selection.id : null);
+    if (isNew && selection && selection.kind !== "province") {
       const position = this.positionOf(selection);
       if (position) this.view.reveal(position);
     }
@@ -543,10 +619,15 @@ export class WorldScene extends Phaser.Scene {
 
   private positionOf({ kind, id }: Selection): Point | undefined {
     if (kind === "army") return this.overlay.positionOfArmy(id);
-    if (kind === "route" || kind === "lane") return this.routes.middleOf(id);
+    if (kind === "work") return this.civic.positionOf(id);
+    if (kind === "caravan") return this.convoys.positionOf(id);
+    if (kind === "road") { const points = this.civicPlan?.roads.find((road) => road.id === id)?.points; return points?.[Math.floor(points.length / 2)]; }
+    if (kind === "lane") return this.convoys.positionOf(id) ?? this.routes.middleOf(id);
+    if (kind === "route") return this.routes.middleOf(id);
     if (kind === "province") return this.index.province(id)?.label;
     if (kind === "tile") return this.index.tile(id)?.center;
-    return (kind === "settlement" ? this.index.settlement(id) : this.index.landmark(id))?.position;
+    if (kind === "settlement") return this.markers.find(({ settlement }) => settlement.id === id)?.settlement.position;
+    return this.index.landmark(id)?.position;
   }
 
   /** Bouts de la route déjà cadrée : changer sa cargaison ne déplace pas la carte. */
@@ -576,6 +657,12 @@ export class WorldScene extends Phaser.Scene {
         const ends = route && `${route[0]?.x},${route[0]?.y},${route.at(-1)?.x},${route.at(-1)?.y}`;
         if (route && ends !== this.framed) this.view.frame(route);
         this.framed = ends;
+      }),
+      gameEvents.on("civic:changed", ({ plan }) => this.showCivic(plan)),
+      gameEvents.on("convoys:changed", ({ convoys, pace }) => this.convoys.show(convoys, pace)),
+      gameEvents.on("cells:changed", ({ cells, chosen, isPicking }) => {
+        this.isPicking = isPicking;
+        this.civic.showCells(cells, chosen);
       }),
       gameEvents.on("live:changed", ({ plan }) => this.showLive(plan)),
       gameEvents.on("capital:changed", (look) => this.updateCapital(look)),

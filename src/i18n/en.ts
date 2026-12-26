@@ -398,7 +398,7 @@ export const en = {
     urgent: "Urgent",
   },
   capital: {
-    tabs: { city: "The city", build: "Construction", growth: "Development" },
+    tabs: { city: "The city", build: "Construction", growth: "Development", cities: "Cities" },
     sections: "Capital sections",
     population: "Population",
     housing: (count: string) => `Room for ${count}`,

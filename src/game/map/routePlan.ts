@@ -33,6 +33,8 @@ export function createRouteLines(campaign: Campaign, index: WorldIndex, mode: Ma
   const { trade } = campaign;
   const own = trade.routes.map((route): RouteLine => ({ id: route.id, kind: "own", status: routeStatus(campaign, route) as RouteLine["status"], isDangerous: isDangerous(campaign, route), points: route.path.map(centerOf) }));
   if (mode !== "trade") return own;
+  // Le plan du Summat ne garde que les routes qui en portent.
+  if (filter === "summat") return own.filter(({ id }) => trade.routes.some((route) => route.id === id && (route.exports?.good === "summat" || route.exports?.good === "summ")));
   const proposed = trade.proposals.flatMap(({ id, siteId }): RouteLine[] => {
     const path = pathTo(campaign, siteId);
     return path ? [{ id, kind: "proposed", status: "proposed", isDangerous: false, points: path.map(centerOf) }] : [];

@@ -84,8 +84,8 @@ export const WORKS: readonly WorkDefinition[] = [
   work("summ", "summResearch", { cost: { gold: 260, stone: 100 }, days: 30, upkeep: 5, unique: true, jobs: { scholars: 80, farmers: 40 }, effects: { summYield: 8, soil: 1 } }),
 
   // Le Summat : toujours du Summ et du Cristal, toujours dans une usine.
-  work("summat", "summatFacility", { cost: { gold: 320, stone: 180 }, days: 32, upkeep: 6, water: 6, jobs: { artisans: 140, scholars: 20 } }),
-  work("summat", "summatRefinery", { cost: { gold: 720, stone: 360, crystals: 3 }, days: 56, upkeep: 14, water: 10, stage: 2, after: "summatFacility", jobs: { artisans: 220, scholars: 60 }, effects: { summatOutput: 6 } }),
+  work("summat", "summatFacility", { place: "tile", cost: { gold: 320, stone: 180 }, days: 32, upkeep: 6, water: 6, jobs: { artisans: 140, scholars: 20 } }),
+  work("summat", "summatRefinery", { place: "tile", cost: { gold: 720, stone: 360, crystals: 3 }, days: 56, upkeep: 14, water: 10, stage: 2, after: "summatFacility", jobs: { artisans: 220, scholars: 60 }, effects: { summatOutput: 6 } }),
   work("summat", "summatAuthority", { cost: { gold: 300, stone: 200 }, days: 30, upkeep: 5, unique: true, max: 2, jobs: { administrators: 120 }, effects: { control: 20 } }),
   work("summat", "summatStorage", { cost: { gold: 220, stone: 200 }, days: 24, upkeep: 2, jobs: { workers: 40, soldiers: 20 }, effects: { summatStorage: 60, control: 3 } }),
   work("summat", "summatLaboratory", { cost: { gold: 420, stone: 160, crystals: 2 }, days: 40, upkeep: 8, unique: true, stage: 2, jobs: { scholars: 120 }, effects: { summatOutput: 8, research: 2 } }),
@@ -104,10 +104,10 @@ export const isPlant = (id: WorkId): boolean => SUMMAT_PLANTS.includes(id);
 
 /** Emplacements dans les murs, puis habitants et ouvrages qu'il faut pour atteindre chaque âge. */
 export const CITY_STAGES: readonly { stage: CityStage; slots: number; people: number; works: number; lands: number }[] = [
-  { stage: 1, slots: 6, people: 0, works: 0, lands: 3 },
-  { stage: 2, slots: 12, people: 1_500, works: 4, lands: 5 },
-  { stage: 3, slots: 20, people: 5_000, works: 10, lands: 7 },
-  { stage: 4, slots: 32, people: 12_000, works: 18, lands: 10 },
+  { stage: 1, slots: 6, people: 0, works: 0, lands: 5 },
+  { stage: 2, slots: 12, people: 1_500, works: 4, lands: 7 },
+  { stage: 3, slots: 20, people: 5_000, works: 10, lands: 10 },
+  { stage: 4, slots: 32, people: 12_000, works: 18, lands: 14 },
 ];
 
 /** Voisinages utiles : deux ouvrages de la même ville qui se renforcent, en pour cent de leur production. */

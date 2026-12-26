@@ -319,7 +319,6 @@ export type Selection =
   | { kind: "army"; id: string }
   | { kind: "route"; id: string }
   | { kind: "lane"; id: string }
-  | { kind: "city"; id: SettlementId }
   | { kind: "work"; id: string }
   | { kind: "road"; id: string }
   | { kind: "caravan"; id: string }

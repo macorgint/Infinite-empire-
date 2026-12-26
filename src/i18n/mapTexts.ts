@@ -82,6 +82,8 @@ const filters: Record<MapFilter, { name: string; help: string }> = {
   all: { name: "All routes", help: "Yours and those of the kingdoms you know. No route exists on the first day." },
   own: { name: "Yours", help: "Only the routes of your empire, and those proposed to you." },
   foreign: { name: "Foreign", help: "Routes that other kingdoms opened between themselves." },
+  summat: { name: "Summat trade", help: "Laws on Summat, demand, your export routes and the smuggling routes already discovered." },
+  summ: { name: "Summ & crystals", help: "Where the rare Summ plant can grow, crystal deposits, Summ fields and processing facilities." },
   production: { name: "Potential", help: "What soil, deposits and roads could produce" },
   fertility: { name: "Fertility", help: "How well crops grow" },
   water: { name: "Water", help: "How much water is within reach" },

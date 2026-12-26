@@ -1,4 +1,5 @@
 import type { Building, CapitalLevel, JournalLink, Point, ProvinceId, Selection, TileId } from "@/core/types";
+import type { CellPlan, CivicPlan, ConvoyPlan } from "../map/civicPlan";
 import type { LivePlan } from "../map/livePlan";
 import type { MapPlan } from "../map/mapPlan";
 import type { RouteLine } from "../map/routePlan";
@@ -30,6 +31,12 @@ export interface GameEventMap {
   "plan:changed": { plan: MapPlan };
   /** Brouillard, expéditions et caravanes : ce qui change d'un jour à l'autre. */
   "live:changed": { plan: LivePlan };
+  /** Villes, ouvrages et routes posés sur la carte. */
+  "civic:changed": { plan: CivicPlan };
+  /** Convois du jour ; `pace` : durée d'un jour en millisecondes, nulle quand le temps est arrêté. */
+  "convoys:changed": { convoys: readonly ConvoyPlan[]; pace: number | null };
+  /** Cases colorées, case étudiée ; `isPicking` : le prochain appui désigne une case, à tous les zooms. */
+  "cells:changed": { cells: readonly CellPlan[]; chosen: number | null; isPicking: boolean };
   /** Routes commerciales et leur état ; `isBold` sur le plan du commerce. */
   "routes:changed": { lines: readonly RouteLine[]; isBold: boolean };
   /** Ordre que le joueur étudie avant de le donner : une marche ou une route. */

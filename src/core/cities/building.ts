@@ -41,7 +41,7 @@ const knowsTech = (campaign: Campaign, by: KingdomId, id: TechId) => (by === cam
 /** Cases où cette ville peut poser cet ouvrage, les plus favorables d'abord. */
 export function tilesFor(campaign: Campaign, cityId: CityId, id: WorkId): readonly number[] {
   const { atlas } = campaign;
-  const worth = (tile: number) => (isField(id) ? soilFor(campaign, tile).score : id === "undergroundExtraction" ? atlas.ground.water[tile]! : id === "atmosphericHarvester" ? 100 - atlas.ground.water[tile]! : atlas.ground.fertility[tile]!);
+  const worth = (tile: number) => (isField(id) ? soilFor(campaign, tile).score : isPlant(id) ? 100 - soilFor(campaign, tile).score * 0.5 - atlas.ground.fertility[tile]! * 0.5 : id === "undergroundExtraction" ? atlas.ground.water[tile]! : id === "atmosphericHarvester" ? 100 - atlas.ground.water[tile]! : atlas.ground.fertility[tile]!);
   return tilesWithin(tileOfCity(campaign, cityId), CITY_REACH).filter((tile) => checkTile(campaign, cityId, id, tile) === null).sort((a, b) => worth(b) - worth(a) || a - b);
 }
 export function checkTile(campaign: Campaign, cityId: CityId, id: WorkId, tile: number): WorkRefusalV11 | null {
