@@ -1,3 +1,5 @@
+import { dynastyTextsFr } from "./fr/dynastyTexts";
+import { live, type Full } from "./language";
 import type { AppointmentRefusal, DynastyMatter, DynastyTab, DynastyTier, HealthState, ImprovementRefusal, Kinship, MarriageRefusal, Relationship } from "@/core/dynasty";
 import type {
   AbilityId, AccessionKind, AmbitionId, AttributeId, CourtRole, DynastyGuideStep, DynastyObjectiveId, EpithetId, OriginId, RealmBonus, SuccessionLaw,
@@ -223,7 +225,7 @@ const guide: Record<DynastyGuideStep, { title: string; text: string; show: strin
   decisions: { title: "Royal decisions", text: "Now and then the court needs an answer, and time waits for it. Consequences are written under each choice. Some come back later.", show: "Read the chronicle" },
 };
 
-export const dynastyTexts = {
+const englishDynastyTexts = {
   title: "Pharaoh",
   house: (house: string) => `House ${house}`,
   fullTitle: "Pharaoh of Nephar",
@@ -530,3 +532,5 @@ export const dynastyTexts = {
     named: "History remembers {name} {epithet}, {reason}.",
   },
 };
+export const dynastyTexts = live(englishDynastyTexts, dynastyTextsFr);
+export type DynastyTexts = Full<typeof englishDynastyTexts>;

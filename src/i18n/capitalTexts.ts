@@ -3,8 +3,18 @@ import { describeShortage } from "./workforceTexts";
 import type { Boons, EffectId, Effects, EmpireEffectId, Requirement, ResourceAmounts, ResourceId } from "@/core/types";
 import { empireEffects } from "./empireTexts";
 import { formatAmount, formatPace, formatSigned, t } from "./index";
+import { localeNow } from "./language";
 
-export const list = new Intl.ListFormat(t.locale, { type: "conjunction" });
+const joiners = new Map<string, Intl.ListFormat>();
+/** Énumération à la façon de la langue active : « a, b et c ». */
+export const list = {
+  format(items: Iterable<string>): string {
+    const locale = localeNow();
+    let joiner = joiners.get(locale);
+    if (!joiner) { joiner = new Intl.ListFormat(locale, { type: "conjunction" }); joiners.set(locale, joiner); }
+    return joiner.format(items);
+  },
+};
 
 export const amountEntries = (amounts: ResourceAmounts) => Object.entries(amounts) as [ResourceId, number][];
 

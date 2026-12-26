@@ -12,10 +12,12 @@ import { describeAmounts, list } from "./capitalTexts";
 import { decisionTexts } from "./decisionTexts";
 import { describeModifier } from "./describeEconomy";
 import { formatChange, formatNumber, t } from "./index";
+import { elide, languageNow } from "./language";
 
 /** Remplace chaque `{clé}` par sa valeur. Une clé inconnue reste visible : un oubli se voit. */
 export const fill = (template: string, values: Readonly<Record<string, string | number>>): string =>
-  template.replace(/\{(\w+)\}/g, (hole, key: string) => String(values[key] ?? hole));
+  accord(template.replace(/\{(\w+)\}/g, (hole, key: string) => String(values[key] ?? hole)));
+const accord = (text: string): string => (languageNow() === "fr" ? elide(text) : text);
 
 const ROMAN: readonly (readonly [number, string])[] = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
 export function roman(value: number): string {

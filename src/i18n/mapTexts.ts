@@ -1,3 +1,5 @@
+import { mapTextsFr } from "./fr/mapTexts";
+import { live, type Full } from "./language";
 import type { BiomeId, DepositKind, DepositState, LandformId, LandmarkKind, Rarity, TileTrait } from "@/core/types";
 import type { MapFilter, MapMode } from "@/game/map/mapPlan";
 import { CURRENCY_NAME } from "./names";
@@ -105,7 +107,7 @@ const filters: Record<MapFilter, { name: string; help: string }> = {
   knowledge: { name: "Surveyed lands", help: "Send expeditions towards the lands in amber and in shadow." },
 };
 
-export const mapTexts = {
+const englishMapTexts = {
   biomes, landforms, deposits, rarities, depositStates, traits, modes, filters,
   spying: { mission: "Your agents are at work", crisis: "Demands an explanation", plot: "Foreign operation uncovered" },
   spyingKnown: (count: number) => (count === 1 ? "1 foreign operation is known." : `${count} foreign operations are known.`),
@@ -159,3 +161,5 @@ export const mapTexts = {
   size: "Size",
   tileCount: (count: number) => `${count} tiles`,
 };
+export const mapTexts = live(englishMapTexts, mapTextsFr);
+export type MapTexts = Full<typeof englishMapTexts>;

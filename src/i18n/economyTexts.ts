@@ -1,3 +1,5 @@
+import { economyTextsFr } from "./fr/economyTexts";
+import { live, type Full } from "./language";
 import type { AlertId, DecreeRefusal, EconomicStatus, TradeRefusal } from "@/core/economy";
 import type {
   BaseSource, DecreeId, EconomicEventId, GrowthFactorId, GuideStep, LineGroup, ModifierId, ObjectiveId, ObjectiveTier, PriceFactorId,
@@ -329,7 +331,7 @@ const guide: Record<GuideStep, { title: string; text: string; show: string }> = 
   },
 };
 
-export const economyTexts = {
+const englishEconomyTexts = {
   tabs: {
     overview: "Overview",
     production: "Production",
@@ -560,3 +562,5 @@ export const economyTexts = {
   preview: "Once finished, each week",
   noPreview: "No direct change to the weekly balance",
 };
+export const economyTexts = live(englishEconomyTexts, economyTextsFr);
+export type EconomyTexts = Full<typeof englishEconomyTexts>;

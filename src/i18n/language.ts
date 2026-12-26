@@ -38,6 +38,23 @@ export function recallLanguage(): void {
 /** Traduction d'un ensemble de textes : tout y est facultatif, l'anglais comble les trous. */
 export type Translation<T> = T extends (...args: never[]) => unknown ? T : T extends readonly unknown[] ? T : T extends object ? { readonly [Key in keyof T]?: Translation<T[Key]> } : T;
 
+/** Traduction complète : le compilateur refuse un fichier français où il manque un texte. */
+export type Full<T> = T extends (...args: never[]) => unknown ? T : T extends readonly unknown[] ? T : T extends object ? { readonly [Key in keyof T]: Full<T[Key]> } : T extends string ? string : T;
+
+/** Le français élide « de » et « que » devant une voyelle, que le nom vienne du jeu ou du texte. */
+export const elide = (text: string): string => text.replace(/(^|[^\p{L}'])([Dd]|[Qq]u|[Jj]usqu)e (?=[aeiouàâäéèêëîïôöûüœAEIOUÀÂÄÉÈÊËÎÏÔÖÛÜŒ])/gu, "$1$2'");
+type Teller = (...args: unknown[]) => unknown;
+const tellers = new WeakMap<Teller, Teller>();
+/** Une phrase à trous s'accorde une fois remplie. La même fonction donne toujours la même version accordée. */
+function agree(tell: Teller): Teller {
+  let agreed = tellers.get(tell);
+  if (!agreed) {
+    agreed = (...args) => { const said = tell(...args); return typeof said === "string" ? elide(said) : said; };
+    tellers.set(tell, agreed);
+  }
+  return agreed;
+}
+
 const alive = new WeakSet<object>();
 const isGroup = (value: unknown): value is object => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -55,7 +72,8 @@ export function live<T extends object>(english: T, french: Translation<NoInfer<T
         if (!group) { group = live(own, isGroup(told) ? told : undefined); groups.set(key, group); }
         return group;
       }
-      return active === "fr" && told !== undefined ? told : own;
+      if (active !== "fr" || told === undefined) return own;
+      return typeof told === "function" ? agree(told as Teller) : told;
     },
   });
   alive.add(proxy);
