@@ -3,7 +3,7 @@ import { jours, nb } from "./words";
 
 const wishes: FamilyTexts["wishes"] = {
   courtSeat: { ask: "une place à la cour", how: "Nommez l'un de ses membres à une charge de cour." }, union: { ask: "un mariage avec la maison royale", how: "Arrangez un mariage entre l'un de ses membres et un proche du trône." }, governorship: { ask: "le gouvernement d'une province", how: "Confiez une province à l'un de ses membres." },
-  command: { ask: "le commandement d'une armée", how: "Confiez une armée à l'un de ses membres." }, scholar: { ask: "une place parmi les érudits", how: "Placez l'un de ses membres dans l'équipe de recherche." }, journey: { ask: "la conduite d'une expédition", how: "Envoyez l'un de ses membres à la tête d'une expédition." }, caravan: { ask: "la gestion d'une route commerciale", how: "Confiez une route de caravanes à l'un de ses membres." },
+  command: { ask: "le commandement d'une armée", how: "Confiez une armée à l'un de ses membres." }, scholar: { ask: "une place parmi les savants", how: "Placez l'un de ses membres dans l'équipe de recherche." }, journey: { ask: "la conduite d'une expédition", how: "Envoyez l'un de ses membres à la tête d'une expédition." }, caravan: { ask: "la gestion d'une route commerciale", how: "Confiez une route de caravanes à l'un de ses membres." },
 };
 
 export const familyTextsFr: FamilyTexts = {

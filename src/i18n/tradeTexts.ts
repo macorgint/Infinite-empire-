@@ -1,3 +1,5 @@
+import { tradeTextsFr } from "./fr/tradeTexts";
+import { live, type Full } from "./language";
 import type { ContractCondition, CustomsPolicy, GoodClass, GuardId, MarketAccess, RouteStage, SanctionKind, WaitReason, CommercialCause } from "@/core/types";
 import type { GoodPriceFactor, LineState, MerchantAim, RiskPart, Standing, TermsFactor } from "@/core/trade";
 import { inText } from "./inText";
@@ -37,7 +39,7 @@ const customs: Record<CustomsPolicy, { name: string; text: string }> = {
 const lines: Record<LineState, string> = { working: "At work", idle: "Idle", short: "Materials are missing", full: "The warehouse is full", untaught: "The technique is unknown" };
 const days = (count: number) => (count === 1 ? "1 day" : `${count} days`);
 
-export const tradeTexts = {
+const englishTradeTexts = {
   sections: "Trade sections",
   tabs: { routes: "Routes", market: "Goods and workshops", contracts: "Contracts", partners: "Partners and merchants", covert: "Black market", caravans: "Caravans", summat: "Summat industry" },
   reputation: "Commercial reputation", standings, causes, reputationHelp: "How far other kingdoms trust your word in business. It is not your prestige, and not your legitimacy. It changes the contracts you are offered, their prices and their conditions.",
@@ -94,4 +96,6 @@ export const tradeTexts = {
     postOpen: "You already have a post here.", postUnwelcome: "This kingdom does not trust you enough for a post.", postLimit: "Raise the Royal Market to keep more posts.", independentKingdom: "They do not depend on your goods enough.", pressedRecently: "You pressed them recently. Wait two seasons.", atWarTrade: "You are at war.", embargoStands: "Your embargo already stands.",
     nothingHeld: "There is none in store.", operationLimit: "Two covert convoys at a time is the most that stays secret.", affairClosed: "This affair is closed.", noCaravan: "No caravan is free for this route, and your depots are full.", noStock: "You do not have enough in store. Nobody else can supply it.", noAgent: "No agent of yours is involved.", notPlausible: "After several affairs, no one would believe it.",
   },
-} satisfies Record<string, unknown>;
+};
+export const tradeTexts = live(englishTradeTexts, tradeTextsFr);
+export type TradeTexts = Full<typeof englishTradeTexts>;

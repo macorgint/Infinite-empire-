@@ -1,3 +1,5 @@
+import { noteTextsFr } from "./fr/noteTexts";
+import { live } from "./language";
 import type { ConcessionId } from "@/core/statecraft";
 import type { CrisisAnswer } from "@/core/intelligence";
 import type { AccordKind, AimId, BlocKind, Campaign, CovertMissionId, CityStage, SummatAffairId, SummatLaw, SummatPolicy, WorkId, ForeignReaction, GoodId, IncidentOutcome, JournalKind, MysteryId, MysteryStage, RouteEventId, SuccessionLaw, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
@@ -24,8 +26,9 @@ const tr = tradeTexts.notes;
 
 const names = (params: Readonly<Record<string, string | number>>) => params as Readonly<Record<string, string>>;
 
-type Params = Readonly<Record<string, string | number>>;
+export type Params = Readonly<Record<string, string | number>>;
 type Teller = (params: Params, campaign: Campaign) => string;
+export type NoteTexts = Partial<Record<JournalKind, Teller>>;
 
 const TRAIT_NAMES = (id: string) => dynastyTexts.traits[id as TraitId].name.toLowerCase();
 const LAW_NAMES = (id: string) => dynastyTexts.laws[id as SuccessionLaw].name.toLowerCase();
@@ -35,7 +38,7 @@ const M = (id: string | number | undefined) => sp.missions[id as CovertMissionId
 const signed = (value: string | number | undefined) => formatSigned(Number(value));
 
 /** Une phrase par nouvelle des systèmes vivants. */
-export const NOTE_TEXTS: Partial<Record<JournalKind, Teller>> = {
+const englishNotes: NoteTexts = {
   expeditionLeft: ({ name, goal, days }) => `${name} leaves Memses to ${x.goals[goal as keyof typeof x.goals].name.toLowerCase()}. Return expected in ${days} days.`,
   expeditionFound: ({ name, site }, campaign) => `${name} has found ${siteNameOf(campaign, String(site))}.`,
   expeditionBack: ({ name, tiles, sites, prestige, insight, relics }) => `${name} is back in Memses. ${x.summary(Number(tiles), Number(sites), Number(prestige), Number(insight))}${Number(relics) > 0 ? x.relicsFound(Number(relics)) : ""}`,
@@ -127,3 +130,4 @@ export const NOTE_TEXTS: Partial<Record<JournalKind, Teller>> = {
   goalMet: ({ aim, prestige, subject }, campaign) => a.notes.met(a.kinds[aim as AimId].title, aimSubject(campaign, aim as AimId, String(subject) || null), Number(prestige)),
   mysterySolved: ({ mystery, choice, prestige, insight }) => `${x.mysteries[mystery as MysteryId].settled[choice as "study"]} ${prestige} prestige and ${insight} insight gained.`,
 };
+export const NOTE_TEXTS: NoteTexts = live<NoteTexts>(englishNotes, noteTextsFr);

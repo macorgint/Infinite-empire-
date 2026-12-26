@@ -166,7 +166,7 @@ const englishExplorationTexts = {
     arrived: (land: string) => `They reach their goal in ${land}.`, province: (land: string) => `${land} is fully surveyed.`, site: (site: string) => `They find ${site}.`,
     studied: (site: string) => `The study of ${site} is complete.`, trouble: (trouble: string) => `They are delayed by ${trouble}.`, mystery: (mystery: string, stage: string) => `${mystery}: ${stage.toLowerCase()}.`,
   },
-  nowhere: "open country",
+  nowhere: "open country", oldPlace: "an old place", deposit: (kind: string) => `${kind} deposit`,
   noDiscoveries: "Nothing has been found yet. Expeditions write their discoveries here.",
   discoveredBy: (name: string, day: number) => `${name}, day ${day}`,
   foundOn: (day: number) => `Day ${day}`,

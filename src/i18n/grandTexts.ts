@@ -1,3 +1,5 @@
+import { grandTextsFr } from "./fr/grandTexts";
+import { live, type Full } from "./language";
 import type { Danger, Estimate, Fame, InterestId, SiegeOutcome, TacticReason, UnitCategory } from "@/core/realm";
 import type { RouteNeed } from "@/core/trade";
 import type { CouncilRefusal } from "@/core/council";
@@ -116,11 +118,13 @@ const laneReasons: Record<LaneReason, string> = { surplus: "One side has more th
 const laneStatuses: Record<TradeLane["status"], string> = { active: "Active", disrupted: "Disrupted", blockaded: "Blockaded", suspended: "Suspended" };
 const needs: Record<RouteNeed["id"], string> = { access: "Open market", technology: "Transport technique", roads: "Roads along the way", accord: "Trade agreement or alliance", pilot: "A merchant to lead it" };
 
-export const grandTexts = {
+const englishGrandTexts = {
   council: { name: "Council of Thrones", causes, measures, stances, votes, replies, topics, refusals: councilRefusals, outcomes: { adopted: "Adopted", rejected: "Rejected", withdrawn: "Withdrawn" }, verdicts: { adopted: "The measure is adopted.", rejected: "The complaint is rejected.", withdrawn: "The complaint is withdrawn." } },
-  courts: { grievances, interests, reasons, decisions },
+  courts: { grievances, interests, reasons, decisions, others: "others", because: (kingdom: string, act: string, reason: string) => `${kingdom} ${act} because ${reason}.` },
   army: { traits, fames, dangers, categories, approaches, tactics, estimates, phases, consequences, endings },
   routes: { statuses, needs, laneReasons, laneStatuses },
   routeEvents,
   proposals: { reasons: proposalReasons, note: (kingdom: string, town: string, good: string, reason: string) => `${kingdom} proposes a trade route to ${town} for ${good}. ${reason}` },
 };
+export const grandTexts = live(englishGrandTexts, grandTextsFr);
+export type GrandTexts = Full<typeof englishGrandTexts>;

@@ -1,3 +1,5 @@
+import { statecraftTextsFr } from "./fr/statecraftTexts";
+import { live, type Full } from "./language";
 import type { AccordFactorId, AccordRefusal, BlocFactorId, BlocRefusal, ConcessionId, ConcessionRefusal, DependencyFactorId, StandingReason } from "@/core/statecraft";
 import type { AccordKind, BlocKind, StandingId } from "@/core/types";
 
@@ -35,7 +37,7 @@ const concessions: Record<ConcessionId, { name: string; text: string }> = {
 };
 const weeks = (count: number) => (count === 1 ? "1 week" : `${count} weeks`);
 
-export const statecraftTexts = {
+const englishStatecraftTexts = {
   standings, reasons, accords, accordFactors, dependencyFactors, concessions, standing: "Position",
   blocs: {
     kinds, factors: blocFactors, title: "Blocs", intro: "Several crowns around one interest. Blocs form, grow and break without you, too.", none: "No bloc exists yet. Courts look for partners when they feel threatened or see a profit.", members: "Members", founder: "Founder", since: (when: string) => `Formed ${when}`, cohesion: "Cohesion", against: (name: string) => `Watches ${name}`, noTarget: "Aimed at no one",
@@ -61,4 +63,6 @@ export const statecraftTexts = {
   },
   told: { bloc: (name: string) => `The ${name} bloc is founded.`, accord: "The accord is signed.", ended: "The accord is over.", ban: "Exports are suspended.", lifted: "The depots are open again.", joined: "You joined the bloc.", declined: "You declined the invitation.", left: "You left the bloc." },
 };
+export const statecraftTexts = live(englishStatecraftTexts, statecraftTextsFr);
+export type StatecraftTexts = Full<typeof englishStatecraftTexts>;
 export type AccordRefusalReason = AccordRefusal["reason"];

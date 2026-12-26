@@ -30,8 +30,8 @@ export const explorationTextsFr: ExplorationTexts = {
     buriedComplex: {
       name: "Les Salles d'en dessous", rumour: "Des bergers parlent de portes dans la roche, plus vieilles que la première dynastie.",
       located: "Des couloirs droits courent sous le sable. Aucune dynastie connue n'a taillé la pierre ainsi.", investigated: "Les salles étaient un lieu de recherche. Leurs bâtisseurs mesuraient la pierre, la lumière et la patience.", recovered: "Des règles, des moules et des plans muraux sont arrivés à Memses. Les salles attendent votre décision.",
-      choices: { exploit: { name: "Rouvrir les ateliers", text: "Les salles servent les carrières et les raffineries." }, preserve: { name: "Les sceller et les honorer", text: "Un lieu de pèlerinage qu'aucun outil ne touchera." }, study: { name: "Les confier aux érudits", text: "Chaque mur est copié avant que rien ne bouge." } },
-      settled: { exploit: "Les vieux ateliers résonnent de nouveau sous les marteaux.", preserve: "Des pèlerins parcourent désormais les couloirs silencieux.", study: "Les érudits de Memses travaillent parmi les plans anciens." },
+      choices: { exploit: { name: "Rouvrir les ateliers", text: "Les salles servent les carrières et les raffineries." }, preserve: { name: "Les sceller et les honorer", text: "Un lieu de pèlerinage qu'aucun outil ne touchera." }, study: { name: "Les confier aux savants", text: "Chaque mur est copié avant que rien ne bouge." } },
+      settled: { exploit: "Les vieux ateliers résonnent de nouveau sous les marteaux.", preserve: "Des pèlerins parcourent désormais les couloirs silencieux.", study: "Les savants de Memses travaillent parmi les plans anciens." },
     },
     ancientEngine: {
       name: "La Machine tiède", rumour: "Les caravanes évitent un lieu où le sol reste tiède toute la nuit.",
@@ -54,7 +54,7 @@ export const explorationTextsFr: ExplorationTexts = {
     sealedArchive: {
       name: "Les Archives de la patience", rumour: "Une vieille chanson compte les pas jusqu'à une bibliothèque fermée à dessein.",
       located: "Une porte sans poignée, couverte de la même phrase en neuf écritures.", investigated: "Les archives sont intactes. On les a scellées pour que personne ne les lise trop tôt.", recovered: "Les premiers rayons ont été ouverts et copiés à Memses. Le reste attend votre décision.",
-      choices: { exploit: { name: "Vendre des copies à l'étranger", text: "Chaque cour paiera pour les lire." }, preserve: { name: "Les enseigner lentement", text: "Les écoles y gagnent plus que les ateliers." }, study: { name: "Ouvrir tous les rayons", text: "Le plus grand cadeau jamais fait à vos érudits." } },
+      choices: { exploit: { name: "Vendre des copies à l'étranger", text: "Chaque cour paiera pour les lire." }, preserve: { name: "Les enseigner lentement", text: "Les écoles y gagnent plus que les ateliers." }, study: { name: "Ouvrir tous les rayons", text: "Le plus grand cadeau jamais fait à vos savants." } },
       settled: { exploit: "Des copies des archives se vendent dans chaque capitale.", preserve: "Les archives ouvrent un rayon par an, pour les écoles.", study: "Chaque rayon des archives a été lu." },
     },
     lostRoads: {
@@ -81,7 +81,7 @@ export const explorationTextsFr: ExplorationTexts = {
     left: "L'expédition quitte Memses.", back: "L'expédition rentre à Memses.", turned: "Trop de pertes. L'expédition fait demi-tour.", arrived: (land) => `L'objectif est atteint : ${land}.`, province: (land) => `${land} est entièrement sondée.`, site: (site) => `Découverte : ${site}.`,
     studied: (site) => `L'étude est terminée : ${site}.`, trouble: (trouble) => `Un retard à cause d'un imprévu : ${trouble}.`, mystery: (mystery, stage) => `${mystery} : ${stage.charAt(0).toLowerCase()}${stage.slice(1)}.`,
   },
-  nowhere: "pleine nature", noDiscoveries: "Rien n'a encore été trouvé. Les expéditions inscrivent leurs découvertes ici.", discoveredBy: (name, day) => `${name}, jour ${day}`, foundOn: (day) => `Jour ${day}`, studied: "Étudié", notStudied: "Peut encore être étudié", studyIt: "Envoyer une expédition d'étude", lasting: "Effet durable",
+  nowhere: "pleine nature", oldPlace: "un lieu ancien", deposit: (kind) => `Gisement : ${kind.toLowerCase()}`, noDiscoveries: "Rien n'a encore été trouvé. Les expéditions inscrivent leurs découvertes ici.", discoveredBy: (name, day) => `${name}, jour ${day}`, foundOn: (day) => `Jour ${day}`, studied: "Étudié", notStudied: "Peut encore être étudié", studyIt: "Envoyer une expédition d'étude", lasting: "Effet durable",
   mysteryIntro: "Six mystères anciens reposent sur cette carte. Seules des rumeurs vous parviennent tant que personne n'est allé voir.", untold: (count) => (count === 1 ? "On n'a pas encore entendu parler d'un dernier mystère." : `On n'a pas encore entendu parler de ${count} autres mystères.`),
   nextStep: { hidden: "", rumoured: "Cartographiez les terres alentour.", located: "Envoyez une expédition l'étudier.", investigated: "Envoyez une expédition rapporter son secret.", recovered: "Décidez de son sort. Le choix est définitif.", settled: "" },
   rumourArea: (distance, direction) => `Quelque part ${toward(direction)}, à environ ${distance} cases de Memses.`, decide: "Décider de son sort", minesIntro: "Les gisements de vos propres provinces peuvent être ouverts. Chaque gisement ouvert coûte plus cher que le précédent et produit chaque semaine.",

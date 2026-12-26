@@ -1,3 +1,5 @@
+import { intelligenceTextsFr } from "./fr/intelligenceTexts";
+import { live, type Full } from "./language";
 import type { AgentRefusal, CrisisAnswer, MissionRefusal, OddsId, PlotAnswer } from "@/core/intelligence";
 import type { CovertMissionId, SpySkillId } from "@/core/types";
 
@@ -29,7 +31,7 @@ const refusals: Record<Exclude<AgentRefusal["reason"] | MissionRefusal["reason"]
 const days = (count: number) => (count === 1 ? "1 day" : `${count} days`);
 const n = (value: string | number | undefined) => String(value ?? "");
 
-export const intelligenceTexts = {
+const englishIntelligenceTexts = {
   skills, missions, odds, answers, plotAnswers, refusals: { ...refusals, coverage: (needed: number, have: number) => `Needs ${needed} coverage in this kingdom. You have ${have}. Post an agent there or open an embassy.` },
   title: "Intelligence service", intro: "Agents need time, cover and luck. Nothing they do is certain, and what is discovered has a price.", agents: "Your agents", none: "You have no agent yet. Recruit one below.", room: (used: number, all: number) => `${used} of ${all} places`, recruit: "Recruit", candidates: "Candidates", candidatesNote: (count: number) => `New candidates in ${days(count)}`, noCandidates: "Nobody else is looking for this kind of work now.",
   loyalty: "Loyalty", experience: "Experience", posted: (name: string) => `Posted in ${name}`, home: "In Memses", heldBy: (name: string) => `Held prisoner by ${name}`, onMission: (mission: string, count: number) => `${mission}: ${days(count)} left`, pay: (gold: number) => `Each agent costs ${gold} cobalt a week.`, post: "Post to", recall: "Call home", dismiss: "Dismiss", dismissNote: "The agent leaves your service for good.", abort: "Call off the mission",
@@ -49,3 +51,5 @@ export const intelligenceTexts = {
   },
   told: { recruited: (name: string) => `${name} enters your service.`, posted: "The agent is on the way.", dismissed: "The agent has left the service.", started: (count: number) => `The operation begins. First report in ${days(count)}.`, aborted: "The operation is called off.", won: "It worked.", lost: "It did not work." },
 };
+export const intelligenceTexts = live(englishIntelligenceTexts, intelligenceTextsFr);
+export type IntelligenceTexts = Full<typeof englishIntelligenceTexts>;

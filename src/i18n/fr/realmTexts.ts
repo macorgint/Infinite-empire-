@@ -12,7 +12,7 @@ const treaties: RealmTexts["treaties"] = {
   vassalage: { name: "Vassalité", text: "Le vassal paie un tribut et participe aux guerres. Le suzerain le protège.", breaking: "La rompre libère le vassal et entache la parole de la couronne." },
   marriage: { name: "Mariage dynastique", text: "Les deux maisons sont parentes, et les autres traités deviennent plus faciles.", breaking: "Un mariage ne se défait pas par une lettre." },
   truce: { name: "Trêve", text: "Aucune guerre n'est possible avant son terme.", breaking: "Une trêve ne peut pas être rompue." },
-  science: { name: "Coopération scientifique", text: "Les érudits voyagent dans les deux sens. La recherche avance plus vite de chaque côté.", breaking: "La rompre renvoie les érudits chez eux et refroidit la relation." },
+  science: { name: "Coopération scientifique", text: "Les savants voyagent dans les deux sens. La recherche avance plus vite de chaque côté.", breaking: "La rompre renvoie les savants chez eux et refroidit la relation." },
   passage: { name: "Droit de passage", text: "L'un ouvre ses routes et ses greniers aux armées de l'autre.", breaking: "Le rompre ferme la frontière aux armées étrangères." },
   reparations: { name: "Réparations de guerre", text: "Le vaincu paie une somme chaque semaine.", breaking: "Les réparations cessent à leur terme." },
 };

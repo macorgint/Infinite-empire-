@@ -1,3 +1,5 @@
+import { cityTextsFr } from "./fr/cityTexts";
+import { live, type Full } from "./language";
 import type { CityWarning } from "@/core/cities";
 import type {
   CaravanMode, CaravanStatus, CityStage, DistrictId, PeopleId, RoadKind, RoadState, RoadUpgradeId, SiteFactorId, SiteRating, SpecialityId, TransportId, WorkCategory, WorkEffectId, WorkId,
@@ -72,7 +74,7 @@ const convoys: Record<TransportId, Named> = {
   caravan: named("Nepharian Convoy", "Armoured desert carriers behind a sail-bearing leader."), rail: named("Automated Cargo Train", "A long armoured train on sand rails."), hover: named("Hover Transport Convoy", "Low barges that float over the dunes."), air: named("High Kite Flight", "Sail-winged carriers for small precious loads."),
 };
 
-export const cityTexts = {
+const englishCityTexts = {
   stages, districts, categories, people, specialities, ratings, siteFactors, warnings, moods, works, effects,
   roads: {
     kinds: roadKinds, upgrades: roadUpgrades, states: roadStates, title: (from: string, to: string) => `${from} – ${to}`, eyebrow: "Trade road", condition: "Condition", length: "Length", tiles: (count: number) => (count === 1 ? "1 tile" : `${count} tiles`), owner: "Laid by", routes: "Routes on this road", noRoutes: "No route uses it. A new route between these two towns will reuse it.",
@@ -106,4 +108,6 @@ export const cityTexts = {
     cityFounded: (city: string, province: string, count: number) => `The city of ${city} is founded in ${province}. The settlers will be home in ${days(count)}.`, citySettled: (city: string) => `The first families light their lamps in ${city}. You can now build there.`, cityChartered: (city: string) => `${city} receives a governor and joins the cities of the empire.`,
     cityGrown: (city: string, stage: string) => `${city} has grown into a ${stage.toLowerCase()}.`, cityTroubled: (city: string) => `${city} is unhappy. Its people begin to leave.`, workDone: (city: string, work: string, level: number) => (level === 1 ? `${work} opens in ${city}.` : `${work} in ${city} reaches level ${level}.`),
   },
-} satisfies Record<string, unknown>;
+};
+export const cityTexts = live(englishCityTexts, cityTextsFr);
+export type CityTexts = Full<typeof englishCityTexts>;

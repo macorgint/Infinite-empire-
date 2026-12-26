@@ -1,3 +1,5 @@
+import { stageTextsFr } from "./fr/stageTexts";
+import { live, type Full } from "./language";
 import type { BattleFactorId } from "@/core/types";
 import { CURRENCY_NAME } from "./names";
 
@@ -5,7 +7,7 @@ import { CURRENCY_NAME } from "./names";
 
 const coin = CURRENCY_NAME.toLowerCase();
 
-export const stageTexts = {
+const englishStageTexts = {
   legend: {
     claims: { yours: "You claim it", against: "Yours, claimed by others", others: "Disputed by others" },
     treaties: { alliance: "Alliance or defensive pact", vassalage: "Vassal bond", nonAggression: "Non-aggression, access or marriage", trade: "Trade agreement", science: "Scientific cooperation", truce: "Truce", none: "No treaty" },
@@ -85,3 +87,5 @@ export const stageTexts = {
   },
   siege: { relief: (names: string) => `A relief army is near: ${names}.` },
 };
+export const stageTexts = live(englishStageTexts, stageTextsFr);
+export type StageTexts = Full<typeof englishStageTexts>;

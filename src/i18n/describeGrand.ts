@@ -40,7 +40,7 @@ export function describeDecision({ realm }: Campaign, kingdomId: KingdomId, { ki
       case "newRuler": return targetId ? say.withdrew(x, t.realm.treaties[detail as TreatyKind].name) : say.newRuler(detail!);
     }
   };
-  return `${kingdomName(realm, kingdomId)} ${act()} because ${fill(courts.reasons[reason], { x: x || "others" })}.`;
+  return courts.because(kingdomName(realm, kingdomId), act(), fill(courts.reasons[reason], { x: x || courts.others }));
 }
 
 /** Détails des nouvelles du Concile, prêts à entrer dans une phrase. */
