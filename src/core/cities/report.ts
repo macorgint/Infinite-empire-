@@ -68,7 +68,7 @@ export function specialityOf(campaign: Pick<Campaign, "atlas" | "realm">, city: 
     total += level;
   }
   const best = (Object.entries(points) as [SpecialityId, number][]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
-  if (!best || total < 3 || best[1] / total < 0.34) return null;
+  if (!best || total < 3 || best[1] / total < (total >= 12 ? 0.2 : 0.34)) return null;
   const land = campaign.realm.lands[city.landId]!;
   if (best[0] === "industrial" && levelsOf(works, "summatFacility") + levelsOf(works, "summatRefinery") === 0 && depositsNear(campaign.atlas, city.tile, 3).length >= 2) return "mining";
   if (best[0] === "military" && land.links.some(({ id }) => { const owner = campaign.realm.lands[id]!.ownerId; return owner !== null && owner !== land.ownerId; })) return "frontier";

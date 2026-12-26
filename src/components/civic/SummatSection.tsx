@@ -97,7 +97,7 @@ function Sites({ view }: { view: IndustryOverview }) {
       <section>
         <h3>{words.facilities}</h3>
         {view.plants.length === 0 && <p className="note">{words.noFacilities}</p>}
-        <ul className="ledger">{view.plants.map(({ work, status, output, capacity, scale }) => <li key={work.id}><WorkSign category="summat" /><div><strong>{t.living.cities.works[work.type].name}</strong><span>{nameOf(work.cityId)}. {text.scales[scale].name}. {text.statuses[status].name}. {formatTenth(output)} / {formatTenth(capacity * 2)} {text.summat}.</span></div><button type="button" className="action" onClick={() => (work.tile === null ? openCity(work.cityId) : showOnMap({ kind: "work", id: work.id }))}><Icon name="locate" size={20} />{t.info.showOnMap}</button></li>)}</ul>
+        <ul className="ledger">{view.plants.map(({ work, status, output, scale }) => <li key={work.id}><WorkSign category="summat" /><div><strong>{t.living.cities.works[work.type].name}</strong><span>{nameOf(work.cityId)}. {text.scales[scale].name}. {text.statuses[status].name}. {formatTenth(output)} {text.summat} {words.weekly}.</span></div><button type="button" className="action" onClick={() => (work.tile === null ? openCity(work.cityId) : showOnMap({ kind: "work", id: work.id }))}><Icon name="locate" size={20} />{t.info.showOnMap}</button></li>)}</ul>
       </section>
     </div>
   );
@@ -117,9 +117,9 @@ function Crystals({ view: { crystals } }: { view: IndustryOverview }) {
         <dl className="lines">
           <div><dt>{crystal.held}</dt><dd>{formatTenth(held)}</dd></div>
           <div><dt>{crystal.income}</dt><dd data-trend="up">{formatSigned(plan.flows.crystals.income)}</dd></div>
-          <div><dt>{crystal.workshops}</dt><dd>{formatTenth(-workshops)}</dd></div>
-          <div><dt>{crystal.summat}</dt><dd>{formatTenth(-summat)}{wanted > summat ? ` / ${formatTenth(wanted)}` : ""}</dd></div>
-          <div><dt>{crystal.trade}</dt><dd>{formatTenth(-trade)}</dd></div>
+          <div><dt>{crystal.workshops}</dt><dd>{formatTenth(0 - workshops)}</dd></div>
+          <div><dt>{crystal.summat}</dt><dd>{formatTenth(0 - summat)}{wanted > summat ? ` / ${formatTenth(wanted)}` : ""}</dd></div>
+          <div><dt>{crystal.trade}</dt><dd>{formatTenth(0 - trade)}</dd></div>
           <div className="lines-total"><dt>{crystal.free}</dt><dd>{formatTenth(free)}</dd></div>
         </dl>
         <div className="stack">

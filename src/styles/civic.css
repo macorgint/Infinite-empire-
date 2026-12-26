@@ -34,7 +34,7 @@
 .work-orders { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1rem; }
 .info .work-card { margin-block: 0.8rem; }
 .work-sign { display: inline-grid; flex: none; place-items: center; min-width: 2.3rem; height: 2.3rem; background: var(--navy-700); color: var(--gold-bright); }
-.work-sign[data-category="summ"] { background: #ead9f5; }
+.work-sign[data-category="summ"] { background: #4a2670; }
 .work-sign[data-category="summat"] { background: #1b1230; }
 .work-list { display: grid; gap: 0.35rem; }
 .work-list li { display: flex; align-items: center; gap: 0.6rem; }
@@ -88,7 +88,8 @@
 .caravan-facts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
 .caravan-facts dt { color: var(--ink-soft); font-size: 0.93rem; }
 .caravan-facts dd { margin: 0; }
-.caravan-row > .army-orders { grid-column: 1 / -1; }
+.caravan-row > .army-orders { grid-column: 1 / -1; align-items: start; }
+.caravan-row .disclosure > summary { padding-block: 0.55rem; }
 .caravan-row .disclosure { flex: 1; min-width: min(20rem, 100%); margin: 0; }
 .convoy-pick { display: grid; gap: 0.4rem; min-width: 0; padding: 0; border: 0; }
 .convoy-pick legend { font-weight: 700; }
@@ -156,6 +157,10 @@
 .map-legend .road-kinds i[data-kind="cargo"] { height: 0.5rem; border-block: 2px solid #e8c77c; background: #3a3340; }
 .map-legend .road-kinds i[data-kind="express"] { height: 0.5rem; border-block: 2px solid #e8c77c; background: #2b9690; }
 .map-legend i[data-line="exposed"] { height: 0; border-top: 3px dashed #b48ad8; }
+
+.info .panel-section + .action { margin-top: 0.9rem; }
+.info .meter + .warning, .info .ratings + .warning { margin-top: 0.8rem; }
+.summat-room .ledger li > div { flex: 1; }
 
 @media (max-width: 900px) {
   .caravan-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
