@@ -1,5 +1,6 @@
 "use client";
 
+import { agreed } from "@/i18n/language";
 import { useEffect, useMemo, useState, type WheelEvent } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { usePan } from "@/components/ui/usePan";
@@ -13,7 +14,8 @@ import { useGameUi } from "@/state/GameUiProvider";
 import { CharacterPortrait } from "./CharacterPortrait";
 import { useDynasty } from "./useDynasty";
 
-const { tree: text, house: houseName } = t.living.family;
+const { tree: text } = t.living.family;
+const houseName = (name: string) => t.living.family.house(name);
 
 type Mode = keyof typeof text.modes;
 const MODES: readonly Mode[] = ["near", "whole", "ancestors", "descendants"];
@@ -60,7 +62,7 @@ export function FamilyTree() {
       <div className="filters" role="group" aria-label={text.show}>
         {MODES.map((id) => (
           <button key={id} type="button" aria-pressed={id === shown} disabled={id === "near" && (!isRoyal || focus.id !== ruler.id)} onClick={() => setMode(id)}>
-            {id === "ancestors" || id === "descendants" ? `${text.modes[id]} ${text.of} ${focus.name}` : text.modes[id]}
+            {id === "ancestors" || id === "descendants" ? agreed(`${text.modes[id]} ${text.of} ${focus.name}`) : text.modes[id]}
           </button>
         ))}
       </div>

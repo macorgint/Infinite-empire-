@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
 import { PEOPLE, WORKS, schoolsFor, staffPlan, worksOf } from "@/core/cities";
@@ -88,15 +89,15 @@ export function WorkforceTab({ cityId }: { cityId: CityId }) {
       <section>
         <h3>{words.posts}</h3>
         <p className="note">{words.postsNote} {text.priorityNote}</p>
-        {weak.length > 0 && <p className="warning"><Icon name="alert" size={18} />{text.understaffed}: {weak.length}. {text.understaffedNote}</p>}
+        {weak.length > 0 && <p className="warning"><Icon name="alert" size={18} />{text.understaffed}{t.colon}{weak.length}. {text.understaffedNote}</p>}
         {posts.length === 0 ? <p className="note">{text.none}</p> : (
           <ul className="staff-list">
             {posts.map(({ id, type, level, wanted, rate, priority }) => (
               <li key={id} data-low={rate < 0.6}>
                 <BuildingThumb type={type} size={48} />
-                <div><button type="button" className="text-button" aria-label={`${words.see}: ${optionName(type)}`} onClick={() => openCity(cityId, "build", type)}>{optionName(type)}</button><small>{cityTexts.city.level(level)}. {postsText(wanted)}</small></div>
-                <Meter label={text.output(Math.round(rate * 100))} value={Math.round(rate * 100)} max={100} display={`${Math.round(rate * 100)}%`} tone={rate < 0.6 ? "carnelian" : "turquoise"} />
-                <div className="segments" role="group" aria-label={`${text.priority}: ${optionName(type)}`}>{RANKS.map(({ rank, id: name }) => <button key={name} type="button" aria-pressed={priority === rank} onClick={() => act({ kind: "staffPriority", id, priority: rank })}>{text[name]}</button>)}</div>
+                <div><button type="button" className="text-button" aria-label={`${words.see}${t.colon}${optionName(type)}`} onClick={() => openCity(cityId, "build", type)}>{optionName(type)}</button><small>{cityTexts.city.level(level)}. {postsText(wanted)}</small></div>
+                <Meter label={text.output(Math.round(rate * 100))} value={Math.round(rate * 100)} max={100} display={`${Math.round(rate * 100)}${t.percent}`} tone={rate < 0.6 ? "carnelian" : "turquoise"} />
+                <div className="segments" role="group" aria-label={`${text.priority}${t.colon}${optionName(type)}`}>{RANKS.map(({ rank, id: name }) => <button key={name} type="button" aria-pressed={priority === rank} onClick={() => act({ kind: "staffPriority", id, priority: rank })}>{text[name]}</button>)}</div>
               </li>
             ))}
           </ul>

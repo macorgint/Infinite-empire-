@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
 import { KingdomLink, KingdomLinks, Order, Pick, Price, Why } from "@/components/realm/parts";
@@ -33,8 +34,8 @@ export function BlocsSection() {
         const bloc = blocs.find((one) => one.id === blocId);
         return bloc && (
           <article key={id} className="delegation">
-            <header><div><strong>{text.invited}: {bloc.name}</strong><span>{text.kinds[bloc.kind].name}. {text.kinds[bloc.kind].benefit}</span></div><KingdomLink id={from} /></header>
-            <p>{text.members}: <KingdomLinks ids={bloc.members} /></p>
+            <header><div><strong>{text.invited}{t.colon}{bloc.name}</strong><span>{text.kinds[bloc.kind].name}. {text.kinds[bloc.kind].benefit}</span></div><KingdomLink id={from} /></header>
+            <p>{text.members}{t.colon}<KingdomLinks ids={bloc.members} /></p>
             {bloc.against && <p className="risk">{text.against(kingdomName(campaign.realm, bloc.against))}</p>}
             <p className="note">{text.expires(Math.max(1, until - Math.floor(campaign.day / 10)))}</p>
             <div className="army-orders"><button type="button" className="action" onClick={() => act({ kind: "answerBloc", id, accept: true })}>{text.join}</button><button type="button" className="text-button" onClick={() => act({ kind: "answerBloc", id, accept: false })}>{text.decline}</button></div>
@@ -82,10 +83,10 @@ function Invite({ bloc }: { bloc: Bloc }) {
   return (
     <details className="disclosure">
       <summary>{text.invite}</summary>
-      <Pick label={text.partner} value={guest.id} options={courts.map(({ id, verdict }) => [id, `${kingdomName(realm, id)} (${chanceToJoin(verdict)}%)`])} onPick={setChosen} />
+      <Pick label={text.partner} value={guest.id} options={courts.map(({ id, verdict }) => [id, `${kingdomName(realm, id)} (${chanceToJoin(verdict)}${t.percent})`])} onPick={setChosen} />
       <Verdict verdict={guest.verdict} />
       <Price cost={INVITE_COST} />
-      <Order label={text.invite} fullLabel={`${text.invite}: ${kingdomName(realm, guest.id)}`} refusal={refusalOf({ kind: "inviteBloc", blocId: bloc.id, to: guest.id })} onOrder={() => act({ kind: "inviteBloc", blocId: bloc.id, to: guest.id })} />
+      <Order label={text.invite} fullLabel={`${text.invite}${t.colon}${kingdomName(realm, guest.id)}`} refusal={refusalOf({ kind: "inviteBloc", blocId: bloc.id, to: guest.id })} onOrder={() => act({ kind: "inviteBloc", blocId: bloc.id, to: guest.id })} />
     </details>
   );
 }
@@ -111,7 +112,7 @@ function FoundBloc() {
         <>
           <div className="bloc-form">
             <Pick label={text.purpose} value={bloc} options={BLOC_KINDS.map((id) => [id, text.kinds[id].name])} onPick={(id) => setBloc(id as BlocKind)} />
-            <Pick label={text.partner} value={partner.id} options={courts.map(({ id, verdict }) => [id, `${kingdomName(realm, id)} (${chanceToJoin(verdict)}%)`])} onPick={setChosen} />
+            <Pick label={text.partner} value={partner.id} options={courts.map(({ id, verdict }) => [id, `${kingdomName(realm, id)} (${chanceToJoin(verdict)}${t.percent})`])} onPick={setChosen} />
             {canWatch && <Pick label={text.target} value={target} options={[[NOBODY, text.nobody], ...everyone.map((id) => [id, kingdomName(realm, id)] as const)]} onPick={setTarget} />}
           </div>
           <p>{text.kinds[bloc].text} <span className="effect">{text.kinds[bloc].benefit}</span></p>

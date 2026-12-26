@@ -159,7 +159,7 @@ function StandingCard({ id }: { id: string }) {
   const shared = blocsOf(campaign, id);
   return (
     <section>
-      <h4>{statecraftTexts.standing}: {words.name}</h4>
+      <h4>{statecraftTexts.standing}{t.colon}{words.name}</h4>
       <p>{words.text} <strong>{statecraftTexts.reasons[standing.reason]}</strong></p>
       {shared.length > 0 && <ul className="link-list">{shared.map((bloc) => <li key={bloc.id}><button type="button" onClick={() => openDiplomacy("blocs")}><strong>{bloc.name}<small>{statecraftTexts.blocs.kinds[bloc.kind].name}</small></strong>{bloc.against && <span>{statecraftTexts.blocs.against(kingdomName(realm, bloc.against))}</span>}</button></li>)}</ul>}
     </section>
@@ -230,7 +230,7 @@ function Dealing({ id, action }: { id: string; action: DiplomaticActionId }) {
         <Why label={text.chance(chanceFrom(verdict))} items={verdict.factors.map((factor) => ({ id: factor.id, label: t.realm.verdicts[factor.id], points: factor.points }))} />
       )}
       <Price cost={DIPLOMATIC_ACTIONS[action].cost} />
-      <Order label={text.send} fullLabel={`${text.send}: ${name}`} refusal={refusal && describeDiplomaticRefusal(refusal)} onOrder={() => order({ kind: "negotiate", to: id, action, landId, treatyId: treaty?.id ?? null })} />
+      <Order label={text.send} fullLabel={`${text.send}${t.colon}${name}`} refusal={refusal && describeDiplomaticRefusal(refusal)} onOrder={() => order({ kind: "negotiate", to: id, action, landId, treatyId: treaty?.id ?? null })} />
     </article>
   );
 }

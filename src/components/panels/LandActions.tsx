@@ -33,7 +33,7 @@ interface Possibility {
   onSelect: () => void;
 }
 
-const TALKS: readonly { action: DiplomaticActionId; label: string }[] = [
+const talks = (): readonly { action: DiplomaticActionId; label: string }[] => [
   { action: "establishRelations", label: text.relations }, { action: "trade", label: text.agreement }, { action: "alliance", label: text.alliance }, { action: "militaryAccess", label: text.access },
 ];
 
@@ -58,7 +58,7 @@ export function LandActions({ landId }: { landId: ProvinceId }) {
     ...(isOwn ? [{ id: "found", label: found.action, icon: "capital" as const, detail: found.actionNote, refusal: isHeld ? (bestSites(campaign, landId, 1).length > 0 ? null : found.refusals.crowded) : found.refusals.foreign, onSelect: () => site({ purpose: "city", landId, tile: null }) }] : []),
     ...(isOwn ? citiesOf(campaign, playerId).filter((city) => city.landId === landId).map((city) => ({ id: city.id, label: `${t.living.cities.city.open}: ${city.name}`, icon: "works" as const, refusal: null, onSelect: () => openCity(city.id) })) : []),
     { id: "inspect", label: isForeign ? text.inspect : t.info.openProvince, icon: "provinces", refusal: null, onSelect: () => openProvince(landId) },
-    ...(isForeign ? TALKS.flatMap(({ action, label }): Possibility[] => {
+    ...(isForeign ? talks().flatMap(({ action, label }): Possibility[] => {
       const refusal = checkAction(campaign, playerId, ownerId, action);
       // Un accord déjà signé ne se propose plus.
       if (refusal?.reason === "already") return [];
@@ -77,7 +77,7 @@ export function LandActions({ landId }: { landId: ProvinceId }) {
     },
     ...(armies.length === 0 ? [{ id: "army", label: text.sendArmy, icon: "military" as const, refusal: armiesOf(realm, playerId).length === 0 ? text.noArmy : t.realm.marchRefusals.here, onSelect: () => undefined }] : armies.slice(0, 3).map((army): Possibility => {
       const result = orderMarch(campaign, army.id, landId);
-      return { id: army.id, label: `${text.sendArmy}: ${armyName(realm, army)}`, icon: "military", refusal: result.ok ? null : describeMarchRefusal(campaign, result.refusal), onSelect: () => march(army.id, landId) };
+      return { id: army.id, label: `${text.sendArmy}${t.colon}${armyName(realm, army)}`, icon: "military", refusal: result.ok ? null : describeMarchRefusal(campaign, result.refusal), onSelect: () => march(army.id, landId) };
     })),
     ...(isOwn ? [{ id: "recruit", label: t.realm.land.recruits, icon: "military" as const, refusal: canMuster(campaign, playerId, landId) ? null : t.realm.military.refusals.land, onSelect: () => openMilitary("recruit", { landId }) }] : []),
     { id: "expedition", label: text.expedition, icon: "exploration", refusal: surveyedLands(campaign).has(landId) ? text.surveyed : heart ? null : text.noTown, onSelect: () => heart && planExpedition(tileIndex(heart)) },

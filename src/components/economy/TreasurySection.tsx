@@ -11,11 +11,11 @@ import { HistoryChart, type Series } from "./HistoryChart";
 const { treasury: text } = t.economy;
 
 /** Couple validé pour les visions daltoniennes sur le parchemin ; chaque série garde aussi son nom. */
-const FLOWS: readonly Series[] = [
+const flows = (): readonly Series[] => [
   { id: "income", label: t.economy.income, color: "#2a6fb0" },
   { id: "expenses", label: t.economy.expenses, color: "#b4532f" },
 ];
-const RESERVES: readonly Series[] = [{ id: "gold", label: text.reserves, color: "#2a6fb0" }];
+const reserves = (): readonly Series[] => [{ id: "gold", label: text.reserves, color: "#2a6fb0" }];
 
 /** Livre du trésor : ce qui rentre, ce qui sort, ce qui reste et comment on en est arrivé là. */
 export function TreasurySection() {
@@ -57,7 +57,7 @@ export function TreasurySection() {
           <Account title={text.totalExpenses} total={-totalExpenses} rows={expenses.map(({ id, amount }) => ({ label: text[id], amount: -amount }))} />
         </div>
         <p className="treasury-net" data-trend={net < 0 ? "down" : "up"}>
-          {text.net}: <strong>{formatSigned(net)}</strong>
+          {text.net}{t.colon}<strong>{formatSigned(net)}</strong>
         </p>
       </section>
 
@@ -89,11 +89,11 @@ export function TreasurySection() {
       ) : (
         <section className="charts">
           <HistoryChart
-            title={text.history} kind="bars" series={FLOWS} format={formatNumber}
+            title={text.history} kind="bars" series={flows()} format={formatNumber}
             points={history.map(({ week, income: earned, expenses: spent }) => ({ label: describeWeek(week), values: [earned, spent] }))}
           />
           <HistoryChart
-            title={text.reservesHistory} kind="line" series={RESERVES} format={formatNumber} height={150}
+            title={text.reservesHistory} kind="line" series={reserves()} format={formatNumber} height={150}
             points={history.map(({ week, gold: reserves }) => ({ label: describeWeek(week), values: [reserves] }))}
           />
           <details className="disclosure">

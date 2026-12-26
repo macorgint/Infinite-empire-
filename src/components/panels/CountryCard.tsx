@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
 import { GenderTag } from "@/components/dynasty/GenderTag";
 import { StandingTag } from "@/components/diplomacy/StandingTag";
@@ -33,7 +34,7 @@ export function CountryCard({ id }: { id: KingdomId }) {
       </div>
       <Balance label={text.opinionRuler} value={Math.round(ofRuler)} />
       <Balance label={text.opinionState} value={Math.round(state)} />
-      <p className="note">{text.treaties}: {treaties.length === 0 ? text.noTreaty : treaties.map((treaty) => describeTreaty(realm, treaty, playerId).name).join(", ")}</p>
+      <p className="note">{text.treaties}{t.colon}{treaties.length === 0 ? text.noTreaty : treaties.map((treaty) => describeTreaty(realm, treaty, playerId).name).join(", ")}</p>
     </section>
   );
 }

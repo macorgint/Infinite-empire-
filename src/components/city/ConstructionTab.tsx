@@ -110,7 +110,7 @@ export function OptionSheet({ cityId, view, order, onPick }: { cityId: CityId; v
           {order.shortage && <MissingPeople cityId={cityId} missing={order.shortage} onPick={onPick} />}
           <div className="option-order">
             <Price cost={order.cost} /><span className="note"><Icon name="hourglass" size={16} /> {text.time(order.days)}</span>
-            <Order label={place === "tile" ? text.choosePlace : text.build} fullLabel={`${place === "tile" ? text.choosePlace : text.build}: ${name}`} refusal={order.refusal} onOrder={build} />
+            <Order label={place === "tile" ? text.choosePlace : text.build} fullLabel={`${place === "tile" ? text.choosePlace : text.build}${t.colon}${name}`} refusal={order.refusal} onOrder={build} />
           </div>
           {option.source === "building" && <LevelPreview type={option.type as BuildingType} buildingId={null} />}
         </section>
@@ -163,7 +163,7 @@ function BuiltRow({ cityId, view, one, max, onPick }: { cityId: CityId; view: Op
         <div className="built-raise">
           <Needs needs={next.needs} cityId={cityId} onPick={onPick} />
           {next.shortage && <MissingPeople cityId={cityId} missing={next.shortage} onPick={onPick} />}
-          <div className="option-order"><Price cost={next.cost} /><span className="note"><Icon name="hourglass" size={16} /> {text.time(next.days)}</span><Order label={text.upgrade(next.level)} fullLabel={`${view.name}: ${text.upgrade(next.level)}`} refusal={next.refusal} onOrder={raise} /></div>
+          <div className="option-order"><Price cost={next.cost} /><span className="note"><Icon name="hourglass" size={16} /> {text.time(next.days)}</span><Order label={text.upgrade(next.level)} fullLabel={`${view.name}${t.colon}${text.upgrade(next.level)}`} refusal={next.refusal} onOrder={raise} /></div>
           {!isWork && <LevelPreview type={option.type as BuildingType} buildingId={one.id} />}
         </div>
       )}

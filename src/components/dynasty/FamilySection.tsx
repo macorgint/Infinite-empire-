@@ -90,8 +90,8 @@ function Suitor({ suitor }: { suitor: Character }) {
         </div>
       </header>
       <p className="lore">{describeOrigin(dynasty, suitor)}</p>
-      <p><strong>{text.brings}:</strong> {brings.join(", ") || text.nothing}</p>
-      <p><strong>{text.affinity}:</strong> {text.affinities[match > 0 ? "good" : match < 0 ? "bad" : "even"]}</p>
+      <p><strong>{text.brings}{t.colon}</strong>{brings.join(", ") || text.nothing}</p>
+      <p><strong>{text.affinity}{t.colon}</strong>{text.affinities[match > 0 ? "good" : match < 0 ? "bad" : "even"]}</p>
       {suitor.gender === ruler.gender && <p className="note">{text.noChildren}</p>}
       <TraitList traits={suitor.traits} />
       <AttributeList attributes={suitor.attributes} />

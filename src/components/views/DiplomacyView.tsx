@@ -71,7 +71,7 @@ function Courts() {
         </div>
         <ul className="courts">{kingdoms.map(({ kingdom }) => <li key={kingdom.id}><Court kingdom={kingdom} distance={hops.get(kingdom.capitalId) ?? 0} /></li>)}</ul>
       </section>
-      {fallen.length > 0 && <p className="note">{text.fallen}: {fallen.map(({ id }) => kingdomName(realm, id)).join(", ")}</p>}
+      {fallen.length > 0 && <p className="note">{text.fallen}{t.colon}{fallen.map(({ id }) => kingdomName(realm, id)).join(", ")}</p>}
     </>
   );
 }

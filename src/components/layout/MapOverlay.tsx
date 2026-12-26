@@ -44,7 +44,7 @@ export function MapOverlay() {
         >
           <Icon name="plus" />
         </button>
-        <output aria-label={t.map.zoomLevel}>{Math.round(zoom * 100)}%</output>
+        <output aria-label={t.map.zoomLevel}>{Math.round(zoom * 100)}{t.percent}</output>
         <button
           type="button"
           disabled={!ready}

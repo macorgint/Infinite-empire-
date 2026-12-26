@@ -113,7 +113,7 @@ function Offer({ offer }: { offer: ContractOffer }) {
       <Terms terms={offer} />
       <details className="disclosure"><summary>{words.caravan}</summary><CarrierPicker value={carrier} onChange={setCarrier} /></details>
       <div className="army-orders">
-        <Order label={words.accept} fullLabel={`${words.accept}: ${goodName(offer.good)}`} refusal={refusalOf(order)} onOrder={() => act(order)} />
+        <Order label={words.accept} fullLabel={`${words.accept}${t.colon}${goodName(offer.good)}`} refusal={refusalOf(order)} onOrder={() => act(order)} />
         <button type="button" className="text-button" onClick={() => act({ kind: "declineOffer", id: offer.id })}>{words.decline}</button>
       </div>
     </article>

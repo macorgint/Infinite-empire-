@@ -20,7 +20,7 @@ export function ExplorationView() {
   const { campaign } = useCampaign();
   const share = Math.round(knownShare(campaign) * 100);
   return (
-    <ViewSheet view="exploration" action={<div className="sheet-gauge"><Meter label={text.known} value={share} max={100} display={`${share}%`} /></div>}>
+    <ViewSheet view="exploration" action={<div className="sheet-gauge"><Meter label={text.known} value={share} max={100} display={`${share}${t.percent}`} /></div>}>
       <Tabs name="exploration" label={text.sections} tabs={TABS} labels={text.tabs} current={tab} onChange={setTab}>
         {tab === "expeditions" && <ExpeditionsSection />}
         {tab === "discoveries" && <DiscoveriesSection onStudy={() => setTab("expeditions")} />}

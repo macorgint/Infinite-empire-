@@ -49,8 +49,8 @@ function DecisionCard({ decision }: { decision: PendingDecision }) {
                   {gamble && (
                     <>
                       <span className="odds">{gamble.chance}</span>
-                      <span>{text.win}: {gamble.win.join(", ")}</span>
-                      <span className="risk">{text.lose}: {gamble.lose.join(", ")}</span>
+                      <span>{text.win}{t.colon}{gamble.win.join(", ")}</span>
+                      <span className="risk">{text.lose}{t.colon}{gamble.lose.join(", ")}</span>
                     </>
                   )}
                   {hidden && <span className="veil">{hidden}</span>}

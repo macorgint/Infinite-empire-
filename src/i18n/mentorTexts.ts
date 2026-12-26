@@ -61,7 +61,7 @@ const english = {
   guide: { label: "First lessons", step: (count: number, all: number) => `Lesson ${count} of ${all}`, next: "Skip", carryOn: "Continue", stop: "Close the lessons", finish: "Finish" },
   hint: { label: "First time here", ok: "Understood", never: "Turn off these reminders" },
   development: { title: "Empire Development", intro: "What would help the empire most today. These are suggestions, never orders.", calm: "Nothing presses. Follow your own ambition.", more: "See everything", all: "Every opportunity", count: (count: number) => (count === 1 ? "1 suggestion" : `${count} suggestions`), hide: "Close" },
-  modernised: "Version 12 has reached your empire. Every city now shares one screen, with professions, a living model and clear requirements. Courts can form blocs, sign Summat accords and send agents. Nothing you built was changed.",
+  modernised: "Version 12 is here. One screen for every city, professions, a living model, blocs, Summat accords and agents. Nothing you built was changed.",
 };
 
 export const mentorTexts = live(english, {
@@ -117,5 +117,5 @@ export const mentorTexts = live(english, {
   guide: { label: "Premières leçons", step: (count, all) => `Leçon ${count} sur ${all}`, next: "Passer", carryOn: "Continuer", stop: "Fermer les leçons", finish: "Terminer" },
   hint: { label: "Première visite", ok: "Compris", never: "Désactiver ces rappels" },
   development: { title: "Développement de l'empire", intro: "Ce qui aiderait le plus l'empire aujourd'hui. Ce sont des conseils, jamais des ordres.", calm: "Rien ne presse. Suivez votre ambition.", more: "Tout voir", all: "Toutes les possibilités", count: (count) => (count === 1 ? "1 conseil" : `${count} conseils`), hide: "Fermer" },
-  modernised: "La version 12 a rejoint votre empire. Toutes les villes partagent désormais un même écran, avec des métiers, une maquette vivante et des conditions claires. Les cours peuvent former des blocs, signer des accords sur le Summat et envoyer des agents. Rien de ce que vous avez bâti n'a changé.",
+  modernised: "La version 12 est là. Un seul écran pour toutes les villes, des métiers, une maquette vivante, des blocs, des accords sur le Summat et des agents. Rien de ce que vous avez bâti n'a changé.",
 });

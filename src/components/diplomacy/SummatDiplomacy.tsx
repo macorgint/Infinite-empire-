@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import { useState } from "react";
 import { LawBadge } from "@/components/civic/LawBadge";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
@@ -90,7 +91,7 @@ export function SummatTerms({ id }: { id: KingdomId }) {
     <div className="stack">
       <div className="split even">
         <div className="stack">
-          <p><LawBadge law={lawOf(campaign, id)} /> {text.supplied}: {text.perWeek(formatTenth(campaign.statecraft.supplied[id] ?? 0))}</p>
+          <p><LawBadge law={lawOf(campaign, id)} /> {text.supplied}{t.colon}{text.perWeek(formatTenth(campaign.statecraft.supplied[id] ?? 0))}</p>
           <Meter label={dependency.title} value={score} max={100} tone={score >= DEPENDENT_FROM ? "gold" : "turquoise"} />
           {factors.length === 0 ? <p className="note">{dependency.none}</p> : <Why items={factors.map(({ id: factor, points }) => ({ id: factor, label: statecraftTexts.dependencyFactors[factor], points }))} />}
         </div>
@@ -123,7 +124,7 @@ function AccordOffer({ id, kind }: { id: KingdomId; kind: AccordKind }) {
           <Why label={`${view.total >= 0 ? text.willing : text.unwilling}. ${statecraftTexts.blocs.why}`} items={view.factors.map(({ id: factor, points }) => ({ id: factor, label: statecraftTexts.accordFactors[factor], points }))} />
         </>
       )}
-      <Order label={text.sign} fullLabel={`${text.sign}: ${accords[kind].name}`} refusal={refusalOf(order)} onOrder={() => act(order)} />
+      <Order label={text.sign} fullLabel={`${text.sign}${t.colon}${accords[kind].name}`} refusal={refusalOf(order)} onOrder={() => act(order)} />
     </>
   );
 }
@@ -136,7 +137,7 @@ function Concessions({ id }: { id: KingdomId }) {
     <details className="disclosure">
       <summary>{concession.title}</summary>
       <p className="note">{concession.note} {concession.chance(concessionChance(campaign, id))}.</p>
-      <ul className="ledger">{WISHES.map((wish) => { const order = { kind: "concession", from: id, wish } as const; return <li key={wish}><div><strong>{concessions[wish].name}</strong><span>{concessions[wish].text} {wish === "payment" && `${concession.payment(formatNumber(paymentOf(campaign, id)))}.`}</span></div><Order label={concession.ask} fullLabel={`${concession.ask}: ${concessions[wish].name}`} refusal={refusalOf(order)} onOrder={() => act(order)} /></li>; })}</ul>
+      <ul className="ledger">{WISHES.map((wish) => { const order = { kind: "concession", from: id, wish } as const; return <li key={wish}><div><strong>{concessions[wish].name}</strong><span>{concessions[wish].text} {wish === "payment" && `${concession.payment(formatNumber(paymentOf(campaign, id)))}.`}</span></div><Order label={concession.ask} fullLabel={`${concession.ask}${t.colon}${concessions[wish].name}`} refusal={refusalOf(order)} onOrder={() => act(order)} /></li>; })}</ul>
     </details>
   );
 }

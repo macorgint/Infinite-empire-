@@ -57,11 +57,11 @@ function HouseCard({ house }: { house: House }) {
       {settled !== stance && <p className="note">{words.settles(formatSigned(settled))}.</p>}
       <Why label={words.why} items={stanceFactors(campaign, house).map(({ id: reason, points }) => ({ id: reason, label: text.stanceReasons[reason], points }))} />
       <Facts items={[{ label: words.prestige, value: formatNumber(prestige) }, { label: words.influence, value: formatNumber(influence) }, { label: words.wealth, value: formatNumber(wealth) }]} />
-      <p className={isLoyal ? "effect" : "note"}>{isLoyal ? words.active : words.support}: {describeBoons(supportWhenLoyal(house)).join(", ")}</p>
+      <p className={isLoyal ? "effect" : "note"}>{isLoyal ? words.active : words.support}{t.colon}{describeBoons(supportWhenLoyal(house)).join(", ")}</p>
       {wish ? <p className="house-wish"><strong>{words.wish} {text.wishes[wish.id].ask}</strong>, {words.until(weeksText(wish.until - week))}. {text.wishes[wish.id].how}</p> : <p className="note">{words.noWish}</p>}
       <div className="house-orders">
-        <div><Price cost={HONOUR_COST} /><Order label={words.honour} fullLabel={`${words.honour}: ${name}`} refusal={stance >= HONOUR_LIMIT ? text.refusals.devotedHouse : missing && t.refusals.missing(describeAmounts(missing))} onOrder={() => act({ kind: "honour", id })} /></div>
-        <div><Price cost={INVESTIGATION_COST} /><Order label={words.investigate} fullLabel={`${words.investigate}: ${name}`} refusal={unpaid && t.refusals.missing(describeAmounts(unpaid))} onOrder={() => act({ kind: "investigate", id })} /></div>
+        <div><Price cost={HONOUR_COST} /><Order label={words.honour} fullLabel={`${words.honour}${t.colon}${name}`} refusal={stance >= HONOUR_LIMIT ? text.refusals.devotedHouse : missing && t.refusals.missing(describeAmounts(missing))} onOrder={() => act({ kind: "honour", id })} /></div>
+        <div><Price cost={INVESTIGATION_COST} /><Order label={words.investigate} fullLabel={`${words.investigate}${t.colon}${name}`} refusal={unpaid && t.refusals.missing(describeAmounts(unpaid))} onOrder={() => act({ kind: "investigate", id })} /></div>
       </div>
       <details className="disclosure">
         <summary>{words.details}</summary>

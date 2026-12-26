@@ -33,8 +33,8 @@ export function ArmyStanding({ army, showsState = true }: { army: Army; showsSta
   const state = readinessOf(army, week);
   return (
     <p className="army-standing">
-      <span data-rank={rank}>{words.strength}: <strong>{words.strengths[rank]}</strong></span>
-      {showsState && <span data-state={state}>{words.readiness}: <strong>{words.states[state]}</strong></span>}
+      <span data-rank={rank}>{words.strength}{t.colon}<strong>{words.strengths[rank]}</strong></span>
+      {showsState && <span data-state={state}>{words.readiness}{t.colon}<strong>{words.states[state]}</strong></span>}
     </p>
   );
 }
@@ -79,7 +79,7 @@ export function ArmyCard({ army, isAlone = false }: { army: Army; isAlone?: bool
         <Meter label={text.experience} value={Math.round(experience)} max={100} tone="gold" />
       </div>
       {supply < HUNGER ? <p className="warning"><Icon name="alert" size={18} />{text.hungry}</p> : supply < HUNGER + 15 && change < 0 && <p className="warning"><Icon name="alert" size={18} />{text.low}</p>}
-      <p className="note">{text.mobility}: {formatTenth(speedOf(troops) * marchBoost(campaign, army))}. {text.upkeep}: {describeAmounts({ gold: Math.ceil(payOf(troops)) })}</p>
+      <p className="note">{text.mobility}{t.colon}{formatTenth(speedOf(troops) * marchBoost(campaign, army))}. {text.upkeep}{t.colon}{describeAmounts({ gold: Math.ceil(payOf(troops)) })}</p>
       <Why label={text.supplyWhy} items={supplyFactors(campaign, army).map((factor) => ({ id: factor.id, label: t.realm.supply[factor.id], points: factor.points }))} />
       {commander ? (
         <div className="army-commander">
@@ -101,7 +101,7 @@ export function ArmyCard({ army, isAlone = false }: { army: Army; isAlone?: bool
         <Officers post="commander" refusal={missing && t.realm.missing(describeAmounts(missing))} onChoose={(person) => { setOpen(null); order({ kind: "commander", armyId: id, id: person }); }} />
       )}
       <details className="disclosure">
-        <summary>{words.approach}: {grandTexts.army.approaches[army.approach].name}</summary>
+        <summary>{words.approach}{t.colon}{grandTexts.army.approaches[army.approach].name}</summary>
         <p className="note">{words.approachHelp}</p>
         <Choices label={words.approach} options={APPROACHES_OF_BATTLE.map((approach) => ({ id: approach, ...grandTexts.army.approaches[approach] }))} current={army.approach} onChoose={(approach) => order({ kind: "battleApproach", armyId: id, approach })} />
       </details>

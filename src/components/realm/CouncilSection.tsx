@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import { useState } from "react";
 import {
   COMPLAINT_COST, LOBBY_COST, REPLIES, REPLY_IDS, SUMMIT_COST, activeSanctions, causeFor, checkComplaint, checkSummit, influenceIn, lobbySwing, openCases, readVote, summitGuests, tally,
@@ -47,7 +48,7 @@ export function CouncilSection() {
         {past.length > 0 && (
           <details className="disclosure">
             <summary>{text.past}</summary>
-            <ul className="moments">{past.map((entry) => <li key={entry.id}><small>{describeSeason(entry.closes)}</small><span>{text.accuses(nameOf(entry.accuserId), (entry.accusedId === playerId ? text.youAccused : nameOf(entry.accusedId)), names.causes[entry.cause])} {names.measures[entry.measure].name}: {names.outcomes[entry.outcome!].toLowerCase()}.</span></li>)}</ul>
+            <ul className="moments">{past.map((entry) => <li key={entry.id}><small>{describeSeason(entry.closes)}</small><span>{text.accuses(nameOf(entry.accuserId), (entry.accusedId === playerId ? text.youAccused : nameOf(entry.accusedId)), names.causes[entry.cause])} {names.measures[entry.measure].name}{t.colon}{names.outcomes[entry.outcome!].toLowerCase()}.</span></li>)}</ul>
           </details>
         )}
       </div>
@@ -85,7 +86,7 @@ function CaseCard({ entry }: { entry: CouncilCase }) {
         <i data-stance="for" style={{ flexGrow: result.for / total }} /><i data-stance="abstain" style={{ flexGrow: result.abstain / total }} /><i data-stance="against" style={{ flexGrow: result.against / total }} />
       </div>
       <p className="tally-legend"><span data-stance="for">{names.stances.for} {formatTenth(result.for)}</span><span data-stance="abstain">{names.stances.abstain} {formatTenth(result.abstain)}</span><span data-stance="against">{names.stances.against} {formatTenth(result.against)}</span></p>
-      <p><strong>{text.reading}:</strong> {result.isAdopted ? text.result.adopted : text.result.rejected}.</p>
+      <p><strong>{text.reading}{t.colon}</strong>{result.isAdopted ? text.result.adopted : text.result.rejected}.</p>
       {accusedId === playerId && (reply ? <p>{text.answered(names.replies[reply].name.toLowerCase())}</p> : (
         <section>
           <h5>{text.answer}</h5>
@@ -147,9 +148,9 @@ export function ComplaintForm({ accused, isNamed = false }: { accused: KingdomId
   const expected = cause && tally(campaign, { id: "draft", week, closes: week, accuserId: playerId, accusedId: accused, cause, measure, pressure: {}, stance: null, reply: null, incidentId: null, votes: {}, outcome: null });
   return (
     <div className="stack">
-      {cause && <p>{isNamed && <strong>{kingdomName(realm, accused)}: </strong>}{names.causes[cause]}.</p>}
+      {cause && <p>{isNamed && <strong>{kingdomName(realm, accused)}{t.colon}</strong>}{names.causes[cause]}.</p>}
       {cause && <Choices label={courtTexts.mood.measure} options={MEASURES.map((id) => ({ id, ...names.measures[id] }))} current={measure} onChoose={setMeasure} />}
-      {expected && <p><strong>{courtTexts.mood.expected}:</strong> {expected.isAdopted ? text.result.adopted : text.result.rejected}. {names.stances.for} {formatTenth(expected.for)}, {names.stances.against.toLowerCase()} {formatTenth(expected.against)}.</p>}
+      {expected && <p><strong>{courtTexts.mood.expected}{t.colon}</strong>{expected.isAdopted ? text.result.adopted : text.result.rejected}. {names.stances.for} {formatTenth(expected.for)}, {names.stances.against.toLowerCase()} {formatTenth(expected.against)}.</p>}
       <Price cost={COMPLAINT_COST} />
       <Order label={courtTexts.mood.file} refusal={refusal && describeCouncilRefusal(refusal)} onOrder={() => order({ kind: "complaint", on: accused, measure })} />
     </div>

@@ -69,7 +69,7 @@ function Voyage({ expedition }: { expedition: Expedition }) {
       <Report expedition={expedition} />
       <div className="army-orders">
         <button type="button" className="action" onClick={() => showOnMap({ kind: "tile", id: tileId(path[step]!) })}>{t.info.showOnMap}</button>
-        <span className="note">{text.risk}: {text.risks[riskLevel(risk)]}</span>
+        <span className="note">{text.risk}{t.colon}{text.risks[riskLevel(risk)]}</span>
         {canRecall && <ConfirmButton label={text.recall} warning={text.recallWarning} confirm={text.recallConfirm} keep={text.recallKeep} onConfirm={() => act({ kind: "recall", id: expedition.id })} />}
       </div>
     </article>

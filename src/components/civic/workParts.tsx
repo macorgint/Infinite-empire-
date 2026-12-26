@@ -45,10 +45,10 @@ export function WorkCard({ work, isBrief = false }: { work: Work; isBrief?: bool
     <article className="work-card" data-paused={paused}>
       <header><WorkSign category={category} /><div><h4>{text.works[type].name}</h4><p>{level > 0 ? words.level(level) : words.project(project ? project.endDay - campaign.day : 0)}{output && output.synergy > 0 && <> <b>{words.boost(output.synergy)}</b></>}</p></div></header>
       {!isBrief && level > 0 && <ul className="effects">{describeWorkGains(type, level).map((gain) => <li key={gain}>{gain}</li>)}</ul>}
-      {output && <Meter label={words.staffing} value={Math.round(output.staffing * 100)} max={100} display={`${Math.round(output.staffing * 100)}%`} tone={output.staffing < 0.5 ? "carnelian" : "turquoise"} />}
+      {output && <Meter label={words.staffing} value={Math.round(output.staffing * 100)} max={100} display={`${Math.round(output.staffing * 100)}${t.percent}`} tone={output.staffing < 0.5 ? "carnelian" : "turquoise"} />}
       {project && <Meter label={words.project(project.endDay - campaign.day)} value={campaign.day - project.startDay} max={project.endDay - project.startDay} display={null} tone="gold" />}
       <footer>
-        {!project && level < max && <><Price cost={workCost(campaign, playerId, playerId, type, level + 1)} /><Order label={words.upgrade(level + 1)} fullLabel={`${text.works[type].name}: ${words.upgrade(level + 1)}`} refusal={refusal && describeWork(refusal)} onOrder={() => act({ kind: "upgradeWork", id })} /></>}
+        {!project && level < max && <><Price cost={workCost(campaign, playerId, playerId, type, level + 1)} /><Order label={words.upgrade(level + 1)} fullLabel={`${text.works[type].name}${t.colon}${words.upgrade(level + 1)}`} refusal={refusal && describeWork(refusal)} onOrder={() => act({ kind: "upgradeWork", id })} /></>}
         <div className="work-orders">
           {tile !== null && !isBrief && <button type="button" className="text-button" onClick={() => showOnMap({ kind: "work", id })}>{t.info.showOnMap}</button>}
           {level > 0 && <button type="button" className="text-button" onClick={() => act({ kind: "pauseWork", id })}>{paused ? words.resume : words.pause}</button>}
@@ -82,7 +82,7 @@ export function WorkOffer({ cityId, type }: { cityId: CityId; type: WorkId }) {
         <Price cost={workCost(campaign, playerId, playerId, type, 1)} />
         <span className="note">{text.roads.ready(workDays(type, 1)).replace(/^\w/, (first) => first.toUpperCase())}{place === "tile" && tiles.length > 0 && `. ${words.tilesLeft(tiles.length)}`}</span>
         <Order
-          label={place === "tile" ? words.placeOnMap : words.build} fullLabel={`${place === "tile" ? words.placeOnMap : words.build}: ${text.works[type].name}`}
+          label={place === "tile" ? words.placeOnMap : words.build} fullLabel={`${place === "tile" ? words.placeOnMap : words.build}${t.colon}${text.works[type].name}`}
           refusal={refusal && (isGroundless ? (category === "summ" ? text.city.refusals.summGround : text.city.refusals.tileGround) : describeWork(refusal))}
           onOrder={() => { if (place === "tile") { if (tiles.length > 0) site({ purpose: "work", cityId, work: type, tile: null }); } else act({ kind: "buildWork", cityId, type, tile: null }); }}
         />

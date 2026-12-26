@@ -130,7 +130,7 @@ function InfluenceNote() {
   const { campaign, playerId } = useRealm();
   const { lands, leading, contested } = reachAbroad(campaign, playerId);
   const words = statecraftTexts.influence;
-  return <p>{words.reach}: {words.lands(lands)}. {words.leadingCount(leading)}. {words.contestedCount(contested)}.</p>;
+  return <p>{words.reach}{t.colon}{words.lands(lands)}. {words.leadingCount(leading)}. {words.contestedCount(contested)}.</p>;
 }
 function SpiesLegend() {
   const { campaign } = useRealm();

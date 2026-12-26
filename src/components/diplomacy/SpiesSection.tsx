@@ -39,7 +39,7 @@ export function SpiesSection() {
       <div className="split">
         <section>
           <h3>{text.plots}</h3>
-          <p>{text.vigilance}: <strong>{vigilanceOf(campaign)}%</strong>. <span className="note">{text.vigilanceNote}</span></p>
+          <p>{text.vigilance}{t.colon}<strong>{vigilanceOf(campaign)}{t.percent}</strong>. <span className="note">{text.vigilanceNote}</span></p>
           {plots.length === 0 ? <p className="note">{text.noPlots}</p> : <ul className="stack">{plots.map(({ id, by, kind, landId, end }) => <li key={id} className="delegation" data-forbidden="true"><p>{text.plotText(kingdomName(realm, by), text.missions[kind].name, landName(realm, landId))} {text.plotEnds(Math.max(0, end - campaign.day))}</p><PlotAnswers id={id} /></li>)}</ul>}
         </section>
         <section>
@@ -73,7 +73,7 @@ function Crisis({ crisis }: { crisis: SpyCrisis }) {
       {agent?.heldBy && <p>{text.captive(agent.name)}</p>}
       <p className="note">{text.answerBy(Math.max(1, crisis.until - campaign.day))}</p>
       <ul className="answers">
-        {CRISIS_ANSWERS.map((answer) => { const { cost, chance } = viewAnswer(campaign, crisis, answer); const order = { kind: "answerCrisis", id: crisis.id, answer } as const; return <li key={answer}><strong>{text.answers[answer].name}</strong><p>{text.answers[answer].text} {chance < 100 && `${text.chance}: ${chance}%.`}</p>{Object.keys(cost).length > 0 && <Price cost={cost} />}<Order label={text.answers[answer].name} refusal={refusalOf(order)} onOrder={() => act(order)} /></li>; })}
+        {CRISIS_ANSWERS.map((answer) => { const { cost, chance } = viewAnswer(campaign, crisis, answer); const order = { kind: "answerCrisis", id: crisis.id, answer } as const; return <li key={answer}><strong>{text.answers[answer].name}</strong><p>{text.answers[answer].text} {chance < 100 && `${text.chance}${t.colon}${chance}${t.percent}.`}</p>{Object.keys(cost).length > 0 && <Price cost={cost} />}<Order label={text.answers[answer].name} refusal={refusalOf(order)} onOrder={() => act(order)} /></li>; })}
       </ul>
     </article>
   );
@@ -83,7 +83,7 @@ function PlotAnswers({ id }: { id: string }) {
   const { campaign } = useRealm();
   const { act } = useCampaign();
   const order = (answer: PlotAnswer) => act({ kind: "answerForeignPlot", id, answer });
-  return <div className="answers-row">{PLOT_ANSWERS.map((answer) => <button key={answer} type="button" className="answer" onClick={() => order(answer)}><strong>{text.plotAnswers[answer].name}</strong><span>{text.plotAnswers[answer].text} {answer === "deceive" && `${text.chance}: ${deceiveChance(campaign)}%.`}</span></button>)}</div>;
+  return <div className="answers-row">{PLOT_ANSWERS.map((answer) => <button key={answer} type="button" className="answer" onClick={() => order(answer)}><strong>{text.plotAnswers[answer].name}</strong><span>{text.plotAnswers[answer].text} {answer === "deceive" && `${text.chance}${t.colon}${deceiveChance(campaign)}${t.percent}.`}</span></button>)}</div>;
 }
 
 const Skills = ({ agent }: { agent: Agent }) => <dl className="agent-skills">{SKILLS.map((id) => <div key={id} title={text.skills[id].text}><dt>{text.skills[id].name}</dt><dd>{agent.skills[id]}</dd><Meter label={text.skills[id].name} value={agent.skills[id]} max={10} display={null} tone="gold" /></div>)}</dl>;
@@ -103,7 +103,7 @@ function Agents() {
         <summary>{text.recruit}</summary>
         <p className="note">{text.pay(AGENT_PAY)} {text.candidatesNote(Math.max(1, candidatesUntil - campaign.day))}.</p>
         {candidates.length === 0 && <p className="note">{text.noCandidates}</p>}
-        <ul className="blocs">{candidates.map((agent) => { const order = { kind: "recruitAgent", id: agent.id } as const; return <li key={agent.id} className="bloc"><header><h4>{agent.name}</h4></header><Skills agent={agent} /><Price cost={RECRUIT_COST} /><Order label={text.recruit} fullLabel={`${text.recruit}: ${agent.name}`} refusal={refusalOf(order)} onOrder={() => act(order)} /></li>; })}</ul>
+        <ul className="blocs">{candidates.map((agent) => { const order = { kind: "recruitAgent", id: agent.id } as const; return <li key={agent.id} className="bloc"><header><h4>{agent.name}</h4></header><Skills agent={agent} /><Price cost={RECRUIT_COST} /><Order label={text.recruit} fullLabel={`${text.recruit}${t.colon}${agent.name}`} refusal={refusalOf(order)} onOrder={() => act(order)} /></li>; })}</ul>
       </details>
     </>
   );
@@ -158,9 +158,9 @@ function Planner() {
       <p>{text.missions[kind].text}</p>
       <div className="split even">
         <div className="stack">
-          <Meter label={text.chance} value={success.total} max={100} display={`${success.total}%`} />
+          <Meter label={text.chance} value={success.total} max={100} display={`${success.total}${t.percent}`} />
           <Why label={text.why} items={oddsLines(success)} />
-          {!isHome && <><Meter label={text.risk} value={exposure.total} max={100} display={`${exposure.total}%`} tone="carnelian" /><Why label={text.why} items={oddsLines(exposure)} /></>}
+          {!isHome && <><Meter label={text.risk} value={exposure.total} max={100} display={`${exposure.total}${t.percent}`} tone="carnelian" /><Why label={text.why} items={oddsLines(exposure)} /></>}
         </div>
         <Facts items={[{ label: text.reward, value: text.missions[kind].reward }, { label: text.duration, value: text.lasts(rule.days) }, ...(isHome ? [] : [{ label: text.ifFound, value: text.foundText(rule.outrage) }])]} />
       </div>

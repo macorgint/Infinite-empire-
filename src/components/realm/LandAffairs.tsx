@@ -51,7 +51,7 @@ export function LandState({ landId }: { landId: ProvinceId }) {
       {ownerId !== null && (
         <div className="land-meters">
           <Meter label={text.stability} value={land.stability} max={100} display={isOwn && target !== land.stability ? `${land.stability}, ${text.towards(String(target))}` : String(land.stability)} tone={toneOf(land.stability)} />
-          {isOwn && land.integration < 100 && <Meter label={text.integration} value={Math.round(land.integration)} max={100} display={`${Math.round(land.integration)}% (${formatPace(integrationPace(campaign, land))})`} tone="gold" />}
+          {isOwn && land.integration < 100 && <Meter label={text.integration} value={Math.round(land.integration)} max={100} display={`${Math.round(land.integration)}${t.percent} (${formatPace(integrationPace(campaign, land))})`} tone="gold" />}
           <Meter label={text.infrastructure} value={Math.round(land.infrastructure)} max={100} tone="gold" />
           {land.damage > 0 && <Meter label={text.damage} value={Math.round(land.damage)} max={100} tone="carnelian" />}
         </div>
@@ -61,13 +61,13 @@ export function LandState({ landId }: { landId: ProvinceId }) {
           ...(ownerId !== null && !isOwn ? [{ label: text.relationship, value: <StandingTag id={ownerId} /> }] : []),
           { label: text.walls, value: `${fort} ${t.resourceBar.of} 5` },
           { label: text.garrison, value: isKnown ? t.realm.men(formatNumber(garrison)) : t.realm.men(describeMen(campaign, ownerId, garrison)) },
-          { label: text.armies, value: armies.length === 0 ? t.realm.none : <>{armies.map((army) => <span key={army.id} className="stacked">{armyName(realm, army)}: {describeMen(campaign, army.kingdomId, menIn(army.troops))}</span>)}</> },
-          ...(isOwn && !isPlayerSeat(campaign, landId) ? [{ label: text.income, value: <>{describeAmounts(income) || t.realm.none}<small>{text.cost}: {describeAmounts({ gold: costOf(campaign, land) })} {t.realm.perWeek}</small></> }] : []),
+          { label: text.armies, value: armies.length === 0 ? t.realm.none : <>{armies.map((army) => <span key={army.id} className="stacked">{armyName(realm, army)}{t.colon}{describeMen(campaign, army.kingdomId, menIn(army.troops))}</span>)}</> },
+          ...(isOwn && !isPlayerSeat(campaign, landId) ? [{ label: text.income, value: <>{describeAmounts(income) || t.realm.none}<small>{text.cost}{t.colon}{describeAmounts({ gold: costOf(campaign, land) })} {t.realm.perWeek}</small></> }] : []),
         ]}
       />
       {claims.includes(playerId) && !isOwn && <p className="note">{text.claimed}</p>}
       {isOwn && claims.some((id) => id !== playerId) && <p className="note">{text.claimedBy(kingdomNames(realm, claims.filter((id) => id !== playerId)))}</p>}
-      {isOwn && <Why label={`${t.realm.why}: ${text.stability.toLowerCase()} ${target}`} items={stabilityFactors(campaign, land).map(({ id, points }) => ({ id, label: t.realm.stability[id], points }))} />}
+      {isOwn && <Why label={`${t.realm.why}${t.colon}${text.stability.toLowerCase()} ${target}`} items={stabilityFactors(campaign, land).map(({ id, points }) => ({ id, label: t.realm.stability[id], points }))} />}
     </section>
   );
 }
@@ -146,7 +146,7 @@ function FreeLand({ land }: { land: Land }) {
 /** Effets chiffrés d'une consigne ou d'un gouverneur sur la province. */
 const describeEffect = ({ income, stability, integration, cost = 0 }: { income: number; stability: number; integration: number; cost?: number }): string =>
   [
-    ...(income ? [`${formatSigned(income)}% ${text.income.toLowerCase()}`] : []),
+    ...(income ? [`${formatSigned(income)}${t.percent} ${text.income.toLowerCase()}`] : []),
     ...(stability ? [`${formatSigned(stability)} ${text.stability.toLowerCase()}`] : []),
     ...(integration ? [`${formatPace(integration)} ${text.integration.toLowerCase()} ${t.realm.perWeek}`] : []),
     ...(cost ? [text.upkeep(formatSigned(cost))] : []),
@@ -207,7 +207,7 @@ export function Officers({ post, refusal, onChoose }: { post: "governor" | "comm
         {people.map((person) => (
           <li key={person.id}>
             <PersonButton person={person}><OfficerSkills person={person} post={post} /></PersonButton>
-            <Order label={t.dynasty.court.appoint} fullLabel={`${t.dynasty.court.appoint}: ${person.name}`} refusal={refusal} onOrder={() => onChoose(person.id)} />
+            <Order label={t.dynasty.court.appoint} fullLabel={`${t.dynasty.court.appoint}${t.colon}${person.name}`} refusal={refusal} onOrder={() => onChoose(person.id)} />
           </li>
         ))}
       </ul>
@@ -255,7 +255,7 @@ function Works({ land }: { land: Land }) {
           })}
         </ul>
       )}
-      <Why label={`${text.efficiency}: ${Math.round(total * 100)}%`} unit="%" items={parts.map(({ id, percent }) => ({ id, label: t.realm.efficiency[id], points: percent }))} />
+      <Why label={`${text.efficiency}${t.colon}${Math.round(total * 100)}${t.percent}`} unit={t.percent} items={parts.map(({ id, percent }) => ({ id, label: t.realm.efficiency[id], points: percent }))} />
     </section>
   );
 }

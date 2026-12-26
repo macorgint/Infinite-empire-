@@ -99,7 +99,7 @@ export function describeTerm(realm: Realm, term: PeaceTerm): string {
 export function describeTermFor(realm: Realm, term: PeaceTerm, viewer: KingdomId): string {
   const text = describeTerm(realm, term);
   const gains = term.kind === "land" ? term.to === viewer : term.kind === "reparations" ? term.from !== viewer : null;
-  return gains === null ? text : `${gains ? t.realm.war.demand : t.realm.war.concede}: ${text}`;
+  return gains === null ? text : `${gains ? t.realm.war.demand : t.realm.war.concede}${t.colon}${text}`;
 }
 
 export function describeOffer({ realm }: Campaign, { from, content }: Offer): { title: string; lines: readonly string[] } {

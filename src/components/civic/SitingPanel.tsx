@@ -65,7 +65,7 @@ function CitySite({ siting }: { siting: Extract<Siting, { purpose: "city" }> }) 
             <h3>{words.suitability}</h3>
             <p className="site-verdict"><i style={{ background: SITE_COLORS[report.rating] }} /><strong>{text.ratings[report.rating]}</strong><span>{report.score} / 100</span></p>
             <Reasons items={report.factors.map(({ id, points }) => ({ id, label: text.siteFactors[id], points }))} />
-            {deposits.length > 0 && <p className="note">{words.resources}: {list.format(deposits.map((kind) => t.atlas.deposits[kind].name))}.</p>}
+            {deposits.length > 0 && <p className="note">{words.resources}{t.colon}{list.format(deposits.map((kind) => t.atlas.deposits[kind].name))}.</p>}
           </section>
           <section className="tablet-inset">
             <h3>{t.realm.cost}</h3>

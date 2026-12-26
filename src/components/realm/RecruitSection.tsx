@@ -73,7 +73,7 @@ export function RecruitSection() {
 
 const describeEdge = ({ beats, terrain }: UnitDefinition): readonly string[] => [
   ...(beats ? [text.beats(t.realm.units[beats.unit as UnitId].name)] : []),
-  ...Object.entries(terrain ?? {}).map(([id, percent]) => text.ground(t.terrains[id as keyof typeof t.terrains], `${percent > 0 ? "+" : ""}${percent}%`)),
+  ...Object.entries(terrain ?? {}).map(([id, percent]) => text.ground(t.terrains[id as keyof typeof t.terrains], `${percent > 0 ? "+" : ""}${percent}${t.percent}`)),
 ];
 
 function UnitCard({ unit, landId }: { unit: UnitDefinition; landId: ProvinceId }) {
@@ -92,15 +92,15 @@ function UnitCard({ unit, landId }: { unit: UnitDefinition; landId: ProvinceId }
         {[[text.attack, attack], [text.defence, defence], [text.speed, formatTenth(speed)], [text.siege, formatTenth(siege)], [text.range, range], [text.discipline, discipline], [text.hunger, `${formatTenth(hunger)}×`]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       {describeEdge(unit).length > 0 && <p className="effect">{describeEdge(unit).join(". ")}</p>}
-      <p className="note">{text.capacity}: {formatNumber(capacity)}{(requires.length > 0 || unitRequirements(id) !== "") && `. ${text.requirement}: ${unitRequirements(id)}`}</p>
+      <p className="note">{text.capacity}{t.colon}{formatNumber(capacity)}{(requires.length > 0 || unitRequirements(id) !== "") && `. ${text.requirement}${t.colon}${unitRequirements(id)}`}</p>
       <div className="quantity">
         <button type="button" className="round-button" aria-label={`− ${name}`} disabled={companies <= 1} onClick={() => setCompanies(companies - 1)}><Icon name="minus" size={18} /></button>
         <output>{t.realm.men(formatNumber(men))}</output>
         <button type="button" className="round-button" aria-label={`+ ${name}`} disabled={companies >= MOST} onClick={() => setCompanies(companies + 1)}><Icon name="plus" size={18} /></button>
       </div>
       <Price cost={recruitCost(campaign, playerId, id, men)} weeks={weeks} />
-      <p className="note">{text.upkeep}: {formatTenth(upkeep * companies)}</p>
-      <Order label={text.order} fullLabel={`${text.order}: ${name}`} refusal={refusal && describeRecruitRefusal(refusal)} onOrder={() => order({ kind: "recruit", landId, unit: id, men })} />
+      <p className="note">{text.upkeep}{t.colon}{formatTenth(upkeep * companies)}</p>
+      <Order label={text.order} fullLabel={`${text.order}${t.colon}${name}`} refusal={refusal && describeRecruitRefusal(refusal)} onOrder={() => order({ kind: "recruit", landId, unit: id, men })} />
     </article>
   );
 }

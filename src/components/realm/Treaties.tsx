@@ -42,7 +42,7 @@ export function TreatyList({ treaties }: { treaties: readonly Treaty[] }) {
             <h4>{name}</h4>
             {kingdomOf(realm, other).fallenWeek === null && <KingdomLink id={other} />}
             <p>{about}</p>
-            <p className="note">{treaty.end === null ? text.permanent : text.ends(weeksText(treaty.end - week))}{treaty.weekly > 0 && `. ${text.weekly(formatNumber(treaty.weekly))}`}. {text.breaking}: {t.realm.treaties[treaty.kind].breaking}</p>
+            <p className="note">{treaty.end === null ? text.permanent : text.ends(weeksText(treaty.end - week))}{treaty.weekly > 0 && `. ${text.weekly(formatNumber(treaty.weekly))}`}. {text.breaking}{t.colon}{t.realm.treaties[treaty.kind].breaking}</p>
           </li>
         );
       })}

@@ -32,7 +32,7 @@ export function WarFriends({ war }: { war: War }) {
         {companions.map((id) => (
           <li key={id}>
             <KingdomLink id={id} />
-            <Order label={text.aid} fullLabel={`${text.aid}: ${kingdomName(realm, id)}`} refusal={missing && t.realm.missing(describeAmounts(missing))} onOrder={() => order({ kind: "sendAid", to: id })} />
+            <Order label={text.aid} fullLabel={`${text.aid}${t.colon}${kingdomName(realm, id)}`} refusal={missing && t.realm.missing(describeAmounts(missing))} onOrder={() => order({ kind: "sendAid", to: id })} />
           </li>
         ))}
         {others.map(({ id }) => {
@@ -40,7 +40,7 @@ export function WarFriends({ war }: { war: War }) {
           return (
             <li key={id}>
               <span><KingdomLink id={id} /> <StandingTag id={id} /></span>
-              <Order label={text.ask} fullLabel={`${text.ask}: ${kingdomName(realm, id)}`} refusal={refusal && describeStateRefusal(campaign, { about: "help", refusal })} onOrder={() => order({ kind: "askHelp", warId: war.id, friend: id })} />
+              <Order label={text.ask} fullLabel={`${text.ask}${t.colon}${kingdomName(realm, id)}`} refusal={refusal && describeStateRefusal(campaign, { about: "help", refusal })} onOrder={() => order({ kind: "askHelp", warId: war.id, friend: id })} />
             </li>
           );
         })}

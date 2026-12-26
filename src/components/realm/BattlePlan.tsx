@@ -54,7 +54,7 @@ function Study({ army, landId }: { army: Army; landId: ProvinceId }) {
             <div className="plan-estimate" data-tone={TONE[preview.estimate]}>
               <span>{text.estimate}</span>
               <strong>{words.estimates[preview.estimate]}</strong>
-              <small>{text.power}: {text.ratio(formatTenth(preview.ratio))}. {text.caution}</small>
+              <small>{text.power}{t.colon}{text.ratio(formatTenth(preview.ratio))}. {text.caution}</small>
             </div>
             {preview.isAssault && <p className="warning"><Icon name="alert" size={18} />{text.assault}</p>}
             <div className="even-split">
@@ -78,7 +78,7 @@ function Study({ army, landId }: { army: Army; landId: ProvinceId }) {
             <div className="even-split">
               {([[text.advantages, 1], [text.drawbacks, -1]] as const).map(([label, sign]) => {
                 const items = preview.factors.filter(({ points }) => Math.sign(points) === sign);
-                return <section key={label}><h3>{label}</h3>{items.length === 0 ? <p className="note">{text.none}</p> : <Reasons unit="%" items={items.map(({ id, points }) => ({ id, label: sign > 0 ? t.realm.battleFactors[id] : text.against[id], points }))} />}</section>;
+                return <section key={label}><h3>{label}</h3>{items.length === 0 ? <p className="note">{text.none}</p> : <Reasons unit={t.percent} items={items.map(({ id, points }) => ({ id, label: sign > 0 ? t.realm.battleFactors[id] : text.against[id], points }))} />}</section>;
               })}
             </div>
             <section>
@@ -93,7 +93,7 @@ function Study({ army, landId }: { army: Army; landId: ProvinceId }) {
                 ))}
               </div>
             </section>
-            <p><strong>{text.losses}:</strong> {preview.losses ? text.lossRange(formatNumber(preview.losses.low), formatNumber(preview.losses.high)) : text.lossLocked}</p>
+            <p><strong>{text.losses}{t.colon}</strong>{preview.losses ? text.lossRange(formatNumber(preview.losses.low), formatNumber(preview.losses.high)) : text.lossLocked}</p>
           </>
         )}
         {fort > 0 && isWar && !preview?.isAssault && <p className="note">{text.siegeNote}</p>}

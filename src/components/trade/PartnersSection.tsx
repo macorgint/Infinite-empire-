@@ -72,10 +72,10 @@ function Partner({ kingdom: { id } }: { kingdom: Kingdom }) {
       <strong><KingdomLink id={id} /></strong>
       <p className="access" data-access={access}><b>{text.access[access].name}</b> {text.access[access].text}</p>
       <Facts items={[
-        { label: words.duty, value: `${tollOf(campaign, id)}%` }, { label: words.trade, value: formatNumber(trade.flows[id] ?? 0) },
+        { label: words.duty, value: `${tollOf(campaign, id)}${t.percent}` }, { label: words.trade, value: formatNumber(trade.flows[id] ?? 0) },
         { label: words.treaty, value: treatyBetween(realm, realm.playerId, id, "trade") ? t.living.trade.contracts.statuses.active : words.noTreaty },
       ]} />
-      <Meter label={words.dependence} value={depends} max={100} display={`${depends}%`} />
+      <Meter label={words.dependence} value={depends} max={100} display={`${depends}${t.percent}`} />
       {envoy && <p className="effect">{words.merchant(envoy.person.name, envoy.trips)}</p>}
       {sanctionsOf(campaign, id).map((sanction) => <p key={sanction.id} className="warning">{text.sanctions[sanction.kind]}, {words.until(sanction.until - day)}</p>)}
       <details className="disclosure"><summary>{words.bans} ({bans.length})</summary>{bans.length === 0 ? <p className="note">{words.noBans}</p> : <dl className="lines">{bans.map(({ good, cause }) => <div key={good}><dt>{goodName(good)}</dt><dd>{t.living.covert.bans[cause]}</dd></div>)}</dl>}</details>
@@ -91,7 +91,7 @@ function Merchant({ card: { person, skill, house, wealth, loyalty, reputation, t
   return (
     <>
       <PersonButton person={person}><small>{house ? words.house(house.name) : ""}</small></PersonButton>
-      <Facts items={[{ label: words.skill, value: `${skill}/10` }, { label: words.wealth, value: formatNumber(wealth) }, { label: words.loyalty, value: `${loyalty}%` }, { label: words.fame, value: `${reputation}/100` }]} />
+      <Facts items={[{ label: words.skill, value: `${skill}/10` }, { label: words.wealth, value: formatNumber(wealth) }, { label: words.loyalty, value: `${loyalty}${t.percent}` }, { label: words.fame, value: `${reputation}/100` }]} />
       <small>{text.aims[aim]}{isBusy ? "" : `. ${words.free}`}</small>
       {ties.length > 0 && <small>{words.ties} {ties.slice(0, 3).map(({ kingdomId, trips }) => `${kingdomName(campaign.realm, kingdomId)} (${trips})`).join(", ")}</small>}
     </>

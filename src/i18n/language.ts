@@ -43,6 +43,8 @@ export type Full<T> = T extends (...args: infer A) => string ? (...args: A) => s
 
 /** Le français élide « de » et « que » devant une voyelle, que le nom vienne du jeu ou du texte. */
 export const elide = (text: string): string => text.replace(/(^|[^\p{L}'])([Dd]|[Qq]u|[Jj]usqu)e (?=[aeiouàâäéèêëîïôöûüœAEIOUÀÂÄÉÈÊËÎÏÔÖÛÜŒ])/gu, "$1$2'");
+/** Accorde une phrase assemblée par un composant ; l'anglais passe tel quel. */
+export const agreed = (text: string): string => (active === "fr" ? elide(text) : text);
 type Teller = (...args: unknown[]) => unknown;
 const tellers = new WeakMap<Teller, Teller>();
 /** Une phrase à trous s'accorde une fois remplie. La même fonction donne toujours la même version accordée. */

@@ -67,7 +67,7 @@ export function WarView() {
   );
 
   function goalOf({ objective, landId }: War): string {
-    return landId ? `${t.realm.objectives[objective].name}: ${landName(realm, landId)}` : t.realm.objectives[objective].name;
+    return landId ? `${t.realm.objectives[objective].name}${t.colon}${landName(realm, landId)}` : t.realm.objectives[objective].name;
   }
 }
 
@@ -106,10 +106,10 @@ function WarCard({ war }: { war: War }) {
           <Why items={[{ id: "battles", label: text.battles, points: score.battles * sign }, { id: "occupation", label: text.occupation, points: score.occupation * sign }, { id: "goal", label: text.goal, points: score.objective * sign }]} />
           <Facts
             items={[
-              { label: text.objective, value: <>{war.landId ? `${name}: ${landName(realm, war.landId)}` : name}<small>{about}</small></> },
+              { label: text.objective, value: <>{war.landId ? `${name}${t.colon}${landName(realm, war.landId)}` : name}<small>{about}</small></> },
               { label: text.sides.ours, value: <KingdomLinks ids={ours} /> },
               { label: text.sides.theirs, value: <KingdomLinks ids={theirs} /> },
-              { label: text.losses, value: <>{formatNumber(lossesOf(ours))}<small>{text.sides.theirs}: {formatNumber(lossesOf(theirs))}</small></> },
+              { label: text.losses, value: <>{formatNumber(lossesOf(ours))}<small>{text.sides.theirs}{t.colon}{formatNumber(lossesOf(theirs))}</small></> },
               { label: text.theirs, value: `${wearinessOf(realm, foeLead)} ${t.resourceBar.of} 100` },
             ]}
           />

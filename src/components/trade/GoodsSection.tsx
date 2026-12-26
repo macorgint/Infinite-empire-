@@ -76,12 +76,12 @@ export function GoodsSection() {
             const owner = marketOwner(campaign, site.id);
             const ban = banOf(campaign, owner, shown);
             const change = Math.round((price / CATALOGUE[shown].value - 1) * 100);
-            const why = factors.toSorted((a, b) => Math.abs(b.points) - Math.abs(a.points)).slice(0, 3).map(({ id, points }) => `${text.factors[id]} ${formatSigned(points)}%`).join(", ");
+            const why = factors.toSorted((a, b) => Math.abs(b.points) - Math.abs(a.points)).slice(0, 3).map(({ id, points }) => `${text.factors[id]} ${formatSigned(points)}${t.percent}`).join(", ");
             return (
               <li key={site.id} data-closed={accessTo(campaign, owner) === "closed" || ban !== null}>
                 <span><strong>{site.name}</strong><small>{ownerName(campaign, site.id)}. {ban ? t.living.covert.bans[ban] : text.access[accessTo(campaign, owner)].name}</small></span>
                 <span className="price-why">{why}</span>
-                <b data-trend={change < 0 ? "down" : "up"}>{formatPrice(price)}<small>{formatSigned(change)}%</small></b>
+                <b data-trend={change < 0 ? "down" : "up"}>{formatPrice(price)}<small>{formatSigned(change)}{t.percent}</small></b>
               </li>
             );
           })}

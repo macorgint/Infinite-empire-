@@ -50,7 +50,7 @@ function Declaration({ targetId }: { targetId: KingdomId }) {
                   const { name, text: about } = t.realm.objectives[candidate.objective];
                   return (
                     <button key={keyOf(candidate)} type="button" aria-pressed={candidate === goal} onClick={() => setChosen(keyOf(candidate))}>
-                      <strong>{candidate.landId ? `${name}: ${landOf(realm, candidate.landId).name}` : name}</strong>
+                      <strong>{candidate.landId ? `${name}${t.colon}${landOf(realm, candidate.landId).name}` : name}</strong>
                       <span>{about}</span>
                     </button>
                   );

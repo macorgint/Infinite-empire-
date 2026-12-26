@@ -76,7 +76,7 @@ function Tallies({ view }: { view: IndustryOverview }) {
     { label: words.production, good: "summ", value: formatTenth(harvest), note: words.weekly }, { label: words.crystalSupply, good: "crystals", value: formatTenth(plan.flows.crystals.income), note: `${words.weekly}, ${formatTenth(crystals.held)} ${text.crystal.held.toLowerCase()}` },
     { label: words.summatOutput, good: "summat", value: formatTenth(production), note: `${words.weekly}, ${words.capacity.toLowerCase()} ${formatTenth(capacity)}` }, { label: words.inventory, good: "summat", value: `${formatTenth(summat.held)} / ${summat.room}`, note: `${text.summ} ${formatTenth(summ.held)} / ${summ.room}` },
     { label: words.exported, value: formatTenth(recent.exported), note: words.sixWeeks }, { label: words.revenue, value: formatNumber(Math.round(recent.exports)), note: words.sixWeeks }, { label: words.domestic, value: formatNumber(Math.round(recent.domestic)), note: words.sixWeeks },
-    { label: words.leaked, value: formatTenth(recent.leaked), note: leak.units > 0 ? words.exposure(leak.exposure) : words.sixWeeks }, { label: words.incidents, value: formatNumber(campaign.industry.incidents), note: `${words.control} ${control}%` },
+    { label: words.leaked, value: formatTenth(recent.leaked), note: leak.units > 0 ? words.exposure(leak.exposure) : words.sixWeeks }, { label: words.incidents, value: formatNumber(campaign.industry.incidents), note: `${words.control} ${control}${t.percent}` },
   ];
   return <dl className="tallies wide">{items.map(({ label, good, value, note }) => <div key={label}><dt>{label}</dt><dd>{good && <GoodSign id={good} size={24} />}{value}</dd><small>{note}</small></div>)}</dl>;
 }
@@ -92,7 +92,7 @@ function Sites({ view }: { view: IndustryOverview }) {
       <section>
         <h3>{words.fields}</h3>
         {fields.length === 0 && <p className="note">{words.noFields}</p>}
-        <ul className="ledger">{fields.map((work) => { const field = viewField(campaign, work); return <li key={work.id}><WorkSign category="summ" /><div><strong>{t.living.cities.works[work.type].name}</strong><span>{nameOf(work.cityId)}. {work.level === 0 ? text.statuses.building.name : `${text.field.harvest} ${formatTenth(field.harvest)}, ${text.field.soil.toLowerCase()} ${Math.round(work.soil)}%`}.</span></div><button type="button" className="action" onClick={() => showOnMap({ kind: "work", id: work.id })}><Icon name="locate" size={20} />{t.info.showOnMap}</button></li>; })}</ul>
+        <ul className="ledger">{fields.map((work) => { const field = viewField(campaign, work); return <li key={work.id}><WorkSign category="summ" /><div><strong>{t.living.cities.works[work.type].name}</strong><span>{nameOf(work.cityId)}. {work.level === 0 ? text.statuses.building.name : `${text.field.harvest} ${formatTenth(field.harvest)}, ${text.field.soil.toLowerCase()} ${Math.round(work.soil)}${t.percent}`}.</span></div><button type="button" className="action" onClick={() => showOnMap({ kind: "work", id: work.id })}><Icon name="locate" size={20} />{t.info.showOnMap}</button></li>; })}</ul>
       </section>
       <section>
         <h3>{words.facilities}</h3>
@@ -142,7 +142,7 @@ function Policies({ view }: { view: IndustryOverview }) {
     <section>
       <h3>{policy.title}</h3>
       <Choices label={policy.title} current={wanted} options={POLICY_IDS.map((id) => ({ id, name: id === industry.policy ? `${text.policies[id].name} (${policy.same.toLowerCase()})` : text.policies[id].name, text: text.policies[id].text }))} onChoose={setWanted} />
-      {wanted !== industry.policy && <div className="decree"><Price cost={POLICY_COST} /><Order label={`${policy.change}: ${text.policies[wanted].name}`} refusal={refusal({ kind: "summatPolicy", policy: wanted })} onOrder={() => act({ kind: "summatPolicy", policy: wanted })} /></div>}
+      {wanted !== industry.policy && <div className="decree"><Price cost={POLICY_COST} /><Order label={`${policy.change}${t.colon}${text.policies[wanted].name}`} refusal={refusal({ kind: "summatPolicy", policy: wanted })} onOrder={() => act({ kind: "summatPolicy", policy: wanted })} /></div>}
       {industry.policy === "quotas" && <Pick label={policy.quota} value={String(industry.quota)} options={[...new Set([5, 10, 20, 30, 50, 80, industry.quota])].toSorted((a, b) => a - b).map((amount) => [String(amount), String(amount)] as const)} onPick={(amount) => act({ kind: "summatQuota", quota: Number(amount) })} />}
       {view.quota !== null && <p className="note">{policy.quotaNote(formatTenth(view.quota))}</p>}
       <h4>{policy.networks}</h4>

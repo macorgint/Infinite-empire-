@@ -25,7 +25,7 @@ export function TraitList({ traits, reigning = false }: { traits: readonly Trait
             <strong>{name}</strong>
             <span>{text}</span>
             <span className="trade-off">
-              {t.dynasty.ruler.tradeOff}: {tradeOff}
+              {t.dynasty.ruler.tradeOff}{t.colon}{tradeOff}
             </span>
             {reigning && <small>{effectsOf(id).join(", ")}</small>}
           </li>

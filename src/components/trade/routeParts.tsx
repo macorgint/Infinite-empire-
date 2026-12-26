@@ -25,7 +25,7 @@ export function LoadPicker({ label, good, quantity, most, options, onGood, onQua
       <Pick label={label} value={good ?? ""} options={[["", text.plan.none], ...options]} onPick={(id) => onGood(id === "" ? null : (id as GoodId))} />
       {good && most > 0 && (
         <label className="pick">
-          <span>{text.plan.quantity}: <b>{amountOf(good, quantity)}</b></span>
+          <span>{text.plan.quantity}{t.colon}<b>{amountOf(good, quantity)}</b></span>
           <input type="range" min={stepOf(most)} max={most} step={stepOf(most)} value={quantity} aria-label={`${text.plan.quantity}, ${goodName(good)}`} onChange={(event) => onQuantity(Number(event.target.value))} />
         </label>
       )}
@@ -51,7 +51,7 @@ export function RouteEstimate({ plan, order }: { plan: RoutePlan; order: RouteOr
         <div className="lines-total"><dt>{words.profit}</dt><dd data-trend={plan.profit < 0 ? "down" : "up"}>{formatSigned(plan.profit)}</dd></div>
       </dl>
       <p className="effect">{words.weekly(formatSigned(plan.weekly))}</p>
-      {good && <Why label={`${words.whyPrice}: ${goodName(good)}`} unit="%" items={priceAt(campaign, order.siteId, good, "sell", { road: plan.risk }).factors.map(({ id, points }) => ({ id, label: text.factors[id], points }))} />}
+      {good && <Why label={`${words.whyPrice}${t.colon}${goodName(good)}`} unit={t.percent} items={priceAt(campaign, order.siteId, good, "sell", { road: plan.risk }).factors.map(({ id, points }) => ({ id, label: text.factors[id], points }))} />}
       <Why label={words.whyRisk} items={plan.riskParts.map(({ id, points }) => ({ id, label: text.risks[id], points }))} />
       <p className="note">{words.riskHelp}</p>
     </>

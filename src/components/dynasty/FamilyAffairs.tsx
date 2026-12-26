@@ -75,11 +75,11 @@ function PlotCard({ plot }: { plot: Plot }) {
   const instigator = dynasty.characters[instigatorId];
   return (
     <article className="affair" data-tone="covert">
-      <h4>{told.name}: {text.house(campaign.families.houses[houseId]!.name)}</h4>
+      <h4>{told.name}{t.colon}{text.house(campaign.families.houses[houseId]!.name)}</h4>
       {instigator && <div className="affair-people"><PersonButton person={instigator} /></div>}
       <p>{told.text.replace("{target}", target)}</p>
-      <Meter label={text.houses.progress} value={Math.round(progress)} max={100} display={`${Math.round(progress)}%`} tone="carnelian" />
-      <p><strong>{text.houses.ends}:</strong> {told.end}</p>
+      <Meter label={text.houses.progress} value={Math.round(progress)} max={100} display={`${Math.round(progress)}${t.percent}`} tone="carnelian" />
+      <p><strong>{text.houses.ends}{t.colon}</strong>{told.end}</p>
       <div className="affair-answers">
         {PLOT_ANSWERS.map((answer) => {
           const missing = missingFor(campaign.stocks, ANSWER_COST[answer]);
@@ -110,7 +110,7 @@ function ProposalCard({ proposal }: { proposal: MarriageProposal }) {
     return (
       <article className="affair">
         <h4>{marriage.asked(partner.name)}</h4>
-        <p className="note">{person.name}: {marriage.days(days)}. {marriage.youPay}: {describeDowry(offer, kingdomId !== null)}.</p>
+        <p className="note">{person.name}{t.colon}{marriage.days(days)}. {marriage.youPay}{t.colon}{describeDowry(offer, kingdomId !== null)}.</p>
       </article>
     );
   }
@@ -121,7 +121,7 @@ function ProposalCard({ proposal }: { proposal: MarriageProposal }) {
     <article className="affair">
       <h4>{payer === "partner" ? marriage.incoming(person.name, partner.name, matchHouse(campaign, proposal)) : marriage.counter(partner.name)}</h4>
       <div className="affair-people"><PersonButton person={person} />{own && <PersonButton person={own} />}</div>
-      <p><strong>{payer === "partner" ? marriage.theyPay : marriage.youPay}:</strong> {describeDowry(offer, kingdomId !== null)}</p>
+      <p><strong>{payer === "partner" ? marriage.theyPay : marriage.youPay}{t.colon}</strong>{describeDowry(offer, kingdomId !== null)}</p>
       <div className="affair-answers">
         <div><Order label={marriage.accept} refusal={null} onOrder={answer("accept")} /></div>
         <div>{canHaggle ? <Order label={marriage.haggle} refusal={null} onOrder={answer("negotiate")} /> : null}<p className="note">{canHaggle ? marriage.haggleHelp(haggleOdds(campaign, proposal)) : marriage.best}</p></div>

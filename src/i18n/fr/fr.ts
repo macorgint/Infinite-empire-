@@ -9,6 +9,8 @@ const plus = (amount: string) => amount.replace("+", "");
 
 export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" | "living">> = {
   locale: "fr-FR",
+  colon: "\u00a0: ",
+  percent: "\u00a0%",
   brand: "Infinite Empire",
   resources: {
     gold: { name: "Cobalt", description: "La monnaie de Nephar. Elle paie les travaux, l'entretien et les officiers." },

@@ -25,7 +25,7 @@ const { city: words } = text;
 export function CityVitals({ city }: { city: City }) {
   const { campaign } = useCampaign();
   const report = reportCity(campaign, city.id);
-  const percent = (value: number) => `${Math.round(value)}%`;
+  const percent = (value: number) => `${Math.round(value)}${t.percent}`;
   return (
     <>
       <div className="ratings">
@@ -69,7 +69,7 @@ export function CityPanel({ city }: { city: City }) {
         <>
           <section className="panel-section"><CityVitals city={city} /></section>
           <button type="button" className="action" onClick={() => openCity(city.id)}><Icon name="capital" size={20} />{words.open}</button>
-          <details className="disclosure"><summary>{words.whyMood}</summary><Reasons items={moodFactors(campaign, city, report).map(({ id, points }) => ({ id, label: text.moods[id] ?? id, points }))} /><p className="note">{text.effects.attraction(`${Math.round(attractionOf(campaign, city, report) * 100)}%`)}</p></details>
+          <details className="disclosure"><summary>{words.whyMood}</summary><Reasons items={moodFactors(campaign, city, report).map(({ id, points }) => ({ id, label: text.moods[id] ?? id, points }))} /><p className="note">{text.effects.attraction(`${Math.round(attractionOf(campaign, city, report) * 100)}${t.percent}`)}</p></details>
         </>
       )}
       {works.length > 0 && (

@@ -275,6 +275,9 @@ const categories: Record<DispatchCategory, string> = {
 /** Tous les textes fixes de l'interface. Une traduction reprend cette même structure. */
 export const en = {
   locale: "en-US",
+  /** Ponctuation : le français écarte le deux-points et le pour-cent. */
+  colon: ": ",
+  percent: "%",
   brand: "Infinite Empire",
   resources,
   views,

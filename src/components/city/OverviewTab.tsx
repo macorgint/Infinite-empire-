@@ -64,13 +64,13 @@ export function OverviewTab({ cityId }: { cityId: CityId }) {
         {report.warnings.length === 0 && report.staff.totals.openings === 0 ? <p className="note"><Icon name="check" size={17} /> {text.calm}</p> : (
           <ul className="attention">
             {report.warnings.map((id) => <li key={id} className="warning"><Icon name="alert" size={18} /><span>{cityTexts.warnings[id]}</span><button type="button" className="text-button" onClick={() => openCity(cityId, "build", REMEDY[id][city ? 1 : 0])}>{text.warningHelp[id]}</button></li>)}
-            {report.staff.totals.openings > 0 && <li className="warning"><Icon name="people" size={18} /><span>{workforceTexts.openings}: {formatNumber(report.staff.totals.openings)}</span><button type="button" className="text-button" onClick={() => openCity(cityId, "work")}>{cityViewTexts.build.help.workforce}</button></li>}
+            {report.staff.totals.openings > 0 && <li className="warning"><Icon name="people" size={18} /><span>{workforceTexts.openings}{t.colon}{formatNumber(report.staff.totals.openings)}</span><button type="button" className="text-button" onClick={() => openCity(cityId, "work")}>{cityViewTexts.build.help.workforce}</button></li>}
           </ul>
         )}
       </section>
 
       <section>
-        <h3>{text.development}: {cityViewTexts.stages[development.stage].name}</h3>
+        <h3>{text.development}{t.colon}{cityViewTexts.stages[development.stage].name}</h3>
         <ol className="stage-track" aria-label={text.stageOf(development.stage)}>{([1, 2, 3, 4, 5, 6] as const).map((stage) => <li key={stage} data-state={stage < development.stage ? "past" : stage === development.stage ? "now" : "next"} title={cityViewTexts.stages[stage].name}><span>{stage}</span></li>)}</ol>
         <p>{next ? text.next(next.name, next.points) : text.top}</p>
         <details className="disclosure">

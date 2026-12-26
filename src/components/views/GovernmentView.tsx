@@ -60,7 +60,7 @@ function FactionCard({ id }: { id: FactionId }) {
       {(crisisSince !== null || isWarned) && <p className="warning"><Icon name="alert" size={18} />{crisisSince !== null ? crisis : text.warning}</p>}
       {demand && (
         <div className="demand">
-          <p><strong>{text.demand}:</strong> {name} {t.realm.demands[demand.id]}. {text.until(weeksText(demand.until - week))}.</p>
+          <p><strong>{text.demand}{t.colon}</strong>{name} {t.realm.demands[demand.id]}. {text.until(weeksText(demand.until - week))}.</p>
           <Price cost={councilAct(demand.id).cost} />
           <Order label={text.grant(t.realm.acts[demand.id].name)} refusal={describeRefusal(checkCouncil(campaign, demand.id))} onOrder={() => order({ kind: "council", id: demand.id })} />
         </div>
@@ -104,7 +104,7 @@ function Council() {
                 <p>{about}</p>
                 <ul className="effects">{describeAct(act).map((effect) => <li key={effect} data-trend={/^[-−]/.test(effect) ? "down" : "up"}>{effect}</li>)}</ul>
                 <Price cost={act.cost} />
-                <Order label={text.decide} fullLabel={`${text.decide}: ${name}`} refusal={describeRefusal(checkCouncil(campaign, act.id))} onOrder={() => order({ kind: "council", id: act.id })} />
+                <Order label={text.decide} fullLabel={`${text.decide}${t.colon}${name}`} refusal={describeRefusal(checkCouncil(campaign, act.id))} onOrder={() => order({ kind: "council", id: act.id })} />
               </article>
             </li>
           );
@@ -135,7 +135,7 @@ function Governors() {
               <div>
                 <h4><button type="button" className="row-button" onClick={() => openProvince(province.id)}>{province.name}</button></h4>
                 <LandTag landId={province.id} />
-                <p className="note">{t.realm.policies[province.policy].name}. {land.income}: {formatNumber(gold)} {t.resources.gold.name}</p>
+                <p className="note">{t.realm.policies[province.policy].name}. {land.income}{t.colon}{formatNumber(gold)} {t.resources.gold.name}</p>
               </div>
               <div className="land-meters">
                 <Meter label={land.stability} value={Math.round(province.stability)} max={100} tone={province.stability < 30 ? "carnelian" : "turquoise"} />
