@@ -1,5 +1,5 @@
 import { editLand, withRealm } from "@/core/realm/edit";
-import { clamp, landOf } from "@/core/realm/query";
+import { clamp, landOf, landsOf } from "@/core/realm/query";
 import type { Campaign, City, PeopleId } from "@/core/types";
 import { reportCity, type CityReport } from "./report";
 import { PEOPLE, citiesOf, effectSum, ownerOfCity, peopleOf, worksOf } from "./state";
@@ -64,14 +64,23 @@ export function advanceCity(campaign: Campaign, city: City, week: number): Campa
   const total = peopleOf(city);
   const pull = attractionOf(campaign, city, report);
   // La place libre, la taille de la ville et la province fixent le pas : jamais une foule en une nuit.
-  const arrivals = pull > 0 ? Math.min((report.housing - total) * 0.14, total * 0.05 + 22, Math.max(0, land.population - 3_000) * 0.004) * pull : 0;
-  const births = total * (satisfaction > 50 && total < report.housing ? 0.0018 : 0);
+  const near = Math.max(0, land.population - 3_000) * 0.008;
+  const others = landsOf(campaign.realm, land.ownerId ?? "").filter(({ id, population }) => id !== land.id && population > 5_000).sort((a, b) => b.population - a.population || a.id.localeCompare(b.id));
+  // Les autres provinces du royaume envoient aussi des familles vers une ville qui promet.
+  const far = Math.min(60, others.reduce((sum, { population }) => sum + population, 0) * 0.0006);
+  // Des voyageurs de passage restent toujours, plus nombreux dans une ville déjà vivante.
+  const drifters = 9 + total * 0.008;
+  const arrivals = pull > 0 ? Math.min((report.housing - total) * 0.16, total * 0.05 + 26, near + far + drifters) * pull : 0;
+  const births = total * (satisfaction > 50 && total < report.housing ? 0.003 : 0);
   const leaving = satisfaction < 35 || total > report.housing * 1.1 ? total * Math.min(0.02, 0.006 + Math.max(0, 35 - satisfaction) / 1_500) : 0;
   const moved = Math.round(arrivals - leaving);
   const after = Math.max(200, Math.round(total + births + moved));
   const strained = report.warnings.length > 0 ? week : city.strained;
   const next = { ...campaign, cities: { ...campaign.cities, list: campaign.cities.list.map((other) => (other.id === city.id ? { ...other, people: shiftPeople(city.people, report.jobs, after), satisfaction, prosperity, stability, moved, strained } : other)) } };
-  return moved === 0 ? next : withRealm(next, editLand(next.realm, city.landId, { population: Math.max(0, land.population - moved) }));
+  if (moved === 0) return next;
+  const away = moved > 0 && others[0] ? Math.round((moved * far) / (near + far + drifters)) : 0;
+  const realm = editLand(next.realm, city.landId, { population: Math.max(0, land.population - moved + away) });
+  return withRealm(next, away > 0 ? editLand(realm, others[0]!.id, { population: Math.max(0, others[0]!.population - away) }) : realm);
 }
 
 /** Entre deux villes d'un même empire, on part de celle où l'on vit mal vers celle où l'on vit mieux. */

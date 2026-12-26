@@ -165,7 +165,10 @@ export function advanceRoads(campaign: Campaign): Campaign {
   const week = weekOf(day);
   let changed = false;
   let storm: Road | null = null;
-  const list = campaign.roads.list.map((road): Road => {
+  // Le désert finit par reprendre les vieilles routes des autres cours ; celles de l'empire restent toujours sur la carte.
+  const kept = campaign.roads.list.filter(({ ownerId, abandoned, used }) => ownerId === realm.playerId || !abandoned || day - used < ABANDON_AFTER * 2);
+  if (kept.length < campaign.roads.list.length) changed = true;
+  const list = kept.map((road): Road => {
     // Une route finie cette semaine entre dans les trajets.
     if (day >= road.ready && road.ready > day - DAYS_PER_WEEK) changed = true;
     if (road.abandoned || day < road.ready) return road;

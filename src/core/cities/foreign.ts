@@ -1,11 +1,11 @@
 import { report, withRealm } from "@/core/realm/edit";
-import { canPay, earn } from "@/core/realm/accounts";
+import { canPay, earn, pay } from "@/core/realm/accounts";
 import { foreignKingdoms, isStanding, kingdomOf, landsOf, realmRandom, thisWeek } from "@/core/realm/query";
 import type { Campaign, City, Kingdom, KingdomId, WorkId } from "@/core/types";
 import { buildWork, tilesFor, upgradeWork } from "./building";
-import { capacityFor, checkFounding, enrolTown, foundCity } from "./founding";
+import { capacityFor, checkFounding, enrolTown, foundCity, roomIn } from "./founding";
 import { reportCity } from "./report";
-import { citiesOf, cityById, worksOf } from "./state";
+import { citiesIn, citiesOf, cityById, worksOf } from "./state";
 import { bestSites } from "./suitability";
 import { workDefinition } from "./works";
 
@@ -62,12 +62,23 @@ function growCity(campaign: Campaign, kingdom: Kingdom, city: City): Campaign {
   return campaign;
 }
 
+/** Une cour riche achète aux marchands la pierre qui lui manque, au prix du marché et un peu plus. */
+function provision(campaign: Campaign, { id, stocks }: Kingdom): Campaign {
+  if (stocks.gold < 700 || stocks.stone >= 420) return campaign;
+  const stone = Math.round(Math.min(600 - stocks.stone, (stocks.gold - 400) / 1.2));
+  return earn(pay(campaign, id, { gold: Math.round(stone * 1.2) }), id, { stone });
+}
+
+/** Une saison sur deux environ, une cour qui a la place garde son or pour une ville nouvelle plutôt que pour ses chantiers. */
+const isSaving = (campaign: Campaign, { id, priority }: Kingdom, week: number): boolean =>
+  citiesOf(campaign, id).length < capacityFor(campaign, id) && realmRandom(campaign.worldSeed, `city-${id}-${Math.floor(week / 16)}`).chance(priority === "expansion" || priority === "economy" ? 0.7 : 0.4);
+
 /** Fonde une ville de plus quand la cour en a les moyens, la place et une terre qui le vaut. */
 function expand(campaign: Campaign, kingdom: Kingdom, week: number): Campaign {
   const { id } = kingdom;
   if (week < 6 || kingdom.stocks.gold < 620 || citiesOf(campaign, id).length >= capacityFor(campaign, id)) return campaign;
-  if (!realmRandom(campaign.worldSeed, `city-${id}-${week}`).chance(kingdom.priority === "expansion" || kingdom.priority === "economy" ? 0.5 : 0.25)) return campaign;
-  const empty = landsOf(campaign.realm, id).filter((land) => !campaign.cities.list.some((city) => city.landId === land.id) && land.revoltSince === null);
+  if (!isSaving(campaign, kingdom, week)) return campaign;
+  const empty = landsOf(campaign.realm, id).filter((land) => citiesIn(campaign, land.id).length < roomIn(campaign, land.id) && land.revoltSince === null);
   const best = empty.flatMap((land) => bestSites(campaign, land.id, 1)).sort((a, b) => b.score - a.score || a.tile - b.tile)[0];
   if (!best || checkFounding(campaign, id, best.tile) !== null) return campaign;
   const result = foundCity(campaign, id, best.tile);
@@ -88,7 +99,9 @@ export function advanceForeignCities(campaign: Campaign): Campaign {
     if (Math.round(gold) > 0) next = earn(next, id, { gold: Math.round(gold) });
     if ((week + rank) % ROUND !== 0 || !isStanding(kingdomOf(next.realm, id))) return;
     if (landsOf(next.realm, id).some(({ occupierId }) => occupierId !== null)) return;
-    for (const city of cities) if (city.ready <= next.day) next = growCity(next, kingdomOf(next.realm, id), city);
+    next = provision(next, kingdomOf(next.realm, id));
+    const isThrifty = isSaving(next, kingdomOf(next.realm, id), week) && kingdomOf(next.realm, id).stocks.gold < 900;
+    if (!isThrifty) for (const city of cities) if (city.ready <= next.day) next = growCity(next, kingdomOf(next.realm, id), city);
     next = expand(next, kingdomOf(next.realm, id), week);
   });
   return next;

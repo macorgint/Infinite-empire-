@@ -42,6 +42,8 @@ export const foresee = (raw: Campaign): Campaign => {
 
 /** Remplace une section abîmée par une section neuve : le reste de la partie n'a pas à en souffrir. */
 export function mend(campaign: Campaign): { campaign: Campaign; isMended: boolean } {
+  // Avant les royaumes, aucune de ces sections n'a de sens : elles repartent de zéro.
+  if (!campaign.realm) return { campaign: { ...campaign, cities: NO_CITIES, roads: NO_ROADS, industry: NO_INDUSTRY }, isMended: false };
   const patch: Partial<Campaign> = {};
   if (!isSoundCities(campaign.cities, campaign)) patch.cities = NO_CITIES;
   if (!isSoundRoads(campaign.roads, campaign)) patch.roads = NO_ROADS;

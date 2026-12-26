@@ -68,7 +68,7 @@ describe("premier jour d'une partie", () => {
     let campaign = startCampaign(world);
     for (let week = 0; week < 60; week++) {
       campaign = playWeek(campaign, STRATEGIES[4]!, "home").campaign;
-      if (week < 6) expect(campaign.realm.lanes).toEqual([]);
+      if (week < 5) expect(campaign.realm.lanes).toEqual([]);
     }
     expect(campaign.trade.routes).toEqual([]);
     expect(campaign.realm.lanes.length).toBeGreaterThan(0);

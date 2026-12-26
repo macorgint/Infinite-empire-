@@ -5,12 +5,14 @@ import { closeAffairs, drawAffair } from "./affairs";
 import { domesticDemand, domesticPrice, drawDelegation } from "./buyers";
 import { reviewLaws } from "./laws";
 import { advanceNetworks } from "./networks";
-import { storeSummat } from "./production";
+import { storeSummat, summatRoom } from "./production";
 import { EMPTY_SUMMAT_WEEK, INDUSTRY_HISTORY, countSummat, editIndustry } from "./state";
 
-/** Les villes de l'empire achètent leur part, au grand jour. */
+/** Les villes de l'empire achètent leur part, au grand jour. La moitié de la production reste pour l'étranger, sauf si les réserves débordent. */
 function sellDomestic(campaign: Campaign): Campaign {
-  const units = Math.min(heldOf(campaign, "summat"), domesticDemand(campaign));
+  const held = heldOf(campaign, "summat");
+  const share = Math.max(campaign.industry.week.summat * 0.5, held - summatRoom(campaign) * 0.9);
+  const units = Math.round(Math.min(held, domesticDemand(campaign), share) * 10) / 10;
   if (units < 0.1) return campaign;
   return countSummat(receive(moveGood(campaign, "summat", -units), { gold: Math.round(units * domesticPrice(campaign)) }, "sales"), { domestic: units });
 }

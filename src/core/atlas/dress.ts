@@ -34,7 +34,8 @@ export function dressAtlas(atlas: Atlas, { cities, roads, day }: Pick<Campaign, 
     for (const tile of tiles) {
       if (costs[tile] === 0) continue;
       costs[tile] = Math.min(costs[tile]!, isPaved ? PAVED : TRACKED);
-      hazards[tile] = Math.min(hazards[tile]!, isPaved ? 1 : 2);
+      // Une route aide à voir venir le danger ; seuls les postes et les patrouilles l'écartent vraiment.
+      hazards[tile] = Math.round(hazards[tile]! * (isPaved ? 0.6 : 0.8));
       paved[tile] = true;
     }
   }

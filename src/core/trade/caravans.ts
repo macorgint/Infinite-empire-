@@ -17,7 +17,7 @@ import { CATALOGUE, HOME_SHARE, heldOf, isBasic, moveGood } from "./goods";
 import { accessTo, tollOf, knownMarkets, lotValue, marketOwner, pressMarket, pressureFrom, siteAtCapital } from "./markets";
 import { INFLUENCE_AFTER, availableMerchants, creditMerchant, feeOf, recordOf, skillOf } from "./merchants";
 import { markTrade } from "./reputation";
-import { addCaravan, assignCaravan, capacityOf, convoyCapacity, convoyOf, fleetOf, fleetRoom, freeCaravans, freeConvoy, harmConvoy, isFree, laidPath, returnConvoy } from "./fleet";
+import { addCaravan, assignCaravan, convoyCapacity, convoyOf, fleetOf, fleetRoom, freeCaravans, freeConvoy, harmConvoy, isFree, laidPath, returnConvoy } from "./fleet";
 import { layRoad, roadEffect, roadUnder } from "@/core/roads";
 
 /* ---------- Transports ---------- */

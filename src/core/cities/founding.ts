@@ -23,7 +23,7 @@ export function administrativeCapacity(campaign: Campaign): number {
   const office = capital.buildings.find(({ type }) => type === "administration")?.level ?? 0;
   return 1 + Math.floor(capital.level / 2) + office + Number(knows(research, "predictiveAdministration")) + Number(knows(research, "imperialNetworks")) + effectSum(ownWorks(campaign), "administration");
 }
-export const capacityFor = (campaign: Campaign, id: KingdomId): number => (id === campaign.realm.playerId ? administrativeCapacity(campaign) : 1 + Math.min(4, Math.floor(landsOf(campaign.realm, id).length / 2)));
+export const capacityFor = (campaign: Campaign, id: KingdomId): number => (id === campaign.realm.playerId ? administrativeCapacity(campaign) : 1 + Math.min(5, Math.ceil(landsOf(campaign.realm, id).length / 2)));
 
 export type FoundingRefusal =
   | { reason: SiteBlocker | "foreign" | "unsettled" | "settlers" | "unsuitable" | "crowded" | "same" }
