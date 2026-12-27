@@ -62,7 +62,7 @@ export function heirOf(dynasty: Dynasty): Character | null {
 
 const CLAIMS = { child: 62, grandchild: 50, sibling: 42, niece: 34 } as const;
 
-export type ClaimReason = "kinship" | "firstLine" | "designated" | "charisma" | "adopted" | "minor" | "prestige";
+export type ClaimReason = "kinship" | "firstLine" | "designated" | "charisma" | "adopted" | "minor" | "prestige" | "title" | "legitimised";
 
 /** Ce qui fait le droit d'une personne à régner, raison par raison. */
 export function claimFactors(dynasty: Dynasty, person: Character, week: number): readonly { id: ClaimReason; points: number }[] {
@@ -73,6 +73,7 @@ export function claimFactors(dynasty: Dynasty, person: Character, week: number):
     { id: "designated" as const, points: dynasty.heirId === person.id ? 10 : 0 },
     { id: "charisma" as const, points: (person.attributes.charisma - 4) * 1.5 },
     { id: "adopted" as const, points: person.adopted ? -12 : 0 },
+    { id: "title" as const, points: person.life?.title?.id === "crownHeir" ? 6 : 0 }, { id: "legitimised" as const, points: person.life?.birth === "legitimised" ? -14 : 0 },
     { id: "minor" as const, points: isAdult(person, week) ? 0 : -14 },
     { id: "prestige" as const, points: Math.min(8, housePrestige(dynasty) / 40) },
   ].filter(({ points }) => points !== 0);

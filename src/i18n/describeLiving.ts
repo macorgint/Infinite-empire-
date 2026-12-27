@@ -1,3 +1,4 @@
+import { ageTexts } from "./ageTexts";
 import { dateOf } from "@/core/calendar";
 import type { Upcoming } from "@/core/simulation";
 import type { BuildingType, Campaign, GoodId, JournalEntry, TechId } from "@/core/types";
@@ -24,6 +25,7 @@ export const describeLivingRefusal = (refusal: LivingRefusal): string => {
     case "civic": return describeCivic(refusal, describeLivingRefusal);
     case "strategy": return describeStrategy(refusal, describeLivingRefusal);
     case "mystery": return text.technology.refusals.mystery(text.exploration.mysteries[refusal.mystery].name);
+    case "age": return text.technology.refusals.age(ageTexts.ages[refusal.age].name);
     default: return text.refusals[refusal.reason];
   }
 };

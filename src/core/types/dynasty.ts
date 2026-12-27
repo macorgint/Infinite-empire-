@@ -4,6 +4,7 @@ import type { ResourceAmounts } from "./resources";
 import type { HouseId } from "./families";
 import type { KingdomId, NewsItem } from "./geopolitics";
 import type { JournalEntry } from "./journal";
+import type { Life } from "./lineage";
 import type { PowerId, ProvinceId } from "./world";
 
 /* ---------- Personnages ---------- */
@@ -17,7 +18,8 @@ export type Attributes = Readonly<Record<AttributeId, number>>;
 export type TraitId =
   | "ambitious" | "wise" | "ruthless" | "generous" | "paranoid" | "diplomatic" | "authoritarian" | "charismatic" | "cautious"
   | "innovative" | "traditionalist" | "cruel" | "just" | "impulsive" | "patient" | "religious" | "pragmatic" | "extravagant"
-  | "loyal" | "jealous" | "compassionate" | "intelligent" | "curious" | "manipulative" | "honourable" | "vengeful";
+  | "loyal" | "jealous" | "compassionate" | "intelligent" | "curious" | "manipulative" | "honourable" | "vengeful"
+  | "courageous" | "scholarly" | "sociable" | "reserved" | "romantic" | "stubborn" | "calm" | "proud";
 
 /** D'où vient un personnage ; la biographie en tire sa première phrase. */
 export type OriginId =
@@ -63,6 +65,8 @@ export interface Character {
   look: Look;
   /** Présente dès qu'une personne a servi à la guerre. */
   career?: Career;
+  /** Réputation, but, titre et sang ; absente d'une personne que l'histoire n'a pas encore regardée de près. */
+  life?: Life;
 }
 
 /* ---------- Règne ---------- */
@@ -195,7 +199,9 @@ export type ChronicleKind =
   | "warDeclared" | "warSuffered" | "peace" | "victory" | "defeat" | "conquest" | "landJoined" | "landLost" | "alliance" | "treaty" | "treatyBroken"
   | "vassal" | "submission" | "governor" | "commander" | "factionCrisis" | "factionCalm" | "revolt" | "reform" | "sacked" | "realmEvent" | "generalDefected"
   // Récits, bilans de règne, et ce que le registre et le monde ont vu de marquant.
-  | "tale" | "reignLegacy" | "noted" | "worldNews" | "milestone";
+  | "tale" | "reignLegacy" | "noted" | "worldNews" | "milestone"
+  // Âges de Nephar et vie des lignées : `detail` commence par le nom de l'événement.
+  | "age" | "lineage";
 
 export interface ChronicleSubject {
   kingdomIds?: readonly KingdomId[];

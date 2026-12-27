@@ -3,24 +3,32 @@ import { taleRule } from "@/core/story/tales";
 import type { AnnalCategory, Campaign, ChronicleEntry, ChronicleKind, JournalTopic, JournalKind, NewsItem, Reign, StoryCategory, TaleId } from "@/core/types";
 import { measureNow } from "./keep";
 
-export const ANNAL_CATEGORIES: readonly AnnalCategory[] = ["dynastic", "military", "diplomacy", "economy", "construction", "technology", "political"];
+export const ANNAL_CATEGORIES: readonly AnnalCategory[] = ["dynastic", "military", "diplomacy", "economy", "construction", "technology", "political", "ages", "marriages", "succession", "characters"];
 
 const BY_KIND: Readonly<Record<Exclude<ChronicleKind, "tale" | "noted" | "worldNews" | "milestone">, AnnalCategory>> = {
-  accession: "dynastic", regency: "dynastic", majority: "dynastic", marriage: "dynastic", birth: "dynastic", adoption: "dynastic", death: "dynastic", abdication: "dynastic", epithet: "dynastic", crisis: "dynastic",
-  heirNamed: "dynastic", ambition: "dynastic", dynastyGoal: "dynastic", level: "dynastic", ailing: "dynastic", ageing: "dynastic", reignLegacy: "dynastic",
+  accession: "succession", regency: "succession", majority: "succession", abdication: "succession", crisis: "succession", heirNamed: "succession", marriage: "marriages",
+  birth: "dynastic", adoption: "dynastic", death: "dynastic", dynastyGoal: "dynastic", reignLegacy: "dynastic", epithet: "characters", ambition: "characters", level: "characters", ailing: "characters", ageing: "characters",
   appointed: "political", dismissed: "political", decision: "political", governor: "political", factionCrisis: "political", factionCalm: "political", revolt: "political", reform: "political", realmEvent: "political", landJoined: "political",
   built: "construction", cityGrew: "construction", economicGoal: "economy", shortage: "economy",
   warDeclared: "military", warSuffered: "military", victory: "military", defeat: "military", conquest: "military", landLost: "military", sacked: "military", commander: "military", generalDefected: "military",
   peace: "diplomacy", alliance: "diplomacy", treaty: "diplomacy", treatyBroken: "diplomacy", vassal: "diplomacy", submission: "diplomacy",
+  age: "ages", lineage: "dynastic",
 };
 const BY_TOPIC: Readonly<Record<JournalTopic, AnnalCategory>> = { exploration: "technology", family: "dynastic", technology: "technology", trade: "economy", covert: "diplomacy", dynasty: "dynastic", realm: "diplomacy", city: "construction", industry: "economy" };
 const BY_NEWS: Readonly<Record<NewsItem["topic"], AnnalCategory>> = { economy: "economy", politics: "political", diplomacy: "diplomacy", military: "military", events: "political" };
 const BY_STORY: Readonly<Record<StoryCategory, AnnalCategory>> = { economic: "economy", population: "political", political: "political", dynastic: "dynastic", diplomatic: "diplomacy", military: "military", scientific: "technology", summat: "economy" };
 
+/** Un moment des lignées se range selon ce qu'il raconte ; le reste appartient à la maison. */
+const BY_LINEAGE: Readonly<Record<string, AnnalCategory>> = {
+  royalWedding: "marriages", vowBroken: "marriages", tradition: "dynastic", legitimised: "succession", inheritance: "succession", throneOpen: "succession", backedHeir: "succession", claimRejected: "succession",
+  union: "diplomacy", unionEnd: "diplomacy", integration: "diplomacy", title: "characters", affairKnown: "characters", childKnown: "characters", childDenied: "characters", acknowledged: "characters",
+};
+
 export function categoryOf({ kind, detail, note, news }: Pick<ChronicleEntry, "kind" | "detail" | "note" | "news">): AnnalCategory {
   if (kind === "tale") return BY_STORY[taleRule(detail!.split("|")[0] as TaleId).category];
   if (kind === "noted") return BY_TOPIC[note!.topic];
-  if (kind === "worldNews") return BY_NEWS[news!.topic];
+  if (kind === "worldNews") return news!.kind === "newAge" ? "ages" : news!.kind === "throneContested" || news!.kind === "successionCrisis" || news!.kind === "newRuler" ? "succession" : BY_NEWS[news!.topic];
+  if (kind === "lineage") return BY_LINEAGE[detail!.split("|")[0]!] ?? "dynastic";
   if (kind === "milestone") return detail!.startsWith("summat") ? "economy" : detail!.startsWith("lands") ? "political" : "construction";
   return BY_KIND[kind];
 }

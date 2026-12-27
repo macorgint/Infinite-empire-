@@ -1,3 +1,4 @@
+import type { Ages } from "./ages";
 import type { Aims } from "./aims";
 import type { Annals } from "./annals";
 import type { Atlas } from "./atlas";
@@ -11,6 +12,7 @@ import type { Exploration } from "./exploration";
 import type { Families } from "./families";
 import type { Realm } from "./geopolitics";
 import type { Journal } from "./journal";
+import type { Lineage } from "./lineage";
 import type { Research, TechId } from "./research";
 import type { ResourceAmounts, ResourceId, Stocks } from "./resources";
 import type { Clock } from "./simulation";
@@ -155,6 +157,8 @@ export interface Campaign {
   dynasty: Dynasty;
   /** Grandes maisons, liens, éducations, mariages et intrigues. */
   families: Families;
+  /** Vies, foyers, secrets, cours étrangères et unions de couronnes. */
+  lineage: Lineage;
   realm: Realm;
   exploration: Exploration;
   research: Research;
@@ -172,6 +176,8 @@ export interface Campaign {
   statecraft: Statecraft;
   /** Récits en cours et conséquences qui durent. */
   story: Story;
+  /** Âge de l'empire et des autres royaumes, institutions et monuments historiques. */
+  ages: Ages;
   annals: Annals;
   counsel: CounselState;
   /** Agents, missions et réseaux. */

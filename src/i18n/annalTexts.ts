@@ -29,19 +29,19 @@ const milestones: Readonly<Record<MilestoneKind, { title: string; text: string }
 /** Titres des nouvelles que l'historien recopie du registre : la phrase entière suit. */
 const noted: Titles<JournalKind> = {
   techDone: "New knowledge", branchDone: "A field of knowledge mastered", mysterySolved: "A mystery solved", cityFounded: "A city is founded", cityChartered: "A city receives its charter", cityGrown: "A city grows", workDone: "A work is completed",
-  summatLaw: "A new law on Summat", summatPolicy: "A new Summat policy", summatAffair: "A Summat affair", plotFound: "A plot uncovered", plotDone: "A plot succeeds", lawChanged: "A new law of succession",
+  lineage: "Affairs of the family", ageReady: "A new age is near", summatLaw: "A new law on Summat", summatPolicy: "A new Summat policy", summatAffair: "A Summat affair", plotFound: "A plot uncovered", plotDone: "A plot succeeds", lawChanged: "A new law of succession",
   blocFormed: "A bloc is born", blocJoined: "A bloc grows", blocLeft: "A bloc loses a member", blocDissolved: "End of a bloc", accordSigned: "A Summat accord", accordEnded: "A Summat accord ends", exportBan: "Exports are closed", embargoed: "Embargo against Nephar", embargoLifted: "An embargo is lifted",
   foreignEmbargo: "Trade is cut", sanctioned: "Sanctions against Nephar", denounced: "Nephar is denounced", affairClosed: "An affair is closed", realmFractured: "A realm breaks apart", spyCrisis: "A spy crisis", crisisClosed: "A crisis is settled", foreignPlotDone: "A foreign plot succeeds",
   agentLost: "An agent is lost", merchantRenowned: "A merchant of renown", postOpened: "A new trading post", courtTale: "Elsewhere in the world",
 };
 const worldNews: Titles<NewsKind> = {
   warDeclared: "War between {k} and {o}", peace: "Peace between {k} and {o}", newRuler: "A new ruler in {k}", successionCrisis: "Succession crisis in {k}", kingdomFell: "The fall of {k}", vassalFreed: "{k} is free again", landSeceded: "{l} breaks away", summit: "The Council of Thrones meets",
-  councilVerdict: "The Council of Thrones has judged", cityFoundedAbroad: "A new city abroad", siegeEnded: "End of the siege of {l}", commanderFamed: "A commander of renown", battleWon: "Victory at {l}", battleLost: "Defeat at {l}",
+  newAge: "{k} changes age", throneContested: "A throne is shaken in {k}", councilVerdict: "The Council of Thrones has judged", cityFoundedAbroad: "A new city abroad", siegeEnded: "End of the siege of {l}", commanderFamed: "A commander of renown", battleWon: "Victory at {l}", battleLost: "Defeat at {l}",
 };
 
 export const annalTexts = live({
   title: "Imperial Chronicle", tabs: { annals: "History of the empire", reigns: "Reigns", registry: "News of the empire" }, intro: "What the empire will remember, from the first day to this one.",
-  categories: { dynastic: "Dynasty", military: "War", diplomacy: "Diplomacy", economy: "Economy", construction: "Construction", technology: "Knowledge", political: "Politics" } as Readonly<Record<AnnalCategory, string>>,
+  categories: { dynastic: "Dynasty", military: "War", diplomacy: "Diplomacy", economy: "Economy", construction: "Construction", technology: "Knowledge", political: "Politics", ages: "Ages", marriages: "Marriages", succession: "Succession", characters: "Characters" } as Readonly<Record<AnnalCategory, string>>,
   filter: "Show", all: "Great moments", major: "Major events", minor: "Include smaller moments", people: "People", places: "Places", realms: "Realms", none: "Nothing of this kind has entered history yet.", more: (count: number) => `Show ${count} older`, year: (year: number) => `Year ${year}`, reignOf: (name: string) => `Reign of ${name}`,
   count: (count: number) => (count === 1 ? "1 entry" : `${count} entries`),
   legacy: { title: "The legacy of {name}", facts: (list: string) => `The throne ${list}.`, nothing: "No great deed was recorded.", grown: (before: string, after: string) => `The empire went from ${before} to ${after}.`, lands: some("1 province", "# provinces"), marks: (list: string) => `What was decided then still lasted at its end: ${list}.` },
@@ -49,7 +49,7 @@ export const annalTexts = live({
   facts, themes, milestones, noted, worldNews,
 }, {
   title: "Chronique impériale", tabs: { annals: "Histoire de l'empire", reigns: "Règnes", registry: "Nouvelles de l'empire" }, intro: "Ce dont l'empire se souviendra, du premier jour à aujourd'hui.",
-  categories: { dynastic: "Dynastie", military: "Guerre", diplomacy: "Diplomatie", economy: "Économie", construction: "Construction", technology: "Savoir", political: "Politique" },
+  categories: { dynastic: "Dynastie", military: "Guerre", diplomacy: "Diplomatie", economy: "Économie", construction: "Construction", technology: "Savoir", political: "Politique", ages: "Âges", marriages: "Mariages", succession: "Succession", characters: "Personnages" },
   filter: "Afficher", all: "Grands moments", major: "Événements majeurs", minor: "Inclure les petits moments", people: "Personnes", places: "Lieux", realms: "Royaumes", none: "Rien de ce genre n'est encore entré dans l'histoire.", more: (count) => `Voir ${count} entrées plus anciennes`, year: (year) => `An ${year}`, reignOf: (name) => `Règne de ${name}`,
   count: (count) => (count < 2 ? `${count} entrée` : `${count} entrées`),
   legacy: { title: "L'héritage de {name}", facts: (list) => `Le trône ${list}.`, nothing: "Aucun haut fait n'a été consigné.", grown: (before, after) => `L'empire est passé de ${before} à ${after}.`, lands: nb("1 province", "# provinces"), marks: (list) => `Ce qui fut décidé alors durait encore à sa fin : ${list}.` },
@@ -73,13 +73,13 @@ export const annalTexts = live({
   },
   noted: {
     techDone: "Un nouveau savoir", branchDone: "Un domaine du savoir maîtrisé", mysterySolved: "Un mystère résolu", cityFounded: "Une ville est fondée", cityChartered: "Une ville reçoit sa charte", cityGrown: "Une ville grandit", workDone: "Un ouvrage est achevé",
-    summatLaw: "Une nouvelle loi sur le Summat", summatPolicy: "Une nouvelle politique du Summat", summatAffair: "Une affaire de Summat", plotFound: "Un complot découvert", plotDone: "Un complot réussit", lawChanged: "Une nouvelle loi de succession",
+    lineage: "Affaires de la famille", ageReady: "Un nouvel âge est proche", summatLaw: "Une nouvelle loi sur le Summat", summatPolicy: "Une nouvelle politique du Summat", summatAffair: "Une affaire de Summat", plotFound: "Un complot découvert", plotDone: "Un complot réussit", lawChanged: "Une nouvelle loi de succession",
     blocFormed: "Un bloc est né", blocJoined: "Un bloc s'agrandit", blocLeft: "Un bloc perd un membre", blocDissolved: "Fin d'un bloc", accordSigned: "Un accord sur le Summat", accordEnded: "Fin d'un accord sur le Summat", exportBan: "Les exportations sont fermées", embargoed: "Embargo contre Nephar", embargoLifted: "Un embargo est levé",
     foreignEmbargo: "Le commerce est coupé", sanctioned: "Sanctions contre Nephar", denounced: "Nephar est dénoncé", affairClosed: "Une affaire est close", realmFractured: "Un royaume se brise", spyCrisis: "Une crise d'espionnage", crisisClosed: "Une crise est réglée", foreignPlotDone: "Un complot étranger réussit",
     agentLost: "Un agent est perdu", merchantRenowned: "Un marchand de renom", postOpened: "Un nouveau comptoir", courtTale: "Ailleurs dans le monde",
   },
   worldNews: {
     warDeclared: "Guerre entre {k} et {o}", peace: "Paix entre {k} et {o}", newRuler: "{k} : un nouveau règne", successionCrisis: "{k} : une succession disputée", kingdomFell: "La chute de {k}", vassalFreed: "{k} retrouve sa liberté", landSeceded: "{l} fait sécession", summit: "Le Conseil des Trônes se réunit",
-    councilVerdict: "Le Conseil des Trônes a jugé", cityFoundedAbroad: "Une ville nouvelle à l'étranger", siegeEnded: "{l} : fin du siège", commanderFamed: "Un commandant de renom", battleWon: "Victoire : {l}", battleLost: "Défaite : {l}",
+    newAge: "Un nouvel âge : {k}", throneContested: "Un trône vacille : {k}", councilVerdict: "Le Conseil des Trônes a jugé", cityFoundedAbroad: "Une ville nouvelle à l'étranger", siegeEnded: "{l} : fin du siège", commanderFamed: "Un commandant de renom", battleWon: "Victoire : {l}", battleLost: "Défaite : {l}",
   },
 });

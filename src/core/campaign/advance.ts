@@ -1,6 +1,7 @@
 import { DAYS_PER_WEEK, weekOf } from "@/core/calendar";
 import { keepCounsel } from "@/core/advisor/counsel";
 import { closeReigns, keepAnnals } from "@/core/annals";
+import { advanceAges } from "@/core/ages";
 import { advanceAims } from "@/core/aims";
 import { completeProjects } from "@/core/capital";
 import { advanceCitiesDay, advanceCitiesWeek } from "@/core/cities";
@@ -14,6 +15,7 @@ import { advanceExpeditions, advanceExploration } from "@/core/exploration";
 import { advanceFamilies, settleProposals } from "@/core/families";
 import { advanceIntelligenceDay, advanceIntelligenceWeek } from "@/core/intelligence";
 import { gather, notesSince } from "@/core/journal";
+import { advanceLineage } from "@/core/lineage";
 import { advanceRealm } from "@/core/realm";
 import { advanceResearch } from "@/core/research/research";
 import { advanceRoads } from "@/core/roads";
@@ -123,7 +125,7 @@ function closeWeek(lived: Campaign, before: Campaign): WeekOutcome {
   next = advanceIndustryWeek(advanceRoads(advanceCitiesWeek(next)), campaign, flows.crystals.income);
   next = advanceIntelligenceWeek(advanceCovertWeek(advanceStatecraft(next)));
   // Les récits passent en dernier : ils partent du monde tel que la semaine l'a laissé.
-  next = advanceStory(next);
+  next = advanceStory(advanceAges(advanceLineage(next)));
   const claimed = claimProgress(closeReigns(advanceAims(next)));
   const known = new Set(before.dynasty.chronicle.map(({ id }) => id));
   const chronicle = claimed.campaign.dynasty.chronicle.filter(({ id }) => !known.has(id));

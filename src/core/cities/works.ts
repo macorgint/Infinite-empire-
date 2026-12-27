@@ -100,6 +100,14 @@ export const WORKS: readonly WorkDefinition[] = [
   work("summat", "summatAuthority", { cost: { gold: 300, stone: 200 }, days: 30, upkeep: 5, unique: true, max: 2, jobs: { administrators: 120 }, effects: { control: 20 } }),
   work("summat", "summatStorage", { cost: { gold: 220, stone: 200 }, days: 24, upkeep: 2, jobs: { workers: 40, soldiers: 20 }, effects: { summatStorage: 60, control: 3 } }),
   work("summat", "summatLaboratory", { cost: { gold: 420, stone: 160, crystals: 2 }, days: 40, upkeep: 8, unique: true, stage: 2, jobs: { scholars: 120 }, effects: { summatOutput: 8, research: 2 } }),
+
+  // Ouvrages nés d'un âge : la technique qui les ouvre en porte la date.
+  work("administrative", "hallOfLineages", { cost: { gold: 240, stone: 200 }, days: 28, upkeep: 3, unique: true, jobs: { nobles: 40, administrators: 60 }, yields: { influence: 0.8 }, effects: { order: 4, attraction: 3 } }),
+  work("religious", "dynasticMonument", { cost: { gold: 420, stone: 620 }, days: 60, upkeep: 3, unique: true, max: 1, stage: 2, jobs: { clergy: 40 }, yields: { influence: 1.4 }, effects: { attraction: 14, order: 6 } }),
+  work("administrative", "hallOfMeasures", { cost: { gold: 360, stone: 260 }, days: 36, upkeep: 5, unique: true, stage: 2, jobs: { administrators: 140 }, effects: { administration: 3, tax: 5, output: 2 }, trains: { administrators: 120 } }),
+  work("scientific", "houseOfDiscovery", { cost: { gold: 520, stone: 260, crystals: 2 }, days: 46, upkeep: 8, unique: true, stage: 2, jobs: { scholars: 160 }, effects: { research: 5, attraction: 5 }, trains: { scholars: 120 } }),
+  work("residential", "harmonicDistrict", { cost: { gold: 680, stone: 460, crystals: 3 }, days: 54, upkeep: 9, water: 6, stage: 3, jobs: { artisans: 60 }, effects: { housing: 4_200, services: 12, attraction: 6 } }),
+  work("scientific", "crystalSpire", { cost: { gold: 1_200, stone: 800, crystals: 8 }, days: 90, upkeep: 14, unique: true, max: 1, stage: 3, jobs: { scholars: 160, clergy: 60 }, yields: { crystals: 1, influence: 1.5 }, effects: { research: 6, attraction: 16 } }),
 ];
 
 const byId = new Map(WORKS.map((definition) => [definition.id, definition]));

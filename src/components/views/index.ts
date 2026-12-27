@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { ViewId } from "@/core/types";
+import { AgesView } from "./AgesView";
 import { CapitalView } from "./CapitalView";
 import { ChronicleView } from "./ChronicleView";
 import { DiplomacyView } from "./DiplomacyView";
@@ -15,6 +16,7 @@ import { WarView } from "./WarView";
 
 /** Une vue par entrée du menu, sauf la carte qui reste toujours montée. */
 export const DASHBOARD_VIEWS: Record<Exclude<ViewId, "map">, ComponentType> = {
+  ages: AgesView,
   capital: CapitalView,
   provinces: ProvincesView,
   economy: EconomyView,

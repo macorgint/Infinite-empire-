@@ -9,7 +9,7 @@ import { note } from "@/core/journal";
 import type { AttributeId, Campaign, Character, CharacterId, Education, EducationGrade, EducationPath, HouseKind, TraitId } from "@/core/types";
 import { availableMentors } from "./mentors";
 
-export const EDUCATION_PATHS: readonly EducationPath[] = ["political", "military", "scientific", "diplomatic", "religious", "economic", "administrative"];
+export const EDUCATION_PATHS: readonly EducationPath[] = ["political", "military", "scientific", "diplomatic", "religious", "economic", "administrative", "courtly", "traditional"];
 export const SCHOOL_AGE = 4;
 
 /** Ce que chaque voie forme, et les caractères qu'elle peut éveiller. */
@@ -21,8 +21,10 @@ export const PATHS: Readonly<Record<EducationPath, { main: AttributeId; second: 
   religious: { main: "charisma", second: "scholarship", traits: ["religious", "compassionate", "traditionalist"] },
   economic: { main: "administration", second: "diplomacy", traits: ["pragmatic", "cautious", "generous"] },
   administrative: { main: "administration", second: "scholarship", traits: ["just", "loyal", "patient"] },
+  courtly: { main: "charisma", second: "diplomacy", traits: ["sociable", "charismatic", "proud"] },
+  traditional: { main: "administration", second: "military", traits: ["traditionalist", "honourable", "courageous"] },
 };
-export const DEFAULT_PATH: Readonly<Record<HouseKind, EducationPath>> = { royal: "administrative", noble: "administrative", political: "political", merchant: "economic", military: "military", religious: "religious" };
+export const DEFAULT_PATH: Readonly<Record<HouseKind, EducationPath>> = { royal: "administrative", noble: "administrative", political: "political", merchant: "economic", military: "military", religious: "religious", provincial: "traditional", scholarly: "scientific", rising: "administrative" };
 
 /** Ce qu'un enfant retiendra chaque année, et pourquoi. */
 export function lessonFactors(campaign: Campaign, child: Character, { path, mentorId }: Pick<Education, "path" | "mentorId">): readonly { id: "talent" | "mentor" | "schools" | "temper"; points: number }[] {

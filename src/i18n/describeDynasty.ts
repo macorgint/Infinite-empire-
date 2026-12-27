@@ -1,3 +1,4 @@
+import { ageEntry, lineageEntry } from "./describeLineage";
 import { DAYS_PER_WEEK, dateOf } from "@/core/calendar";
 import {
   ageAt, ambitionProgress, chanceOf, characterOf, governorOf, regnalNumber, reignOf, rulerOf, seasonsBetween, seesFurther, temperamentOf,
@@ -183,6 +184,8 @@ export function describeHouseEntry(dynasty: Dynasty, entry: HouseEntry): { title
     case "warDeclared": case "warSuffered": case "peace": case "victory": case "defeat": case "conquest": case "landJoined": case "landLost": case "alliance": case "treaty": case "treatyBroken":
     case "vassal": case "submission": case "governor": case "commander": case "factionCrisis": case "factionCalm": case "revolt": case "reform": case "sacked": case "realmEvent": case "generalDefected":
       return say(t.realm.entries[kind], realmValues(entry, name));
+    case "age": { const { values: more, ...told } = ageEntry(detail); return say(told, more); }
+    case "lineage": { const { values: more, ...told } = lineageEntry(detail); return say(told, more); }
     default:
       return say(entries[kind]);
   }

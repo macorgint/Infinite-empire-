@@ -83,6 +83,18 @@ export interface DifficultyRules {
     /** Droits contestés à la mort d'un souverain : légitimité ajoutée ou retirée. */
     succession: number;
   };
+  /** Âges de Nephar : part des mesures sans limite que chaque seuil demande. */
+  ages: { demand: number };
+  lineage: {
+    /** Ce qu'une famille ajoute à son jugement quand le trône négocie. */
+    bargain: number;
+    /** Résistance d'un pays à une couronne étrangère, en points par saison. */
+    resistance: number;
+    /** Droits que l'on conteste quand un trône étranger s'ouvre. */
+    contest: number;
+    /** Allure à laquelle un secret s'évente. */
+    gossip: number;
+  };
   recovery: {
     /** Tous : réparation des provinces abîmées. */
     repair: number;

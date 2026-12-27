@@ -1,7 +1,7 @@
-import type { Boons, BuildingType, MilitaryPower, MysteryId, TechBranch, TechId, TechTier, TechUnlock, Technology, UnitId, WorkId } from "@/core/types";
+import type { AgeId, Boons, BuildingType, MilitaryPower, MysteryId, TechBranch, TechId, TechTier, TechUnlock, Technology, UnitId, WorkId } from "@/core/types";
 
 export const TECH_BRANCHES: readonly TechBranch[] = [
-  "energy", "materials", "transport", "agriculture", "military", "arms", "armoured", "medicine", "computing", "archaeology", "architecture", "space",
+  "energy", "materials", "transport", "agriculture", "military", "arms", "armoured", "medicine", "computing", "archaeology", "architecture", "space", "heritage",
 ];
 
 const building = (type: BuildingType): TechUnlock => ({ kind: "building", type });
@@ -10,9 +10,9 @@ const power = (id: MilitaryPower): TechUnlock => ({ kind: "power", power: id });
 const work = (id: WorkId): TechUnlock => ({ kind: "work", work: id });
 const level = (type: BuildingType): TechUnlock => ({ kind: "level", type });
 
-interface Extra { unlocks?: readonly TechUnlock[]; mystery?: MysteryId; lane?: 0 | 1 | 2 }
-const tech = (branch: TechBranch, tier: TechTier, id: TechId, requires: readonly TechId[], boons: Boons, { unlocks = [], mystery, lane = 0 }: Extra = {}): Technology =>
-  ({ id, branch, tier, lane, requires, mystery: mystery ?? null, boons, unlocks });
+interface Extra { unlocks?: readonly TechUnlock[]; mystery?: MysteryId; lane?: 0 | 1 | 2; age?: AgeId }
+const tech = (branch: TechBranch, tier: TechTier, id: TechId, requires: readonly TechId[], boons: Boons, { unlocks = [], mystery, lane = 0, age }: Extra = {}): Technology =>
+  ({ id, branch, tier, lane, requires, mystery: mystery ?? null, age: age ?? null, boons, unlocks });
 
 /**
  * L'arbre entier. Les prérequis ne reviennent jamais en arrière d'un âge, et aucune branche n'est
@@ -116,6 +116,14 @@ export const TECHNOLOGIES: readonly Technology[] = [
   tech("space", 2, "longRangeExploration", ["orbitalObservation"], { expeditionSpeed: 12, expeditionSafety: 8 }),
   tech("space", 3, "deepSpaceSignals", ["orbitalObservation"], { diplomacy: 8, research: 6, caravanSafety: 10 }),
   tech("space", 4, "orbitalInfrastructure", ["longRangeExploration", "deepSpaceSignals"], { sight: 1, research: 12, influence: 2, culture: 10 }),
+
+  // Le savoir de chaque âge : personne n'y songe avant d'y être entré.
+  tech("heritage", 1, "genealogicalArchives", [], { influence: 1, diplomacy: 3 }, { age: "greatDynasties", unlocks: [work("hallOfLineages")] }),
+  tech("heritage", 2, "monumentalGeometry", ["genealogicalArchives"], { buildingCost: 5, stone: 12 }, { age: "monumentalExpansion", unlocks: [work("dynasticMonument")] }),
+  tech("heritage", 3, "provincialCodes", ["genealogicalArchives"], { provinceYield: 6, stability: 2 }, { age: "imperialConsolidation", unlocks: [work("hallOfMeasures")] }),
+  tech("heritage", 4, "openScholarship", ["provincialCodes"], { research: 6, schooling: 10 }, { age: "scientificAwakening", unlocks: [work("houseOfDiscovery")] }),
+  tech("heritage", 5, "harmonicPlanning", ["openScholarship"], { housing: 1_500, prosperity: 5 }, { age: "advancedCivilization", unlocks: [work("harmonicDistrict")] }),
+  tech("heritage", 5, "crystalHarmony", ["openScholarship"], { crystals: 1.5, research: 6, diplomacy: 5 }, { age: "crystalRenaissance", lane: 1, unlocks: [work("crystalSpire")] }),
 ];
 
 const byId = new Map(TECHNOLOGIES.map((technology) => [technology.id, technology]));

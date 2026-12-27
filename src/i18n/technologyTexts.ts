@@ -101,6 +101,9 @@ const technologies: Record<TechId, TechText> = {
   summatProcessing: tech("Improved Summat Processing", "Cleaner batches, and refineries that never cool.", "The master of the works counts to ninety before opening the vessel. Nobody has asked what happens at eighty-nine."),
   industrialRefining: tech("Industrial Refining", "Many vessels, one rhythm.", "Night workers say the hall hums a minor third."),
   qualityControl: tech("Advanced Quality Control", "Every lot tested, sealed and signed.", "A foreign buyer once sent a lot back. It was found to be better than the label."),
+  genealogicalArchives: tech("Genealogical Archives", "Who is whose child, proved by seals and not by voices.", "The first archivist found out she was her own cousin's aunt."), monumentalGeometry: tech("Monumental Geometry", "Weights, angles and shadows, worked out before the first stone.", "The first model fell on a table. Nobody was hurt, except the table."),
+  provincialCodes: tech("Provincial Codes", "Local customs gathered, compared and made to live together.", "One valley had eleven laws about goats and none about murder."), openScholarship: tech("Open Scholarship", "Knowledge shared between temples, workshops and schools.", "The first public lecture lasted nine hours. Four people stayed."),
+  harmonicPlanning: tech("Harmonic Planning", "Cities drawn with wind, water and light as neighbours.", "The planner listened to an empty square for a week, then moved it."), crystalHarmony: tech("Crystal Harmony", "Crystal that answers crystal, across a room or across a realm.", "Two shards sang the same note. The room went very quiet."),
   commercialDistribution: tech("Commercial Distribution Networks", "Depots, seals and timetables that foreign buyers trust.", "The first timetable had a column for sandstorms."),
 };
 
@@ -117,6 +120,7 @@ const branches: Record<TechBranch, { name: string; text: string }> = {
   archaeology: { name: "Archaeology and Ancient Technology", text: "What the first builders knew. Needs discoveries." },
   architecture: { name: "Architecture and Cities", text: "Homes, prosperity and monuments." },
   space: { name: "Space and Far Exploration", text: "Sight, expeditions and prestige." },
+  heritage: { name: "Heritage of the Ages", text: "Knowledge that only a new age makes possible." },
 };
 
 const powers: Record<MilitaryPower, { name: string; text: string }> = {
@@ -197,6 +201,7 @@ const englishTechnologyTexts = {
     good: (name: string) => `New goods: ${name}`, transport: (name: string) => `New transport: ${name}`, work: (name: string) => `City work: ${name}`,
   },
   refusals: {
+    age: (name: string) => `This knowledge belongs to ${name}. The realm must reach that age first.`,
     known: "This technique is already known.", techs: (names: string) => `First learn ${names}.`, mystery: (name: string) => `First study ${name} on site.`,
     teamFull: "The research team is complete. Raise the Observatory to welcome more scholars.", unfound: "The mystery behind this technique has not been found yet. Explore the world.",
     teamBusy: "This person already has other duties.",

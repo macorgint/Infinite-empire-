@@ -1,3 +1,4 @@
+import { shareOf } from "@/core/ages/state";
 import { FOOD_PER_HEAD, WATER_PER_HEAD } from "@/core/economy/consumption";
 import { boonOf } from "@/core/empire/boons";
 import { clamp } from "@/core/realm/query";
@@ -132,7 +133,7 @@ function buildReport(campaign: Campaign, id: CityId): CityReport {
     const soil = isCrop ? 0.5 + work.soil / 200 : 1;
     const water = isCrop || workDefinition(work.type).water >= 8 ? waterShare : 1;
     const ground = work.type === "agriculturalEstate" && work.tile !== null ? 0.45 + atlas.ground.fertility[work.tile]! / 90 : 1;
-    const rate = work.paused ? 0 : staffing * (1 + (synergy + (category === "water" ? 0 : bonus)) / 100) * soil * water * ground * calm;
+    const rate = work.paused ? 0 : staffing * (1 + (synergy + (category === "water" ? 0 : bonus)) / 100) * soil * water * ground * calm * (isOwn ? shareOf(campaign, work.type) : 1);
     return { work, rate, staffing, synergy, soil, water, yields: Object.fromEntries((Object.entries(yields) as [ResourceId, number][]).map(([resource, amount]) => [resource, amount * work.level * rate])) };
   });
   const yields = { ...NOTHING };

@@ -1,3 +1,4 @@
+import { courtBoon } from "@/core/ages/state";
 import { techBoons } from "@/core/research/effects";
 import { technology } from "@/core/research/technologies";
 import type { Boons, Campaign, EmpireEffectId, KingdomId, MilitaryPower, TechId } from "@/core/types";
@@ -17,8 +18,8 @@ export function foreignBoons(techs: readonly TechId[]): Boons {
   return boons;
 }
 
-export const scienceOf = ({ realm, capital }: Pick<Campaign, "realm" | "capital">, id: KingdomId | null, effect: EmpireEffectId): number =>
-  id === null ? 0 : (id === realm.playerId ? capital.boons : foreignBoons(kingdomOf(realm, id).techs))[effect] ?? 0;
+export const scienceOf = ({ realm, capital, ages }: Pick<Campaign, "realm" | "capital"> & Partial<Pick<Campaign, "ages">>, id: KingdomId | null, effect: EmpireEffectId): number =>
+  id === null ? 0 : id === realm.playerId ? capital.boons[effect] ?? 0 : (foreignBoons(kingdomOf(realm, id).techs)[effect] ?? 0) + courtBoon({ ages }, id, effect);
 
 export const techsOf = ({ realm, research }: Pick<Campaign, "realm" | "research">, id: KingdomId): readonly TechId[] =>
   id === realm.playerId ? research.done.map((entry) => entry.id) : kingdomOf(realm, id).techs;

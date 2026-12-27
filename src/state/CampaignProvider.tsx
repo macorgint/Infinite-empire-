@@ -73,6 +73,7 @@ function openCampaign({ world, isMigrated, conversion, difficulty }: GameWorld):
   if (isMigrated) contents.push({ kind: "migrated", seed: world.seed });
   if (conversion) contents.push({ kind: "converted", seed: world.seed, isSaved: conversion === "saved" });
   if (saved?.isEnlarged) contents.push({ kind: "enlarged" });
+  if (saved?.isDeepened) contents.push({ kind: "deepened" });
   if (saved?.isEnlivened) contents.push({ kind: "enlivened" });
   if (saved?.isModernised) contents.push({ kind: "modernised" });
   if (saved?.isUpgraded) contents.push({ kind: "renewed" });

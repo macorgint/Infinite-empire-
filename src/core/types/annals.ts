@@ -1,6 +1,6 @@
 import type { LegacyId } from "./story";
 
-export type AnnalCategory = "dynastic" | "military" | "diplomacy" | "economy" | "construction" | "technology" | "political";
+export type AnnalCategory = "dynastic" | "military" | "diplomacy" | "economy" | "construction" | "technology" | "political" | "ages" | "marriages" | "succession" | "characters";
 
 /** Mesures de l'empire à un instant du règne. */
 export interface ReignMeasure {

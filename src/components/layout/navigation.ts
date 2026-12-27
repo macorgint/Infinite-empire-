@@ -7,7 +7,7 @@ export type NavGroupId = keyof typeof stageTexts.nav.groups;
 export const NAV_GROUPS: readonly { id: NavGroupId; views: readonly [ViewId, ...ViewId[]] }[] = [
   { id: "map", views: ["map"] },
   { id: "empire", views: ["capital", "provinces", "economy", "government"] },
-  { id: "dynasty", views: ["dynasty"] },
+  { id: "dynasty", views: ["dynasty", "ages"] },
   { id: "diplomacy", views: ["diplomacy"] },
   { id: "military", views: ["military", "war"] },
   { id: "technology", views: ["technology"] },

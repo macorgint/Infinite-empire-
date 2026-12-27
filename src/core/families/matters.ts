@@ -1,13 +1,20 @@
 import { WEEKS_PER_SEASON, weekOf } from "@/core/calendar";
 import { ATTRIBUTES } from "@/core/dynasty/attributes";
 import { dynastyRandom } from "@/core/dynasty/generation";
-import { everyone, isAlive, isRelative, reignOf, rulerOf, siblingsOf } from "@/core/dynasty/query";
+import { childrenOf, everyone, isAlive, isRelative, reignOf, rulerOf, siblingsOf } from "@/core/dynasty/query";
 import { changeOpinion } from "@/core/dynasty/relationships";
 import { changeStanding } from "@/core/dynasty/standing";
-import { ageAt, isAdult } from "@/core/dynasty/time";
+import { ADULT_AGE, WEEKS_PER_LIFE_YEAR, ageAt, isAdult } from "@/core/dynasty/time";
 import { affinity } from "@/core/dynasty/traits";
 import { missingFor, receive, spend } from "@/core/economy/inventory";
 import { note } from "@/core/journal";
+import { addMark, changeRepute } from "@/core/lineage/life";
+import { MIN_HOUSES, endHouse, founderFor, isFailing, raiseHouse } from "@/core/lineage/nobility";
+import { answerParentage, endAffair, exposeAffair, hush, openAffairs } from "@/core/lineage/secrets";
+import { withLineage } from "@/core/lineage/state";
+import { isVowKept } from "@/core/lineage/terms";
+import { bindTie } from "@/core/lineage/ties";
+import { activeUnions } from "@/core/lineage/unions";
 import { borderLands, kingdomOf, landsOf } from "@/core/realm/query";
 import { editLand } from "@/core/realm/edit";
 import { remember } from "@/core/realm/relations";
@@ -15,7 +22,7 @@ import type { Campaign, Character, CharacterId, FamilyMatter, KingdomId, MatterK
 import { bondBetween, rememberBond } from "./bonds";
 import { foreignClaims, rivalsOf } from "./claims";
 import { EDUCATION_PATHS, PATHS, educate } from "./education";
-import { changeFeud, changeStance, greatHouses, livingMembers, recordHouse } from "./houses";
+import { changeFeud, changeStance, editHouse, greatHouses, livingMembers, recordHouse } from "./houses";
 import { isCloseKin } from "./kin";
 import { wed } from "./matches";
 import { availableMentors } from "./mentors";
@@ -88,9 +95,87 @@ export const MATTER_CHOICES: Readonly<Record<MatterKind, readonly (MatterOutcome
     { id: "renounce", relation: 12, prestige: -4, opinions: { claimant: -14 } },
     { id: "ignore", relation: -2 },
   ],
+  secretRumour: [
+    { id: "confess", act: "reveal", legitimacy: 1 },
+    { id: "endIt", cost: { influence: 6 }, act: "endAffair", opinions: { other: -14 } },
+    { id: "payOff", cost: { gold: 220 }, act: "silence" },
+    { id: "ignore", standing: { person: -4 } },
+  ],
+  secretChild: [
+    { id: "acknowledge", cost: { influence: 8 }, act: "acknowledge", standing: { parent: 6 }, reputation: 2 },
+    { id: "legitimise", cost: { influence: 30, gold: 200 }, act: "legitimise", standing: { parent: 3 }, legitimacy: -3 },
+    { id: "deny", act: "deny", standing: { parent: -5 }, stances: [-14], legitimacy: 1 },
+    { id: "ignore", act: "silence", opinions: { child: -10 }, reputation: -2 },
+  ],
+  risingHouse: [
+    { id: "raise", cost: { influence: 18 }, act: "raiseHouse" },
+    { id: "reward", cost: { gold: 180 }, opinions: { founder: 16 }, standing: { founder: 5 } },
+    { id: "refuse", opinions: { founder: -14 }, legitimacy: 1 },
+    { id: "ignore", opinions: { founder: -6 } },
+  ],
+  fallingHouse: [
+    { id: "save", cost: { gold: 320, influence: 8 }, act: "saveHouse", stances: [22], opinions: { head: 16 } },
+    { id: "absorb", gain: { gold: 160 }, act: "endHouse", opinions: { head: -16 }, legitimacy: -1 },
+    { id: "ignore", act: "endHouse", opinions: { head: -8 } },
+  ],
+  brokenPromise: [
+    { id: "repay", cost: { gold: 260, influence: 12 }, act: "keepVow", stances: [4] },
+    { id: "explain", cost: { influence: 6 }, opinions: { person: -4 }, stances: [-3] },
+    { id: "ignore", opinions: { person: -6 } },
+  ],
+  foreignCustoms: [
+    { id: "embrace", prestige: 3, relation: 7, opinions: { spouse: 14 }, stances: [-9] },
+    { id: "blend", cost: { gold: 140 }, relation: 3, opinions: { spouse: 7 }, stances: [-1] },
+    { id: "refuse", relation: -6, opinions: { spouse: -16 }, stances: [7], legitimacy: 1 },
+    { id: "ignore", opinions: { spouse: -6 }, stances: [-2] },
+  ],
+  traditionalists: [
+    { id: "reassure", cost: { influence: 16 }, stances: [12], opinions: { head: 8 } },
+    { id: "oath", legitimacy: 4, relation: -6, acceptance: -4, stances: [5] },
+    { id: "dismiss", stances: [-16], opinions: { head: -14 }, prestige: 3, acceptance: 2 },
+    { id: "ignore", stances: [-7], legitimacy: -2 },
+  ],
+  forbiddenFriend: [
+    { id: "allow", bond: { reason: "friendship", points: 16 }, tie: "friend", stances: [9], opinions: { child: 10 } },
+    { id: "forbid", bond: { reason: "slight", points: -16 }, opinions: { child: -18 }, stances: [-4] },
+    { id: "listen", cost: { influence: 6 }, gain: { gold: 60 }, bond: { reason: "friendship", points: 4 }, opinions: { child: -8 }, legitimacy: 1 },
+    { id: "ignore", bond: { reason: "friendship", points: 7 } },
+  ],
+  comingOfAge: [
+    { id: "ceremony", cost: { gold: 160 }, opinions: { person: 14 }, standing: { person: 8 }, prestige: 3 },
+    { id: "journey", cost: { gold: 90, influence: 5 }, act: "journey", opinions: { person: 8 }, standing: { person: 4 } },
+    { id: "duty", standing: { person: 3 }, opinions: { person: -4 }, legitimacy: 1 },
+    { id: "ignore", opinions: { person: -9 } },
+  ],
+  inheritanceQuarrel: [
+    { id: "divide", cost: { gold: 320 }, bond: { reason: "reconciled", points: 18 }, opinions: { first: 4, second: 12 } },
+    { id: "eldest", bond: { reason: "succession", points: -14 }, opinions: { first: 12, second: -18 }, legitimacy: 2 },
+    { id: "arbitrate", cost: { influence: 14 }, bond: { reason: "reconciled", points: 8 } },
+    { id: "ignore", bond: { reason: "succession", points: -18 }, reputation: -2 },
+  ],
+  ageOfChange: [
+    { id: "explain", cost: { influence: 14 }, stances: [9], prestige: 2 },
+    { id: "push", gain: { influence: 10 }, stances: [-13], prestige: 5 },
+    { id: "slow", stances: [6], legitimacy: 3, prestige: -4 },
+    { id: "ignore", stances: [-7] },
+  ],
+  viceroyDemands: [
+    { id: "grant", cost: { gold: 320 }, acceptance: 11, relation: 5 },
+    { id: "confirmLaws", acceptance: 7, legitimacy: -3, relation: 3 },
+    { id: "refuse", acceptance: -11, legitimacy: 3, relation: -6 },
+    { id: "ignore", acceptance: -7 },
+  ],
+  unionUnrest: [
+    { id: "concede", cost: { influence: 20, gold: 200 }, acceptance: 15, relation: 4 },
+    { id: "garrison", cost: { gold: 260 }, acceptance: 5, relation: -9, reputation: -3 },
+    { id: "ignore", acceptance: -9 },
+  ],
 };
 
 type Draft = Pick<FamilyMatter, "cast"> & Partial<Pick<FamilyMatter, "houses" | "kingdomId">>;
+
+/** Maison la plus attachée aux usages : les nobles et le temple d'abord, la moins contente devant. */
+const keeperOfCustom = (families: Campaign["families"]) => greatHouses(families).filter(({ kind }) => kind === "noble" || kind === "religious").toSorted((a, b) => a.stance - b.stance || a.id.localeCompare(b.id))[0];
 
 /** Cherche la situation, dans la famille telle qu'elle est aujourd'hui. */
 const FINDERS: Readonly<Record<MatterKind, (campaign: Campaign, week: number) => Draft | null>> = {
@@ -155,9 +240,79 @@ const FINDERS: Readonly<Record<MatterKind, (campaign: Campaign, week: number) =>
     }
     return null;
   },
+  // Un bruit court : le trône peut encore choisir comment la cour l'apprendra.
+  secretRumour: (campaign, week) => {
+    const asked = campaign.families.matterLog.secretRumour;
+    const affair = openAffairs(campaign).find(({ rumour, known }) => known === null && rumour >= 58 && (asked === undefined || week - asked >= 2 * WEEKS_PER_SEASON));
+    return affair ? { cast: { person: affair.a, other: affair.b } } : null;
+  },
+  // Seule la découverte d'un enfant ouvre cette affaire.
+  secretChild: () => null,
+  risingHouse: (campaign, week) => {
+    const founder = founderFor(campaign, week);
+    return founder ? { cast: { founder: founder.id } } : null;
+  },
+  fallingHouse: (campaign) => {
+    if (greatHouses(campaign.families).length <= MIN_HOUSES) return null;
+    const house = greatHouses(campaign.families).find((candidate) => isFailing(candidate) && livingMembers(campaign, candidate).some(({ id }) => id === candidate.headId));
+    return house ? { cast: { head: house.headId }, houses: [house.id] } : null;
+  },
+  brokenPromise: (campaign, week) => {
+    const vow = campaign.lineage.vows.find((candidate) => candidate.houseId !== null && candidate.until - week <= MATTER_WEEKS + 1 && !isVowKept(campaign, candidate) && (campaign.families.matterLog.brokenPromise ?? -99) < candidate.until - MATTER_WEEKS - 2);
+    return vow ? { cast: { person: vow.characterId }, houses: [vow.houseId!] } : null;
+  },
+  foreignCustoms: ({ dynasty, families, lineage, realm }, week) => {
+    const marriage = lineage.marriages.find(({ partnerId, kingdomId, week: wedWeek }) => week - wedWeek >= 4 && week - wedWeek <= 45 && dynasty.characters[partnerId]?.deathWeek === null && kingdomOf(realm, kingdomId).culture !== kingdomOf(realm, realm.playerId).culture);
+    const house = keeperOfCustom(families);
+    return marriage && house ? { cast: { spouse: marriage.partnerId }, houses: [house.id], kingdomId: marriage.kingdomId } : null;
+  },
+  traditionalists: (campaign, week) => {
+    const { families, dynasty, lineage } = campaign;
+    const house = keeperOfCustom(families);
+    if (!house || house.stance >= 30 || dynasty.characters[house.headId]?.deathWeek !== null) return null;
+    const cause = activeUnions(campaign)[0] ?? lineage.marriages.find(({ isRoyal, week: wedWeek }) => isRoyal && week - wedWeek <= 60);
+    return cause ? { cast: { head: house.headId }, houses: [house.id], kingdomId: cause.kingdomId } : null;
+  },
+  forbiddenFriend: ({ dynasty, families, lineage }, week) => {
+    for (const { a, b, kind } of lineage.ties) {
+      if (kind !== "friend") continue;
+      for (const [child, friend] of [[a, b], [b, a]] as const) {
+        const person = dynasty.characters[child];
+        const house = greatHouses(families).find(({ members, stance }) => members.includes(friend) && stance < 0);
+        if (house && person?.royal && isAlive(person) && ageAt(person, week) <= 25 && dynasty.characters[friend]?.deathWeek === null) return { cast: { child, friend }, houses: [house.id] };
+      }
+    }
+    return null;
+  },
+  comingOfAge: ({ dynasty, families }, week) => {
+    const person = everyone(dynasty).find((one) => one.royal && isAlive(one) && one.id !== rulerOf(dynasty).id && isAdult(one, week) && ageAt(one, week) === ADULT_AGE && week - (families.matterLog.comingOfAge ?? -99) >= WEEKS_PER_LIFE_YEAR + 1);
+    return person ? { cast: { person: person.id } } : null;
+  },
+  inheritanceQuarrel: ({ dynasty }, week) => {
+    const past = dynasty.reigns.at(-2);
+    if (!past || past.end !== "death" || week - reignOf(dynasty).startWeek > WEEKS_PER_SEASON) return null;
+    const [first, second] = childrenOf(dynasty, past.rulerId).filter((child) => child.royal && isAlive(child) && isAdult(child, week));
+    return first && second ? { cast: { first: first.id, second: second.id } } : null;
+  },
+  ageOfChange: ({ ages, families, dynasty }, week) => {
+    const age = ages.log.at(-1)!;
+    const house = keeperOfCustom(families);
+    return ages.log.length > 1 && !age.inferred && week - age.week <= 14 && week > age.week && house && dynasty.characters[house.headId]?.deathWeek === null ? { cast: { elder: house.headId }, houses: [house.id] } : null;
+  },
+  viceroyDemands: (campaign) => {
+    const union = activeUnions(campaign).find(({ kind, acceptance }) => kind === "personal" && acceptance >= 25 && acceptance < 75);
+    return union ? { cast: { ruler: union.holderId }, kingdomId: union.kingdomId } : null;
+  },
+  unionUnrest: (campaign, week) => {
+    const union = activeUnions(campaign).find(({ acceptance }) => acceptance < 25);
+    return union && week - (campaign.families.matterLog.unionUnrest ?? -99) >= 2 * WEEKS_PER_SEASON ? { cast: { holder: union.holderId }, kingdomId: union.kingdomId } : null;
+  },
 };
-const ORDER: readonly MatterKind[] = ["disputedThrone", "foreignClaim", "siblingRivalry", "houseFeud", "coldMarriage", "unsuitableLove", "giftedChild", "merchantPower", "privilegeRequest", "elderCounsel"];
-const RARITY: Readonly<Partial<Record<MatterKind, number>>> = { giftedChild: 0.25, privilegeRequest: 0.08, merchantPower: 0.15, elderCounsel: 0.06, unsuitableLove: 0.12, siblingRivalry: 0.3, coldMarriage: 0.2, houseFeud: 0.2 };
+
+/** Affaires qui ne se reposent pas : chacune répond à un fait précis, qui ne se répète pas. */
+const PRECISE: ReadonlySet<MatterKind> = new Set(["disputedThrone", "secretRumour", "brokenPromise", "unionUnrest", "fallingHouse"]);
+const ORDER: readonly MatterKind[] = ["disputedThrone", "unionUnrest", "secretRumour", "inheritanceQuarrel", "brokenPromise", "foreignClaim", "comingOfAge", "traditionalists", "ageOfChange", "viceroyDemands", "foreignCustoms", "fallingHouse", "risingHouse", "forbiddenFriend", "siblingRivalry", "houseFeud", "coldMarriage", "unsuitableLove", "giftedChild", "merchantPower", "privilegeRequest", "elderCounsel"];
+const RARITY: Readonly<Partial<Record<MatterKind, number>>> = { giftedChild: 0.25, privilegeRequest: 0.08, merchantPower: 0.15, elderCounsel: 0.06, unsuitableLove: 0.12, siblingRivalry: 0.3, coldMarriage: 0.2, houseFeud: 0.2, risingHouse: 0.1, forbiddenFriend: 0.15, foreignCustoms: 0.3, traditionalists: 0.35, viceroyDemands: 0.2, ageOfChange: 0.5 };
 
 const headline = (campaign: Campaign, { cast, houses, kingdomId }: Draft): Record<string, string> => ({
   ...Object.fromEntries(Object.entries(cast).map(([role, id]) => [role, campaign.dynasty.characters[id]?.name ?? ""])),
@@ -171,7 +326,7 @@ function openMatter(campaign: Campaign, week: number): Campaign {
   if (families.matters.length >= MAX_MATTERS) return campaign;
   for (const kind of ORDER) {
     const last = families.matterLog[kind];
-    if ((last !== undefined && kind !== "disputedThrone" && week - last < MATTER_REST) || families.matters.some((matter) => matter.kind === kind)) continue;
+    if ((last !== undefined && !PRECISE.has(kind) && week - last < MATTER_REST) || families.matters.some((matter) => matter.kind === kind)) continue;
     if (RARITY[kind] !== undefined && !dynastyRandom(worldSeed, `matter-${kind}-${week}`).chance(RARITY[kind]!)) continue;
     const draft = FINDERS[kind](campaign, week);
     if (!draft) continue;
@@ -217,6 +372,10 @@ function applyChoice(campaign: Campaign, matter: FamilyMatter, choice: MatterOut
   }
   if (choice.relation && kingdomId) realm = remember(realm, realm.playerId, kingdomId, "event", choice.relation);
   next = { ...next, dynasty, families, realm };
+  for (const [role, points] of Object.entries(choice.standing ?? {})) if (cast[role]) next = changeRepute(next, cast[role], points);
+  if (choice.acceptance && kingdomId) next = withLineage(next, { unions: next.lineage.unions.map((union) => (union.kingdomId === kingdomId && union.ended === null ? { ...union, acceptance: Math.max(0, Math.min(100, union.acceptance + choice.acceptance!)) } : union)) });
+  if (choice.tie && first && second) next = bindTie(next, { a: first, b: second, kind: choice.tie, since: week, reason: choice.bond?.reason ?? "temper" });
+  next = applyAct(next, matter, choice.act, week);
   if (choice.act === "wed" && cast.person && cast.lover) {
     const [person, lover] = [dynasty.characters[cast.person], dynasty.characters[cast.lover]];
     if (person && lover && isAlive(person) && isAlive(lover) && !person.spouse && !lover.spouse) next = wed(rememberBond(next, person.id, lover.id, "romance", 24), { personId: person.id, partner: lover, houseId: houses[0] ?? null, kingdomId: null });
@@ -227,6 +386,25 @@ function applyChoice(campaign: Campaign, matter: FamilyMatter, choice: MatterOut
     if (land && !next.realm.lands[land]!.claims.includes(next.realm.playerId)) next = { ...next, realm: editLand(next.realm, land, { claims: [...next.realm.lands[land]!.claims, next.realm.playerId] }) };
   }
   return note(next, "bondChanged", { weight: 1, params: { matter: kind, choice: choice.id, ...headline(campaign, matter) }, link: { to: "view", view: "families" } });
+}
+
+/** Suites propres aux lignées : secrets, maisons, paroles et voyages. */
+function applyAct(campaign: Campaign, { kind, cast, houses }: FamilyMatter, act: MatterOutcome["act"], week: number): Campaign {
+  const affair = kind === "secretRumour" ? openAffairs(campaign).find(({ a, b }) => a === cast.person && b === cast.other) : undefined;
+  switch (act) {
+    case "reveal": return affair ? exposeAffair(campaign, affair.id, week, true) : campaign;
+    case "endAffair": return affair ? endAffair(campaign, affair.id) : campaign;
+    case "silence": return affair ? hush(campaign, { affairId: affair.id }, -45) : cast.child ? answerParentage(campaign, cast.child, "silenced") : campaign;
+    case "acknowledge": return cast.child ? answerParentage(campaign, cast.child, "acknowledged") : campaign;
+    case "legitimise": return cast.child ? answerParentage(campaign, cast.child, "legitimised") : campaign;
+    case "deny": return cast.child ? answerParentage(campaign, cast.child, "denied") : campaign;
+    case "raiseHouse": return cast.founder ? raiseHouse(campaign, cast.founder) : campaign;
+    case "endHouse": return houses[0] ? endHouse(campaign, houses[0]) : campaign;
+    case "saveHouse": return houses[0] ? { ...campaign, families: editHouse(campaign.families, houses[0], { prestige: campaign.families.houses[houses[0]]!.prestige + 14, influence: campaign.families.houses[houses[0]]!.influence + 8, wealth: campaign.families.houses[houses[0]]!.wealth + 220 }) } : campaign;
+    case "keepVow": return withLineage(campaign, { vows: campaign.lineage.vows.filter(({ characterId, houseId }) => characterId !== cast.person || houseId !== houses[0]) });
+    case "journey": return cast.person ? changeRepute(addMark(campaign, cast.person, "journey"), cast.person, 0, 6) : campaign;
+    default: return campaign;
+  }
 }
 
 /** Un maître de renom : la meilleure voie de l'enfant, le meilleur professeur libre, et une avance sur les autres. */

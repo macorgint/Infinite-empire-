@@ -3,7 +3,7 @@ import { noteTextsFr } from "./fr/noteTexts";
 import { live } from "./language";
 import type { ConcessionId } from "@/core/statecraft";
 import type { CrisisAnswer } from "@/core/intelligence";
-import type { AccordKind, AimId, BlocKind, Campaign, CovertMissionId, CityStage, SummatAffairId, SummatLaw, SummatPolicy, WorkId, ForeignReaction, GoodId, IncidentOutcome, JournalKind, MysteryId, MysteryStage, RouteEventId, SuccessionLaw, TaleId, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
+import type { AgeId, AccordKind, AimId, BlocKind, Campaign, CovertMissionId, CityStage, SummatAffairId, SummatLaw, SummatPolicy, WorkId, ForeignReaction, GoodId, IncidentOutcome, JournalKind, MysteryId, MysteryStage, RouteEventId, SuccessionLaw, TaleId, TechBranch, TechId, TraitId, TroubleId } from "@/core/types";
 import { aimSubject, aimTexts as a } from "./aimTexts";
 import { dynastyTexts } from "./dynastyTexts";
 import { explorationTexts as x } from "./explorationTexts";
@@ -22,14 +22,16 @@ import { intelligenceTexts as sp } from "./intelligenceTexts";
 import { tradeTexts } from "./tradeTexts";
 import { storyTexts as st } from "./storyTexts";
 import { formatNumber, formatSigned } from ".";
+import { ageTexts } from "./ageTexts";
+import { tellLineageNote } from "./describeLineage";
+import { fillNames } from "./fillNames";
 import { inText } from "./inText";
 
 const tr = tradeTexts.notes;
 
 const names = (params: Readonly<Record<string, string | number>>) => params as Readonly<Record<string, string>>;
 
-/** Remplit les noms d'un texte de récit. */
-export const fillNames = (template: string, values: Readonly<Record<string, string | number>>): string => template.replace(/\{(\w+)\}/g, (hole, key: string) => String(values[key] ?? hole));
+export { fillNames };
 
 export type Params = Readonly<Record<string, string | number>>;
 type Teller = (params: Params, campaign: Campaign) => string;
@@ -44,6 +46,8 @@ const signed = (value: string | number | undefined) => formatSigned(Number(value
 
 /** Une phrase par nouvelle des systèmes vivants. */
 const englishNotes: NoteTexts = {
+  // Ces deux lignes lisent des livres qui suivent déjà la langue.
+  ageReady: ({ age }) => fillNames(ageTexts.notes.ready, { age: ageTexts.ages[age as AgeId].name }), lineage: tellLineageNote,
   expeditionLeft: ({ name, goal, days }) => `${name} leaves ${CAPITAL_NAME} to ${x.goals[goal as keyof typeof x.goals].name.toLowerCase()}. Return expected in ${days} days.`,
   expeditionFound: ({ name, site }, campaign) => `${name} has found ${siteNameOf(campaign, String(site))}.`,
   expeditionBack: ({ name, tiles, sites, prestige, insight, relics }) => `${name} is back in ${CAPITAL_NAME}. ${x.summary(Number(tiles), Number(sites), Number(prestige), Number(insight))}${Number(relics) > 0 ? x.relicsFound(Number(relics)) : ""}`,

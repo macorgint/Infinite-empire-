@@ -7,7 +7,7 @@ import { planWeek } from "@/core/economy";
 import { refreshBoons } from "@/core/empire/boons";
 import { FIELD_KIT, checkExpedition, launchExpedition, listTargets, mineralIncome, planExpedition, relicsOf, settleMystery } from "@/core/exploration";
 import { MATTER_CHOICES, RICH_HOUSE, advanceMatters, answerMatter, greatHouses, wed } from "@/core/families";
-import { foreignMatch } from "@/core/families/matches";
+import { foreignMatches } from "@/core/families/matches";
 import { ME, fresh, world } from "@/core/realm/fixtures";
 import { openWars, relationFactors } from "@/core/realm";
 import { RELIC_INSIGHT, checkTech, completeTech, pathTo, studyRelic, TECHNOLOGIES } from "@/core/research";
@@ -126,13 +126,13 @@ describe("familles, commerce, science et politique", () => {
     const person = everyone(rich.dynasty).find(({ royal, deathWeek }) => royal && deathWeek === null)!;
     const single: Campaign = { ...rich, dynasty: { ...rich.dynasty, characters: { ...rich.dynasty.characters, [person.id]: { ...person, spouse: null } } } };
     const wanted = person.gender === "female" ? "male" : "female";
-    const kingdomId = Object.keys(rich.realm.kingdoms).find((id) => id !== ME && foreignMatch(single, id, wanted) !== null)!;
-    const partner = foreignMatch(single, kingdomId, wanted)!;
+    const kingdomId = Object.keys(rich.realm.kingdoms).find((id) => id !== ME && foreignMatches(single, id).some(({ gender }) => gender === wanted))!;
+    const partner = foreignMatches(single, kingdomId).find(({ gender }) => gender === wanted)!;
     expect(partner.gender).toBe(wanted);
     const joined = wed(single, { personId: person.id, partner, houseId: null, kingdomId });
     const total = (campaign: Campaign) => relationFactors(campaign, ME, kingdomId).reduce((sum, { points }) => sum + points, 0);
     expect(total(joined)).toBeGreaterThan(total(single));
-    expect(joined.realm.treaties).toEqual(single.realm.treaties);
+    expect(joined.realm.treaties.filter(({ kind }) => kind !== "marriage")).toEqual(single.realm.treaties.filter(({ kind }) => kind !== "marriage"));
   });
 });
 

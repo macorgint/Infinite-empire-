@@ -55,7 +55,8 @@ describe("vraies sauvegardes des versions 10 et 11", () => {
       expect(isModernised).toBe(true);
       for (const key of ["day", "stocks", "capital", "worldSeed", "journal"] as const) expect(campaign[key]).toEqual(old[key]);
       expect(campaign.research.done).toEqual(old.research.done);
-      expect(Object.keys(campaign.dynasty.characters)).toEqual(Object.keys(old.dynasty.characters));
+      // Personne ne disparaît ; deux maisons nouvelles arrivent avec les leurs.
+      expect(Object.keys(campaign.dynasty.characters)).toEqual(expect.arrayContaining(Object.keys(old.dynasty.characters)));
       expect(campaign.trade.routes.map(({ id }) => id)).toEqual(old.trade.routes.map(({ id }) => id));
       if (name.startsWith("v11")) {
         const city = ({ cities }: Campaign) => cities.list.map(({ id, name: called, homes }) => ({ id, called, homes }));
@@ -88,7 +89,13 @@ describe("vraies sauvegardes de la version 12", () => {
       expect([isEnlivened, isModernised]).toEqual([true, false]);
       // Les ouvrages s'écrivent sans leurs valeurs ordinaires ; tout le reste revient mot pour mot.
       const { cities, ...same } = Object.fromEntries(Object.entries(old).filter(([key]) => key !== "format")) as unknown as Campaign;
-      for (const [key, value] of Object.entries(same)) expect(campaign[key as keyof Campaign], key).toEqual(value);
+      const { dynasty, families, ...untouched } = same;
+      for (const [key, value] of Object.entries(untouched)) expect(campaign[key as keyof Campaign], key).toEqual(value);
+      // Les gens, les règnes et les maisons d'hier restent mot pour mot ; seules s'ajoutent les maisons de province et de savants.
+      expect(campaign.dynasty.characters).toMatchObject(dynasty.characters);
+      for (const key of ["house", "reigns", "court", "heirId", "chronicle"] as const) expect(campaign.dynasty[key], key).toEqual(dynasty[key]);
+      expect(campaign.families.houses).toMatchObject(families.houses);
+      expect(Object.keys(campaign.families.houses)).toHaveLength(Object.keys(families.houses).length + 2);
       expect(campaign.cities).toMatchObject(cities);
       expect(campaign.difficulty).toEqual({ id: "prince", changes: [] });
       expect(campaign.story).toMatchObject({ tales: [], event: null });

@@ -419,7 +419,7 @@ export type NewsKind =
   | "warDeclared" | "warJoined" | "peace" | "battleWon" | "battleLost" | "battleAbroad" | "siegeBegun" | "siegeLifted" | "landTaken" | "landLost" | "landTakenAbroad"
   | "landAnnexed" | "landAnnexedAbroad" | "treatySigned" | "treatyAbroad" | "treatyBroken" | "treatyEnded" | "offer" | "newRuler" | "successionCrisis" | "crisisOver"
   | "kingdomFell" | "vassalFreed" | "unrest" | "revolt" | "revoltCrushed" | "landSeceded" | "landIntegrated" | "governorNamed" | "governorPlot" | "factionWarning" | "factionCrisis"
-  | "factionCalm" | "factionDemand" | "troopsReady" | "relationsOpened" | "embassyOpened" | "embassyClosed" | "rivalryDeclared" | "laneOpened" | "councilCase" | "councilVerdict" | "summit" | "aidSent" | "siegeEnded" | "commanderFamed" | "claimInherited" | "routeProposed" | "armyArrived" | "armyStarving" | "workDone" | "reform" | "sacked" | "event" | "threatened" | "surveyed" | "cityFoundedAbroad";
+  | "factionCalm" | "factionDemand" | "troopsReady" | "relationsOpened" | "embassyOpened" | "embassyClosed" | "rivalryDeclared" | "laneOpened" | "councilCase" | "councilVerdict" | "summit" | "aidSent" | "siegeEnded" | "commanderFamed" | "claimInherited" | "routeProposed" | "armyArrived" | "armyStarving" | "workDone" | "reform" | "sacked" | "event" | "threatened" | "surveyed" | "cityFoundedAbroad" | "newAge" | "ageReaction" | "throneContested" | "crownsUnited" | "unionEnded";
 
 export interface NewsItem {
   id: string;

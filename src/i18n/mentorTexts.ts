@@ -60,6 +60,7 @@ const english = {
   },
   guide: { label: "First lessons", step: (count: number, all: number) => `Lesson ${count} of ${all}`, next: "Skip", carryOn: "Continue", stop: "Close the lessons", finish: "Finish" },
   hint: { label: "First time here", ok: "Understood", never: "Turn off these reminders" },
+  deepened: "Version 15 is here. The Ages of Nephar, noble houses with lands, a marriage registry and foreign crowns. Your realm keeps everything, and its age was read from what you have already built. Open Ages of Nephar to choose its institutions.",
   enlivened: "Version 13 is here. The Imperial Advisor, stories with lasting consequences, the Imperial Chronicle and three levels of difficulty. Your game continues as Prince, which keeps its rules. You can change that in the settings. Nothing you built was changed.",
   modernised: "Version 12 is here. One screen for every city, professions, a living model, blocs, Summat accords and agents. Nothing you built was changed.",
 };
@@ -115,6 +116,7 @@ export const mentorTexts = live(english, {
   },
   guide: { label: "Premières leçons", step: (count, all) => `Leçon ${count} sur ${all}`, next: "Passer", carryOn: "Continuer", stop: "Fermer les leçons", finish: "Terminer" },
   hint: { label: "Première visite", ok: "Compris", never: "Désactiver ces rappels" },
+  deepened: "La version 15 est là. Les Âges de Nephar, des maisons nobles avec leurs terres, un registre des mariages et des couronnes étrangères. Votre royaume garde tout, et son âge se lit dans ce que vous avez déjà bâti. Ouvrez les Âges de Nephar pour choisir ses institutions.",
   enlivened: "La version 13 est là. Le Conseil impérial, des récits aux conséquences durables, la Chronique impériale et trois niveaux de difficulté. Votre partie continue en Prince, qui garde ses règles. Vous pouvez le changer dans les paramètres. Rien de ce que vous avez bâti n'a changé.",
   modernised: "La version 12 est là. Un seul écran pour toutes les villes, des métiers, une maquette vivante, des blocs, des accords sur le Summat et des agents. Rien de ce que vous avez bâti n'a changé.",
 });

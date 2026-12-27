@@ -66,7 +66,7 @@ describe("arbre des techniques", () => {
 
 describe("prérequis", () => {
   it("n'ouvre au départ que les techniques sans condition", () => {
-    for (const { id, requires, mystery } of TECHNOLOGIES) expect(checkTech(fresh, id) === null).toBe(requires.length === 0 && !mystery);
+    for (const { id, requires, mystery, age } of TECHNOLOGIES) expect(checkTech(fresh, id) === null).toBe(requires.length === 0 && !mystery && !age);
     expect(startResearch(fresh, "crystalCells")).toEqual({ ok: false, refusal: { reason: "techs", missing: ["solarCollection"] } });
     expect(statusOfTech(learn(fresh, "solarCollection"), "crystalCells")).toBe("available");
   });

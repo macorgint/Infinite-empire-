@@ -45,7 +45,7 @@ describe("graines", () => {
    * augmenter `GENERATOR_VERSION`, puis mettre à jour l'empreinte.
    */
   it("garde l'empreinte de la version actuelle du générateur", () => {
-    expect(fingerprintWorld(worlds.get("KARU")!)).toMatchInlineSnapshot(`"FC7514A8-3910F8AB"`);
+    expect(fingerprintWorld(worlds.get("KARU")!)).toMatchInlineSnapshot(`"C64CD152-2BF0EA1A"`);
   });
 
   it("change nettement la géographie d'une graine à l'autre", () => {

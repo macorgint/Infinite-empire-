@@ -1,3 +1,5 @@
+export type * from "./ages";
+export type * from "./lineage";
 export type * from "./aims";
 export type * from "./atlas";
 export type * from "./civilization";

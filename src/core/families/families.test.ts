@@ -50,10 +50,10 @@ function family(): { campaign: Campaign; ids: Record<string, string> } {
 }
 
 describe("maisons", () => {
-  it("fonde cinq grandes maisons et reconnaît la maison royale sans copier personne", () => {
+  it("fonde sept grandes maisons et reconnaît la maison royale sans copier personne", () => {
     const houses = greatHouses(start.families);
-    expect(houses.map(({ kind }) => kind).toSorted()).toEqual(["merchant", "military", "noble", "political", "religious"]);
-    expect(new Set(houses.map(({ name }) => name)).size).toBe(5);
+    expect(houses.map(({ kind }) => kind).toSorted()).toEqual(["merchant", "military", "noble", "political", "provincial", "religious", "scholarly"]);
+    expect(new Set(houses.map(({ name }) => name)).size).toBe(7);
     for (const house of houses) {
       expect(livingMembers(start, house).length).toBeGreaterThanOrEqual(5);
       expect(characterOf(start.dynasty, house.headId).deathWeek).toBeNull();
@@ -190,8 +190,8 @@ describe("éducation", () => {
   const { campaign, ids } = family();
   const pupil = ids.little!;
 
-  it("propose sept voies et n'accepte que les enfants de la maison", () => {
-    expect(EDUCATION_PATHS).toHaveLength(7);
+  it("propose neuf voies et n'accepte que les enfants de la maison", () => {
+    expect(EDUCATION_PATHS).toHaveLength(9);
     expect(educate(campaign, ids.brother!, "military", null)).toEqual({ ok: false, refusal: { reason: "notPupil" } });
     expect(educate(campaign, pupil, "military", "personne")).toEqual({ ok: false, refusal: { reason: "mentor" } });
     const [mentor] = availableMentors(campaign, pupil);

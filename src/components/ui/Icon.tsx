@@ -27,6 +27,7 @@ export type IconName =
   | "scroll"
   | "heart"
   | "mind"
+  | "crown"
   | "gear";
 
 const soft = { fill: "currentColor", fillOpacity: 0.28 };
@@ -34,6 +35,18 @@ const solid = { fill: "currentColor", stroke: "none" };
 
 /** Pictogrammes provisoires, tracés dans un carré de 24 × 24. */
 const PATHS: Record<IconName, ReactNode> = {
+  ages: (
+    <>
+      <path d="M3 20h18M5 20v-5h4v5M10 20V10h4v10M15 20V5h4v15" {...soft} />
+      <path d="M3 20h18M5 20v-5h4v5M10 20V10h4v10M15 20V5h4v15M17 2v3" />
+    </>
+  ),
+  crown: (
+    <>
+      <path d="M4 17 3 7l5 4 4-6 4 6 5-4-1 10Z" {...soft} />
+      <path d="M4 17 3 7l5 4 4-6 4 6 5-4-1 10ZM4 20h16" />
+    </>
+  ),
   exploration: (
     <>
       <circle cx="12" cy="12" r="9" {...soft} />

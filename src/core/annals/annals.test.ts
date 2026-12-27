@@ -52,7 +52,7 @@ describe("l'historien", () => {
     }
   });
 
-  it("classe chaque page, et les sept rayons servent", () => {
+  it("classe chaque page, et tous les rayons servent", () => {
     const used = new Set(sagas.flatMap(({ campaign }) => chronicleOf(campaign).map(categoryOf)));
     expect([...used].sort()).toEqual([...ANNAL_CATEGORIES].sort());
   });

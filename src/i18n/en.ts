@@ -51,6 +51,7 @@ const views: Record<ViewId, { label: string; title: string; subtitle: string }> 
   war: { label: "War", title: "War Room", subtitle: "Wars, sieges and terms of peace" },
   diplomacy: { label: "Diplomacy", title: "Foreign Courts", subtitle: "Oaths, rivals and trading partners" },
   government: { label: "Government", title: "Government", subtitle: "Factions, council and governors" },
+  ages: { label: "Ages of Nephar", title: "Ages of Nephar", subtitle: "Where the civilization stands in its own history" },
   chronicle: { label: "Imperial Chronicle", title: "Imperial Chronicle", subtitle: "What each reign leaves behind" },
 };
 

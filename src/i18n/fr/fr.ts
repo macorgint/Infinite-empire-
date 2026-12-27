@@ -34,6 +34,7 @@ export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" |
     war: { label: "Guerre", title: "Salle de guerre", subtitle: "Guerres, sièges et conditions de paix" },
     diplomacy: { label: "Diplomatie", title: "Cours étrangères", subtitle: "Serments, rivaux et partenaires commerciaux" },
     government: { label: "Gouvernement", title: "Gouvernement", subtitle: "Factions, conseil et gouverneurs" },
+    ages: { label: "Âges de Nephar", title: "Âges de Nephar", subtitle: "Où en est la civilisation dans sa propre histoire" },
     chronicle: { label: "Chronique impériale", title: "Chronique impériale", subtitle: "Ce que chaque règne laisse derrière lui" },
   },
   regions: {

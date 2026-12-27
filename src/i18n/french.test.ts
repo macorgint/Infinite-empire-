@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatNumber, t } from ".";
+import { ageTexts } from "./ageTexts";
+import { lineageTexts } from "./lineageTexts";
 import { aimTexts } from "./aimTexts";
 import { annalTexts } from "./annalTexts";
 import { cityViewTexts } from "./cityViewTexts";
@@ -19,7 +21,7 @@ import { storyTexts } from "./storyTexts";
 import { summatTexts } from "./summatTexts";
 import { workforceTexts } from "./workforceTexts";
 
-const BOOKS = { t, aimTexts, annalTexts, counselTexts, difficultyTexts, storyTexts, cityViewTexts, courtTexts, covertTexts, decisionTexts, grandTexts, intelligenceTexts, mentorTexts, settingsTexts, stageTexts, statecraftTexts, summatTexts, workforceTexts };
+const BOOKS = { t, ageTexts, lineageTexts, aimTexts, annalTexts, counselTexts, difficultyTexts, storyTexts, cityViewTexts, courtTexts, covertTexts, decisionTexts, grandTexts, intelligenceTexts, mentorTexts, settingsTexts, stageTexts, statecraftTexts, summatTexts, workforceTexts };
 
 /** Toutes les phrases d'un livre, avec leur chemin. */
 function phrases(book: object, path: string, found = new Map<string, string>()): Map<string, string> {

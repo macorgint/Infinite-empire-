@@ -1,3 +1,5 @@
+import { FIRST_AGE, beginAges } from "@/core/ages";
+import { NO_LINEAGE, beginLineage } from "@/core/lineage";
 import { DEFAULT_DIFFICULTY, beginAt, changeDifficulty, startingStocks } from "@/core/difficulty";
 import { createDynasty } from "@/core/dynasty";
 import { createEconomy } from "@/core/economy";
@@ -25,7 +27,7 @@ import type { Building, BuildingType, Campaign, CapitalLand, DifficultyId, Provi
 import { createWorldIndex } from "@/core/world";
 import { modernise } from "./migrations/v12";
 
-export const CAMPAIGN_FORMAT = 10;
+export const CAMPAIGN_FORMAT = 11;
 
 /** Ce que possède le joueur au premier jour, dans tous les mondes. */
 export const STARTING_EMPIRE: {
@@ -96,9 +98,11 @@ export function startCampaign(world: World, difficulty: DifficultyId = DEFAULT_D
     intelligence: NO_INTELLIGENCE,
     story: NO_STORY,
     annals: NO_ANNALS,
+    ages: FIRST_AGE,
+    lineage: NO_LINEAGE,
     counsel: NO_COUNSEL,
     mentor: NEW_MENTOR,
   } satisfies Omit<Campaign, "realm" | "exploration">;
   const campaign: Omit<Campaign, "realm"> = { ...base, exploration: unexplored(base) };
-  return modernise(beginExploration(settleWorld({ ...campaign, realm: createRealm(world, campaign, 0) })));
+  return beginAges(beginLineage(modernise(beginExploration(settleWorld({ ...campaign, realm: createRealm(world, campaign, 0) })))));
 }

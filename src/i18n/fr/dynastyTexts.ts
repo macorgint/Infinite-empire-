@@ -43,6 +43,10 @@ export const dynastyTextsFr: DynastyTexts = {
     manipulative: { name: "Manipulation", text: "Détient toujours une faveur que l'on doit.", tradeOff: "Personne ne croit longtemps à un sourire." },
     honourable: { name: "Honneur", text: "Une parole donnée est tenue, et cela se sait.", tradeOff: "Refuse les petits arrangements qui font l'influence." },
     vengeful: { name: "Rancune", text: "Peu de gens osent gaspiller le trésor.", tradeOff: "Les vieux torts durent deux fois plus longtemps." },
+    courageous: { name: "Courage", text: "Les troupes suivent un trône qui ne recule pas.", tradeOff: "Les frais de guerre ne reculent pas non plus." }, scholarly: { name: "Érudition", text: "La recherche avance plus vite avec des livres sur le trône.", tradeOff: "Les audiences commencent en retard." },
+    sociable: { name: "Sociabilité", text: "On quitte toujours le palais de bonne humeur.", tradeOff: "On le quitte aussi le ventre plein." }, reserved: { name: "Réserve", text: "Peu de mots, peu d'erreurs.", tradeOff: "Peu d'amis dans la foule." },
+    romantic: { name: "Romantisme", text: "L'affection vient facilement, et les poèmes avec elle.", tradeOff: "Les rumeurs aussi." }, stubborn: { name: "Obstination", text: "Une décision prise reste prise.", tradeOff: "Une erreur aussi." },
+    calm: { name: "Calme", text: "La panique s'arrête à la porte du palais.", tradeOff: "L'urgence aussi, parfois." }, proud: { name: "Fierté", text: "Le nom de la maison se porte haut.", tradeOff: "Les excuses ne se portent nulle part." },
   },
   bonuses: {
     revenue: (amount) => `${amount} % d'impôts et de commerce`, food: (amount) => `${amount} % de nourriture`, craft: (amount) => `${amount} % de pierre et de crystal`, upkeep: (amount) => `${amount} % d'entretien`, building: (amount) => `${amount} % sur le coût des travaux`, monuments: (amount) => `${amount} % sur le coût des bâtiments royaux et des infrastructures`,

@@ -6,7 +6,7 @@ export type JournalTopic = "exploration" | "family" | "technology" | "trade" | "
 
 /** Écran où une nouvelle se lit en détail. */
 export type JournalLink =
-  | { to: "view"; view: "exploration" | "technology" | "trade" | "covert" | "families" | "dynasty" | "chronicle" | "spies" | "blocs" }
+  | { to: "view"; view: "exploration" | "technology" | "trade" | "covert" | "families" | "dynasty" | "chronicle" | "spies" | "blocs" | "ages" }
   | { to: "tile"; id: TileId }
   | { to: "land"; id: ProvinceId }
   | { to: "person"; id: CharacterId }
@@ -33,6 +33,8 @@ export type JournalKind =
   | "agentRecruited" | "spyReport" | "spyCrisis" | "crisisClosed" | "foreignPlot" | "foreignPlotDone" | "agentFreed" | "agentLost"
   // Récits
   | "taleFaded" | "courtTale"
+  // Âges et lignées : `params.event` dit lequel.
+  | "ageReady" | "lineage"
   // Suivi
   | "goalMet"
   // Nouvelles déjà racontées par la chronique de la maison ou par le royaume : `ref` en garde l'identifiant.

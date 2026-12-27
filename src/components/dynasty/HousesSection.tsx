@@ -84,6 +84,7 @@ function HouseCard({ house }: { house: House }) {
 }
 
 const CRESTS = {
+  provincial: "M7 30c6-8 20-8 26 0M20 24V9M20 13c-5 0-7-2-7-6 5 0 7 2 7 6Zm0 5c5 0 7-2 7-6-5 0-7 2-7 6Z", scholarly: "M20 11c-4-3-9-3-13-1v19c4-2 9-2 13 1 4-3 9-3 13-1V10c-4-2-9-2-13 1Zm0 0v19", rising: "M7 30h26M11 30a9 9 0 0 1 18 0M20 8v7M10 13l4 5M30 13l-4 5",
   royal: "M20 6 30 14 26 32H14L10 14Z", noble: "M8 32V16l12-9 12 9v16Zm7 0V20h10v12", political: "M10 8h20v24H10Zm4 6h12M14 19h12M14 24h8", merchant: "M7 27c5-12 21-12 26 0ZM14 27v5m12-5v5M20 9v8",
   military: "M20 6v22M13 28h14M20 6l5 7M20 6l-5 7M12 33h16", religious: "M20 7a7 7 0 1 1 0 14 7 7 0 0 1 0-14ZM20 21v12M12 33h16",
 } as const;
