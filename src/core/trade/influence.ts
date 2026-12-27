@@ -67,7 +67,7 @@ export function judgeCustoms(campaign: Campaign): Campaign {
 export const LEVERAGE_FROM = 35;
 const LEVERAGE_REST = 180;
 export type LeverageRefusal = { reason: "independentKingdom" } | { reason: "pressedRecently" } | { reason: "atWarTrade" } | { reason: "embargoStands" };
-/** Ce qu'un royaume dépendant céderait, plutôt que de perdre les marchandises de Memphis. */
+/** Ce qu'un royaume dépendant céderait, plutôt que de perdre les marchandises de Memses. */
 export const leverageGain = (campaign: Campaign, kingdomId: KingdomId): number => Math.round((80 + dependenceOf(campaign, kingdomId) * 3) / 10) * 10;
 export function checkLeverage(campaign: Campaign, kingdomId: KingdomId): LeverageRefusal | null {
   const { trade, realm, day } = campaign;
@@ -87,7 +87,7 @@ export function pressKingdom(campaign: Campaign, kingdomId: KingdomId): { ok: tr
   return { ok: true, campaign: note(next, "leverageUsed", { weight: 2, tone: "good", params: { kingdom: kingdomOf(realm, kingdomId).name, gold }, link: { to: "kingdom", id: kingdomId } }) };
 }
 
-/** Refuse, ou rend, les marchandises de Memphis à un royaume. */
+/** Refuse, ou rend, les marchandises de Memses à un royaume. */
 export function toggleEmbargo(campaign: Campaign, kingdomId: KingdomId): Campaign {
   const { realm, trade } = campaign;
   if (!foreignKingdoms(realm).some(({ id }) => id === kingdomId)) return campaign;

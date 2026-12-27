@@ -36,7 +36,7 @@ export const explorationTextsFr: ExplorationTexts = {
     },
     ancientEngine: {
       name: "La Machine tiède", rumour: "Les caravanes évitent un lieu où le sol reste tiède toute la nuit.",
-      located: "Une machine de pierre noire et de cristal tire encore la chaleur des profondeurs. Personne ne sait pour qui.", investigated: "La machine change la chaleur de la terre en un courant régulier. La plupart de ses canaux sont intacts.", recovered: "Un régulateur et trois conducteurs ont été rapportés, intacts. Ils ouvrent les études d'énergie.",
+      located: "Une machine de pierre noire et de crystal tire encore la chaleur des profondeurs. Personne ne sait pour qui.", investigated: "La machine change la chaleur de la terre en un courant régulier. La plupart de ses canaux sont intacts.", recovered: "Un régulateur et trois conducteurs ont été rapportés, intacts. Ils ouvrent les études d'énergie.",
       choices: { exploit: { name: "Réveiller la machine", text: "Son courant alimente les raffineries." }, preserve: { name: "La laisser dormir", text: "Sa chaleur reste une merveille partagée par tous." }, study: { name: "En prendre la mesure", text: "Comprendre le principe avant d'utiliser la machine." } },
       settled: { exploit: `La Machine tiède alimente désormais les raffineries de ${CAPITAL_NAME}.`, preserve: "La machine dort sous bonne garde, tiède comme toujours.", study: `Le principe de la machine est enseigné à ${CAPITAL_NAME}.` },
     },
@@ -49,7 +49,7 @@ export const explorationTextsFr: ExplorationTexts = {
     silentMonument: {
       name: "La Réponse inachevée", rumour: "Des voyageurs décrivent un monument qui, un jour par an, ne projette aucune ombre à midi.",
       located: "Une vaste structure se dresse seule, alignée sur rien que les astronomes sachent nommer.", investigated: "Le monument marque des distances. Des lignes gravées dans sa base désignent des lieux bien au-delà des routes connues.", recovered: `Les relevés de toutes ses lignes ont été posés côte à côte à ${CAPITAL_NAME}. Le monument attend votre décision.`,
-      choices: { exploit: { name: "Exploiter l'anneau extérieur", text: "De belles pierres et des incrustations de cristal." }, preserve: { name: "Le déclarer sacré", text: "Tout l'empire reconnaît le signe." }, study: { name: "Lire ses distances", text: "Ses lignes guident chaque expédition à venir." } },
+      choices: { exploit: { name: "Exploiter l'anneau extérieur", text: "De belles pierres et des incrustations de crystal." }, preserve: { name: "Le déclarer sacré", text: "Tout l'empire reconnaît le signe." }, study: { name: "Lire ses distances", text: "Ses lignes guident chaque expédition à venir." } },
       settled: { exploit: `L'anneau extérieur se dresse maintenant dans les murs de ${CAPITAL_NAME}.`, preserve: "La Réponse inachevée est une terre sacrée.", study: "Les explorateurs se guident désormais sur les lignes du monument." },
     },
     sealedArchive: {

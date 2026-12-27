@@ -6,7 +6,7 @@ export type UnitRole = "line" | "guard" | "ranged" | "shock" | "swift" | "scouti
 export type UnitCategory = "standard" | "professional" | "royal" | "specialised";
 export const UNIT_CATEGORIES: readonly UnitCategory[] = ["standard", "professional", "royal", "specialised"];
 
-/** Installations militaires d'un royaume, de 0 à 4. Memphis les doit à ses bâtiments ; les autres, à leur capitale. */
+/** Installations militaires d'un royaume, de 0 à 4. Memses les doit à ses bâtiments ; les autres, à leur capitale. */
 export interface Facilities {
   training: number;
   workshop: number;

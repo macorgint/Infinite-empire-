@@ -1,8 +1,8 @@
 # Infinite Empire
 
 Jeu web 2D de grande stratégie et de gestion dynastique, dans l'ancienne civilisation fictive de Nephar.
-Le joueur commence avec une seule province, Memphis, et y développe sa capitale, son économie et sa dynastie, jour après jour.
-Autour de Memphis, des royaumes gouvernés par de vrais souverains commercent, s'allient et se font la guerre.
+Le joueur commence avec une seule province, Memses, et y développe sa capitale, son économie et sa dynastie, jour après jour.
+Autour de Memses, des royaumes gouvernés par de vrais souverains commercent, s'allient et se font la guerre.
 
 ## Technologies
 
@@ -35,7 +35,7 @@ Pour essayer la version de production : `npm run build`, puis `npm start`.
 
 Dans la page, vérifiez que :
 
-1. la carte apparaît, centrée sur Memphis ;
+1. la carte apparaît, centrée sur Memses ;
 2. glisser à la souris ou au doigt déplace la carte ;
 3. la molette, le pincement et les boutons + et − changent le zoom ;
 4. un clic sur une ville, une province, une armée ou une route ouvre son panneau à droite, avec les ordres possibles ;
@@ -82,7 +82,7 @@ Dans la page, vérifiez que :
 45. « Economic », puis « Summ & crystals » : seules quelques terres portent le Summ, et un champ ne se pose pas ailleurs ;
 46. « Trade », puis « Summat industry » : recette, cristaux, politique, lois étrangères et acheteurs ;
 47. une nouvelle partie s'ouvre sur l'accueil : langue, dix leçons ou exploration libre ;
-48. « Empire » : Memphis et chaque ville partagent « Overview », « Construction », « Workforce » et « City Builder » ;
+48. « Empire » : Memses et chaque ville partagent « Overview », « Construction », « Workforce » et « City Builder » ;
 49. « Construction » : une fiche montre chaque condition, remplie ou non, et le chemin vers ce qui manque ;
 50. « City Builder » : un chantier lancé paraît sur la maquette, et un bâtiment touché ouvre sa fiche ;
 51. « Workforce » : encourager un métier ou donner la priorité à un bâtiment change les postes pourvus ;
@@ -208,7 +208,7 @@ Les voisins suivent les mêmes coûts et les mêmes règles que le joueur. Tout 
 `simulation.test.ts` les fait régner 162 semaines dans trois mondes et contrôle chaque semaine que l'état reste cohérent.
 
 **Anciennes parties** : une sauvegarde d'avant les royaumes garde sa ville, son économie et sa dynastie. Le monde politique y est ajouté
-à partir de la carte déjà enregistrée, et Memphis reste la capitale.
+à partir de la carte déjà enregistrée, et Memses reste la capitale.
 
 ## La civilisation vivante
 
@@ -278,7 +278,7 @@ unités, commandants, batailles, routes, savoir des royaumes), sauvegardes, puis
 | Passage des anciennes parties | `src/core/campaign/migrations/v10.ts` |
 | Textes | `grandTexts.ts`, `courtTexts.ts`, `stageTexts.ts` dans `src/i18n/` |
 
-**Aucune route au départ** : une nouvelle partie n'a aucune route de commerce, ni à Memphis ni entre les autres royaumes.
+**Aucune route au départ** : une nouvelle partie n'a aucune route de commerce, ni à Memses ni entre les autres royaumes.
 Le joueur trace les siennes. Les royaumes n'en ouvrent entre eux que plus tard, quand un manque, un surplus ou une amitié le justifie.
 
 **Anciennes parties** : une sauvegarde de la version 9 garde tout. Une copie d'avant la conversion reste dans

@@ -166,7 +166,7 @@ export interface Campaign {
   roads: Roads;
   /** Du Summ au Summat : politique, lois étrangères, acheteurs et affaires. */
   industry: Industry;
-  /** Métiers de Memphis, métiers encouragés et ordre de service. */
+  /** Métiers de Memses, métiers encouragés et ordre de service. */
   workforce: Workforce;
   /** Blocs, accords de Summat et suspensions d'exportation. */
   statecraft: Statecraft;

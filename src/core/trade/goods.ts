@@ -25,7 +25,7 @@ export const GOOD_CLASSES: readonly GoodClass[] = ["basic", "processed", "luxury
 export const isBasic = (id: GoodId): id is BasicGood => (TRADE_GOODS as readonly GoodId[]).includes(id);
 export const ADVANCED_GOODS = GOOD_IDS.filter((id): id is AdvancedGood => !isBasic(id));
 
-/** Les marchands de Memphis achètent sans voyage ni risque, mais moins cher que l'étranger. */
+/** Les marchands de Memses achètent sans voyage ni risque, mais moins cher que l'étranger. */
 export const HOME_SHARE = 0.78;
 
 /** Ce qu'un atelier fabrique en une semaine, et ce qu'il consomme. */

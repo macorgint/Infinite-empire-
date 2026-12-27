@@ -15,7 +15,7 @@ import { ModelTab } from "./ModelTab";
 import { OverviewTab } from "./OverviewTab";
 import { WorkforceTab } from "./WorkforceTab";
 
-/** Une ville de l'empire, Memphis comprise, réduite à ce que son choix demande. */
+/** Une ville de l'empire, Memses comprise, réduite à ce que son choix demande. */
 interface CityEntry { id: CityId; name: string; people: number }
 export const cityEntries = (campaign: Campaign): readonly CityEntry[] => [
   { id: memsesId(campaign), name: campaign.atlas.sites[memsesId(campaign)]!.name, people: Math.round(campaign.capital.population) },
@@ -23,7 +23,7 @@ export const cityEntries = (campaign: Campaign): readonly CityEntry[] => [
 ];
 
 /**
- * Toutes les villes se gèrent ici, de la même façon. Memphis n'y a rien de particulier, sauf ce que son rang
+ * Toutes les villes se gèrent ici, de la même façon. Memses n'y a rien de particulier, sauf ce que son rang
  * de capitale lui donne : ses bâtiments royaux et son agrandissement.
  */
 export function CityView() {

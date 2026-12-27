@@ -28,7 +28,7 @@ export function transferLand(campaign: Campaign, landId: ProvinceId, to: Kingdom
   const land = landOf(campaign.realm, landId);
   const { playerId } = campaign.realm;
   const from = land.ownerId;
-  // Memphis ne change jamais de mains : la partie peut mal tourner, elle ne peut pas finir.
+  // Memses ne change jamais de mains : la partie peut mal tourner, elle ne peut pas finir.
   if (from === to || isPlayerSeat(campaign, landId)) return campaign;
   const { stability, integration, alarm, damage } = WELCOME[how];
   let next = land.governorId ? releaseOfficer(withRealm(campaign, editLand(campaign.realm, landId, { governorId: null })), land.governorId) : campaign;
@@ -106,12 +106,12 @@ export function occupy(campaign: Campaign, landId: ProvinceId, by: KingdomId, vi
   }));
 }
 
-/** Part des réserves que l'ennemi emporte quand Memphis ouvre ses portes. */
+/** Part des réserves que l'ennemi emporte quand Memses ouvre ses portes. */
 const RANSOM = 0.3;
 /** Semaines pendant lesquelles aucun ennemi ne revient assiéger une ville déjà rançonnée. */
 export const RANSOM_PEACE = 16;
 
-/** Memphis est tombée : elle paie une rançon et reste libre. C'est grave, et on s'en relève. */
+/** Memses est tombée : elle paie une rançon et reste libre. C'est grave, et on s'en relève. */
 export function ransomCapital(campaign: Campaign, by: KingdomId): Campaign {
   const week = thisWeek(campaign);
   const { stocks, realm, capital } = campaign;

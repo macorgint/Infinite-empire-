@@ -58,7 +58,7 @@ export const GUARD_IDS = Object.keys(GUARDS) as GuardId[];
 /* ---------- Trajets ---------- */
 
 const pathCache = new WeakMap<Atlas, Map<string, readonly number[] | null>>();
-/** Chemin jusqu'à une ville, depuis Memphis ou une autre ville de l'empire : il suit les vraies routes de la carte. `quiet` évite les routes et les provinces d'un royaume. */
+/** Chemin jusqu'à une ville, depuis Memses ou une autre ville de l'empire : il suit les vraies routes de la carte. `quiet` évite les routes et les provinces d'un royaume. */
 export function pathTo({ atlas }: Pick<Campaign, "atlas">, siteId: SettlementId, quiet = false, originId: SettlementId | null = null): readonly number[] | null {
   const paths = pathCache.get(atlas) ?? new Map<string, readonly number[] | null>();
   pathCache.set(atlas, paths);
@@ -97,7 +97,7 @@ export function roadRisk(campaign: Campaign, siteId: SettlementId, path: readonl
 
 export interface RouteOrder {
   name?: string | null;
-  /** Ville de départ dans l'empire ; Memphis sinon. */
+  /** Ville de départ dans l'empire ; Memses sinon. */
   originId?: SettlementId | null;
   siteId: SettlementId;
   exports: Load | null;
@@ -123,9 +123,9 @@ export interface RoutePlan {
   fees: number;
   transport: number;
   purchases: number;
-  /** Ce que vaudraient à Memphis les marchandises emportées. */
+  /** Ce que vaudraient à Memses les marchandises emportées. */
   goodsCost: number;
-  /** Ce que coûteraient à Memphis les marchandises rapportées. */
+  /** Ce que coûteraient à Memses les marchandises rapportées. */
   importValue: number;
   upkeep: number;
   /** Tout compté, marchandises comprises. */
@@ -155,7 +155,7 @@ function purchaseOf(campaign: Campaign, order: Pick<RouteOrder, "siteId" | "merc
   return lotValue(campaign, order.siteId, load, "buy", { skill: skillOf(campaign, order.merchantId) });
 }
 
-/** Ce qu'un lot vaut sans voyage : ce que Memphis en donnerait, ou ce qu'il y coûterait. */
+/** Ce qu'un lot vaut sans voyage : ce que Memses en donnerait, ou ce qu'il y coûterait. */
 export const homeWorth = (load: Load | null, side: "sell" | "buy"): number => (load ? Math.round(CATALOGUE[load.good].value * load.quantity * (isBasic(load.good) ? (side === "sell" ? 1 - SPREAD : 1 + SPREAD) : HOME_SHARE)) : 0);
 
 /** Trajet d'une route commerciale : la route déjà posée, ou le meilleur chemin. */
@@ -211,7 +211,7 @@ export function orderCapacity(campaign: Campaign, order: Pick<RouteOrder, "trans
 /** Quantité qu'un convoi de cette charge peut porter. */
 export const fitting = (capacity: number, good: Load["good"]): number => Math.floor(capacity / CATALOGUE[good].bulk);
 
-/** Villes de l'empire d'où une route peut partir, en plus de Memphis. */
+/** Villes de l'empire d'où une route peut partir, en plus de Memses. */
 export const homeTowns = (campaign: Campaign) => knownMarkets(campaign).filter(({ id }) => marketOwner(campaign, id) === campaign.realm.playerId);
 /** Part d'un trajet, en pour cent, déjà posée sur une vraie route. */
 export const roadShare = ({ atlas }: Pick<Campaign, "atlas">, path: readonly number[]): number => Math.round((path.filter((tile) => atlas.roads[tile]).length / path.length) * 100);
@@ -331,7 +331,7 @@ export const countTrade = (campaign: Campaign, amounts: Partial<Record<WeekKey, 
   return { ...campaign, trade: { ...campaign.trade, week } };
 };
 
-/** Charge et envoie une caravane qui attend. Si quelque chose manque, elle reste à Memphis et dit pourquoi. */
+/** Charge et envoie une caravane qui attend. Si quelque chose manque, elle reste à Memses et dit pourquoi. */
 export function depart(campaign: Campaign, id: string): Campaign {
   const route = routeOf(campaign, id);
   const hold = (waiting: CaravanRoute["waiting"]) => (route.waiting === waiting ? campaign : editRoute(campaign, id, { stage: "waiting", waiting }));
@@ -436,7 +436,7 @@ function strengthen(campaign: Campaign, kingdomId: string | null, value: number,
   return next;
 }
 
-/** La caravane rentre à Memphis : la cargaison rejoint les réserves ou l'entrepôt, et le bilan du voyage est clos. */
+/** La caravane rentre à Memses : la cargaison rejoint les réserves ou l'entrepôt, et le bilan du voyage est clos. */
 function comeHome(campaign: Campaign, id: string): Campaign {
   const { risk } = riskOf(campaign, routeOf(campaign, id));
   const held = rob(campaign, routeOf(campaign, id), risk);

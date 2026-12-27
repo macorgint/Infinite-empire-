@@ -15,7 +15,7 @@ import { advanceBlocs } from "./blocs";
 import { dependencyOf } from "./dependency";
 
 /*
- * Le monde sans Memphis : des cours reprennent leur parole quand elles y trouvent leur compte, ferment
+ * Le monde sans Memses : des cours reprennent leur parole quand elles y trouvent leur compte, ferment
  * leurs marchés à un rival, et des royaumes trop grands ou trop malades se défont par les bords.
  */
 
@@ -77,7 +77,7 @@ export function considerEmbargo(campaign: Campaign, id: KingdomId): Campaign {
 const FRACTURE_LANDS = 5;
 /**
  * Un royaume étendu, malade et contesté perd ses marches : les provinces les plus lointaines reprennent
- * leur liberté d'un seul coup. Memphis n'est jamais frappée ainsi : le joueur a ses propres révoltes.
+ * leur liberté d'un seul coup. Memses n'est jamais frappée ainsi : le joueur a ses propres révoltes.
  */
 export function considerFracture(campaign: Campaign, id: KingdomId): Campaign {
   const { realm, worldSeed } = campaign;

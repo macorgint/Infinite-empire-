@@ -79,7 +79,7 @@ export function studySite(campaign: Campaign, tile: number, goal: ExpeditionGoal
 }
 
 const routeCache = new WeakMap<Campaign["atlas"], Map<number, Route | null>>();
-/** Chemin depuis Memphis. La géographie ne change pas : chaque destination n'est calculée qu'une fois. */
+/** Chemin depuis Memses. La géographie ne change pas : chaque destination n'est calculée qu'une fois. */
 function routeTo({ atlas }: Campaign, tile: number): Route | null {
   const routes = routeCache.get(atlas) ?? new Map<number, Route | null>();
   routeCache.set(atlas, routes);
@@ -293,7 +293,7 @@ function finishWork(campaign: Campaign, start: Expedition): { campaign: Campaign
   return { campaign: next, expedition: { ...expedition, stage: "returning" } };
 }
 
-/** Retour à Memphis : les récompenses arrivent, l'explorateur en revient plus aguerri. */
+/** Retour à Memses : les récompenses arrivent, l'explorateur en revient plus aguerri. */
 function comeHome(campaign: Campaign, start: Expedition): Campaign {
   const { day } = campaign;
   const { leaderId } = start;

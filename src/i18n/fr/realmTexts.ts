@@ -97,10 +97,10 @@ export const realmTextsFr: RealmTexts = {
   },
   units: {
     infantry: { name: "Légionnaires nephariens", role: "Peu coûteux et solides. La base de toute armée." }, desertGuard: { name: "Traqueurs des dunes", role: "Tiennent les dunes et les terres brûlantes, et arrêtent la cavalerie." },
-    archers: { name: "Tireurs solaires", role: "Une lumière concentrée, de très loin. Percent les armures lourdes, tombent vite au corps à corps." }, heavy: { name: "Garde de cristal", role: "Brise les lignes d'infanterie. Lente, et souffre dans les dunes." },
+    archers: { name: "Tireurs solaires", role: "Une lumière concentrée, de très loin. Percent les armures lourdes, tombent vite au corps à corps." }, heavy: { name: "Garde de crystal", role: "Brise les lignes d'infanterie. Lente, et souffre dans les dunes." },
     cavalry: { name: "Coureurs des sables", role: "Cavaliers sur sustentation, rapides et mortels pour les tireurs. Faibles en terrain accidenté." }, scouts: { name: "Corps des signaux", role: "Trouvent les puits et les pistes. Ravitaillent une armée loin de chez elle." },
     engineers: { name: "Engins de siège d'obsidienne", role: "Ouvrent les murs. Presque sans défense en bataille rangée." }, royalGuard: { name: "Égide royale", role: "Les meilleurs soldats du trône, et les plus chers." },
-    sentinels: { name: "Sentinelles autonomes", role: "Des machines qui éclairent loin devant et dispersent les cavaliers rapides." }, lancers: { name: "Lanciers de cristal", role: "Des armes à rayon qui fondent les armures lourdes et ouvrent les murs." },
+    sentinels: { name: "Sentinelles autonomes", role: "Des machines qui éclairent loin devant et dispersent les cavaliers rapides." }, lancers: { name: "Lanciers de crystal", role: "Des armes à rayon qui fondent les armures lourdes et ouvrent les murs." },
     pulseArtillery: { name: "Artillerie à impulsion", role: "Brise formations et murs depuis l'autre bout d'une vallée. Sans défense si on l'atteint." }, aegisWalkers: { name: "Marcheurs de l'Égide", role: "Des marcheurs blindés qui font avancer la ligne. Lents, affamés et coûteux." },
     solarBastions: { name: "Bastions solaires", role: "Des forteresses mobiles qui couvrent tous ceux qui les entourent. Les plus lentes de toutes les troupes." }, resonanceDrones: { name: "Drones à résonance", role: "Des essaims qui aveuglent les capteurs et ébranlent les formations. Légers et fragiles." },
   },

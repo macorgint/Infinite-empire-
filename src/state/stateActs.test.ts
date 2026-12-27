@@ -242,7 +242,7 @@ describe("anciennes sauvegardes", () => {
     let next = raised;
     for (let week = 0; week < 20; week++) next = advanceWeek(ignoring(next)).campaign;
     expect(next.realm.week).toBe(60);
-    // Personne n’attaque une maison qui ne tient encore que Memphis.
+    // Personne n’attaque une maison qui ne tient encore que Memses.
     expect(next.realm.wars.filter(({ defenderId }) => defenderId === ME)).toHaveLength(0);
   });
 
@@ -265,8 +265,8 @@ describe("ordres de la version 10", () => {
   const [foreign] = armiesOf(rich.realm, near);
 
   it("nomment une armée, choisissent sa façon de combattre et renvoient une partie de ses hommes", () => {
-    const named = press(stateOf(rich), { kind: "renameArmy", armyId: army!.id, name: "  Lions   of Memphis " });
-    expect(named.campaign.realm.armies[army!.id]!.name).toBe("Lions of Memphis");
+    const named = press(stateOf(rich), { kind: "renameArmy", armyId: army!.id, name: "  Lions   of Memses " });
+    expect(named.campaign.realm.armies[army!.id]!.name).toBe("Lions of Memses");
     const ready = press(named, { kind: "battleApproach", armyId: army!.id, approach: "flank" });
     expect(ready.campaign.realm.armies[army!.id]!.approach).toBe("flank");
     const fewer = press(ready, { kind: "disbandUnits", armyId: army!.id, troops: { infantry: 100 } });

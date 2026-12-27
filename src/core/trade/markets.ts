@@ -14,7 +14,7 @@ export const marketLand = ({ atlas, realm }: Pick<Campaign, "atlas" | "realm">, 
 /** Royaume qui tient cette ville aujourd'hui ; nul pour une ville libre. */
 export const marketOwner = (campaign: Pick<Campaign, "atlas" | "realm">, siteId: SettlementId): KingdomId | null => holderOf(marketLand(campaign, siteId));
 
-/** Lieu de Memphis : le départ ordinaire des routes. */
+/** Lieu de Memses : le départ ordinaire des routes. */
 export const siteAtCapital = ({ atlas }: Pick<Campaign, "atlas">): SettlementId => Object.values(atlas.sites).find(({ kind, tile }) => kind === "settlement" && tile === atlas.capitalTile)!.id;
 
 /** Villes connues où une caravane peut se rendre. */
@@ -112,7 +112,7 @@ export function priceAt(campaign: Campaign, siteId: SettlementId, good: GoodId, 
     relation: isForeign ? sign * Math.round(clamp(scoreBetween(campaign, realm.playerId, owner) * 0.12, -10, 8)) : 0,
     agreement: isForeign && treatyBetween(realm, realm.playerId, owner, "trade") ? sign * 5 : 0,
     war: wars > 0 ? (good === "armaments" || good === "medicines" ? 30 : good === "food" || good === "provisions" ? 15 : 5) : 0,
-    // Ce qui vient de loin vaut plus cher ; ce que l'on achète sur place vaut moins qu'à Memphis.
+    // Ce qui vient de loin vaut plus cher ; ce que l'on achète sur place vaut moins qu'à Memses.
     distance: site.tile === atlas.capitalTile ? 0 : side === "sell" ? Math.round(Math.min(50, 22 + far)) : -8,
     // Une ville mal desservie paie plus cher ce qui lui parvient.
     road: side === "sell" ? Math.round(road * 0.25) : 0,
@@ -163,7 +163,7 @@ export const bestMarkets = (campaign: Campaign, good: GoodId, count = 3) =>
   knownMarkets(campaign).filter(({ id }) => accessTo(campaign, marketOwner(campaign, id)) !== "closed")
     .map((site) => ({ site, ...priceAt(campaign, site.id, good, "sell") })).toSorted((a, b) => b.price - a.price || a.site.id.localeCompare(b.site.id)).slice(0, count);
 
-/** Royaumes qui dépendent des marchandises de Memphis, de 0 à 100. */
+/** Royaumes qui dépendent des marchandises de Memses, de 0 à 100. */
 export function dependenceOf({ realm, trade }: Pick<Campaign, "realm" | "trade">, id: KingdomId): number {
   const lands = Object.values(realm.lands).filter(({ ownerId }) => ownerId === id).length;
   return kingdomOf(realm, id).fallenWeek !== null ? 0 : Math.round(clamp((trade.flows[id] ?? 0) / (14 + lands * 11), 0, 100));

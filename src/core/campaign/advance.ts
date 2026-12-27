@@ -115,7 +115,7 @@ function closeWeek(lived: Campaign, before: Campaign): WeekOutcome {
     next = { ...next, economy: { ...next.economy, event, eventLog: [...next.economy.eventLog, { id: event, week: week + 1 }] } };
   }
   next = advanceDynasty(next, { report, completed });
-  // Le reste du monde vient après Memphis : ses armées et ses provinces ont déjà été payées par le bilan.
+  // Le reste du monde vient après Memses : ses armées et ses provinces ont déjà été payées par le bilan.
   next = advanceFamilies(advanceExploration(advanceRealm(next)));
   // Le commerce passe en dernier : il voit les frontières, les guerres et les maisons de la semaine nouvelle.
   next = advanceTradeWeek(next, campaign, (kingdomId, good) => isBanned(next, kingdomId, good));

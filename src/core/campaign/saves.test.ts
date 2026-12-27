@@ -10,7 +10,7 @@ import { playWeek, STRATEGIES } from "./bots";
 
 const read = (name: string): string => gunzipSync(readFileSync(new URL(`./saves/${name}.json.gz`, import.meta.url))).toString("utf8");
 
-/** Toutes les personnes nommées de la partie, à Memphis comme à l'étranger. */
+/** Toutes les personnes nommées de la partie, à Memses comme à l'étranger. */
 const people = ({ dynasty, realm }: Campaign): readonly Character[] => [...Object.values(dynasty.characters), ...Object.values(realm.kingdoms).flatMap(({ ruler, officers }) => [...(ruler ? [ruler] : []), ...officers])];
 
 describe("vraies sauvegardes de la version 9", () => {
@@ -108,7 +108,7 @@ describe("vraies sauvegardes de la version 12", () => {
 });
 
 describe("premier jour d'une partie", () => {
-  it.each(SEEDS)("n'a aucune route de commerce, à Memphis ni ailleurs (%s)", (seed) => {
+  it.each(SEEDS)("n'a aucune route de commerce, à Memses ni ailleurs (%s)", (seed) => {
     const campaign = startCampaign(worlds.get(seed)!);
     expect(campaign.trade.routes).toEqual([]);
     expect(campaign.trade.proposals).toEqual([]);

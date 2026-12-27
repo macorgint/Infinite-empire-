@@ -47,7 +47,7 @@ describe("les textes français", () => {
     expect(forgotten).toEqual([]);
   });
 
-  it.each(["Memphis", "Nephar", "Summat", "Akhemar"])("gardent le nom de %s", (name) => {
+  it.each(["Memses", "Nephar", "Summat", "Akhemar"])("gardent le nom de %s", (name) => {
     const told = new RegExp(`\\b${name}\\b`);
     const lost = [...english].filter(([path, text]) => told.test(text) && !told.test(french.get(path)!)).map(([path, text]) => [path, text, french.get(path)]);
     expect(lost).toEqual([]);
@@ -67,7 +67,7 @@ describe("les textes français", () => {
 
   it("élident devant une voyelle et suivent les nombres français", () => {
     expect(elide("la cour de Azamur, que Isilesh craint")).toBe("la cour d'Azamur, qu'Isilesh craint");
-    expect(elide("la ville de Memphis")).toBe("la ville de Memphis");
+    expect(elide("la ville de Memses")).toBe("la ville de Memses");
     expect(inFrench(() => formatNumber(12_500))).toMatch(/^12\s500$/);
     expect(formatNumber(12_500)).toBe("12,500");
   });

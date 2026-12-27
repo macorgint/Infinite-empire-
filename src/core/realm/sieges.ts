@@ -162,7 +162,7 @@ const endSiege = (campaign: Campaign, landId: ProvinceId, attackerId: KingdomId,
 /** Avantage que les remparts donnent encore aux défenseurs, en pour cent. */
 export const wallBonus = (fort: number, breach: number): number => (40 + fort * 35) * (1 - breach / 110);
 
-/** La place est prise : occupation, ou rançon si c'est Memphis. */
+/** La place est prise : occupation, ou rançon si c'est Memses. */
 function capture(campaign: Campaign, landId: ProvinceId, by: KingdomId, war: War, violence: number): Campaign {
   const week = thisWeek(campaign);
   const land = landOf(campaign.realm, landId);

@@ -13,7 +13,7 @@ import type { ProvinceId } from "./world";
 /** Un chantier passe avant les autres, ou après. L'absence d'entrée veut dire « à son tour ». */
 export type StaffPriority = 1 | -1;
 export interface Workforce {
-  /** Habitants de Memphis par métier ; leur total suit `capital.population`. */
+  /** Habitants de Memses par métier ; leur total suit `capital.population`. */
   capital: Readonly<Record<PeopleId, number>>;
   /** Métier qu'une ville encourage. */
   focus: Readonly<Record<CityId, PeopleId>>;
@@ -93,7 +93,7 @@ export interface Agent {
   loyalty: number;
   experience: number;
   recruited: number;
-  /** Royaume où l'agent réside ; nul à Memphis. */
+  /** Royaume où l'agent réside ; nul à Memses. */
   postId: KingdomId | null;
   /** Royaume qui le retient. */
   heldBy: KingdomId | null;

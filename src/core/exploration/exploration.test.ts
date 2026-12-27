@@ -15,7 +15,7 @@ const far = Object.values(fresh.realm.lands).find(({ id }) => !landsInSight(fres
 const vein = world.deposits.find(({ kind, provinceId }) => kind === "crystals" && provinceId === far)!;
 
 describe("découverte", () => {
-  it("commence par Memphis et ses voisines", () => {
+  it("commence par Memses et ses voisines", () => {
     const seen = landsInSight(fresh);
     expect([...seen].sort()).toEqual([SEAT, ...landOf(fresh.realm, SEAT).links.map(({ id }) => id)].sort());
     expect([...fresh.exploration.surveyed].sort()).toEqual([...seen].sort());

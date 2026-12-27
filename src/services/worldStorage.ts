@@ -14,7 +14,7 @@ const DAMAGED_KEY = "infinite-empire.world.damaged";
 export type SavedWorld =
   /** `isConverted` : monde d'avant les cases, converti sans rien tirer à nouveau. `mayReplace` : sa copie est à l'abri. */
   | { kind: "world"; world: World; isConverted: boolean; mayReplace: boolean }
-  /** La graine suffit à refaire le monde : `migrated` si la sauvegarde date d'avant Memphis. */
+  /** La graine suffit à refaire le monde : `migrated` si la sauvegarde date d'avant Memses. */
   | { kind: "regenerate"; seed: string; migrated: boolean };
 
 /** Renvoie faux si le navigateur refuse l'écriture (navigation privée, stockage plein). */

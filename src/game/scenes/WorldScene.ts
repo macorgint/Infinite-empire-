@@ -198,7 +198,7 @@ export class WorldScene extends Phaser.Scene {
 
   private showCity({ id, name, position, landId, color, isFounded, isOwn, look }: CityPlan): void {
     let marker = this.markers.find(({ settlement }) => settlement.id === id);
-    // Memphis a son propre dessin, bâtiment par bâtiment.
+    // Memses a son propre dessin, bâtiment par bâtiment.
     if (marker?.settlement.type === "capital") return;
     if (!marker) {
       const settlement: Settlement = { id, name, type: "city", provinceId: landId, position, population: 0, development: 1, mainResource: "food" };
@@ -291,7 +291,7 @@ export class WorldScene extends Phaser.Scene {
       });
   }
 
-  /** Redessine Memphis quand un bâtiment est achevé ou que la ville s'étend. */
+  /** Redessine Memses quand un bâtiment est achevé ou que la ville s'étend. */
   private updateCapital(look: CapitalLook): void {
     const signature = [look.level, ...look.buildings.map(({ type, level }) => `${type}${level}`)].join();
     if (signature === this.capitalLook) return;
@@ -379,7 +379,7 @@ export class WorldScene extends Phaser.Scene {
         ...shownMarkers.map((marker) => ({
           boxes: [marker.labelBox(zoom)],
           priority: marker.settlement.type === "capital" ? 100 : marker.isSeat ? 80 : 50,
-          // Memphis garde toujours son nom : c'est le repère de toute la carte.
+          // Memses garde toujours son nom : c'est le repère de toute la carte.
           place: (choice: number) => marker.setLabelVisible(choice !== -1 || marker.settlement.type === "capital"),
         })),
         ...inRange.map((label) => ({

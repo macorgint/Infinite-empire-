@@ -22,7 +22,7 @@ export const grandTextsFr: GrandTexts = {
   },
   courts: {
     grievances: { war: "A mené une guerre", conquest: "A pris une province", brokenTreaty: "A rompu un traité", smuggling: "A fait de la contrebande", threat: "A proféré des menaces", desertion: "A laissé un allié seul", embargo: "A fermé ses marchés", espionage: "A envoyé des espions" },
-    interests: { water: "Une eau assurée", food: "Des vivres", stone: "De la pierre à bâtir", crystals: "Des cristaux", market: "Le contrôle du commerce", border: "De nouvelles terres", claims: "Des provinces perdues", security: "Des frontières sûres", learning: "De nouvelles techniques", peace: "Une paix durable" },
+    interests: { water: "Une eau assurée", food: "Des vivres", stone: "De la pierre à bâtir", crystals: "Du crystal", market: "Le contrôle du commerce", border: "De nouvelles terres", claims: "Des provinces perdues", security: "Des frontières sûres", learning: "De nouvelles techniques", peace: "Une paix durable" },
     reasons: {
       claim: "ce royaume y a une vieille revendication", weakNeighbour: "son voisin lui semblait trop faible pour résister", ambition: "cela sert l'ambition de qui le gouverne", threat: "ce royaume se sent menacé", sharedEnemy: "ils ont un ennemi commun", friendship: "les deux cours s'entendent bien",
       need: "son peuple manque de ce que d'autres possèdent", weariness: "son peuple est las de la guerre", victory: "les gains lui suffisaient", defeat: "la victoire était hors d'atteinte", distrust: "on s'y méfie de {x}", grievance: "on n'y a pas oublié ce qu'a fait {x}", wealth: "son trésor le permet",

@@ -22,7 +22,7 @@ const targetOf = (campaign: Campaign, tile: number, site: Site | null): Target =
   tile, distance: hexDistance(campaign.atlas.capitalTile, tile), compass: directionTo(campaign, tile), site, regionRank: campaign.atlas.regionOf[tile]!,
 });
 
-/** Bords de l'inconnu : dans chaque direction, une terre jamais vue pas trop loin de Memphis. */
+/** Bords de l'inconnu : dans chaque direction, une terre jamais vue pas trop loin de Memses. */
 function frontiers(campaign: Campaign): readonly Target[] {
   const { atlas, exploration } = campaign;
   const best = new Map<Compass, { tile: number; cost: number }>();

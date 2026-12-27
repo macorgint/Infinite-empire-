@@ -3,7 +3,7 @@ import type { Character } from "@/core/types";
 
 /**
  * Les Nephariens comptent leur âge en saisons : chaque saison de neuf semaines ajoute une année
- * de vie. Un règne dure ainsi le temps que met Memphis à grandir, et un enfant né tôt peut
+ * de vie. Un règne dure ainsi le temps que met Memses à grandir, et un enfant né tôt peut
  * succéder à son parent. Tout l'âge du jeu dépend de cette seule valeur.
  */
 export const WEEKS_PER_LIFE_YEAR = WEEKS_PER_SEASON;

@@ -38,7 +38,7 @@ const roundTrip = (campaign: Campaign) => expect(decodeCampaign(encodeCampaign(c
 describe("gestion unique des villes", () => {
   const colony = rich.cities.list.find(({ landId }) => rich.realm.lands[landId]!.ownerId === ME)!.id;
 
-  it("propose le même catalogue partout, et ne montre pas deux fois à Memphis ce que la couronne y tient", () => {
+  it("propose le même catalogue partout, et ne montre pas deux fois à Memses ce que la couronne y tient", () => {
     const [here, there] = [optionsOf(rich, memses), optionsOf(rich, colony)];
     expect(new Set(here.map(({ category }) => category))).toEqual(new Set(there.map(({ category }) => category)));
     expect(new Set(here.map(({ type }) => type)).size).toBe(here.length);

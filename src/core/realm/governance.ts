@@ -123,7 +123,7 @@ export function reachCap(campaign: Campaign, id: KingdomId): number {
   return 5 + Math.floor((kingdomOf(realm, id).ruler?.attributes.administration ?? 4) / 2);
 }
 
-/** Pourquoi une province est calme ou inquiète. Memphis a ses propres comptes. */
+/** Pourquoi une province est calme ou inquiète. Memses a ses propres comptes. */
 export function stabilityFactors(campaign: Campaign, land: Land): readonly StabilityFactor[] {
   const { realm, dynasty } = campaign;
   const { ownerId } = land;

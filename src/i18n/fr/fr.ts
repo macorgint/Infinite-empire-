@@ -3,7 +3,7 @@ import type { Messages } from "../en";
 import type { Full } from "../language";
 
 /*
- * Textes français de l'interface générale. Les noms propres et les matières du monde (Memphis, Nephar, Summ,
+ * Textes français de l'interface générale. Les noms propres et les matières du monde (Memses, Nephar, Summ,
  * Summat, Cobalt, noms des grandes régions) gardent leur forme d'origine.
  */
 const plus = (amount: string) => amount.replace("+", "");
@@ -19,7 +19,7 @@ export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" |
     water: { name: "Eau", description: "Chaque habitant et chaque champ en boit. Rien ne pousse sans elle." },
     stone: { name: "Pierre", description: "Taillée dans les montagnes pour les bâtiments, les murs et les monuments." },
     influence: { name: "Influence", description: "Le poids du trône. Elle paie les décrets et les grands travaux." },
-    crystals: { name: "Cristaux", description: "Rares cristaux turquoise. Les grands travaux en demandent, et les marchands les paient bien." },
+    crystals: { name: "Crystal", description: "Rare crystal turquoise. Les grands travaux en demandent, et les marchands le paient bien." },
   },
   views: {
     map: { label: "Carte du monde", title: "Carte du monde", subtitle: "Les terres de Nephar" },
@@ -58,7 +58,7 @@ export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" |
     reservoir: { name: "Réservoir artificiel", description: "Elle vit de son réservoir et du conduit qui le remplit." },
     none: { name: "Aucune source sûre", description: "Aucune eau sûre n'y est connue." },
   },
-  minerals: { sandstone: "Grès", gold: "Cobalt", crystals: "Cristaux", obsidian: "Obsidienne", salt: "Sel minéral" },
+  minerals: { sandstone: "Grès", gold: "Cobalt", crystals: "Crystal", obsidian: "Obsidienne", salt: "Sel minéral" },
   strategicTraits: {
     waterStronghold: "Eau abondante", breadbasket: "Riches terres agricoles", naturalFortress: "Forteresse naturelle", crossroads: "Carrefour", frontier: "Frontière disputée", richVeins: "Riches gisements", ancientRuins: "Ruines anciennes", mountainPass: "Col de montagne", seaAccess: "Accès à la mer",
   },
@@ -73,7 +73,7 @@ export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" |
     spring: { type: "Source naturelle", name: (proper) => `Sources de ${proper}`, description: "Une eau claire jaillit ici au pied des montagnes." },
     reservoir: { type: "Réservoir artificiel", name: (proper) => `Réservoir de ${proper}`, description: "Un bassin de pierre alimenté par un conduit venu de loin." },
     ruins: { type: "Ruines anciennes", name: (proper) => `Ruines de ${proper}`, description: "Des pylônes brisés, plus vieux que toute dynastie. Quelque chose luit encore dessous." },
-    crystalField: { type: "Champ de cristaux", name: (proper) => `Cristaux de ${proper}`, description: "Des cristaux turquoise percent le sol et vibrent avant l'orage." },
+    crystalField: { type: "Champ de crystal", name: (proper) => `Crystal de ${proper}`, description: "Du crystal turquoise perce le sol et vibre avant l'orage." },
     monolith: { type: "Monolithe", name: (proper) => `Monolithe de ${proper}`, description: "Une dalle noire qui projette de la lumière au lieu d'ombre. Nul ne sait qui l'a dressée." },
     crater: { type: "Cratère d'impact", name: (proper) => `Cratère de ${proper}`, description: "Un anneau de roche soulevée autour d'un creux. Quelque chose est tombé ici bien avant la première dynastie." },
     mesa: { type: "Grand plateau", name: (proper) => `Plateau de ${proper}`, description: "Des terrasses de grès rouge empilées, bordées de falaises de tous côtés." },
@@ -106,8 +106,8 @@ export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" |
     granary: { name: "Grenier", epithet: "La Maison des Jarres pleines", description: "Des tours scellées qui gardent le grain au sec entre deux tempêtes." },
     quarry: { name: "Carrière de pierre", epithet: "L'Entaille chantante", description: "Des terrasses taillées dans le grès. Tout bâtiment commence ici." },
     market: { name: "Marché royal", epithet: "La Cour des Lanternes", description: "Les caravanes paient la couronne pour une place sous ses lampes." },
-    workshop: { name: "Atelier de ressources", epithet: "La Salle des Ciseaux", description: "Maçons et tailleurs de cristal changent la pierre brute en objets qui valent le voyage." },
-    warehouse: { name: "Entrepôt royal", epithet: "La Maison des Sceaux", description: "Des salles gardées pour la monnaie, la pierre et les cristaux." },
+    workshop: { name: "Atelier de ressources", epithet: "La Salle des Ciseaux", description: "Maçons et tailleurs de crystal changent la pierre brute en objets qui valent le voyage." },
+    warehouse: { name: "Entrepôt royal", epithet: "La Maison des Sceaux", description: "Des salles gardées pour la monnaie, la pierre et le crystal." },
     wells: { name: "Champ de puits", epithet: "Les Voix profondes", description: "Des puits qui atteignent l'eau sous la ville." },
     irrigation: { name: "Réseau d'irrigation", epithet: "Les Veines de Nephar", description: "Des canaux enterrés portent l'eau aux racines et en perdent peu au soleil." },
     roads: { name: "Réseau routier", epithet: "Les Rayons pavés", description: "Des routes surélevées que les chars à voile suivent en toute saison." },
@@ -130,9 +130,9 @@ export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" |
     5: { name: "Ville éternelle", description: "Le cœur de Nephar, tel que la première dynastie l'avait imaginé." },
   },
   effects: {
-    gold: (amount) => `${amount} cobalt par semaine`, food: (amount) => `${amount} nourriture par semaine`, water: (amount) => `${amount} eau par semaine`, stone: (amount) => `${amount} pierre par semaine`, influence: (amount) => `${amount} influence par semaine`, crystals: (amount) => `${amount} cristaux par semaine`,
-    farming: (amount) => `${amount} % de production de nourriture`, refining: (amount) => `${amount} % de production de pierre et de cristaux`, trade: (amount) => `${amount} % de revenus du marché et du commerce`,
-    foodStorage: (amount) => `${amount} de stockage de nourriture`, waterStorage: (amount) => `${amount} de stockage d'eau`, goldStorage: (amount) => `${amount} de stockage de cobalt`, stoneStorage: (amount) => `${amount} de stockage de pierre`, crystalStorage: (amount) => `${amount} de stockage de cristaux`,
+    gold: (amount) => `${amount} cobalt par semaine`, food: (amount) => `${amount} nourriture par semaine`, water: (amount) => `${amount} eau par semaine`, stone: (amount) => `${amount} pierre par semaine`, influence: (amount) => `${amount} influence par semaine`, crystals: (amount) => `${amount} crystal par semaine`,
+    farming: (amount) => `${amount} % de production de nourriture`, refining: (amount) => `${amount} % de production de pierre et de crystal`, trade: (amount) => `${amount} % de revenus du marché et du commerce`,
+    foodStorage: (amount) => `${amount} de stockage de nourriture`, waterStorage: (amount) => `${amount} de stockage d'eau`, goldStorage: (amount) => `${amount} de stockage de cobalt`, stoneStorage: (amount) => `${amount} de stockage de pierre`, crystalStorage: (amount) => `${amount} de stockage de crystal`,
     preservation: (amount) => `${plus(amount)} % de grain gâté en moins`, housing: (amount) => `${amount} logements`, waterEfficiency: (amount) => `${plus(amount)} % d'eau en moins pour les fermes`,
     connectivity: (amount) => `${amount} connexion`, administration: (amount) => `${amount} administration`, culture: (amount) => `${amount} culture`, readiness: (amount) => `${amount} préparation militaire`, security: (amount) => `${amount} sécurité`, prosperity: (amount) => `${amount} prospérité`, stability: (amount) => `${amount} stabilité`,
     research: (amount) => `${amount} % de vitesse de recherche`, health: (amount) => `Vieillissement de la maison royale ralenti de ${plus(amount)} %`,

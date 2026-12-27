@@ -48,7 +48,7 @@ const RESERVED_NAMES = [
   ...CAPITAL_NAMES, "Nepharis", "Nephar", "Akhemar", "Tahenra", "Rahotep", "Merytes", "Kaelun", "Menkhet", "Iseret", "Sahuren",
 ];
 
-/** Habitants de la province de Memphis au début d'une partie. */
+/** Habitants de la province de Memses au début d'une partie. */
 const STARTING_POPULATION = 15_000;
 /** Une case couvre autant de terrain que 42 cellules de l'ancienne carte : la capacité des provinces garde son échelle. */
 const CELLS_PER_TILE = 42;
@@ -298,7 +298,7 @@ interface Survey {
 }
 
 /**
- * Les grands ouvrages de Memphis demandent des cristaux : sans veine chez elle, la capitale ne
+ * Les grands ouvrages de Memses demandent des cristaux : sans veine chez elle, la capitale ne
  * pourrait jamais atteindre son sommet. Si la géologie l'a oubliée, une veine moyenne affleure
  * là où l'eau profonde est la plus proche.
  */
@@ -484,7 +484,7 @@ function chooseCultures(realms: readonly Realm[], surveys: readonly Survey[]): C
   });
 }
 
-/** Memphis commence petite ; les terres libres ne portent que quelques nomades. */
+/** Memses commence petite ; les terres libres ne portent que quelques nomades. */
 function populationOf(capacity: number, kind: PowerKind | undefined, rank: number | undefined): number {
   if (kind === "empire") return Math.min(STARTING_POPULATION, Math.round((capacity * 0.4) / 100) * 100);
   const share = rank === undefined ? 0.03 : kind === "local" ? 0.35 : rank === 0 ? 0.6 : 0.4;

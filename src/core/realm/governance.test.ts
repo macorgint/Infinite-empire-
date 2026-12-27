@@ -298,7 +298,7 @@ describe("économie, bâtiments et dynastie", () => {
     expect(advanceWeek(ignoring(calm)).reports[0]!.book).toBeDefined();
   });
 
-  it("le terrain d'exercice de Memphis ouvre de nouvelles armes", () => {
+  it("le terrain d'exercice de Memses ouvre de nouvelles armes", () => {
     const before = facilitiesOf(rich, ME).training;
     const built = { ...rich, capital: { ...rich.capital, buildings: [...rich.capital.buildings.filter(({ type }) => type !== "training"), { ...rich.capital.buildings[0]!, id: "x", type: "training" as const, level: 3 }] } };
     expect(facilitiesOf(built as Campaign, ME).training).toBeGreaterThan(before);

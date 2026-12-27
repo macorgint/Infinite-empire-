@@ -156,7 +156,7 @@ function close(campaign: Campaign, entry: CouncilCase, outcome: NonNullable<Coun
   const members = Object.entries(votes).filter(([, { stance }]) => stance === "for").map(([id]) => id);
   const [id, counted] = takeRealmId(next.realm, "measure");
   next = withRealm(next, { ...counted, council: { ...counted.council, sanctions: [...counted.council.sanctions, { id, caseId: entry.id, targetId: accusedId, measure, since: week, until: week + SANCTION_WEEKS, members }] } });
-  // Contre Memphis, la mesure passe par les douanes que les marchands connaissent déjà.
+  // Contre Memses, la mesure passe par les douanes que les marchands connaissent déjà.
   if (accusedId === playerId) for (const member of members) next = sanction(next, member, measure === "tradeRestrictions" ? "embargo" : "tariff", SANCTION_WEEKS * 10, accuserId);
   return next;
 }

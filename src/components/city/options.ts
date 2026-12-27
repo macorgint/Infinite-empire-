@@ -47,7 +47,7 @@ export interface OrderView { level: number; cost: ResourceAmounts; days: number;
 const words = cityViewTexts.build.needs;
 export const optionName = (type: OptionType): string => (type in cityTexts.works ? cityTexts.works[type as WorkId].name : t.buildings[type as BuildingType].name);
 
-/** Le même catalogue partout. À Memphis, un rôle déjà tenu par la couronne ne s'y trouve qu'une fois. */
+/** Le même catalogue partout. À Memses, un rôle déjà tenu par la couronne ne s'y trouve qu'une fois. */
 export function optionsOf(campaign: Campaign, cityId: CityId): readonly BuildOption[] {
   const isCapital = cityId === memsesId(campaign);
   const works = WORKS.filter(({ id }) => !isCapital || !CROWN_ROLE[id] || worksOf(campaign, cityId).some(({ type }) => type === id)).map(({ id, category }): BuildOption => ({ source: "work", type: id, category }));

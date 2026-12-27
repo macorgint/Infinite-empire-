@@ -221,7 +221,7 @@ export function paintWork(type: WorkId, isBuilding: boolean): HTMLCanvasElement 
 
 /* ---------- Convois ---------- */
 
-/** Trois silhouettes étrangères : chaque peuple a la sienne. Celle de Memphis n'appartient qu'à elle. */
+/** Trois silhouettes étrangères : chaque peuple a la sienne. Celle de Memses n'appartient qu'à elle. */
 const FOREIGN_SHAPE: Readonly<Record<CultureId, "sail" | "crawler" | "barge">> = { sunthrone: "sail", duneborn: "sail", stormwalkers: "sail", terracers: "crawler", ashforged: "crawler", riftclans: "crawler", lakekeepers: "barge", grovetenders: "barge" };
 
 /** Une voiture de convoi, tournée vers la droite, dans un cadre de 64 × 48. `isLead` : la voiture de tête. */

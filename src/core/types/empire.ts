@@ -2,7 +2,7 @@ import type { EffectId } from "./capital";
 
 /**
  * Effets durables venus des découvertes et des techniques. Ceux de `EffectId` s'ajoutent aux
- * bâtiments de Memphis ; les autres sont des pourcentages, sauf `sight` (cases) et `claims` (points).
+ * bâtiments de Memses ; les autres sont des pourcentages, sauf `sight` (cases) et `claims` (points).
  */
 export type EmpireEffectId =
   | EffectId

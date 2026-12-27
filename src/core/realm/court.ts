@@ -71,7 +71,7 @@ export function unsettleThrone(campaign: Campaign, id: KingdomId, isContested: b
     const other = otherParty(treaty, id);
     if (PERSONAL.has(treaty.kind)) {
       if (isContested) next = withRealm(next, shiftTrust(next.realm, id, other, -7));
-      // Une cour étrangère décide pour elle-même ; Memphis ne perd jamais une alliance sans raison visible.
+      // Une cour étrangère décide pour elle-même ; Memses ne perd jamais une alliance sans raison visible.
       if (id !== playerId && scoreBetween(next, id, other) < LOYALTY_OF_HEIRS) {
         const realm = report(endTreaty(next.realm, treaty, week, "expired"), week, "treatyEnded", "diplomacy", { weight: other === playerId ? 2 : 1, tone: other === playerId ? "bad" : "plain", kingdoms: [id, other], detail: treaty.kind });
         next = withRealm(next, decideIn(realm, week, id, "newRuler", "relation", other, treaty.kind));
@@ -92,7 +92,7 @@ function inheritClaim(campaign: Campaign, id: KingdomId, heir: KingdomId, week: 
   return withRealm(campaign, report(editLand(realm, land.id, { claims: [...land.claims, heir] }), week, "claimInherited", "politics", { weight: heir === playerId || id === playerId ? 2 : 1, tone: heir === playerId ? "good" : id === playerId ? "bad" : "plain", kingdoms: [heir, id], landId: land.id }));
 }
 
-/** Un règne nouveau à Memphis : une légitimité fragile fait douter les alliés. */
+/** Un règne nouveau à Memses : une légitimité fragile fait douter les alliés. */
 const SHAKEN_BELOW = 45;
 export function watchOwnThrone(campaign: Campaign): Campaign {
   const reign = reignOf(campaign.dynasty);

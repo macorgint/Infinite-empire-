@@ -21,7 +21,7 @@ import { CityModel } from "./CityModel";
 import type { OptionType } from "./options";
 
 const text = cityViewTexts.overview;
-/** Premier remède à chaque souci, à Memphis puis ailleurs. */
+/** Premier remède à chaque souci, à Memses puis ailleurs. */
 const REMEDY: Readonly<Record<CityWarning, readonly [OptionType, WorkId]>> = {
   food: ["estate", "agriculturalEstate"], water: ["reservoir", "waterReservoir"], housing: ["workerHousing", "workerHousing"], jobs: ["resourceWorkshop", "resourceWorkshop"], services: ["temple", "templeOfNephar"], soil: ["restorationStation", "restorationStation"], unrest: ["temple", "templeOfNephar"],
 };

@@ -217,7 +217,7 @@ function punish(campaign: Campaign, { kingdomId, severity, reaction, told }: Inc
     next = note(next, isHard && reaction !== "exploit" ? "embargoed" : "sanctioned", { weight: 2, tone: "bad", params: { kingdom, by: "theirs", kind: "tariff" }, link });
   }
   if (isScandal) next = { ...next, dynasty: changeStanding(next.dynasty, { reputation: -3, prestige: -2 }) };
-  // Les alliés prévenus suivent le royaume lésé, sauf ceux que Memphis tient par le commerce.
+  // Les alliés prévenus suivent le royaume lésé, sauf ceux que Memses tient par le commerce.
   if (reaction === "coalition") {
     const followers = told.filter((id) => kingdomOf(realm, id).fallenWeek === null && scoreBetween(next, realm.playerId, id) < 25 && dependenceOf(next, id) < 40);
     for (const id of followers) next = sanction(next, id, "embargo", 100, kingdomId);

@@ -67,7 +67,7 @@ describe("marchandises et ateliers", () => {
     expect(lineSlots(rich)).toBeGreaterThan(0);
   });
 
-  it("vend à Memphis à moindre prix, et fait baisser ce prix", () => {
+  it("vend à Memses à moindre prix, et fait baisser ce prix", () => {
     const sold = must(sellAtHome(rich, "goldwork", 20));
     expect(sold.trade.goods.goldwork).toBe(40);
     expect(sold.stocks.gold).toBeGreaterThan(rich.stocks.gold);
@@ -77,7 +77,7 @@ describe("marchandises et ateliers", () => {
 });
 
 describe("routes et caravanes", () => {
-  it("suit un vrai chemin de la carte, de Memphis à la ville", () => {
+  it("suit un vrai chemin de la carte, de Memses à la ville", () => {
     const { path } = planRoute(rich, order(near.id))!;
     expect(path[0]).toBe(rich.atlas.capitalTile);
     expect(path.at(-1)).toBe(near.tile);
@@ -129,7 +129,7 @@ describe("routes et caravanes", () => {
     expect(route(after).spent).toBeGreaterThan(0);
   });
 
-  it("attend à Memphis quand la marchandise manque, et dit pourquoi", () => {
+  it("attend à Memses quand la marchandise manque, et dit pourquoi", () => {
     const start = calm(open({ ...rich, trade: { ...rich.trade, goods: { goldwork: 10 } } }));
     const after = live(start, cycleDays(route(start).days) + 3);
     expect(route(after)).toMatchObject({ stage: "waiting", waiting: "goods", trips: 1 });

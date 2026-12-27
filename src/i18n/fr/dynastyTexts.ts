@@ -13,7 +13,7 @@ export const dynastyTextsFr: DynastyTexts = {
     administration: { name: "Administration", does: "Impôts, commerce et entretien", help: "Chaque point au-dessus de 5 ajoute 1,5 % aux impôts et au commerce et épargne 1 % de l'entretien des bâtiments. Chaque point en dessous de 5 coûte autant." },
     diplomacy: { name: "Diplomatie", does: "Influence et accords", help: "À partir de 7, vous gagnez de l'influence chaque semaine. Elle décide aussi des échanges avec les émissaires, des querelles à la maison et des traités." },
     military: { name: "Art militaire", does: "Raids et dangers", help: "Il décide de votre réponse aux pillards et aux menaces, et de la conduite de vos armées." },
-    scholarship: { name: "Érudition", does: "Métiers et prévoyance", help: "Chaque point au-dessus de 5 ajoute 1,5 % à la pierre et aux cristaux. À partir de 8, vous voyez aussi les conséquences cachées." },
+    scholarship: { name: "Érudition", does: "Métiers et prévoyance", help: "Chaque point au-dessus de 5 ajoute 1,5 % à la pierre et au crystal. À partir de 8, vous voyez aussi les conséquences cachées." },
     charisma: { name: "Charisme", does: "Loyauté et persuasion", help: "Chaque point au-dessus de 5 ajoute 1 de satisfaction. Il réchauffe aussi la cour, soutient votre légitimité et décide des discours." },
   },
   traits: {
@@ -45,7 +45,7 @@ export const dynastyTextsFr: DynastyTexts = {
     vengeful: { name: "Rancune", text: "Peu de gens osent gaspiller le trésor.", tradeOff: "Les vieux torts durent deux fois plus longtemps." },
   },
   bonuses: {
-    revenue: (amount) => `${amount} % d'impôts et de commerce`, food: (amount) => `${amount} % de nourriture`, craft: (amount) => `${amount} % de pierre et de cristaux`, upkeep: (amount) => `${amount} % d'entretien`, building: (amount) => `${amount} % sur le coût des travaux`, monuments: (amount) => `${amount} % sur le coût des bâtiments royaux et des infrastructures`,
+    revenue: (amount) => `${amount} % d'impôts et de commerce`, food: (amount) => `${amount} % de nourriture`, craft: (amount) => `${amount} % de pierre et de crystal`, upkeep: (amount) => `${amount} % d'entretien`, building: (amount) => `${amount} % sur le coût des travaux`, monuments: (amount) => `${amount} % sur le coût des bâtiments royaux et des infrastructures`,
     influence: (amount) => `${amount} influence par semaine`, satisfaction: (amount) => `${amount} satisfaction`,
   },
   abilities: {
@@ -75,7 +75,7 @@ export const dynastyTextsFr: DynastyTexts = {
   opinionReasons: { family: "Lien de famille", affinity: "Caractères des deux", charisma: "Votre charisme", warmth: "Votre façon de traiter les gens", reputation: "Votre réputation", house: "Cœur de la maison" },
   roles: {
     vizier: { name: "Vizir", duty: "Augmente les impôts et les revenus du commerce." }, priest: { name: "Grand prêtre", duty: "Augmente la satisfaction et soutient votre légitimité." }, treasurer: { name: "Trésorier", duty: "Réduit l'entretien de la ville." }, architect: { name: "Architecte royal", duty: "Réduit le coût de chaque construction." },
-    commander: { name: "Commandant", duty: "Peut mener une armée sans quitter la cour. Les soldats respectent un royaume qui en a un." }, scholar: { name: "Savant royal", duty: "Augmente la pierre et les cristaux, instruit les enfants et révèle les conséquences cachées." },
+    commander: { name: "Commandant", duty: "Peut mener une armée sans quitter la cour. Les soldats respectent un royaume qui en a un." }, scholar: { name: "Savant royal", duty: "Augmente la pierre et le crystal, instruit les enfants et révèle les conséquences cachées." },
   },
   health: { strong: { name: "Robuste", text: "En excellente santé." }, well: { name: "Bonne santé", text: "En bonne santé." }, tired: { name: "Fatigue", text: "Se fatigue vite. Du repos et des guérisseurs aideraient." }, frail: { name: "Fragile", text: "Faible. Il est temps de préparer la succession." }, failing: { name: "Déclin", text: "La fin de ce règne est proche." } },
   laws: {

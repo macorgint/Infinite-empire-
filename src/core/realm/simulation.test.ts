@@ -34,7 +34,7 @@ function flawsOf(before: Campaign, after: Campaign): readonly string[] {
   const flaws: string[] = [];
   const check = (isFine: boolean, flaw: string) => isFine || flaws.push(flaw);
   check(isSoundRealm(realm, after), "royaume abîmé");
-  check(landOf(realm, after.capital.provinceId).ownerId === realm.playerId, "Memphis perdue");
+  check(landOf(realm, after.capital.provinceId).ownerId === realm.playerId, "Memses perdue");
   for (const { id, stocks } of foreignKingdoms(realm)) {
     check(landsOf(realm, id).length > 0, `${id} sans terre`);
     check(Object.values(stocks).every((amount) => amount >= 0), `${id} endetté`);

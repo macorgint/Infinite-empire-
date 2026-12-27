@@ -7,10 +7,10 @@ export interface RealmSummary {
   population: number;
 }
 
-/** Habitants d'une province, ville de Memphis comprise. */
+/** Habitants d'une province, ville de Memses comprise. */
 export const populationOf = (id: ProvinceId, campaign: Campaign): number => Math.round(populationOfLand(campaign, landOf(campaign.realm, id)));
 
-/** Niveau de développement : celui de Memphis est le niveau de la capitale. */
+/** Niveau de développement : celui de Memses est le niveau de la capitale. */
 export const developmentOf = (id: ProvinceId, campaign: Campaign): DevelopmentLevel => (isPlayerSeat(campaign, id) ? campaign.capital.level : landOf(campaign.realm, id).development);
 
 /** Résumé du royaume : seules les terres du joueur sont comptées. */

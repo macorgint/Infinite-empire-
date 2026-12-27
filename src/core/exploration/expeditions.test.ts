@@ -35,7 +35,7 @@ const travel = (campaign: Campaign): Campaign => {
 };
 
 describe("brouillard", () => {
-  it("ne montre au départ que Memphis et ses voisines, et retient qui a vu quoi", () => {
+  it("ne montre au départ que Memses et ses voisines, et retient qui a vu quoi", () => {
     expect(knownShare(fresh)).toBeGreaterThan(0.01);
     expect(knownShare(fresh)).toBeLessThan(0.35);
     const { capitalTile } = fresh.atlas;

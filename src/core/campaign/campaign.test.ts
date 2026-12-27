@@ -87,7 +87,7 @@ describe("construction", () => {
     expect(checkConstruction(fresh, home, "estate")).toBeNull();
   });
 
-  it("refuse de bâtir hors de Memphis", () => {
+  it("refuse de bâtir hors de Memses", () => {
     for (const { id } of world.provinces.filter((province) => province.id !== home)) {
       expect(checkConstruction({ ...fresh, stocks: RICH }, id, "estate")).toEqual({ reason: "notControlled" });
     }

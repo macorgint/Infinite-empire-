@@ -76,8 +76,11 @@ describe("monde d'avant les cases", () => {
   });
 
   it("donne à la capitale son nom d'aujourd'hui", () => {
-    expect(played.world).toContain("Memses");
-    expect(JSON.stringify(encodeWorld(decodeWorld(JSON.parse(played.world))))).not.toContain("Memses");
+    // Une partie de la version 13 s'appelait Memphis : elle retrouve Memses à la lecture.
+    const renamed = played.world.replaceAll("Memses", "Memphis");
+    const told = JSON.stringify(encodeWorld(decodeWorld(JSON.parse(renamed))));
+    expect(told).toContain("Memses");
+    expect(told).not.toContain("Memphis");
   });
 
   it("refuse un ancien document abîmé", () => {
