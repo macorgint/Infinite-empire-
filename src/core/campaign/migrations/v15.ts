@@ -1,6 +1,6 @@
 import { FIRST_AGE, inferAges, isSoundAges } from "@/core/ages";
 import { completeHouses } from "@/core/families/houses";
-import { NO_LINEAGE, beginLineage, isSoundLineage, unpackCourts } from "@/core/lineage";
+import { NO_LINEAGE, beginLineage, isSoundLineage, unpackCourts, unpackPeople, unpackThrones } from "@/core/lineage";
 import { weekOf } from "@/core/calendar";
 import type { Campaign } from "@/core/types";
 
@@ -8,7 +8,7 @@ import type { Campaign } from "@/core/types";
  * Vers la version 15. Personne ne change de nom, de parent ni de droit : l'âge se déduit de ce que l'empire est déjà,
  * les familles royales étrangères prennent place derrière leurs souverains, et les maisons qui manquent arrivent à la cour.
  */
-export const foreseeLineage = (saved: Campaign): Campaign => ({ ...saved, ages: saved.ages ?? FIRST_AGE, lineage: saved.lineage ? unpackCourts(saved.lineage) : NO_LINEAGE });
+export const foreseeLineage = (saved: Campaign): Campaign => ({ ...saved, ...(saved.dynasty?.characters && { dynasty: unpackPeople(saved.dynasty) }), ...(saved.realm?.kingdoms && { realm: unpackThrones(saved.realm) }), ages: saved.ages ?? FIRST_AGE, lineage: saved.lineage ? unpackCourts(saved.lineage) : NO_LINEAGE });
 
 /** Dit quelles sections nouvelles sont abîmées. Elles se refont à partir du reste de la partie, qui n'est pas touché. */
 export function mendLineage(campaign: Campaign): { campaign: Campaign; lostAges: boolean; lostLineage: boolean } {

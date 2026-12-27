@@ -447,7 +447,11 @@ describe("sauvegardes de la version 10", () => {
       const old = JSON.parse(renameCapital(text)) as Campaign;
       const { campaign, isCivilized, isEnlarged, isMended } = decodeCampaign(text, world);
       expect([isCivilized, isEnlarged, isMended]).toEqual([true, false, false]);
-      for (const key of ["day", "stocks", "capital", "economy", "dynasty", "families", "research", "covert", "aims", "journal", "exploration", "realm", "worldSeed", "nextId"] as const) expect(campaign[key]).toEqual(old[key]);
+      for (const key of ["day", "stocks", "capital", "economy", "research", "covert", "aims", "journal", "exploration", "realm", "worldSeed", "nextId"] as const) expect(campaign[key]).toEqual(old[key]);
+      // Les gens et les maisons d'hier restent mot pour mot ; la version 15 leur ajoute les maisons qui manquaient.
+      expect(campaign.dynasty.characters).toMatchObject(old.dynasty.characters);
+      for (const key of ["house", "reigns", "court", "heirId", "chronicle"] as const) expect(campaign.dynasty[key], key).toEqual(old.dynasty[key]);
+      expect(campaign.families.houses).toMatchObject(old.families.houses);
       expect(campaign.trade).toMatchObject(old.trade as object);
       for (const route of campaign.trade.routes) {
         expect(convoyOf(campaign, route.id)).toHaveLength(1);

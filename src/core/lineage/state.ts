@@ -1,4 +1,4 @@
-import type { Campaign, Character, InheritanceId, Lineage, MeasureId, NoticeTopic, TermId, TieKind, TraditionId } from "@/core/types";
+import type { Campaign, Character, Dynasty, InheritanceId, Lineage, MeasureId, NoticeTopic, Realm, TermId, TieKind, TraditionId } from "@/core/types";
 
 export const NO_LINEAGE: Lineage = {
   nextId: 1, ties: [], household: { measures: {}, tradition: null, inheritance: { id: "undivided", week: 0 } }, wills: {}, affairs: [], hidden: [], courts: {}, marriages: [], vows: [], openings: [], unions: [],
@@ -39,19 +39,35 @@ export function isSoundLineage(lineage: Lineage | undefined, { dynasty, realm, f
 
 /* ---------- Sauvegarde ---------- */
 
-/** Ce que presque chaque personne d'une cour étrangère a de commun : la sauvegarde ne l'écrit pas. */
-const PLAIN = { deathWeek: null, opinion: 0, parents: [], spouse: null, royal: false, adopted: false, study: null } as const;
-const PLAIN_LIFE = { renown: 0, goal: null, title: null, birth: "lawful", marks: [] } as const;
+/** Ce que presque chaque personne a de commun : la sauvegarde ne l'écrit pas. */
+const PLAIN = { deathWeek: null, opinion: 0, parents: [], spouse: null, royal: false, adopted: false, study: null, homeland: null } as const;
+const PLAIN_LIFE = { renown: 0, goal: null, title: null, birth: "lawful", blood: null, marks: [] } as const;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-const slim = (value: object, plain: Readonly<Record<string, unknown>>) => Object.fromEntries(Object.entries(value).filter(([key, one]) => !(key in plain && same(one, plain[key]))));
+/** Retire les valeurs ordinaires. L'ordre des clés est fixe : la même personne s'écrit toujours de la même façon. */
+const slim = (value: object, plain: Readonly<Record<string, unknown>>) =>
+  Object.fromEntries(Object.entries(value).filter(([key, one]) => !(key in plain && same(one, plain[key]))).toSorted(([a], [b]) => (a < b ? -1 : 1)));
 const packPerson = (person: Character): Character =>
   slim({ ...person, ...(person.life && { life: slim(person.life, PLAIN_LIFE) }) }, { ...PLAIN, aptitudes: person.attributes }) as unknown as Character;
-const unpackPerson = (person: Character): Character => ({ ...PLAIN, aptitudes: person.attributes, ...person, ...(person.life && { life: { ...PLAIN_LIFE, ...person.life } }) });
+const unpackPerson = (person: Character): Character => {
+  const usual: Partial<Character> = { ...PLAIN, aptitudes: person.attributes };
+  return { ...usual, ...person, ...(person.life && { life: { ...PLAIN_LIFE, ...person.life } }) };
+};
 const mapCourts = (lineage: Lineage, change: (person: Character) => Character): Lineage => ({
   ...lineage, courts: Object.fromEntries(Object.entries(lineage.courts).map(([id, court]) => [id, { ...court, royals: court.royals.map(change), nobles: court.nobles.map(change) }])),
 });
-export const packCourts = (lineage: Lineage): Lineage => mapCourts(lineage, packPerson);
-/** Rend aux cours ce que la sauvegarde sous-entend. Une section abîmée passe telle quelle : elle sera refaite plus loin. */
+const mapPeople = (dynasty: Dynasty, change: (person: Character) => Character): Dynasty => ({ ...dynasty, characters: Object.fromEntries(Object.entries(dynasty.characters).map(([id, person]) => [id, change(person)])) });
+const mapThrones = (realm: Realm, change: (person: Character) => Character): Realm => ({
+  ...realm, kingdoms: Object.fromEntries(Object.entries(realm.kingdoms).map(([id, kingdom]) => [id, { ...kingdom, ruler: kingdom.ruler && change(kingdom.ruler), officers: kingdom.officers.map(change) }])),
+});
+type Peopled = Pick<Campaign, "lineage" | "dynasty" | "realm">;
+export const packPeople = ({ lineage, dynasty, realm }: Peopled): Peopled => ({ lineage: mapCourts(lineage, packPerson), dynasty: mapPeople(dynasty, packPerson), realm: mapThrones(realm, packPerson) });
+/** Rend à chacun ce que la sauvegarde sous-entend. Une section abîmée passe telle quelle : elle sera refaite ou refusée plus loin. */
 export function unpackCourts(lineage: Lineage): Lineage {
   try { return mapCourts(lineage, unpackPerson); } catch { return lineage; }
+}
+export function unpackPeople(dynasty: Dynasty): Dynasty {
+  try { return mapPeople(dynasty, unpackPerson); } catch { return dynasty; }
+}
+export function unpackThrones(realm: Realm): Realm {
+  try { return mapThrones(realm, unpackPerson); } catch { return realm; }
 }
