@@ -15,6 +15,7 @@ import {
 import { ageAt, isAdult } from "./time";
 import { settledOpinion } from "./relationships";
 import { gainPrestige } from "./progression";
+import { backingOf } from "@/core/lineage/succession";
 import { housePrestige } from "./standing";
 
 /* ---------- Qui peut hériter, et dans quel ordre ---------- */
@@ -198,9 +199,13 @@ export const PATH_STANDING: Readonly<Record<SuccessionPath, { legitimacy: number
   contest: { legitimacy: -8, reputation: -10, accession: "contest" },
 };
 
-/** Légitimité du premier jour, telle que l'écran de succession l'annonce. `tension` vient de la difficulté. */
-export function openingLegitimacy(dynasty: Dynasty, { path, characterId }: SuccessionOption, week: number, tension = 0): number {
-  return clamp(Math.round(claimOf(dynasty, characterOf(dynasty, characterId), week) * 0.8 + 8 + PATH_STANDING[path].legitimacy + reignOf(dynasty).legitimacy * 0.12 + tension), 15, 90);
+/** Légitimité du premier jour, telle que l'écran de succession l'annonce. La difficulté et les appuis de la personne y pèsent aussi. */
+export function openingLegitimacy(campaign: Campaign, { path, characterId }: SuccessionOption, week: number): number {
+  const { dynasty } = campaign;
+  const tension = rulesOf(campaign).politics.succession;
+  const byRight = clamp(Math.round(claimOf(dynasty, characterOf(dynasty, characterId), week) * 0.8 + 8 + PATH_STANDING[path].legitimacy + reignOf(dynasty).legitimacy * 0.12 + tension), 15, 90);
+  // Même un droit parfait perd de son éclat devant une cour froide.
+  return clamp(byRight + backingOf(campaign, characterId), 15, 90);
 }
 
 export const EMPTY_DEEDS: Reign["deeds"] = {
@@ -216,7 +221,7 @@ export function resolveSuccession(campaign: Campaign, characterId: CharacterId):
   const past = reignOf(dynasty);
   const { cause, options } = dynasty.succession!;
   const opening = { population: capital.population, capitalLevel: capital.level };
-  const legitimacy = openingLegitimacy(dynasty, option, week, rulesOf(campaign).politics.succession);
+  const legitimacy = openingLegitimacy(campaign, option, week);
   const { reputation, accession } = PATH_STANDING[option.path];
 
   // Le bilan du règne passé.

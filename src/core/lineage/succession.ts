@@ -48,6 +48,14 @@ export function measuresOf(campaign: Campaign, person: Character): Standing5 {
   };
 }
 
+/** Ce que l'appui des maisons, l'accueil du peuple et la renommée changent au premier jour d'un règne, de -8 à 8. Le droit, lui, est déjà compté. */
+export function backingOf(campaign: Campaign, id: CharacterId): number {
+  const person = campaign.dynasty.characters[id];
+  if (!person?.royal) return 0;
+  const { support, acclaim, prestige } = measuresOf(campaign, person);
+  return clamp(Math.round((support - 30) * 0.14 + (acclaim - 40) * 0.12 + (prestige - 30) * 0.08), -8, 8);
+}
+
 /* ---------- Agir sur la succession ---------- */
 
 export const BRANCH_COST: ResourceAmounts = { influence: 14 };

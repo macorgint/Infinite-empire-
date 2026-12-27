@@ -396,7 +396,7 @@ La version 15 ajoute une histoire longue, les Âges de Nephar, et donne à chaqu
 | Terres, essor et déclin des maisons | `src/core/lineage/nobility.ts` |
 | Familles royales étrangères | `src/core/lineage/courts.ts` |
 | Trônes ouverts, unions, intégration | `src/core/lineage/unions.ts` |
-| Les cinq mesures d'un prétendant | `src/core/lineage/succession.ts` |
+| Les cinq mesures d'un prétendant, et leur poids au premier jour d'un règne | `src/core/lineage/succession.ts` |
 | Conseils sur ces sujets | `src/core/advisor/lineage.ts` |
 | Passage des anciennes parties | `src/core/campaign/migrations/v15.ts` |
 

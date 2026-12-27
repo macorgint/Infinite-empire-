@@ -3,14 +3,14 @@ import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { weekOf } from "@/core/calendar";
 import { advanceWeek, decodeCampaign, encodeCampaign } from "@/core/campaign";
-import { ageAt, childrenOf, everyone, isAdult, isAlive, rulerOf, successionOrder } from "@/core/dynasty";
+import { ageAt, childrenOf, everyone, isAdult, isAlive, openingLegitimacy, rulerOf, successionOrder } from "@/core/dynasty";
 import { AGE_IDS } from "@/core/ages";
 import { greatHouses, matchFactors, matchScore, matchesFor, proposeMarriage, wed } from "@/core/families";
 import { foreignKingdoms, landsOf, openWars, remember, scoreBetween, sign, treatyBetween } from "@/core/realm";
 import { wealthy, world } from "@/core/realm/fixtures";
 import type { Affair, Campaign, Character, RealmUnion, ThroneOpening } from "@/core/types";
 import {
-  AFFAIR_AGE, COURT_SIZE, LEGITIMISE_COST, TERM_IDS, TITLES, acceptanceFactors, activeUnions, adoptTradition, advanceUnions, affairOf, answerParentage, areSoundTerms, birthFactors, birthShare, claimsOf, companionsFor, compatibilityOf,
+  AFFAIR_AGE, COURT_SIZE, LEGITIMISE_COST, TERM_IDS, TITLES, acceptanceFactors, activeUnions, adoptTradition, advanceUnions, affairOf, answerParentage, areSoundTerms, backingOf, birthFactors, birthShare, claimsOf, companionsFor, compatibilityOf,
   confederationNeeds, courtInSecret, endAffair, exposeAffair, exposeChild, foundConfederation, grantHolding, grantTitle, grantableLands, hiddenParentage, holderOf, holderOfTitle, integrationNeeds, isVowKept, judgeClaim, legitimise, lifeOf,
   INTEGRATION_WEEKS, dissolveUnion, measuresOf, pressClaim, prospectOf, pursueGoals, registryFor, revokeHolding, setWill, startIntegration, supportBranch, takeMeasure, termsFor, weighVows, whisper, willOf, withLineage,
 } from ".";
@@ -63,6 +63,20 @@ describe("les vies", () => {
     const next = must(supportBranch(old, heir.id)).campaign;
     expect(measuresOf(next, next.dynasty.characters[heir.id]!).prestige).toBeGreaterThanOrEqual(before.prestige);
     expect(supportBranch(next, heir.id).ok).toBe(false);
+  });
+});
+
+describe("la couronne qui passe", () => {
+  it("un héritier soutenu et aimé commence mieux qu'un héritier rejeté, sans que la loi change", () => {
+    const [heir] = successionOrder(old.dynasty);
+    // Un trône disputé : la légitimité du premier jour n'est pas déjà au plafond.
+    const option = { path: "contest" as const, characterId: heir!.id, regentId: null };
+    const judged = (standing: number, renown: number) => change(old, heir!.id, { life: { ...lifeOf(old, heir!), standing, renown } });
+    const [loved, hated] = [judged(95, 60), judged(5, 0)];
+    expect(backingOf(loved, heir!.id)).toBeGreaterThan(backingOf(hated, heir!.id));
+    expect(openingLegitimacy(loved, option, week)).toBeGreaterThan(openingLegitimacy(hated, option, week));
+    expect(measuresOf(loved, loved.dynasty.characters[heir!.id]!).right).toBe(measuresOf(hated, hated.dynasty.characters[heir!.id]!).right);
+    for (const one of [loved, hated]) expect(Math.abs(backingOf(one, heir!.id))).toBeLessThanOrEqual(8);
   });
 });
 

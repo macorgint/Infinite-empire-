@@ -49,7 +49,7 @@ export function SuccessionSection() {
                     <span>{t.dynasty.kinships[kinshipOf(dynasty, person)]}, {t.dynasty.years(ageAt(person, week))}</span>
                   </PersonButton>
                   <span className="heir-claim"><small>{text.claim}</small> <b>{claimOf(dynasty, person, week)}</b></span>
-                  <details className="disclosure heir-measures"><summary>{lineageTexts.profile.measuresTitle}</summary><dl className="lines">{MEASURES_OF_CLAIM.map((id) => <div key={id}><dt>{lineageTexts.claimMeasures[id].name}</dt><dd>{Math.round(measuresOf(campaign, person)[id])}</dd></div>)}</dl></details>
+                  <details className="disclosure heir-measures"><summary>{lineageTexts.profile.measuresTitle}</summary><p className="note">{lineageTexts.profile.backingHelp}</p><dl className="lines">{MEASURES_OF_CLAIM.map((id) => <div key={id}><dt>{lineageTexts.claimMeasures[id].name}</dt><dd>{Math.round(measuresOf(campaign, person)[id])}</dd></div>)}</dl></details>
                   {refusal === null ? (
                     <button type="button" className="action" aria-label={`${text.designate}${t.colon}${person.name}`} onClick={() => command({ kind: "designate", id: person.id })}>{text.designate}</button>
                   ) : (

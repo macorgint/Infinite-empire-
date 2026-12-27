@@ -1,10 +1,11 @@
 "use client";
 
-import { rulesOf } from "@/core/difficulty";
+import { MEASURES_OF_CLAIM, measuresOf } from "@/core/lineage";
 import { Icon } from "@/components/ui/Icon";
 import { ageAt, characterOf, epithetOf, kinshipOf, openingLegitimacy } from "@/core/dynasty";
 import type { PendingSuccession } from "@/core/types";
 import { t } from "@/i18n";
+import { lineageTexts } from "@/i18n/lineageTexts";
 import { describeReign, fill, nameOf } from "@/i18n/describeDynasty";
 import { useGameUi } from "@/state/GameUiProvider";
 import { CharacterPortrait } from "./CharacterPortrait";
@@ -61,7 +62,8 @@ function SuccessionCard({ succession: { cause, crisis, options } }: { succession
                 </header>
                 <p>{fill(story, values)} {consequence}</p>
                 {person.traits.length > 0 && <TraitList traits={person.traits} />}
-                <p className="opening">{text.starts(openingLegitimacy(dynasty, option, week, rulesOf(campaign).politics.succession))}</p>
+                <p className="opening">{text.starts(openingLegitimacy(campaign, option, week))}</p>
+                {person.royal && <details className="disclosure"><summary>{lineageTexts.profile.measuresTitle}</summary><p className="note">{lineageTexts.profile.backingHelp}</p><dl className="lines">{MEASURES_OF_CLAIM.map((id) => <div key={id}><dt>{lineageTexts.claimMeasures[id].name}</dt><dd>{Math.round(measuresOf(campaign, person)[id])}</dd></div>)}</dl></details>}
                 <button type="button" className="action" onClick={() => command({ kind: "crown", id: option.characterId })}>{text.crown(values.name)}</button>
               </li>
             );
