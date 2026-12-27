@@ -4,14 +4,15 @@ import { describe, expect, it } from "vitest";
 import { weekOf } from "@/core/calendar";
 import { advanceWeek, decodeCampaign, encodeCampaign } from "@/core/campaign";
 import { ageAt, childrenOf, everyone, isAdult, isAlive, rulerOf, successionOrder } from "@/core/dynasty";
+import { AGE_IDS } from "@/core/ages";
 import { greatHouses, matchFactors, matchScore, matchesFor, proposeMarriage, wed } from "@/core/families";
-import { foreignKingdoms, landsOf } from "@/core/realm";
+import { foreignKingdoms, landsOf, openWars, remember, scoreBetween, sign, treatyBetween } from "@/core/realm";
 import { wealthy, world } from "@/core/realm/fixtures";
 import type { Affair, Campaign, Character, RealmUnion, ThroneOpening } from "@/core/types";
 import {
-  AFFAIR_AGE, COURT_SIZE, LEGITIMISE_COST, TERM_IDS, TITLES, acceptanceFactors, activeUnions, adoptTradition, affairOf, answerParentage, areSoundTerms, birthFactors, birthShare, claimsOf, companionsFor, compatibilityOf,
+  AFFAIR_AGE, COURT_SIZE, LEGITIMISE_COST, TERM_IDS, TITLES, acceptanceFactors, activeUnions, adoptTradition, advanceUnions, affairOf, answerParentage, areSoundTerms, birthFactors, birthShare, claimsOf, companionsFor, compatibilityOf,
   confederationNeeds, courtInSecret, endAffair, exposeAffair, exposeChild, foundConfederation, grantHolding, grantTitle, grantableLands, hiddenParentage, holderOf, holderOfTitle, integrationNeeds, isVowKept, judgeClaim, legitimise, lifeOf,
-  measuresOf, pressClaim, prospectOf, pursueGoals, registryFor, revokeHolding, setWill, startIntegration, supportBranch, takeMeasure, termsFor, weighVows, whisper, willOf, withLineage,
+  INTEGRATION_WEEKS, dissolveUnion, measuresOf, pressClaim, prospectOf, pursueGoals, registryFor, revokeHolding, setWill, startIntegration, supportBranch, takeMeasure, termsFor, weighVows, whisper, willOf, withLineage,
 } from ".";
 
 const save = gunzipSync(readFileSync(new URL("../campaign/saves/v13-expansionist.json.gz", import.meta.url))).toString("utf8");
@@ -246,6 +247,72 @@ describe("les couronnes étrangères", () => {
     expect(integrationNeeds(bound, union).some(({ isMet }) => !isMet)).toBe(true);
     expect(startIntegration(bound, union.id).ok).toBe(false);
     expect(acceptanceFactors(bound, union).length).toBeGreaterThan(0);
+  });
+
+  /* Les conditions rares, réunies à la main : un âge avancé, la paix, une vraie amitié et un trône respecté. */
+  const { playerId } = old.realm;
+  const ripe = ((): Campaign => {
+    let next: Campaign = { ...married, ages: { ...married.ages, log: AGE_IDS.map((id) => ({ ...married.ages.log[0]!, id })) } };
+    for (const cause of ["aid", "gift", "wedding"] as const) next = { ...next, realm: remember(next.realm, playerId, kingdom.id, cause, 60) };
+    next = sign(next, "alliance", [playerId, kingdom.id]);
+    const { dynasty } = next;
+    return { ...next, realm: { ...next.realm, wars: [] }, dynasty: { ...dynasty, reigns: dynasty.reigns.map((reign, index) => (index === dynasty.reigns.length - 1 ? { ...reign, legitimacy: 90 } : reign)) } };
+  })();
+  const unionOf = (campaign: Campaign) => activeUnions(campaign)[0]!;
+  const crowned = (acceptance: number): Campaign => withLineage(ripe, { nextId: 95, unions: [{ id: "union-90", kingdomId: kingdom.id, kind: "personal", since: week - 60, holderId: ruler.id, acceptance, integration: null, tended: null, ended: null }] });
+
+  it("un souverain qui porte le droit réunit deux couronnes, et les pays restent deux", () => {
+    const blooded = change(ripe, ruler.id, { life: { ...lifeOf(ripe, ruler), blood: { kingdomId: kingdom.id, degree: 1, renounced: false } } });
+    const throne: ThroneOpening = { ...opening, claimants: [ruler.id] };
+    const { campaign, outcome } = must(pressClaim(withLineage(blooded, { nextId: 95, openings: [throne] }), throne.id, ruler.id));
+    expect(outcome).toBe("crowned");
+    expect(unionOf(campaign)).toMatchObject({ kind: "personal", holderId: ruler.id });
+    expect(lands(campaign)).toBe(lands(blooded));
+    expect(landsOf(campaign.realm, kingdom.id).length).toBeGreaterThan(0);
+    // Le successeur garde la seconde couronne s'il est l'enfant du souverain ; un autre la perd.
+    const stranger = everyone(campaign.dynasty).find((person) => isAlive(person) && person.id !== ruler.id && !person.parents.includes(ruler.id) && !lifeOf(campaign, person).blood)!;
+    const passed: Campaign = { ...campaign, dynasty: { ...campaign.dynasty, reigns: [...campaign.dynasty.reigns.slice(0, -1), { ...campaign.dynasty.reigns.at(-1)!, rulerId: stranger.id }] } };
+    expect(rulerOf(passed.dynasty).id).toBe(stranger.id);
+    expect(activeUnions(advanceUnions(passed, week + 1))).toEqual([]);
+  });
+
+  it("une confédération se fonde quand tout est réuni, garde deux pays et tombe avec l'alliance", () => {
+    expect(confederationNeeds(ripe, kingdom.id).filter(({ isMet }) => !isMet)).toEqual([]);
+    const founded = must(foundConfederation(ripe, kingdom.id)).campaign;
+    expect(unionOf(founded).kind).toBe("confederation");
+    expect(lands(founded)).toBe(lands(ripe));
+    expect(treatyBetween(founded.realm, playerId, kingdom.id, "alliance")).toBeTruthy();
+    expect(foundConfederation(founded, kingdom.id).ok).toBe(false);
+    expect(again(founded).lineage).toEqual(founded.lineage);
+    const broken: Campaign = { ...founded, realm: { ...founded.realm, treaties: founded.realm.treaties.filter(({ kind }) => kind !== "alliance") } };
+    expect(activeUnions(advanceUnions(broken, week + 1))).toEqual([]);
+    const left = dissolveUnion(founded, unionOf(founded).id);
+    expect(activeUnions(left)).toEqual([]);
+    expect(lands(left)).toBe(lands(ripe));
+  });
+
+  it("une intégration va à son terme si l'autre pays l'accepte, et s'arrête sinon", () => {
+    const ready = crowned(90);
+    expect(openWars(ready.realm, playerId)).toEqual([]);
+    expect(scoreBetween(ready, playerId, kingdom.id)).toBeGreaterThanOrEqual(50);
+    expect(integrationNeeds(ready, unionOf(ready)).filter(({ isMet }) => !isMet)).toEqual([]);
+    const begun = must(startIntegration(ready, "union-90")).campaign;
+    expect(lands(begun)).toBe(lands(ready));
+    expect(activeUnions(advanceUnions(begun, week + INTEGRATION_WEEKS - 1))).toHaveLength(1);
+    const theirs = landsOf(begun.realm, kingdom.id).length;
+    const joined = advanceUnions(begun, week + INTEGRATION_WEEKS);
+    expect(lands(joined)).toBe(lands(begun) + theirs);
+    expect(joined.lineage.unions.find(({ id }) => id === "union-90")!.ended).toMatchObject({ how: "integrated" });
+    const season = Math.ceil((week + 1) / 9) * 9;
+    const doubted = withLineage(begun, { unions: begun.lineage.unions.map((union) => ({ ...union, acceptance: 30 })) });
+    expect(unionOf(advanceUnions(doubted, season)).integration).toBeNull();
+  });
+
+  it("une union rejetée finit en révolte, sans prendre de terre", () => {
+    const hated = remember(remember(crowned(1).realm, playerId, kingdom.id, "expansion", -90), playerId, kingdom.id, "aid", -90);
+    const over = advanceUnions({ ...crowned(1), realm: hated }, Math.ceil((week + 1) / 9) * 9);
+    expect(over.lineage.unions.find(({ id }) => id === "union-90")!.ended).toMatchObject({ how: "rebellion" });
+    expect(lands(over)).toBe(lands(ripe));
   });
 });
 

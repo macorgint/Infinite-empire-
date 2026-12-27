@@ -33,7 +33,7 @@ export function LifeFacts({ person }: { person: Character }) {
   const name = (id: (typeof ranked)[number]) => `${t.dynasty.attributes[id].name} ${person.attributes[id]}`;
   const items: Fact[] = [
     { label: text.familyName, value: life.family }, { label: text.title, value: life.title ? titles[life.title.id].name : text.noTitle }, { label: text.standing, value: `${Math.round(life.standing)} / 100` }, { label: text.renown, value: Math.round(life.renown) },
-    { label: text.goal, value: life.goal ? goals[life.goal.id].name : text.noGoal }, { label: text.birth, value: births[life.birth].name }, { label: text.talents, value: name(ranked[0]!) }, { label: text.weakness, value: name(ranked.at(-1)!) },
+    { label: text.goal, value: life.goal ? goals[life.goal.id].name : text.noGoal }, { label: text.birth, value: person.adopted && life.birth === "lawful" ? t.dynasty.adopted : births[life.birth].name }, { label: text.talents, value: name(ranked[0]!) }, { label: text.weakness, value: name(ranked.at(-1)!) },
   ];
   return <Facts items={items} />;
 }

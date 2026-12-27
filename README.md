@@ -51,7 +51,7 @@ Dans la page, vérifiez que :
 14. deux appuis très rapides sur « Finish week » ne closent qu'une semaine ;
 15. « Economy » : les sept onglets s'ouvrent, et un achat ou une vente change aussitôt les réserves ;
 16. la carte redevient nette une à deux secondes après chaque changement de zoom ;
-17. « Dynasty » : les six onglets s'ouvrent, et un appui sur une personne de l'arbre ouvre sa fiche ;
+17. « Dynasty » : tous les onglets s'ouvrent, et un appui sur une personne de l'arbre ouvre sa fiche ;
 18. « Family », puis « Call the matchmakers » : trois prétendants arrivent, et le mariage choisi change l'arbre ;
 19. « Royal court » : nommer ou renvoyer un ministre change les gains affichés en haut de l'écran ;
 20. une décision royale arrive dans les premières semaines ; elle arrête le temps jusqu'à la réponse ;
@@ -93,7 +93,12 @@ Dans la page, vérifiez que :
 56. le Conseil impérial, à droite de la carte : un appui sur un conseil mène à l'écran où agir, la croix l'écarte ;
 57. le rouleau de la barre du haut ouvre le Conseil : désaccords, événements récents, conseils passés et réglages ;
 58. un récit s'ouvre quand la situation s'y prête : chaque réponse annonce son prix, son risque et ce qu'elle laisse ;
-59. « Chronicle » : l'histoire de l'empire avec ses filtres, le bilan de chaque règne et les nouvelles du moment.
+59. « Chronicle » : l'histoire de l'empire avec ses filtres, le bilan de chaque règne et les nouvelles du moment ;
+60. l'emblème sous le souverain ouvre « Ages of Nephar » : âge présent, besoins remplis ou non, institutions, développement des autres cours ;
+61. « Dynasty », puis « Marriages » : le registre se filtre, et « Negotiate » montre la dot, les promesses et chaque raison de la réponse ;
+62. « Household » : les mesures disent leur effet sur les naissances, sans promettre d'enfant ; « A private matter » se cache, s'avoue ou se découvre ;
+63. « Foreign crowns » : d'où vient chaque droit, quels trônes sont ouverts, et ce que chaque union pense de vous ;
+64. le plan « Diplomatic » a trois filtres de plus : liens de famille, terres des maisons et monuments.
 
 ## La capitale
 
@@ -373,6 +378,39 @@ Les règles se lisent au moment du calcul, donc un changement ne touche jamais a
 
 **Anciennes parties** : une sauvegarde de la version 12 continue en Prince et une copie reste à côté. L'historien commence le jour du chargement, sans inventer d'hier.
 
+## Les Âges et les lignées
+
+La version 15 ajoute une histoire longue, les Âges de Nephar, et donne à chaque personne une vie : un nom de famille, une réputation, un but, des amis, des secrets.
+
+| Réglage | Fichier |
+| --- | --- |
+| Besoins, prix, institutions et ouvrages de chaque âge | `src/core/ages/definitions.ts`, le seul tableau |
+| Passage à l'âge suivant, monuments classés, réactions | `src/core/ages/proclaim.ts` |
+| Rythme des autres cours | `src/core/ages/courts.ts` |
+| Identité d'une époque, tirée des faits | `src/core/ages/identity.ts` |
+| Buts, réputation, titres | `src/core/lineage/life.ts` |
+| Amis, rivaux, alliés, maîtres | `src/core/lineage/ties.ts` |
+| Foyer, coutumes, chances de naissance | `src/core/lineage/household.ts` |
+| Liaisons, enfants cachés, légitimation | `src/core/lineage/secrets.ts` |
+| Registre, promesses de mariage | `src/core/lineage/registry.ts`, `terms.ts` |
+| Terres, essor et déclin des maisons | `src/core/lineage/nobility.ts` |
+| Familles royales étrangères | `src/core/lineage/courts.ts` |
+| Trônes ouverts, unions, intégration | `src/core/lineage/unions.ts` |
+| Les cinq mesures d'un prétendant | `src/core/lineage/succession.ts` |
+| Conseils sur ces sujets | `src/core/advisor/lineage.ts` |
+| Passage des anciennes parties | `src/core/campaign/migrations/v15.ts` |
+
+**Âges** : un âge ne s'achète pas. Il demande un socle (temps, techniques, habitants, ouvrages…) et quelques voies au choix, puis une institution.
+Aucun bâtiment n'est remplacé : les ouvrages dépassés produisent un peu moins, et un vieux monument devient un symbole.
+
+**Mariages étrangers** : un mariage n'annexe jamais. Il donne un droit aux enfants, et ce droit ne se plaide que devant un trône ébranlé.
+Chaque cour ne garde que quelques membres à marier : la rareté vient de là.
+
+**Secrets** : une liaison ne concerne que des adultes de vingt ans et plus, jamais de proches parents. Un enfant né hors mariage n'hérite pas, sauf légitimation.
+
+**Anciennes parties** : une sauvegarde de la version 13 garde ses maisons et ses mariages. Son âge se déduit de ce que l'empire est déjà, et les familles royales étrangères arrivent le jour du chargement.
+Pour rester légère, une sauvegarde n'écrit que ce qui sort de l'ordinaire chez une personne (`packPeople` dans `src/core/lineage/state.ts`).
+
 ## Le monde généré
 
 Chaque monde naît d'une **graine**, un court texte comme `KARU` ou `7QK2-M9XD`.
@@ -429,6 +467,7 @@ src/
     diplomacy/        Blocs, accords sur le Summat, renseignement
     mentor/           Accueil, leçons, conseils et paramètres
     aims/, covert/, exploration/, journal/, technology/, trade/   Écrans de la civilisation vivante
+    ages/, lineage/   Âges de Nephar ; foyer, registre, négociation et couronnes étrangères
     capital/          Écran de la capitale : ville, chantiers, croissance
     dynasty/          Souverain, arbre, succession, cour, chronique, portraits et fenêtres royales
     economy/          Tableau de bord : réserves, trésor, marché, conseil, bilan
@@ -444,6 +483,8 @@ src/
     world/            Générateur de mondes
     capital/          Bâtiments, niveaux et ordres de construction
     economy/          Production, consommation, population, trésor, marché, événements, objectifs
+    ages/             Âges de Nephar : besoins, passages, cours étrangères
+    lineage/          Vies, foyers, secrets, maisons, registre et unions
     dynasty/          Personnages, famille, succession, cour, décisions, chronique
     realm/            Royaumes, diplomatie, armées, guerres, occupation, factions
     cities/, roads/   Villes et routes posées sur la carte
