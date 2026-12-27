@@ -90,8 +90,6 @@ export interface DifficultyRules {
     bargain: number;
     /** Résistance d'un pays à une couronne étrangère, en points par saison. */
     resistance: number;
-    /** Droits que l'on conteste quand un trône étranger s'ouvre. */
-    contest: number;
     /** Allure à laquelle un secret s'évente. */
     gossip: number;
   };
