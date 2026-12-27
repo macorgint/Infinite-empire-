@@ -1,10 +1,11 @@
+import { LEVELS } from "@/core/difficulty";
 import { describe, expect, it } from "vitest";
 import { advanceWeek, decodeCampaign, encodeCampaign, startCampaign } from "@/core/campaign";
 import { STRATEGIES, ignoring, playWeek } from "@/core/campaign/bots";
 import type { RealmStyle } from "@/core/campaign/realmBots";
 import type { Campaign } from "@/core/types";
 import {
-  PLAYER_GRACE, advanceRealm, armiesOf, areAtWar, foreignKingdoms, isSoundRealm, landsOf, linkBetween, menOf, openWars, reachCap, wearinessOf, defencesOf, landOf, judgeTreaty, armyCosts, foreignBalance, choosePriority, outlookOf,
+  advanceRealm, armiesOf, areAtWar, foreignKingdoms, isSoundRealm, landsOf, linkBetween, menOf, openWars, reachCap, wearinessOf, defencesOf, landOf, judgeTreaty, armyCosts, foreignBalance, choosePriority, outlookOf,
   govern, withRealm, editKingdom,
 } from ".";
 import { ME, SEEDS, fresh, neighbours, worlds } from "./fixtures";
@@ -33,7 +34,7 @@ function flawsOf(before: Campaign, after: Campaign): readonly string[] {
   const flaws: string[] = [];
   const check = (isFine: boolean, flaw: string) => isFine || flaws.push(flaw);
   check(isSoundRealm(realm, after), "royaume abîmé");
-  check(landOf(realm, after.capital.provinceId).ownerId === realm.playerId, "Memses perdue");
+  check(landOf(realm, after.capital.provinceId).ownerId === realm.playerId, "Memphis perdue");
   for (const { id, stocks } of foreignKingdoms(realm)) {
     check(landsOf(realm, id).length > 0, `${id} sans terre`);
     check(Object.values(stocks).every((amount) => amount >= 0), `${id} endetté`);
@@ -151,7 +152,7 @@ describe(`${WEEKS} semaines dans trois mondes, avec quatre joueurs différents`,
   it("relisent leur sauvegarde à l'identique, en pleine guerre comme en paix", () => {
     for (const { campaign, seed } of sagas) {
       const text = encodeCampaign(campaign);
-      expect(decodeCampaign(text, worlds.get(seed)!)).toEqual({ campaign, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false });
+      expect(decodeCampaign(text, worlds.get(seed)!)).toEqual({ campaign, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false, isEnlivened: false });
       expect(text.length).toBeLessThan(480_000);
     }
   });
@@ -217,7 +218,7 @@ describe("souverains étrangers", () => {
   it("laissent au joueur le temps d'apprendre, et le préviennent avant d'attaquer", () => {
     for (const { campaign, style, seed } of sagas) {
       for (const war of campaign.realm.wars.filter(({ defenderId }) => defenderId === ME)) {
-        expect(war.start, `${seed} ${style}`).toBeGreaterThan(PLAYER_GRACE);
+        expect(war.start, `${seed} ${style}`).toBeGreaterThan(LEVELS.prince.military.grace);
         expect(campaign.realm.cooldowns[`menace:${war.attackerId}`] !== undefined || war.objective === "independence", `${seed} ${style}`).toBe(true);
       }
     }

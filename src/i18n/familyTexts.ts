@@ -1,3 +1,4 @@
+import { CAPITAL_NAME } from "@/core/world/capital";
 import { familyTextsFr } from "./fr/familyTexts";
 import { live, type Full } from "./language";
 import type { HonourRefusal, LawRefusal, MatchReason, MatchRefusal, MatterRefusal, Odds, PlotAnswer, PlotRefusal, StanceReason } from "@/core/families";
@@ -97,12 +98,12 @@ const matters: Record<MatterKind, MatterText> = {
   },
   houseFeud: {
     title: ({ house1, house2 }) => `House ${house1} against House ${house2}`,
-    text: ({ house1, house2 }) => `Two retinues met on a narrow bridge and neither gave way. Traffic in Memses stopped for a whole afternoon. ${house1} and ${house2} both expect you to say who was right.`,
+    text: ({ house1, house2 }) => `Two retinues met on a narrow bridge and neither gave way. Traffic in ${CAPITAL_NAME} stopped for a whole afternoon. ${house1} and ${house2} both expect you to say who was right.`,
     choices: { mediate: { name: "Mediate", text: "Slow and costly, and it lasts." }, sideFirst: { name: "Side with the first", text: "One friend gained, one lost." }, sideSecond: { name: "Side with the second", text: "One friend gained, one lost." }, ignore: { name: "Widen the bridge later", text: "Both will feel unheard." } },
   },
   privilegeRequest: {
     title: ({ house1 }) => `House ${house1} asks for a privilege`,
-    text: ({ head, house1 }) => `${head} reminds you, politely and at length, of everything House ${house1} has done for Memses. The list ends with a request.`,
+    text: ({ head, house1 }) => `${head} reminds you, politely and at length, of everything House ${house1} has done for ${CAPITAL_NAME}. The list ends with a request.`,
     choices: { grant: { name: "Grant it", text: "A generous gift that others will call weakness." }, bargain: { name: "Bargain", text: "A smaller privilege, paid for." }, refuse: { name: "Refuse", text: "The law is the same for all." }, ignore: { name: "Leave it unanswered", text: "Silence is also an answer." } },
   },
   merchantPower: {
@@ -118,7 +119,7 @@ const matters: Record<MatterKind, MatterText> = {
   disputedThrone: {
     title: ({ rival }) => `${rival} disputes the crown`,
     text: ({ rival }) => `The new reign is young and ${rival} has been counting supporters. Nobody has drawn a line yet, but people are careful about where they stand.`,
-    choices: { treat: { name: "Negotiate a settlement", text: "Honours and lands for a public oath." }, oath: { name: "Demand an oath before the court", text: "Firm, and cheap." }, exile: { name: "Send them away from Memses", text: "Safe today. Bitter for years." }, ignore: { name: "Ignore the claim", text: "A claim left alone looks like a claim admitted." } },
+    choices: { treat: { name: "Negotiate a settlement", text: "Honours and lands for a public oath." }, oath: { name: "Demand an oath before the court", text: "Firm, and cheap." }, exile: { name: `Send them away from ${CAPITAL_NAME}`, text: "Safe today. Bitter for years." }, ignore: { name: "Ignore the claim", text: "A claim left alone looks like a claim admitted." } },
   },
   foreignClaim: {
     title: ({ claimant, kingdom }) => `${claimant} has a claim in ${kingdom}`,

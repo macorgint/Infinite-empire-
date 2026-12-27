@@ -11,7 +11,7 @@ import { describeAmounts, describeRefusal } from "@/i18n/capitalTexts";
 import { describeChoice, describeDecreeRefusal } from "@/i18n/describeEconomy";
 import { courtTexts } from "@/i18n/courtTexts";
 import { mentorTexts } from "@/i18n/mentorTexts";
-import { describeEntry } from "@/i18n/describeDynasty";
+import { describeEntry } from "@/i18n/describeAnnals";
 import { describeLivingRefusal, describeNote } from "@/i18n/describeLiving";
 import { describeNews } from "@/i18n/describeRealm";
 import { describeRoyalAct, describeRoyalRefusal } from "@/i18n/describeRoyalActs";
@@ -53,7 +53,7 @@ function Digest({ notices, onDismiss }: { notices: readonly Notice[]; onDismiss:
 }
 
 function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; onDismiss: (id: number) => void }) {
-  const { openDynasty, showBriefing, openLink } = useGameUi();
+  const { navigate, showBriefing, openLink } = useGameUi();
   const isLasting = LASTING_NOTICES.has(content.kind);
   useEffect(() => {
     if (isLasting) return;
@@ -80,7 +80,7 @@ function NoticeCard({ notice: { id, content }, onDismiss }: { notice: Notice; on
           </button>
         )}
         {content.kind === "news" && (
-          <button type="button" className="notice-link" onClick={() => openDynasty("chronicle")}>
+          <button type="button" className="notice-link" onClick={() => navigate("chronicle")}>
             {t.dynasty.notices.more}
           </button>
         )}
@@ -165,9 +165,9 @@ function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; ico
     case "converted":
       return { tone: "plain", icon: "works", text: (content.isSaved ? t.notices.converted : t.notices.convertedUnsaved)(content.seed) };
     case "news": {
-      const { title, text } = describeEntry(content.campaign.dynasty, content.entry);
-      const { kind } = content.entry;
-      return { tone: kind === "death" || kind === "ailing" ? "bad" : "good", icon: "court", text: `${title}. ${text}` };
+      const { title, text } = describeEntry(content.campaign, content.entry);
+      const { kind, detail } = content.entry;
+      return { tone: kind === "death" || kind === "ailing" || (kind === "tale" && detail?.endsWith("|lose")) ? "bad" : "good", icon: "court", text: `${title}. ${text}` };
     }
     case "royal":
       return { tone: content.luck === "lose" ? "bad" : content.luck === "win" ? "good" : "plain", icon: "court", text: describeRoyalAct(content.before, content.act, content.luck) };
@@ -191,6 +191,8 @@ function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; ico
     }
     case "enlarged":
       return { tone: "plain", icon: "map", text: courtTexts.enlarged };
+    case "enlivened":
+      return { tone: "plain", icon: "chronicle", text: mentorTexts.enlivened };
     case "modernised":
       return { tone: "plain", icon: "capital", text: mentorTexts.modernised };
     case "awakened":

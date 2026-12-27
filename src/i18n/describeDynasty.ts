@@ -130,8 +130,14 @@ const CATEGORY: Partial<Record<ChronicleEntry["kind"], DispatchCategory>> = {
   warDeclared: "war", warSuffered: "war", victory: "war", defeat: "war", conquest: "war", landLost: "war", revolt: "war", sacked: "war", commander: "war", treaty: "trade",
 };
 
-/** Raconte un moment de la chronique. Tout vient des faits enregistrés. */
-export function describeEntry(dynasty: Dynasty, entry: ChronicleEntry): { title: string; text: string; category: DispatchCategory } {
+/** Moments ajoutés par l'historien de l'empire : `describeAnnals` les raconte. */
+type AnnalKind = "tale" | "reignLegacy" | "noted" | "worldNews" | "milestone";
+type HouseEntry = ChronicleEntry & { kind: Exclude<ChronicleEntry["kind"], AnnalKind> };
+const ANNAL_KINDS: ReadonlySet<string> = new Set<AnnalKind>(["tale", "reignLegacy", "noted", "worldNews", "milestone"]);
+export const isHouseEntry = (entry: ChronicleEntry): entry is HouseEntry => !ANNAL_KINDS.has(entry.kind);
+
+/** Raconte un moment de la maison ou du royaume. Tout vient des faits enregistrés. */
+export function describeHouseEntry(dynasty: Dynasty, entry: HouseEntry): { title: string; text: string; category: DispatchCategory } {
   const { entries, accessions, epithets, roles, health, objectives, ambitions } = t.dynasty;
   const { kind, who, detail } = entry;
   const reign = dynasty.reigns.find(({ id }) => id === entry.reignId)!;

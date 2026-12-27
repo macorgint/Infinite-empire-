@@ -585,7 +585,7 @@ describe("longues parties", () => {
   });
 
   it("reste raisonnable en taille", () => {
-    for (const { campaign } of sagas) expect(encodeCampaign(campaign).length).toBeLessThan(600_000);
+    for (const { campaign } of sagas) expect(encodeCampaign(campaign).length).toBeLessThan(700_000);
   });
 });
 
@@ -593,7 +593,7 @@ describe("sauvegarde", () => {
   it("relit exactement la dynastie, même au milieu d'une décision ou d'une succession", () => {
     for (const [index, seed] of SEEDS.entries()) {
       const home = worlds.get(seed)!;
-      expect(decodeCampaign(encodeCampaign(sagas[index]!.campaign), home)).toEqual({ campaign: sagas[index]!.campaign, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false });
+      expect(decodeCampaign(encodeCampaign(sagas[index]!.campaign), home)).toEqual({ campaign: sagas[index]!.campaign, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false, isEnlivened: false });
     }
     const ended = dying(fresh);
     expect(decodeCampaign(encodeCampaign(ended), world).campaign).toEqual(ended);

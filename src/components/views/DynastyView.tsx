@@ -4,7 +4,7 @@ import type { ComponentType } from "react";
 import { CourtSection } from "@/components/dynasty/CourtSection";
 import { FamilySection } from "@/components/dynasty/FamilySection";
 import { GoalsSection } from "@/components/dynasty/GoalsSection";
-import { HouseChronicle } from "@/components/dynasty/HouseChronicle";
+import { Reigns } from "@/components/annals/Reigns";
 import { HousesSection } from "@/components/dynasty/HousesSection";
 import { RulerSection } from "@/components/dynasty/RulerSection";
 import { SuccessionSection } from "@/components/dynasty/SuccessionSection";
@@ -16,7 +16,7 @@ import { t } from "@/i18n";
 import { DYNASTY_TABS, useGameUi } from "@/state/GameUiProvider";
 
 const SECTIONS: Readonly<Record<DynastyTab, ComponentType>> = {
-  ruler: RulerSection, family: FamilySection, houses: HousesSection, succession: SuccessionSection, court: CourtSection, chronicle: HouseChronicle, goals: GoalsSection,
+  ruler: RulerSection, family: FamilySection, houses: HousesSection, succession: SuccessionSection, court: CourtSection, chronicle: Reigns, goals: GoalsSection,
 };
 
 /** La maison royale : souverain, famille, succession, cour, histoire et objectifs. */

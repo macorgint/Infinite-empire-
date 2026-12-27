@@ -1,7 +1,10 @@
 import type { BuildingCategory } from "./capital";
 import type { Career } from "./commanders";
 import type { ResourceAmounts } from "./resources";
-import type { PowerId } from "./world";
+import type { HouseId } from "./families";
+import type { KingdomId, NewsItem } from "./geopolitics";
+import type { JournalEntry } from "./journal";
+import type { PowerId, ProvinceId } from "./world";
 
 /* ---------- Personnages ---------- */
 
@@ -190,7 +193,16 @@ export type ChronicleKind =
   | "level" | "ailing" | "ageing" | "shortage"
   // Politique et guerre : `detail` garde les noms cités, séparés par « | ».
   | "warDeclared" | "warSuffered" | "peace" | "victory" | "defeat" | "conquest" | "landJoined" | "landLost" | "alliance" | "treaty" | "treatyBroken"
-  | "vassal" | "submission" | "governor" | "commander" | "factionCrisis" | "factionCalm" | "revolt" | "reform" | "sacked" | "realmEvent" | "generalDefected";
+  | "vassal" | "submission" | "governor" | "commander" | "factionCrisis" | "factionCalm" | "revolt" | "reform" | "sacked" | "realmEvent" | "generalDefected"
+  // Récits, bilans de règne, et ce que le registre et le monde ont vu de marquant.
+  | "tale" | "reignLegacy" | "noted" | "worldNews" | "milestone";
+
+export interface ChronicleSubject {
+  kingdomIds?: readonly KingdomId[];
+  landId?: ProvinceId | null;
+  houseId?: HouseId | null;
+  names?: Readonly<Record<string, string>>;
+}
 
 export interface ChronicleEntry {
   id: string;
@@ -202,6 +214,12 @@ export interface ChronicleEntry {
   who: readonly CharacterId[];
   /** Complément propre au genre : bâtiment, objectif, choix… */
   detail: string | null;
+  /** Royaumes et lieux cités. Les noms sont gardés : ils restent vrais quand le monde a changé. */
+  about?: ChronicleSubject;
+  /** Nouvelle du registre que l'histoire a retenue. */
+  note?: Pick<JournalEntry, "kind" | "topic" | "tone" | "params">;
+  /** Nouvelle du monde que l'histoire a retenue. */
+  news?: Pick<NewsItem, "kind" | "topic" | "tone" | "kingdoms" | "landId" | "detail">;
 }
 
 /* ---------- État sauvegardé ---------- */

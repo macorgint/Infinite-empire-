@@ -1,6 +1,9 @@
 import type { Aims } from "./aims";
+import type { Annals } from "./annals";
 import type { Atlas } from "./atlas";
 import type { Cities, Industry, Roads } from "./civilization";
+import type { CounselState } from "./counsel";
+import type { Difficulty } from "./difficulty";
 import type { Dynasty } from "./dynasty";
 import type { Economy } from "./economy";
 import type { Boons } from "./empire";
@@ -12,6 +15,7 @@ import type { Research, TechId } from "./research";
 import type { ResourceAmounts, ResourceId, Stocks } from "./resources";
 import type { Clock } from "./simulation";
 import type { Intelligence, Mentor, Statecraft, Workforce } from "./statecraft";
+import type { Story } from "./story";
 import type { Covert, Trade } from "./trade";
 import type { DevelopmentLevel, MineralStock, ProvinceId, TerrainType, WaterSource } from "./world";
 
@@ -139,6 +143,8 @@ export interface Campaign {
   format: number;
   /** Monde auquel cette partie appartient. */
   worldSeed: string;
+  /** Niveau choisi avant la partie. */
+  difficulty: Difficulty;
   /** Jours écoulés depuis le début de la partie. */
   day: number;
   /** Sert à numéroter les bâtiments. */
@@ -164,6 +170,10 @@ export interface Campaign {
   workforce: Workforce;
   /** Blocs, accords de Summat et suspensions d'exportation. */
   statecraft: Statecraft;
+  /** Récits en cours et conséquences qui durent. */
+  story: Story;
+  annals: Annals;
+  counsel: CounselState;
   /** Agents, missions et réseaux. */
   intelligence: Intelligence;
   /** Leçons et aides déjà vues dans cette partie. */

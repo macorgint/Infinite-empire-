@@ -87,7 +87,7 @@ describe("construction", () => {
     expect(checkConstruction(fresh, home, "estate")).toBeNull();
   });
 
-  it("refuse de bâtir hors de Memses", () => {
+  it("refuse de bâtir hors de Memphis", () => {
     for (const { id } of world.provinces.filter((province) => province.id !== home)) {
       expect(checkConstruction({ ...fresh, stocks: RICH }, id, "estate")).toEqual({ reason: "notControlled" });
     }
@@ -154,7 +154,7 @@ describe("croissance de la capitale", () => {
 describe("sauvegarde", () => {
   it("relit une partie en cours, chantier compris", () => {
     const ordered = pass(accept(orderConstruction(fresh, home, "market")), 2).campaign;
-    expect(decodeCampaign(encodeCampaign(ordered), world)).toEqual({ campaign: ordered, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false });
+    expect(decodeCampaign(encodeCampaign(ordered), world)).toEqual({ campaign: ordered, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false, isEnlivened: false });
   });
 
   it("refuse une partie abîmée ou d'un autre monde", () => {

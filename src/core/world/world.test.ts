@@ -45,7 +45,7 @@ describe("graines", () => {
    * augmenter `GENERATOR_VERSION`, puis mettre à jour l'empreinte.
    */
   it("garde l'empreinte de la version actuelle du générateur", () => {
-    expect(fingerprintWorld(worlds.get("KARU")!)).toMatchInlineSnapshot(`"3D097A72-582C12E1"`);
+    expect(fingerprintWorld(worlds.get("KARU")!)).toMatchInlineSnapshot(`"FC7514A8-3910F8AB"`);
   });
 
   it("change nettement la géographie d'une graine à l'autre", () => {
@@ -160,7 +160,7 @@ describe.each([...worlds])("monde %s", (_, world) => {
     for (const list of [provinces, settlements, landmarks, regions]) {
       expect(new Set(list.map(({ id }) => id)).size).toBe(list.length);
     }
-    // Memses est à la fois une ville et sa province.
+    // Memphis est à la fois une ville et sa province.
     const names = [...provinces, ...settlements.filter(({ type }) => type !== "capital"), ...landmarks].map(({ name }) => name);
     expect(new Set(names).size).toBe(names.length);
   });
@@ -185,11 +185,11 @@ describe.each([...worlds])("monde %s", (_, world) => {
     expect(home.ownership.status).toBe("imperial");
     expect(home.water.availability).toBeGreaterThan(30);
     expect(home.neighbors.length).toBeGreaterThanOrEqual(3);
-    // Sans cristaux, Memses ne pourrait jamais atteindre son sommet.
+    // Sans cristaux, Memphis ne pourrait jamais atteindre son sommet.
     expect(home.minerals.map(({ id }) => id)).toContain("crystals");
   });
 
-  it("ne donne au joueur que la province de Memses", () => {
+  it("ne donne au joueur que la province de Memphis", () => {
     const owned = provinces.filter(({ ownership }) => ownership.status === "imperial");
     expect(owned.map(({ name }) => name)).toEqual([CAPITAL_NAME]);
     expect(index.capital.name).toBe(CAPITAL_NAME);
@@ -211,12 +211,12 @@ describe.each([...worlds])("monde %s", (_, world) => {
       const lands = provinces.filter(({ ownership }) => ownership.powerId === id);
       expect(lands.length).toBeLessThanOrEqual(3);
       expect(Math.min(...lands.map((land) => hops.get(land.id)!))).toBeGreaterThanOrEqual(3);
-      // Ni collé à Memses, ni si loin qu'il ne compte pas.
+      // Ni collé à Memphis, ni si loin qu'il ne compte pas.
       expect(Math.min(...lands.map((land) => hops.get(land.id)!))).toBeLessThanOrEqual(6);
     }
   });
 
-  it("entoure Memses de terres libres et de quelques cités indépendantes", () => {
+  it("entoure Memphis de terres libres et de quelques cités indépendantes", () => {
     const hops = hopsFrom(world, index.capital.provinceId);
     const owned = (status: string) => count(provinces, ({ ownership }) => ownership.status === status);
     expect(owned("neutral")).toBeGreaterThanOrEqual(40);

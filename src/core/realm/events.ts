@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { changeOpinion } from "@/core/dynasty/relationships";
 import { record, withDynasty } from "@/core/dynasty/edit";
 import { changeStanding } from "@/core/dynasty/standing";
@@ -19,6 +20,7 @@ import {
 import { remember, scoreBetween } from "./relations";
 import { marketOwner } from "@/core/trade/markets";
 import { dangerOf } from "./commanders";
+import { echo } from "@/core/story/echoes";
 import { sign } from "./treaties";
 import { joinWar } from "./wars";
 import { wearinessOf } from "./weariness";
@@ -303,7 +305,7 @@ export function drawRealmEvent(campaign: Campaign): Campaign {
   const last = realm.eventLog.at(-1);
   if (last && week - last.week < REALM_EVENT_GAP) return campaign;
   const random = realmRandom(worldSeed, `event-${week}`);
-  if (!random.chance(CHANCE)) return campaign;
+  if (!random.chance(CHANCE * rulesOf(campaign).events.frequency)) return campaign;
   const ready = REALM_EVENTS.flatMap((rule) => {
     const seen = realm.eventLog.findLast(({ id }) => id === rule.id);
     if (seen && week - seen.week < REALM_EVENT_COOLDOWN) return [];
@@ -348,6 +350,7 @@ export function answerRealmEvent(campaign: Campaign, id: RealmEventId, choiceId:
   dynasty = gainExperience(changeStanding(dynasty, choice), 10, week);
   next = withDynasty(next, dynasty);
   if (choice.act) next = perform(next, event, choice.act, week);
+  next = echo(next, id, choiceId, event);
   const names = [event.kingdomId ? kingdomOf(next.realm, event.kingdomId).name : "", event.landId ? landOf(next.realm, event.landId).name : ""];
   const who = event.characterId && next.dynasty.characters[event.characterId] ? [event.characterId] : [];
   return { ok: true, campaign: withDynasty(next, record(next.dynasty, week, "realmEvent", 1, who, `${id}|${choiceId}|${names.join("|")}`)) };

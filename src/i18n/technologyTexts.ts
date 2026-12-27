@@ -1,3 +1,4 @@
+import { CAPITAL_NAME } from "@/core/world/capital";
 import { technologyTextsFr } from "./fr/technologyTexts";
 import { live, type Full } from "./language";
 import type { AdvancedGood, Funding, MilitaryPower, TechBranch, TechId, TransportId } from "@/core/types";
@@ -31,7 +32,7 @@ const technologies: Record<TechId, TechText> = {
   waterHarvesting: tech("Dew Towers", "Tall nets and cold stone that draw water from night air.", "Nomads had always slept beside certain rocks. Nobody had asked them why."),
   climateFarming: tech("Glass Gardens", "Fields under glass, with their own seasons.", "The first harvest under glass was delivered during a sandstorm. The market did not believe it."),
   desalination: tech("Salt Gates", "Membranes that let water pass and turn salt away.", "The salt is not wasted. It pays for the gates."),
-  aquiferCare: tech("Stewardship of the Deep", "Deep water is measured, refilled and never taken blindly.", "A royal oath now protects the aquifer under Memses. Engineers swear it before masons."),
+  aquiferCare: tech("Stewardship of the Deep", "Deep water is measured, refilled and never taken blindly.", `A royal oath now protects the aquifer under ${CAPITAL_NAME}. Engineers swear it before masons.`),
   desertRestoration: tech("The Returning Green", "Whole valleys learn to hold soil and shade again.", "The last page of the plan is dated two centuries ahead. It was signed by children."),
 
   protectiveArmour: tech("Layered Plate", "Light armour of alternating plates that spreads every blow.", "Modelled on the shell of a dune beetle that had survived a cart wheel."),
@@ -49,7 +50,7 @@ const technologies: Record<TechId, TechText> = {
 
   predictiveAdministration: tech("The Foresight Ledgers", "Ledgers that warn of a shortage before it is felt.", "A clerk was accused of sorcery for ordering grain two months early. She was made minister."),
   scientificSimulation: tech("Worlds in Sand", "Experiments run a thousand times before anything is built.", "Early models were traced in real sand, and swept away each night to begin again."),
-  imperialNetworks: tech("The Royal Threads", "Every province speaks with Memses in the same hour.", "The first message sent was a complaint about the weather. The reply took one breath."),
+  imperialNetworks: tech("The Royal Threads", `Every province speaks with ${CAPITAL_NAME} in the same hour.`, "The first message sent was a complaint about the weather. The reply took one breath."),
   autonomousIndustry: tech("Unwatched Workshops", "Workshops that plan, supply and correct themselves.", "Someone still visits every evening. The machines work slightly better when greeted."),
   strategicIntelligence: tech("The Quiet Reading", "Scattered signs are gathered into one clear picture of a rival.", "Its readers are forbidden to write opinions. They list facts in an order that needs no opinion."),
   councilOfVoices: tech("The Council of Voices", "Nine reasoning engines advise the throne, and must disagree.", "A unanimous council is dismissed for the day. The law was proposed by the engines."),
@@ -58,14 +59,14 @@ const technologies: Record<TechId, TechText> = {
   ancientEngineering: tech("The First Builders' Rule", "The proportions of the Halls Beneath are understood and used again.", "Every ancient door is exactly one hand too wide. The scholars finally know why."),
   forgottenInfrastructure: tech("Roads Remembered", "The old paved ways are found, cleared and joined to ours.", "In many places the modern road already ran beside the ancient one, a few steps to the left."),
   preDynasticArchives: tech("The Patient Library", "The sciences of the sealed archive enter the schools.", "Its first chapter warns the reader to rest. Scholars now obey it."),
-  lostEnergy: tech("Warmth of the Deep", "The principle of the Warm Engine is reproduced in Memses.", "The copy hums one tone lower than the original. The difference is still being studied."),
+  lostEnergy: tech("Warmth of the Deep", `The principle of the Warm Engine is reproduced in ${CAPITAL_NAME}.`, "The copy hums one tone lower than the original. The difference is still being studied."),
 
   climateBuildings: tech("Breathing Houses", "Buildings that cool themselves with shade, height and moving air.", "The poorest quarter had always built this way. The architects took notes there."),
   monumentalEngineering: tech("Weightless Stone", "Hidden frames let stone rise higher than stone should.", "The first arch was left unsupported for a year before anyone was allowed to walk under it."),
   urbanNetworks: tech("The Woven City", "Water, light, waste and movement are planned as one fabric.", "The city map was redrawn by a weaver, who saw the knots before the engineers did."),
-  selfSustainingCity: tech("The Closed Circle", "A city that feeds, waters and renews itself.", "For one symbolic day each year, the gates of Memses are shut and nothing is missed."),
+  selfSustainingCity: tech("The Closed Circle", "A city that feeds, waters and renews itself.", `For one symbolic day each year, the gates of ${CAPITAL_NAME} are shut and nothing is missed.`),
 
-  orbitalObservation: tech("Eyes Above the Haze", "Instruments lifted above the dust watch the ground and the stars.", "The first image showed Memses as a small bright ring. It hangs in every school."),
+  orbitalObservation: tech("Eyes Above the Haze", "Instruments lifted above the dust watch the ground and the stars.", `The first image showed ${CAPITAL_NAME} as a small bright ring. It hangs in every school.`),
   longRangeExploration: tech("The Far Kit", "Shelters, stills and guides made for a year away from any road.", "Everything in the kit has two uses, except the bell."),
   deepSpaceSignals: tech("The Long Voice", "Signals cross the planet, and the dark beyond it.", "Something answered once. It was our own voice, returned after four years from an unknown direction."),
   orbitalInfrastructure: tech("The High Harbour", "A first permanent platform above the world.", "Its lamps can be seen from every kingdom. Diplomats call it the most expensive letter ever sent."),
@@ -87,7 +88,7 @@ const technologies: Record<TechId, TechText> = {
   guidedConvoys: tech("Guided Convoys", "Caravans that follow a beacon and warn each other of danger.", "The beacons sing at night. Travellers use them to find sleep as well as the way."),
   expeditionaryLogistics: tech("Expeditionary Logistics", "Everything an army needs, carried by the army itself.", "The motto of the corps is short: nobody walks back for salt."),
   battlefieldMedicine: tech("Battlefield Medicine", "Tents, thread and calm hands close to the line.", "The first surgeon asked for silence and was given a drummer. It worked."),
-  medicalNetworks: tech("Medical Networks", "Healers linked from the front to the great infirmaries.", "A wound seen at noon is discussed in Memses before evening."),
+  medicalNetworks: tech("Medical Networks", "Healers linked from the front to the great infirmaries.", `A wound seen at noon is discussed in ${CAPITAL_NAME} before evening.`),
   crystalResonance: tech("Crystal Resonance", "Old crystals hold a pattern. Struck gently, they give it back.", "The oldest one repeats a single word. Scholars disagree about its politeness."),
   lostNepharianEngineering: tech("Lost Nepharian Engineering", "Joints without mortar, cranes without rope, as the ancestors made them.", "The plans were on the back of a poem. The poem was better known."),
   precursorTechnology: tech("Precursor Technology", "A complete machine of the first builders, understood at last.", "It had been working all along. It was only waiting to be asked."),
@@ -136,7 +137,7 @@ const goods: Record<AdvancedGood, { name: string; text: string }> = {
   medicines: { name: "Medicines", text: "Renewal salts and sealed remedies." },
   provisions: { name: "Preserved provisions", text: "Dried fruit, grain cakes and oils that travel well." },
   rareMinerals: { name: "Rare minerals", text: "Colours and metals found in very few places." },
-  goldwork: { name: "Goldwork", text: "Fine objects from the workshops of Memses." },
+  goldwork: { name: "Goldwork", text: `Fine objects from the workshops of ${CAPITAL_NAME}.` },
   textiles: { name: "Glass-thread cloth", text: "Cool by day, warm by night, and never cheap." },
   resonators: { name: "Tuned resonators", text: "Precious components that every laboratory wants." },
   armaments: { name: "Armaments", text: "Lances, veils and their parts." },
@@ -155,7 +156,7 @@ const transports: Record<TransportId, { name: string; text: string }> = {
 };
 
 const factors: Record<ScienceFactorId, string> = {
-  base: "Scholars of Memses", team: "Your research team", ruler: "The ruler's learning", scholar: "The Royal Scholar", infrastructure: "Observatory and techniques", funding: "Funding",
+  base: `Scholars of ${CAPITAL_NAME}`, team: "Your research team", ruler: "The ruler's learning", scholar: "The Royal Scholar", infrastructure: "Observatory and techniques", funding: "Funding",
   specialization: "Experience in this branch", insight: "Insight from discoveries", arrears: "Unpaid wages",
 };
 const statuses: Record<TechStatus, string> = { done: "Known", active: "In progress", available: "Available", locked: "Locked" };

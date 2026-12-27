@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import type { Attributes, BuildingScope, Campaign, Character, CourtRole, Dynasty, RealmBonus, ResourceAmounts, ResourceId, TraitId } from "@/core/types";
 import { abilityDefinition } from "./abilities";
 import { clamp } from "./attributes";
@@ -73,11 +74,11 @@ export const legitimacyInfluence = ({ legitimacy }: { legitimacy: number }): num
 export const reputationMood = ({ reputation }: { reputation: number }): number => Math.round((reputation - 50) / 10);
 
 /** Prix d'un chantier une fois comptés l'architecte, le souverain, ses talents et les techniques de l'empire. */
-export function buildingCost({ dynasty, capital }: Pick<Campaign, "dynasty" | "capital">, cost: ResourceAmounts, scope: BuildingScope): ResourceAmounts {
+export function buildingCost({ dynasty, capital, difficulty }: Pick<Campaign, "dynasty" | "capital"> & Partial<Pick<Campaign, "difficulty">>, cost: ResourceAmounts, scope: BuildingScope): ResourceAmounts {
   const ruler = rulerBonus(dynasty);
   const court = courtBonus(dynasty);
   const special = scope === "royal" || scope === "infrastructure" ? ruler.monuments + court.monuments : 0;
-  const percent = clamp(ruler.building + court.building + special, -25, 15) - (capital.boons.buildingCost ?? 0);
+  const percent = clamp(ruler.building + court.building + special, -25, 15) - (capital.boons.buildingCost ?? 0) + rulesOf({ difficulty }).construction.cost;
   if (percent === 0) return cost;
   return Object.fromEntries((Object.entries(cost) as [ResourceId, number][]).map(([id, amount]) => [id, Math.max(1, Math.round(amount * (1 + percent / 100)))]));
 }

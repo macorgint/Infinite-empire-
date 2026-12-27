@@ -1,0 +1,124 @@
+/* Version 13 : Conseil impérial, récits, Chronique impériale et niveaux de difficulté. */
+
+/* ---------- Conseil, sur la carte ---------- */
+.advisor-panel .development-head b[data-urgent="true"] { background: var(--carnelian); }
+.advisor-panel .development-list li { position: relative; }
+.advisor-panel .development-list small { font-size: 0.85rem; font-weight: 700; color: var(--cream-soft); }
+.advisor-panel li[data-severity="urgent"] small, .advisor-panel li[data-severity="urgent"] .icon { color: #f0957a; }
+.advisor-panel li[data-severity="decision"] small, .advisor-panel li[data-severity="decision"] .icon { color: var(--gold-bright); }
+.advisor-panel li[data-severity="warning"] small, .advisor-panel li[data-severity="warning"] .icon { color: #e9b487; }
+.advisor-panel li[data-severity="opportunity"] small, .advisor-panel li[data-severity="opportunity"] .icon { color: var(--turquoise-bright); }
+.advisor-panel .development-list button:first-child { padding-right: 2.6rem; }
+.advisor-panel .development-list .advisor-dismiss { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 2.4rem; min-height: 2.4rem; padding: 0; color: var(--cream-soft); }
+.advisor-panel .advisor-dismiss .icon { margin: 0; color: inherit; }
+
+/* ---------- Salle du Conseil ---------- */
+.council-room { width: min(58rem, calc(100vw - 1.5rem)); }
+.council-room header { justify-content: space-between; }
+.council-room .tab-panel { display: grid; gap: 1.1rem; align-content: start; min-height: min(30rem, 60vh); }
+.advisor-face { display: grid; flex: none; place-items: center; width: 3.6rem; aspect-ratio: 120 / 140; overflow: hidden; border: 2px solid var(--gold-dark); background: var(--navy-800); color: var(--gold-bright); }
+.advisor-face .portrait { display: block; width: 100%; height: 100%; }
+.advisor-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; }
+.advisor-row button { display: grid; justify-items: center; align-content: start; gap: 0.2rem; padding: 0.6rem 0.4rem; border: 1px solid transparent; text-align: center; line-height: 1.2; }
+.advisor-row button:hover { background: rgb(255 248 224 / 0.6); }
+.advisor-row button[aria-pressed="true"] { border-color: var(--gold-dark); background: rgb(255 248 224 / 0.75); }
+.advisor-row strong { font: 400 1.05rem/1.15 var(--display); }
+.advisor-row small { color: var(--ink-soft); font-size: 0.95rem; }
+.counsel-group { --severity: var(--gold-dark); display: grid; gap: 0.6rem; }
+.counsel-group[data-severity="urgent"] { --severity: var(--carnelian); }
+.counsel-group[data-severity="warning"] { --severity: #b06a20; }
+.counsel-group[data-severity="opportunity"] { --severity: var(--turquoise-dark); }
+.counsel-group[data-severity="development"] { --severity: var(--navy-600); }
+.counsel-group > h3 { color: var(--severity); }
+.counsel-group > ul { display: grid; gap: 0.7rem; }
+.counsel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; padding: 0.85rem 1rem; background: rgb(255 248 224 / 0.6); }
+.counsel > div { display: grid; gap: 0.25rem; }
+.counsel h4 { font-size: 1.25rem; line-height: 1.2; }
+.counsel-voice { color: var(--ink-soft); }
+.counsel-voice span { margin-left: 0.5rem; }
+.counsel-says { font-style: italic; }
+.counsel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; margin-top: 0.4rem; }
+.debate { display: grid; gap: 0.6rem; }
+.debate > div { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.debate button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 0.2rem 0.9rem; padding: 0.85rem 1rem; background: rgb(255 248 224 / 0.6); text-align: left; }
+.debate button:hover { background: rgb(255 248 224 / 0.95); }
+.debate button .advisor-face { grid-row: span 2; }
+.debate button strong { font: 400 1.1rem/1.2 var(--display); }
+.advisor-settings { display: grid; gap: 1.3rem; }
+.advisor-settings > section { display: grid; gap: 0.6rem; }
+
+/* ---------- Récits ---------- */
+.tale header { align-items: center; }
+.tale-part { color: var(--ink-soft); line-height: 1.25; }
+.tale-story { font-size: 1.15rem; line-height: 1.5; }
+.tale-earlier { color: var(--ink-soft); }
+.tale-facts { display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; padding-block: 0.5rem; border-block: 1px solid rgb(125 92 34 / 0.4); font-weight: 500; }
+
+/* ---------- Chronique impériale ---------- */
+[data-annal="dynastic"] { --category: var(--gold-dark); } [data-annal="military"] { --category: var(--carnelian); } [data-annal="diplomacy"] { --category: var(--turquoise-dark); } [data-annal="economy"] { --category: var(--navy-600); }
+[data-annal="construction"] { --category: #8b6a43; } [data-annal="technology"] { --category: #5a4a8a; } [data-annal="political"] { --category: #6b5a2c; }
+.annal-tools { display: grid; gap: 0.5rem; margin-block: 1.2rem 0.4rem; }
+.annal-tools .filters button { display: inline-flex; align-items: center; gap: 0.4rem; }
+.annal-tools > p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 1.5rem; color: var(--ink-soft); }
+.annal-tools label { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; cursor: pointer; }
+.annal-tools input { width: 1.15rem; height: 1.15rem; accent-color: var(--turquoise-dark); }
+.annal-tools > p > span { align-self: center; }
+.annal-year { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1.2rem; padding-top: 1rem; border-top: 2px solid var(--gold); }
+.annal-year > h3 { position: sticky; top: 4.2rem; align-self: start; color: var(--gold-dark); font-size: 1.5rem; }
+.annals h3 { font-size: 1.25rem; }
+.annals [data-weight="3"] h3 { font-size: 1.6rem; }
+.annals [data-weight="1"] h3 { font-size: 1.08rem; }
+.annals .chronicle-date span { color: var(--ink-soft); }
+.legacy-marks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 0.7rem 1.6rem; }
+.legacy-marks li { display: grid; align-content: start; line-height: 1.3; }
+.legacy-marks strong { font: 400 1.12rem/1.2 var(--display); }
+.legacy-marks b { color: var(--turquoise-dark); font-weight: 700; }
+.legacy-marks small { color: var(--ink-soft); font-size: 0.95rem; }
+.reign-record { display: grid; gap: 0.8rem; }
+.reign-line { font: 400 1.25rem/1.35 var(--display); }
+.reign-groups { display: grid; margin: 0; }
+.reign-groups > div { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 0.2rem 1rem; padding: 0.4rem 0; border-top: 1px solid rgb(125 92 34 / 0.3); }
+.reign-groups dt { color: var(--ink-soft); }
+.reign-groups dd { margin: 0; }
+.reign-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 1rem 1.6rem; }
+.reign-lists h4 { padding-bottom: 0.25rem; border-bottom: 2px solid var(--gold); font-size: 1.15rem; }
+.reign-lists [data-tone="good"] h4 { border-color: var(--turquoise-dark); }
+.reign-lists [data-tone="bad"] h4 { border-color: var(--carnelian); }
+.reign-lists li { padding-block: 0.35rem; line-height: 1.25; }
+.reign-lists small { display: block; color: var(--ink-soft); font-size: 0.95rem; }
+
+/* ---------- Niveaux de difficulté ---------- */
+.destiny-dialog { width: min(68rem, calc(100vw - 1.5rem)); }
+.destinies { display: grid; grid-template-columns: 1fr 1.06fr 1.12fr; align-items: end; gap: 0.9rem; }
+.destiny { --level: var(--turquoise-dark); --head: linear-gradient(#d9ecdf, #b9dccd); --on-head: #17504a; position: relative; display: grid; grid-template-rows: auto 1fr; border: 2px solid transparent; outline: 1px solid rgb(125 92 34 / 0.45); background: rgb(255 248 224 / 0.7); cursor: pointer; }
+.destiny[data-level="prince"] { --level: var(--gold-dark); --head: linear-gradient(#24406f, var(--navy-800)); --on-head: var(--gold-bright); }
+.destiny[data-level="pharaoh"] { --level: var(--carnelian); --head: radial-gradient(circle at 50% 20%, #a8442c, #3b130e 78%); --on-head: #ffdc8f; }
+.destiny input { position: absolute; opacity: 0; }
+.destiny:hover { background: #fffaf0; }
+.destiny:has(:checked) { border-color: var(--level); outline: 3px solid var(--gold-bright); background: #fffaf0; }
+.destiny:has(:focus-visible) { outline: 3px solid var(--turquoise); outline-offset: 3px; }
+.destiny-head { display: grid; justify-items: center; gap: 0.15rem; padding: 0.9rem 0.8rem 0.7rem; background: var(--head); color: var(--on-head); }
+.destiny[data-level="prince"] .destiny-head { padding-top: 1.3rem; }
+.destiny[data-level="pharaoh"] .destiny-head { padding-block: 1.7rem 1rem; }
+.destiny-emblem { width: 5.5rem; }
+.destiny-head strong { font: 400 1.7rem/1.1 var(--display); }
+.destiny[data-level="pharaoh"] .destiny-head strong { font-size: 2.1rem; }
+.destiny-head small { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 0.7rem; font-size: 1rem; }
+.destiny-head b { padding: 0 0.6rem; border-radius: 1rem; background: var(--gold-bright); color: var(--navy-900); }
+.destiny-body { display: grid; align-content: start; gap: 0.55rem; padding: 0.9rem 1rem 1rem; line-height: 1.32; }
+.destiny-body b { display: block; color: var(--level); font-weight: 700; }
+.destiny-about { font-size: 1.08rem; }
+.destiny-challenge { padding-bottom: 0.5rem; border-bottom: 1px solid rgb(125 92 34 / 0.35); font: 400 1.2rem/1.3 var(--display); }
+.destiny-challenge b { font: 700 1rem/1.3 var(--body); }
+.destiny-body em { padding-top: 0.5rem; border-top: 1px solid rgb(125 92 34 / 0.35); font-style: normal; font-weight: 500; }
+.destiny-actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.6rem 1.4rem; padding-block: 0.7rem; }
+
+@media (max-width: 760px) {
+  .destinies, .debate > div { grid-template-columns: minmax(0, 1fr); }
+  .advisor-row { display: flex; overflow-x: auto; }
+  .advisor-row button { flex: 0 0 8.5rem; }
+  .counsel { grid-template-columns: minmax(0, 1fr); }
+  .counsel > .advisor-face { display: none; }
+  .annal-year, .reign-groups > div { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+  .annal-year > h3 { position: static; }
+}

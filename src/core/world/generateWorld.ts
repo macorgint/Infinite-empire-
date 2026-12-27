@@ -27,6 +27,7 @@ import { HEX_WIDTH, WORLD_HEIGHT, WORLD_WIDTH, centerOf, neighborsOf, tileId } f
 import { findLandmarks, type LandmarkPlan } from "./landmarks";
 import { clamp01, percent } from "./math";
 import { NameSmith } from "./names";
+import { CAPITAL_NAME, CAPITAL_NAMES } from "./capital";
 import { generateProvinces, type ProvinceMap } from "./provinces";
 import { STATUS_OF, generateRealms, isRival, type Realm } from "./realms";
 import { generateRegions, type RegionMap } from "./regions";
@@ -40,14 +41,11 @@ import { emptyTiles, isPass } from "./tiles";
 import { generateWater, type Hydrology } from "./water";
 
 /** À augmenter dès qu'une même graine ne donne plus exactement le même monde. */
-export const GENERATOR_VERSION = 3;
-
-/** Seul endroit où changer le nom de la capitale et de sa province : il est le même dans tous les mondes. */
-export const CAPITAL_NAME = "Memses";
+export const GENERATOR_VERSION = 4;
 
 /** Noms des personnages déjà écrits, à ne pas redonner à un lieu. */
 const RESERVED_NAMES = [
-  CAPITAL_NAME, "Nepharis", "Nephar", "Akhemar", "Tahenra", "Rahotep", "Merytes", "Kaelun", "Menkhet", "Iseret", "Sahuren",
+  ...CAPITAL_NAMES, "Nepharis", "Nephar", "Akhemar", "Tahenra", "Rahotep", "Merytes", "Kaelun", "Menkhet", "Iseret", "Sahuren",
 ];
 
 /** Habitants de la province de Memses au début d'une partie. */

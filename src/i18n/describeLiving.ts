@@ -4,7 +4,7 @@ import type { BuildingType, Campaign, GoodId, JournalEntry, TechId } from "@/cor
 import { t } from ".";
 import { describeCivic } from "./describeCivic";
 import { describeStrategy } from "./describeStrategy";
-import { describeEntry } from "./describeDynasty";
+import { describeEntry } from "./describeAnnals";
 import type { LivingRefusal } from "@/state/livingActs";
 import { describeAmounts, list } from "./capitalTexts";
 import { describeNews, landName } from "./describeRealm";
@@ -33,7 +33,7 @@ export function describeNote(campaign: Campaign, entry: JournalEntry): string | 
   if (entry.kind === "chronicle") {
     const told = campaign.dynasty.chronicle.find(({ id }) => id === entry.ref);
     if (!told) return null;
-    const { title, text: story } = describeEntry(campaign.dynasty, told);
+    const { title, text: story } = describeEntry(campaign, told);
     return `${title}. ${story}`;
   }
   if (entry.kind === "news") {

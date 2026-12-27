@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { note } from "@/core/journal";
 import { transferLand } from "@/core/realm/conquest";
 import { decide } from "@/core/realm/decisions";
@@ -60,7 +61,7 @@ export function considerEmbargo(campaign: Campaign, id: KingdomId): Campaign {
   const week = thisWeek(campaign);
   if (behaviour === "isolationist") return campaign;
   const foe = nearKingdoms(realm, id).find((other) => (isRival(realm, id, other) || scoreBetween(campaign, id, other) < -42) && !areAtWar(realm, id, other));
-  if (!foe || !realmRandom(campaign.worldSeed, `embargo-${week}-${id}`).chance(ambition === "controlTrade" ? 0.2 : 0.08)) return campaign;
+  if (!foe || !realmRandom(campaign.worldSeed, `embargo-${week}-${id}`).chance((ambition === "controlTrade" ? 0.2 : 0.08) * (foe === realm.playerId ? rulesOf(campaign).rivals.pressure : 1))) return campaign;
   if (foe === realm.playerId) {
     // Qui vit du commerce de Nephar ne s'en prive pas.
     if (isSanctioned(campaign, id, "embargo", "suspension") || dependencyOf(campaign, id).score >= 30) return campaign;

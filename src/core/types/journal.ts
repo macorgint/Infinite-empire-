@@ -31,6 +31,8 @@ export type JournalKind =
   | "blocFormed" | "blocJoined" | "blocLeft" | "blocDissolved" | "blocInvite" | "accordSigned" | "accordEnded" | "exportBan" | "exportBanLifted" | "concession" | "realmFractured" | "foreignEmbargo"
   // Renseignement
   | "agentRecruited" | "spyReport" | "spyCrisis" | "crisisClosed" | "foreignPlot" | "foreignPlotDone" | "agentFreed" | "agentLost"
+  // Récits
+  | "taleFaded" | "courtTale"
   // Suivi
   | "goalMet"
   // Nouvelles déjà racontées par la chronique de la maison ou par le royaume : `ref` en garde l'identifiant.

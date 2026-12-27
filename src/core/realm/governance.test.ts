@@ -1,3 +1,4 @@
+import { LEVELS } from "@/core/difficulty";
 import { describe, expect, it } from "vitest";
 import { advanceWeek } from "@/core/campaign";
 import { ignoring } from "@/core/campaign/bots";
@@ -5,7 +6,7 @@ import { planWeek } from "@/core/economy";
 import { rulerOf } from "@/core/dynasty";
 import type { Campaign, FactionId, IntegrationApproach, KingdomId, ProvincePolicy } from "@/core/types";
 import {
-  APPROACHES, COUNCIL_ACTS, CRISIS_AFTER, POLICIES, REALM_EVENTS, REVOLT_WEEKS, UNREST_WEEKS, advanceFactions, advanceLands, annex, annexTerms, answerRealmEvent, appointGovernor, checkAnnex, checkCouncil, checkWork, costOf, decree,
+  APPROACHES, COUNCIL_ACTS, POLICIES, REALM_EVENTS, REVOLT_WEEKS, UNREST_WEEKS, advanceFactions, advanceLands, annex, annexTerms, answerRealmEvent, appointGovernor, checkAnnex, checkCouncil, checkWork, costOf, decree,
   declareWar, drawRealmEvent, efficiencyOf, eligibleOfficers, factionFactors, factionTarget, factionWeight, finishMissions, governorEffect, governorLoyalty, integrationPace, isPlayerSeat, landOf, landsOf, listAdvice,
   orderWork, postOf, reachCap, recallGovernor, reliefWait, sendRelief, setApproach, setPolicy, settlePosts, stabilityFactors, stabilityTarget, withRealm, workTerms, yieldOf, facilitiesOf, sign,
 } from ".";
@@ -234,8 +235,8 @@ describe("factions", () => {
     const warned = advanceFactions(later(furious(rich), 1));
     expect(warned.realm.factions.nobility).toMatchObject({ warnedSince: 1, crisisSince: null });
     expect(warned.realm.news.some(({ kind }) => kind === "factionWarning")).toBe(true);
-    const crisis = wait(warned, CRISIS_AFTER, (campaign) => advanceFactions(later(furious(campaign), 1)));
-    expect(crisis.realm.factions.nobility.crisisSince).toBe(1 + CRISIS_AFTER);
+    const crisis = wait(warned, LEVELS.prince.politics.crisisAfter, (campaign) => advanceFactions(later(furious(campaign), 1)));
+    expect(crisis.realm.factions.nobility.crisisSince).toBe(1 + LEVELS.prince.politics.crisisAfter);
     expect(factionWeight(crisis).influence).toBeLessThan(factionWeight(rich).influence);
     const content = withRealm(crisis, { ...crisis.realm, factions: { ...crisis.realm.factions, nobility: { ...crisis.realm.factions.nobility, satisfaction: 60, marks: [{ cause: "privileges", amount: 35 }] } } });
     const calm = advanceFactions(later(content, 1));
@@ -297,7 +298,7 @@ describe("économie, bâtiments et dynastie", () => {
     expect(advanceWeek(ignoring(calm)).reports[0]!.book).toBeDefined();
   });
 
-  it("le terrain d'exercice de Memses ouvre de nouvelles armes", () => {
+  it("le terrain d'exercice de Memphis ouvre de nouvelles armes", () => {
     const before = facilitiesOf(rich, ME).training;
     const built = { ...rich, capital: { ...rich.capital, buildings: [...rich.capital.buildings.filter(({ type }) => type !== "training"), { ...rich.capital.buildings[0]!, id: "x", type: "training" as const, level: 3 }] } };
     expect(facilitiesOf(built as Campaign, ME).training).toBeGreaterThan(before);

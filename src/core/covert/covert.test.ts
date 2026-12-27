@@ -180,7 +180,7 @@ describe("réactions étrangères", () => {
     expect(openWars(live(caught("grave", "denounce"), 40).realm, ME)).toHaveLength(openWars(live(rich, 40).realm, ME).length);
   });
 
-  it("dénonce Memses devant tous, et chacun s'en souvient", () => {
+  it("dénonce Memphis devant tous, et chacun s'en souvient", () => {
     // On cherche, parmi des affaires graves, celle que ce royaume a choisi de dénoncer.
     let after: Campaign | null = null;
     for (let next = 1; next < 200 && !after; next++) {

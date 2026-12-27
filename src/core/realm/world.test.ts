@@ -42,7 +42,7 @@ describe("monde politique", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("la partie commence avec Memses pour seule province, loin des grands empires", () => {
+  it("la partie commence avec Memphis pour seule province, loin des grands empires", () => {
     for (const seed of SEEDS) {
       const campaign = startCampaign(worlds.get(seed)!);
       const { realm, capital } = campaign;
@@ -83,7 +83,7 @@ describe("monde politique", () => {
     expect(landOf(fresh.realm, FREE).ownerId).toBeNull();
   });
 
-  it("Memses ne change jamais de mains", () => {
+  it("Memphis ne change jamais de mains", () => {
     expect(give(fresh, SEAT, near, "conquered")).toBe(fresh);
   });
 

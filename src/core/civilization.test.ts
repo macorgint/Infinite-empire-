@@ -1,3 +1,4 @@
+import { renameCapital } from "@/core/world/capital";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
@@ -120,7 +121,7 @@ describe("fonder une ville", () => {
   it("demande un rivage à un port et une étape à un chantier avancé", () => {
     const settled = live(founded, city.ready);
     expect(checkWorkOrder(settled, city.id, "tradeExchange")?.reason).toMatch(/stage|after/);
-    // Depuis la version 12, Memses bâtit les mêmes ouvrages que les autres villes, sauf ceux que la couronne y tient déjà.
+    // Depuis la version 12, Memphis bâtit les mêmes ouvrages que les autres villes, sauf ceux que la couronne y tient déjà.
     expect(checkWorkOrder(settled, memses, "academy")?.reason).toMatch(/technology|after|stage/);
     expect(checkWorkOrder(settled, memses, "royalMarket")).toEqual({ reason: "crown", type: "market" });
   });
@@ -443,7 +444,7 @@ describe("sauvegardes de la version 10", () => {
   for (const name of ["v10-commercial", "v10-scientific"]) {
     it(`${name} garde tout, reçoit routes, caravanes et villes, et continue`, () => {
       const text = gunzipSync(readFileSync(new URL(`./campaign/saves/${name}.json.gz`, import.meta.url))).toString("utf8");
-      const old = JSON.parse(text) as Campaign;
+      const old = JSON.parse(renameCapital(text)) as Campaign;
       const { campaign, isCivilized, isEnlarged, isMended } = decodeCampaign(text, world);
       expect([isCivilized, isEnlarged, isMended]).toEqual([true, false, false]);
       for (const key of ["day", "stocks", "capital", "economy", "dynasty", "families", "research", "covert", "aims", "journal", "exploration", "realm", "worldSeed", "nextId"] as const) expect(campaign[key]).toEqual(old[key]);

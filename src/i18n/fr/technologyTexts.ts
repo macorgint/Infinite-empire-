@@ -1,3 +1,4 @@
+import { CAPITAL_NAME } from "@/core/world/capital";
 import type { TechnologyTexts } from "../technologyTexts";
 import { jours } from "./words";
 
@@ -29,7 +30,7 @@ const technologies: TechnologyTexts["technologies"] = {
   waterHarvesting: tech("Tours à rosée", "De hauts filets et des pierres froides qui tirent l'eau de l'air de la nuit.", "Les nomades avaient toujours dormi près de certains rochers. Personne ne leur avait demandé pourquoi."),
   climateFarming: tech("Jardins de verre", "Des champs sous verre, avec leurs propres saisons.", "La première récolte sous verre fut livrée pendant une tempête de sable. Le marché n'y crut pas."),
   desalination: tech("Portes de sel", "Des membranes qui laissent passer l'eau et renvoient le sel.", "Le sel n'est pas perdu. Il paie les portes."),
-  aquiferCare: tech("Garde des profondeurs", "L'eau profonde est mesurée, rechargée et jamais prise à l'aveugle.", "Un serment royal protège désormais la nappe sous Memses. Les ingénieurs le prêtent devant les maçons."),
+  aquiferCare: tech("Garde des profondeurs", "L'eau profonde est mesurée, rechargée et jamais prise à l'aveugle.", `Un serment royal protège désormais la nappe sous ${CAPITAL_NAME}. Les ingénieurs le prêtent devant les maçons.`),
   desertRestoration: tech("Le Retour du vert", "Des vallées entières réapprennent à garder la terre et l'ombre.", "La dernière page du plan est datée de deux siècles plus tard. Des enfants l'ont signée."),
 
   protectiveArmour: tech("Plaques superposées", "Une armure légère de plaques alternées qui répartit chaque coup.", "Copiée sur la carapace d'un scarabée des dunes qui avait survécu à une roue de chariot."),
@@ -47,7 +48,7 @@ const technologies: TechnologyTexts["technologies"] = {
 
   predictiveAdministration: tech("Les Registres de prévoyance", "Des registres qui annoncent une pénurie avant qu'on ne la ressente.", "On accusa une scribe de sorcellerie pour avoir commandé du grain deux mois trop tôt. Elle devint ministre."),
   scientificSimulation: tech("Mondes de sable", "Des expériences menées mille fois avant de rien construire.", "Les premiers modèles étaient tracés dans du vrai sable, et effacés chaque nuit pour recommencer."),
-  imperialNetworks: tech("Les Fils royaux", "Chaque province parle avec Memses dans la même heure.", "Le premier message envoyé fut une plainte au sujet du temps. La réponse prit un souffle."),
+  imperialNetworks: tech("Les Fils royaux", `Chaque province parle avec ${CAPITAL_NAME} dans la même heure.`, "Le premier message envoyé fut une plainte au sujet du temps. La réponse prit un souffle."),
   autonomousIndustry: tech("Ateliers sans surveillant", "Des ateliers qui prévoient, s'approvisionnent et se corrigent seuls.", "Quelqu'un passe encore chaque soir. Les machines travaillent un peu mieux quand on les salue."),
   strategicIntelligence: tech("La Lecture silencieuse", "Des signes épars rassemblés en une image claire d'un rival.", "Ses lecteurs n'ont pas le droit d'écrire d'opinion. Ils rangent les faits dans un ordre qui s'en passe."),
   councilOfVoices: tech("Le Conseil des Voix", "Neuf machines à raisonner conseillent le trône, et doivent être en désaccord.", "Un conseil unanime est renvoyé pour la journée. Ce sont les machines qui ont proposé la loi."),
@@ -56,14 +57,14 @@ const technologies: TechnologyTexts["technologies"] = {
   ancientEngineering: tech("La Règle des premiers bâtisseurs", "Les proportions des Salles d'en dessous sont comprises et de nouveau utilisées.", "Chaque porte ancienne est trop large d'une main exactement. Les savants savent enfin pourquoi."),
   forgottenInfrastructure: tech("Routes retrouvées", "Les vieilles voies pavées sont trouvées, dégagées et reliées aux nôtres.", "En bien des endroits, la route moderne longeait déjà l'ancienne, à quelques pas sur la gauche."),
   preDynasticArchives: tech("La Bibliothèque patiente", "Les sciences des archives scellées entrent dans les écoles.", "Son premier chapitre conseille au lecteur de se reposer. Les savants obéissent désormais."),
-  lostEnergy: tech("Chaleur des profondeurs", "Le principe de la Machine tiède est reproduit à Memses.", "La copie bourdonne un ton plus bas que l'original. On étudie encore la différence."),
+  lostEnergy: tech("Chaleur des profondeurs", `Le principe de la Machine tiède est reproduit à ${CAPITAL_NAME}.`, "La copie bourdonne un ton plus bas que l'original. On étudie encore la différence."),
 
   climateBuildings: tech("Maisons qui respirent", "Des bâtiments qui se rafraîchissent seuls, par l'ombre, la hauteur et l'air en mouvement.", "Le quartier le plus pauvre avait toujours bâti ainsi. Les architectes y prirent des notes."),
   monumentalEngineering: tech("Pierre sans poids", "Des armatures cachées font monter la pierre plus haut qu'elle ne le devrait.", "On laissa la première arche sans soutien un an avant de permettre à quiconque de passer dessous."),
   urbanNetworks: tech("La Ville tissée", "Eau, lumière, déchets et déplacements sont pensés comme une seule étoffe.", "Une tisserande redessina le plan de la ville : elle vit les nœuds avant les ingénieurs."),
-  selfSustainingCity: tech("Le Cercle fermé", "Une ville qui se nourrit, s'abreuve et se renouvelle seule.", "Un jour symbolique par an, on ferme les portes de Memses et rien ne manque."),
+  selfSustainingCity: tech("Le Cercle fermé", "Une ville qui se nourrit, s'abreuve et se renouvelle seule.", `Un jour symbolique par an, on ferme les portes de ${CAPITAL_NAME} et rien ne manque.`),
 
-  orbitalObservation: tech("Des yeux au-dessus de la brume", "Des instruments élevés au-dessus de la poussière observent le sol et les étoiles.", "La première image montrait Memses comme un petit anneau brillant. Elle est accrochée dans chaque école."),
+  orbitalObservation: tech("Des yeux au-dessus de la brume", "Des instruments élevés au-dessus de la poussière observent le sol et les étoiles.", `La première image montrait ${CAPITAL_NAME} comme un petit anneau brillant. Elle est accrochée dans chaque école.`),
   longRangeExploration: tech("L'Équipement lointain", "Abris, alambics et guides faits pour un an loin de toute route.", "Tout ce qu'il contient a deux usages, sauf la cloche."),
   deepSpaceSignals: tech("La Longue Voix", "Des signaux traversent la planète, et l'obscurité au-delà.", "Quelque chose répondit une fois. C'était notre propre voix, revenue après quatre ans d'une direction inconnue."),
   orbitalInfrastructure: tech("Le Haut Port", "Une première plateforme permanente au-dessus du monde.", "On voit ses lampes depuis chaque royaume. Les diplomates l'appellent la lettre la plus chère jamais envoyée."),
@@ -85,7 +86,7 @@ const technologies: TechnologyTexts["technologies"] = {
   guidedConvoys: tech("Convois guidés", "Des caravanes qui suivent une balise et se préviennent du danger.", "Les balises chantent la nuit. Les voyageurs s'en servent pour trouver le sommeil autant que le chemin."),
   expeditionaryLogistics: tech("Logistique d'expédition", "Tout ce dont une armée a besoin, porté par l'armée elle-même.", "La devise du corps est courte : personne ne retourne chercher le sel."),
   battlefieldMedicine: tech("Médecine de campagne", "Des tentes, du fil et des mains calmes près de la ligne.", "Le premier chirurgien demanda le silence et reçut un tambour. Cela marcha."),
-  medicalNetworks: tech("Réseaux médicaux", "Des guérisseurs reliés, du front aux grandes infirmeries.", "Une plaie vue à midi est discutée à Memses avant le soir."),
+  medicalNetworks: tech("Réseaux médicaux", "Des guérisseurs reliés, du front aux grandes infirmeries.", `Une plaie vue à midi est discutée à ${CAPITAL_NAME} avant le soir.`),
   crystalResonance: tech("Résonance des cristaux", "Les vieux cristaux gardent un motif. Frappés doucement, ils le rendent.", "Le plus ancien répète un seul mot. Les savants ne s'accordent pas sur sa politesse."),
   lostNepharianEngineering: tech("Ingénierie nepharienne perdue", "Des joints sans mortier, des grues sans corde, comme les faisaient les ancêtres.", "Les plans étaient au dos d'un poème. Le poème était plus connu."),
   precursorTechnology: tech("Technologie des précurseurs", "Une machine complète des premiers bâtisseurs, enfin comprise.", "Elle fonctionnait depuis toujours. Elle attendait seulement qu'on lui demande."),
@@ -114,12 +115,12 @@ export const technologyTextsFr: TechnologyTexts = {
   },
   goods: {
     components: { name: "Éléments de construction", text: "Cadres, joints et raccords, prêts à assembler." }, alloys: { name: "Alliages de four", text: "Des plaques et des poutres qui ignorent la chaleur." }, energyCells: { name: "Cellules en treillis", text: "Un mois de lumière dans la paume de la main." }, equipment: { name: "Équipement manufacturé", text: "Pompes, outils et instruments." },
-    medicines: { name: "Médicaments", text: "Sels de renouveau et remèdes scellés." }, provisions: { name: "Vivres conservés", text: "Fruits secs, galettes de grain et huiles qui voyagent bien." }, rareMinerals: { name: "Minéraux rares", text: "Des couleurs et des métaux que l'on trouve en très peu de lieux." }, goldwork: { name: "Orfèvrerie", text: "De beaux objets des ateliers de Memses." },
+    medicines: { name: "Médicaments", text: "Sels de renouveau et remèdes scellés." }, provisions: { name: "Vivres conservés", text: "Fruits secs, galettes de grain et huiles qui voyagent bien." }, rareMinerals: { name: "Minéraux rares", text: "Des couleurs et des métaux que l'on trouve en très peu de lieux." }, goldwork: { name: "Orfèvrerie", text: `De beaux objets des ateliers de ${CAPITAL_NAME}.` },
     textiles: { name: "Étoffe de fil de verre", text: "Fraîche le jour, chaude la nuit, et jamais bon marché." }, resonators: { name: "Résonateurs accordés", text: "Des composants précieux que tout laboratoire convoite." }, armaments: { name: "Armements", text: "Lances, voiles et leurs pièces." }, reactorParts: { name: "Noyaux de conversion", text: "Le cœur d'une centrale, ou de quelque chose de pire." },
     prototypes: { name: "Matériaux expérimentaux", text: "Des échantillons qu'aucun traité n'a encore décrits." }, summ: { name: "Summ", text: "Une plante rare du désert, fraîchement récoltée. Une matière brute, inutile sans cristaux." }, summat: { name: "Summat", text: "Une drogue psychoactive raffinée à partir de Summ et de cristaux. Légale à Nephar, interdite dans de nombreux royaumes." }, relics: { name: "Reliques anciennes", text: "Des fragments en état de marche des premiers bâtisseurs." },
   },
   transports: { caravan: { name: "Caravane", text: "Lente, solide et bon marché." }, rail: { name: "Rail des sables", text: "De lourdes charges le long de routes connues." }, hover: { name: "Barges glissantes", text: "Rapides sur le sable ouvert." }, air: { name: "Hauts cerfs-volants", text: "Très rapides, très chers, difficiles à arrêter." } },
-  factors: { base: "Savants de Memses", team: "Votre équipe de recherche", ruler: "Le savoir du souverain", scholar: "Le Savant royal", infrastructure: "Observatoire et techniques", funding: "Financement", specialization: "Expérience dans cette branche", insight: "Savoir tiré des découvertes", arrears: "Salaires impayés" },
+  factors: { base: `Savants de ${CAPITAL_NAME}`, team: "Votre équipe de recherche", ruler: "Le savoir du souverain", scholar: "Le Savant royal", infrastructure: "Observatoire et techniques", funding: "Financement", specialization: "Expérience dans cette branche", insight: "Savoir tiré des découvertes", arrears: "Salaires impayés" },
   statuses: { done: "Connue", active: "En cours", available: "Accessible", locked: "Verrouillée" },
   funding: { lean: { name: "Minimal", text: "Ne coûte rien. La recherche est 40 % plus lente." }, steady: { name: "Régulier", text: "18 cobalt par semaine. Rythme normal." }, generous: { name: "Généreux", text: "60 cobalt et 0,6 cristal par semaine. La recherche est 35 % plus rapide." } },
   tabs: { tree: "Arbre technologique", research: "Recherche", known: "Techniques connues" }, sections: "Rubriques de la technologie",

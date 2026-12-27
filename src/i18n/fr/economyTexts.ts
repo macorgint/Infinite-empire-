@@ -1,3 +1,4 @@
+import { CAPITAL_NAME } from "@/core/world/capital";
 import type { EconomyTexts } from "../economyTexts";
 import { de, semaines } from "./words";
 
@@ -6,6 +7,7 @@ const modifiers: EconomyTexts["modifiers"] = {
   brokenChannels: "Canaux rompus", merchantDebt: "Dette envers les marchands", crystalVein: "Nouvelle veine de cristal", dustStorm: "Poussière dans les puits", fairAudit: "Comptes honnêtes", feast: "Festin des moissons", nobleExemption: "Exemption d'impôt des vieilles familles", greatWorks: "Chantier de la grande porte",
   holySeason: "Rite de l'eau profonde", newConduits: "Nouveaux conduits de pierre", austerity: "Austérité au palais", resentment: "Rancœur des vieilles familles", royalRest: "Repos du souverain", schoolOfWells: "École des Puits", openGranaries: "Greniers ouverts", patrolledRoads: "Routes surveillées", mourning: "Deuil du souverain",
   coronationJoy: "Réjouissances royales", regencyCouncil: "Conseil d'un nouveau règne", contestedThrone: "Trône contesté", goodVenture: "Part dans les caravanes",
+  crystalGuild: "Cartel du cristal", cleanLedgers: "Registres assainis", openRoads: "Nouvelles routes marchandes", tariffWall: "Guerre des taxes", greatEngine: "Grande machine", greenCanals: "Canaux verts", newQuarter: "Nouveau quartier", closedGates: "Portes closes", dividedHouse: "Maison divisée", ironWill: "Règne de fer", summatStain: "Scandale du Summat", burntHall: "Salle du savoir incendiée", watchedCourt: "Cour surveillée",
 };
 
 export const economyTextsFr: EconomyTexts = {
@@ -13,7 +15,7 @@ export const economyTextsFr: EconomyTexts = {
   sections: "Rubriques de l'économie",
   sources: {
     ...modifiers,
-    fields: "Champs de la ville", cities: "Vos villes", cityNeeds: "Besoins de vos villes", cityUpkeep: "Ouvrages de vos villes", roadCare: "Routes de commerce", summatWorks: "Usines de Summat", understaffed: "Postes sans travailleurs", cityWells: "Vieux puits de la ville", oldQuarry: "Ancienne carrière", veins: "Veines de surface",
+    fields: "Champs de la ville", cities: "Vos villes", cityNeeds: "Besoins de vos villes", cityUpkeep: "Ouvrages de vos villes", roadCare: "Routes de commerce", summatWorks: "Usines de Summat", difficulty: "Difficulté de la partie", understaffed: "Postes sans travailleurs", cityWells: "Vieux puits de la ville", oldQuarry: "Ancienne carrière", veins: "Veines de surface",
     throne: "Prestige du trône", heritage: "Ouvrages anciens de la ville", taxes: "Impôts", crownLands: "Terres de la couronne", oreSales: "Ventes de minerai et de sel", embassies: "Ambassadeurs et ambassades", tolls: "Péages des routes", boons: "Découvertes et techniques", mines: "Gisements ouverts", research: "Financement de la recherche",
     caravans: "Caravanes et comptoirs", workshops: "Ateliers des marchands", customs: "Taxe sur le commerce privé", tradeBonus: "Bonus commercial des bâtiments", routes: "Routes commerciales", season: "Saison", morale: "Humeur du peuple", thirst: "Champs assoiffés", arrears: "Équipes impayées", farming: "Terres irriguées", refining: "Meilleurs outils",
     people: "Habitants", farms: "Fermes", industry: "Carrières et ateliers", scribes: "Scribes et officiers", spoilage: "Grain gâté", evaporation: "Évaporation", ruler: "Votre souverain", court: "Cour royale", salaries: "Salaires de la cour", provinces: "Revenus des provinces", provinceCosts: "Gouvernement des provinces", armyPay: "Solde de l'armée",
@@ -30,13 +32,13 @@ export const economyTextsFr: EconomyTexts = {
     arrears: (resource) => `Il n'y a pas assez ${de(resource)} pour payer tous les entretiens. Après deux semaines impayées, toute la production ralentit de 15 %.`,
     deficit: (resource, left) => `Le trésor perd du ${resource} chaque semaine et sera vide dans ${semaines(left)}.`,
     unrest: () => "La satisfaction est basse. Le travail ralentit et les familles hésitent à rester.",
-    crowded: () => "Memses est presque pleine. La population ne peut pas grandir sans nouveaux logements.",
+    crowded: () => `${CAPITAL_NAME} est presque pleine. La population ne peut pas grandir sans nouveaux logements.`,
     full: (resource) => `Les réserves ${de(resource)} sont pleines. Ce que vous produisez en plus est perdu.`,
     nearlyFull: (resource) => `Les réserves ${de(resource)} sont presque pleines.`,
   },
   modifiers, weeks: semaines, resource: "Ressource", stored: "En réserve", income: "Revenus", expenses: "Dépenses", balance: "Bilan",
   week: {
-    label: "Semaine", status: "État de l'empire", end: "Finir la semaine", ending: (season, week) => `Passer le reste de la semaine ${week}, ${season}`, skip: "Avancer", skipHelp: "Passe jusqu'à six semaines d'un coup et s'arrête dès que quelque chose demande votre attention.", answer: "Répondre à la dépêche", decide: "Répondre à la cour", counsel: "Répondre au conseil", succeed: "Choisir un successeur",
+    label: "Semaine", status: "État de l'empire", end: "Finir la semaine", ending: (season, week) => `Passer le reste de la semaine ${week}, ${season}`, skip: "Avancer", skipHelp: "Passe jusqu'à six semaines d'un coup et s'arrête dès que quelque chose demande votre attention.", answer: "Répondre à la dépêche", decide: "Répondre à la cour", counsel: "Répondre au conseil", story: "Poursuivre le récit", succeed: "Choisir un successeur",
     forecast: "Prévisions", forecastTitle: "Ce que la semaine prochaine apporte", closeForecast: "Fermer les prévisions", perWeek: "par semaine", after: "Après", change: "Variation", people: "Habitants", satisfaction: "Satisfaction", finishing: "Chantiers qui s'achèvent", noFinishing: "Aucun chantier ne s'achève la semaine prochaine.", more: "Toute l'économie",
   },
   overview: {
@@ -48,9 +50,9 @@ export const economyTextsFr: EconomyTexts = {
   objectives: {
     firstWorks: { title: "Premiers travaux", text: "Avoir quatre bâtiments terminés." }, deepWater: { title: "Eau profonde", text: "Terminer un champ de puits." }, firstTrade: { title: "Premier marché", text: "Acheter ou vendre quelque chose au marché." }, fullFields: { title: "Champs pleins", text: "Produire 180 de nourriture par semaine." },
     quarryWork: { title: "Le chant des ciseaux", text: "Produire 60 de pierre par semaine." }, bigGranary: { title: "Du pain pour les tempêtes", text: "Posséder deux niveaux de grenier." }, crystalStock: { title: "Trésor turquoise", text: "Détenir 40 cristaux." }, steadyBooks: { title: "Comptes réguliers", text: "Finir huit semaines de suite en excédent." },
-    growingCity: { title: "Une ville qui grandit", text: "Atteindre 10 000 habitants." }, secondCity: { title: "Ville fortifiée", text: "Développer Memses au niveau 2." }, waterReserve: { title: "De l'eau pour une saison", text: "Détenir 1 500 d'eau." }, channels: { title: "Les Veines de Nephar", text: "Porter le réseau d'irrigation au niveau 2." },
-    happyCity: { title: "Trône bien-aimé", text: "Atteindre 70 de satisfaction." }, prosperity: { title: "Années dorées", text: "Atteindre 55 de prospérité." }, richTreasury: { title: "Coffres profonds", text: "Détenir 4 000 cobalt." }, royalCity: { title: "Ville royale", text: "Développer Memses au niveau 3." },
-    weeklyIncome: { title: "Un fleuve de monnaie", text: "Gagner 400 cobalt par semaine." }, greatCity: { title: "Grande ville", text: "Atteindre 25 000 habitants." }, eternalCity: { title: "Ville éternelle", text: "Développer Memses au niveau 5." },
+    growingCity: { title: "Une ville qui grandit", text: "Atteindre 10 000 habitants." }, secondCity: { title: "Ville fortifiée", text: `Développer ${CAPITAL_NAME} au niveau 2.` }, waterReserve: { title: "De l'eau pour une saison", text: "Détenir 1 500 d'eau." }, channels: { title: "Les Veines de Nephar", text: "Porter le réseau d'irrigation au niveau 2." },
+    happyCity: { title: "Trône bien-aimé", text: "Atteindre 70 de satisfaction." }, prosperity: { title: "Années dorées", text: "Atteindre 55 de prospérité." }, richTreasury: { title: "Coffres profonds", text: "Détenir 4 000 cobalt." }, royalCity: { title: "Ville royale", text: `Développer ${CAPITAL_NAME} au niveau 3.` },
+    weeklyIncome: { title: "Un fleuve de monnaie", text: "Gagner 400 cobalt par semaine." }, greatCity: { title: "Grande ville", text: "Atteindre 25 000 habitants." }, eternalCity: { title: "Ville éternelle", text: `Développer ${CAPITAL_NAME} au niveau 5.` },
   },
   production: {
     byResource: "D'où cela vient, où cela va", byBuilding: "Vos bâtiments", noBuildings: "Aucun bâtiment terminé pour le moment.", building: "Bâtiment", levels: "Niveaux", output: "Produit", water: "Eau utilisée", upkeep: "Entretien", supports: "Soutient la ville", total: "Net par semaine",
@@ -121,6 +123,6 @@ export const economyTextsFr: EconomyTexts = {
       cycle: { title: "Le temps court, et vous le tenez", text: "Appuyez sur lecture, ou sur la barre d'espace, pour laisser passer les jours. Mettez en pause quand vous voulez : vous pouvez toujours construire, ordonner et tout examiner. Les réserves sont comptées tous les dix jours.", show: "Ouvrir les prévisions" },
     },
   },
-  remedies: { build: (name) => `Construire ou améliorer : ${name}`, decree: (name) => `Décret : ${name}`, buy: (name) => `Acheter : ${name}`, sell: (name) => `Vendre : ${name}`, sellAny: "Vendre ce qui ne vous sert pas", tax: "Changer les impôts", expand: "Développer Memses" },
+  remedies: { build: (name) => `Construire ou améliorer : ${name}`, decree: (name) => `Décret : ${name}`, buy: (name) => `Acheter : ${name}`, sell: (name) => `Vendre : ${name}`, sellAny: "Vendre ce qui ne vous sert pas", tax: "Changer les impôts", expand: `Développer ${CAPITAL_NAME}` },
   preview: "Une fois terminé, chaque semaine", noPreview: "Aucun changement direct du bilan de la semaine",
 };

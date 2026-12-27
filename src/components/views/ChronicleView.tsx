@@ -1,22 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { HouseChronicle } from "@/components/dynasty/HouseChronicle";
+import { Annals } from "@/components/annals/Annals";
+import { Reigns } from "@/components/annals/Reigns";
 import { Registry } from "@/components/journal/Registry";
 import { Tabs } from "@/components/ui/Tabs";
 import { ViewSheet } from "@/components/ui/ViewSheet";
 import { t } from "@/i18n";
+import { annalTexts } from "@/i18n/annalTexts";
 
-const TABS = ["registry", "house"] as const;
+const TABS = ["annals", "reigns", "registry"] as const;
 
-/** Mémoire de l'empire : les nouvelles de tous ses systèmes, puis l'histoire de la maison régnante. */
+/** Chronique impériale : l'histoire qui reste, les règnes, puis les nouvelles qui passent. */
 export function ChronicleView() {
-  const [tab, setTab] = useState<(typeof TABS)[number]>("registry");
-  const { journal: text } = t.living;
+  const [tab, setTab] = useState<(typeof TABS)[number]>("annals");
   return (
     <ViewSheet view="chronicle">
-      <Tabs name="chronicle" label={text.sections} tabs={TABS} labels={text.tabs} current={tab} onChange={setTab}>
-        {tab === "registry" ? <Registry /> : <HouseChronicle />}
+      <Tabs name="chronicle" label={t.living.journal.sections} tabs={TABS} labels={annalTexts.tabs} current={tab} onChange={setTab}>
+        {tab === "annals" ? <Annals /> : tab === "reigns" ? <Reigns /> : <Registry />}
       </Tabs>
     </ViewSheet>
   );

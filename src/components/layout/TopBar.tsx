@@ -7,6 +7,7 @@ import { shortageOf } from "@/components/economy/stockState";
 import type { ResourceId, ResourceStock } from "@/core/types";
 import { summarizeRealm } from "@/core/selectors";
 import { formatAmount, formatChange, formatNumber, t } from "@/i18n";
+import { counselTexts } from "@/i18n/counselTexts";
 import { settingsTexts } from "@/i18n/settingsTexts";
 import { stageTexts } from "@/i18n/stageTexts";
 import { useCampaign } from "@/state/CampaignProvider";
@@ -62,6 +63,7 @@ export function TopBar() {
       </ul>
       <div className="topbar-tools">
         <Affairs />
+        <button type="button" className="affairs-button settings-button" aria-haspopup="dialog" aria-label={counselTexts.open} title={counselTexts.open} onClick={() => showWindow("advisorOpen", true)}><Icon name="scroll" size={22} /></button>
         <button type="button" className="affairs-button settings-button" aria-haspopup="dialog" aria-label={settingsTexts.open} title={settingsTexts.open} onClick={() => showWindow("settingsOpen", true)}><Icon name="gear" size={22} /></button>
       </div>
     </header>

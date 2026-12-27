@@ -1,3 +1,4 @@
+import { CAPITAL_NAME } from "@/core/world/capital";
 import type { DynastyTexts } from "../dynastyTexts";
 import { nb } from "./words";
 
@@ -52,7 +53,7 @@ export const dynastyTextsFr: DynastyTexts = {
     royalDiplomat: { name: "Diplomatie royale", text: "Vos lettres sont lues deux fois." }, builderOfMonuments: { name: "Bâtisseur de monuments", text: "Les maçons vous apportent leur meilleure pierre." }, voiceOfThePeople: { name: "Voix du peuple", text: "La ville répète vos paroles." }, heartOfTheHouse: { name: "Cœur de la maison", text: "La famille et la cour vous font davantage confiance : leur opinion se stabilise 12 points plus haut." },
   },
   ambitions: {
-    raiseTheCity: { title: "Élever la ville", text: (target) => `Achever des travaux valant ${target} niveaux pendant ce règne.` }, fillTheVaults: { title: "Remplir les coffres", text: (target) => `Détenir ${target} cobalt dans le trésor.` }, gatherThePeople: { title: "Rassembler le peuple", text: (target) => `Porter Memses à ${target} habitants.` },
+    raiseTheCity: { title: "Élever la ville", text: (target) => `Achever des travaux valant ${target} niveaux pendant ce règne.` }, fillTheVaults: { title: "Remplir les coffres", text: (target) => `Détenir ${target} cobalt dans le trésor.` }, gatherThePeople: { title: "Rassembler le peuple", text: (target) => `Porter ${CAPITAL_NAME} à ${target} habitants.` },
     secureTheLine: { title: "Assurer la lignée", text: (target) => `Élever ${target} enfants.` }, earnTheCrown: { title: "Mériter la couronne", text: (target) => `Atteindre ${target} de légitimité.` }, beRemembered: { title: "Rester dans les mémoires", text: (target) => `Réunir ${target} de prestige pendant ce règne.` }, masterTheRole: { title: "Maîtriser la fonction", text: (target) => `Atteindre le niveau ${target} de souverain.` },
   },
   epithets: {
@@ -61,9 +62,9 @@ export const dynastyTextsFr: DynastyTexts = {
     pious: { name: "Âme pieuse", reason: "pour les rites tenus sous ce règne" }, steadfast: { name: "Roc fidèle", reason: "pour un long règne fidèle à la coutume" }, golden: { name: "Règne d'or", reason: "pour un trésor qui ne s'est jamais tari" }, brave: { name: "Bouclier brave", reason: "pour les raids que ce règne a repoussés" }, forgotten: { name: "Règne oublié", reason: "car les scribes ont trouvé peu à écrire" },
   },
   origins: {
-    wellSurveyor: "{name} cherchait l'eau pour les puisatiers. Trois saisons sèches avaient vidé Memses quand cette voix dit au conseil où creuser, et eut raison. La couronne fut offerte par des gens qui n'avaient personne d'autre à remercier.",
+    wellSurveyor: `{name} cherchait l'eau pour les puisatiers. Trois saisons sèches avaient vidé ${CAPITAL_NAME} quand cette voix dit au conseil où creuser, et eut raison. La couronne fut offerte par des gens qui n'avaient personne d'autre à remercier.`,
     royalBirth: "{name} a vu le jour au palais et fit ses premiers pas entre les jambes des ministres.", palaceKin: "{name} vint au palais avec la famille, et ne s'habitua jamais tout à fait au silence de ses salles.", caravanHouse: "{name} vient d'une grande maison de caravanes et sait estimer une cargaison à son odeur.",
-    templeSchool: "{name} a grandi dans une école du temple et s'éveille encore avant la première lumière.", masonGuild: "{name} vient de la guilde des maçons. Ses mains le montrent.", oldQuarter: "{name} a grandi dans le plus vieux quartier de Memses, au-dessus d'une boulangerie.", lakePeople: "{name} vient des lacs minéraux, où l'on apprend la patience avant la lecture.",
+    templeSchool: "{name} a grandi dans une école du temple et s'éveille encore avant la première lumière.", masonGuild: "{name} vient de la guilde des maçons. Ses mains le montrent.", oldQuarter: `{name} a grandi dans le plus vieux quartier de ${CAPITAL_NAME}, au-dessus d'une boulangerie.`, lakePeople: "{name} vient des lacs minéraux, où l'on apprend la patience avant la lecture.",
     frontierPost: "{name} a grandi dans un poste de frontière et dort mal loin d'une porte.", scribeHall: "{name} entra à la Salle des Mesures à douze ans et corrige depuis les comptes des autres.", starReaders: "{name} a étudié chez les lecteurs d'étoiles, qui comptent le temps en siècles.", foundling: "{name} fut un enfant trouvé parmi les rayons des archives, et apprit à lire sans maître.",
     distantBranch: "{name} vient d'une branche lointaine de la famille, que personne n'avait visitée depuis des années.",
   },
@@ -146,7 +147,7 @@ export const dynastyTextsFr: DynastyTexts = {
   },
   crisis: {
     title: "Le trône est vide", death: (name, age) => `${name} s'est éteint à l'âge de ${ans(age)}. La ville a voilé ses lampes.`, abdication: (name) => `${name} a déposé la couronne et quitté le palais à pied.`, calm: "La succession est claire.", trouble: "Aucun héritier adulte n'est prêt. Le conseil vous apporte ce qui reste possible.", starts: (value) => `Commencerait avec ${value} de légitimité`,
-    crown: (name) => `Couronner ${name}`, kept: "Memses, ses réserves et ses ouvrages passent au nouveau règne sans changement.", later: "Regarder d'abord autour de moi",
+    crown: (name) => `Couronner ${name}`, kept: `${CAPITAL_NAME}, ses réserves et ses ouvrages passent au nouveau règne sans changement.`, later: "Regarder d'abord autour de moi",
   },
   briefing: { title: "Rapport royal", greeting: (name) => `Bon retour, ${name}.`, waited: "Rien n'a bougé pendant votre absence. Le temps ne passe que lorsque vous le laissez courir.", matters: "Ce qui vous attend", news: "Ce qui s'est passé récemment", calm: "Rien ne demande de réponse aujourd'hui.", objective: "Prochain objectif", enter: "Revenir au trône", open: "Rapport royal", go: "Y aller" },
   matter: { offices: (count) => (count === 1 ? "Une charge est" : `${count} charges sont`) },
@@ -164,11 +165,11 @@ export const dynastyTextsFr: DynastyTexts = {
     },
   },
   entries: {
-    accession: { title: "{name} monte sur le trône", founding: "Memses donna sa couronne à {name}, premier Pharaon de la maison {house}.", other: "{name} reçut la couronne après {other}. {accession}." }, regency: { title: "Une régence commence", text: "{other} gouverne au nom de {name}." }, majority: { title: "Majorité de {name}", text: "{name} compte désormais parmi les adultes de la maison {house}." },
+    accession: { title: "{name} monte sur le trône", founding: `${CAPITAL_NAME} donna sa couronne à {name}, premier Pharaon de la maison {house}.`, other: "{name} reçut la couronne après {other}. {accession}." }, regency: { title: "Une régence commence", text: "{other} gouverne au nom de {name}." }, majority: { title: "Majorité de {name}", text: "{name} compte désormais parmi les adultes de la maison {house}." },
     marriage: { title: "Mariage de {name} et {other}", text: "Deux maisons de Nephar ne font plus qu'une famille." }, birth: { title: "Naissance de {name}", text: "Enfant de {other} et de {third}." }, adoption: { title: "{name} rejoint la maison", text: "Adoption par {other} : {name} peut désormais hériter." }, death: { title: "Mort de {name}", text: "{name} s'est éteint à l'âge de {detail} ans." },
     abdication: { title: "{name} quitte le trône", text: "La couronne fut déposée par choix, et les lampes restèrent allumées." }, epithet: { title: "{name}, {epithet}", text: "L'histoire a nommé ce règne {reason}." }, crisis: { title: "Une crise de succession", text: "Le trône était vide, et aucun héritier adulte n'était prêt à le prendre." },
     appointed: { title: "{name}, {role}", text: "{name} a reçu le sceau de sa charge : {role}." }, dismissed: { title: "{name} quitte sa charge", text: "Charge quittée : {role}." }, heirNamed: { title: "Désignation de {name} à la succession", text: "Le conseil a écrit le nom et l'a scellé." }, built: { title: "{building}", first: "La ville a achevé son premier bâtiment de ce genre : {building}.", level: "{building} : niveau {level} atteint." },
-    cityGrew: { title: "Memses grandit", text: "Nouveau rang de la capitale : {stage}." }, economicGoal: { title: "{goal}", text: "Le royaume a atteint un objectif qu'il s'était fixé." }, dynastyGoal: { title: "{goal}", text: "La maison {house} a atteint un objectif à elle." }, ambition: { title: "Une ambition accomplie : {goal}", text: "Ce que {name} avait rêvé au premier jour s'est réalisé." },
+    cityGrew: { title: `${CAPITAL_NAME} grandit`, text: "Nouveau rang de la capitale : {stage}." }, economicGoal: { title: "{goal}", text: "Le royaume a atteint un objectif qu'il s'était fixé." }, dynastyGoal: { title: "{goal}", text: "La maison {house} a atteint un objectif à elle." }, ambition: { title: "Une ambition accomplie : {goal}", text: "Ce que {name} avait rêvé au premier jour s'est réalisé." },
     level: { title: "{name} grandit dans sa fonction", text: "Le souverain a atteint le niveau {detail}." }, ailing: { title: "La santé de {name} faiblit", text: "Les guérisseurs ont écrit un seul mot : {health}." }, ageing: { title: "{detail} ans pour {name}", text: "La ville a allumé une lampe pour chaque dizaine d'années." }, shortage: { title: "Pénurie : {resource}", text: "Il n'y avait pas assez de {resource} dans la ville cette semaine-là." },
   },
   story: {

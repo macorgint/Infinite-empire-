@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { completeTech } from "@/core/research/research";
 import { TECHNOLOGIES, costOfTech, technology } from "@/core/research/technologies";
 import type { Campaign, Kingdom, KingdomId, TechBranch, TechId } from "@/core/types";
@@ -73,7 +74,7 @@ export function advanceLearning(campaign: Campaign): Campaign {
     const kingdom = kingdomOf(next.realm, id);
     const current = kingdom.study ?? (() => { const chosen = chooseStudy(kingdom, realmRandom(campaign.worldSeed, `study-${id}-${kingdom.techs.length}`)); return chosen && { id: chosen, points: 0 }; })();
     if (!current) continue;
-    const points = Math.round((current.points + learningOf(next, id).weekly) * 10) / 10;
+    const points = Math.round((current.points + learningOf(next, id).weekly * rulesOf(campaign).research.pace) * 10) / 10;
     if (points < costOfTech(current.id)) {
       next = withRealm(next, editKingdom(next.realm, id, { study: { id: current.id, points } }));
       if (!kingdom.study && week > 0) next = decide(next, id, "study", BY_AMBITION[kingdom.ambition][technology(current.id).branch] ? "ambition" : "need", null, current.id);

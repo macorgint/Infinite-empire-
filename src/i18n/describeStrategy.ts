@@ -12,6 +12,7 @@ type Otherwise = (refusal: Extract<AccordRefusal, { reason: "resources" }> | Exc
 export function describeStrategy({ area, refusal }: StrategyRefusal, otherwise: Otherwise): string {
   if (refusal.reason === "resources") return t.refusals.missing(describeAmounts(refusal.missing));
   switch (area) {
+    case "tale": return "";
     case "bloc": return refusal.reason === "blocRest" ? statecraftTexts.blocs.refusals.blocRest(refusal.weeks) : statecraftTexts.blocs.refusals[refusal.reason];
     case "agent": return refusal.reason === "coverage" ? intelligenceTexts.refusals.coverage(refusal.needed, refusal.have) : intelligenceTexts.refusals[refusal.reason];
     case "concession": {

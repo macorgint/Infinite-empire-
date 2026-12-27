@@ -1,5 +1,6 @@
 "use client";
 
+import { rulesOf } from "@/core/difficulty";
 import { Icon } from "@/components/ui/Icon";
 import { ageAt, characterOf, epithetOf, kinshipOf, openingLegitimacy } from "@/core/dynasty";
 import type { PendingSuccession } from "@/core/types";
@@ -60,7 +61,7 @@ function SuccessionCard({ succession: { cause, crisis, options } }: { succession
                 </header>
                 <p>{fill(story, values)} {consequence}</p>
                 {person.traits.length > 0 && <TraitList traits={person.traits} />}
-                <p className="opening">{text.starts(openingLegitimacy(dynasty, option, week))}</p>
+                <p className="opening">{text.starts(openingLegitimacy(dynasty, option, week, rulesOf(campaign).politics.succession))}</p>
                 <button type="button" className="action" onClick={() => command({ kind: "crown", id: option.characterId })}>{text.crown(values.name)}</button>
               </li>
             );

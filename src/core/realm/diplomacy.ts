@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { governorOf, reignOf } from "@/core/dynasty/query";
 import { record, withDynasty } from "@/core/dynasty/edit";
 import { changeStanding } from "@/core/dynasty/standing";
@@ -6,6 +7,7 @@ import { earn, missingOf, pay } from "./accounts";
 import { strengthOf } from "./combat";
 import { transferLand } from "./conquest";
 import { editKingdom, editLand, report, setCooldown, takeRealmId, withRealm } from "./edit";
+import { dreadOf } from "./dread";
 import { TEMPERS } from "./governments";
 import {
   activeTreaties, alliesOf, areAtWar, areNeighbours, clamp, enemiesOf, hopsIn, involves, kingdomOf, landOf, landsOf, openWars, overlordOf, realmRandom, standingKingdoms, sum, thisWeek, treatyBetween,
@@ -77,7 +79,7 @@ export const treatyOfAction = (action: DiplomaticActionId): TreatyKind | undefin
 /* ---------- Le jugement de l'autre ---------- */
 
 export interface VerdictFactor {
-  id: "relation" | "temper" | "strength" | "danger" | "distance" | "bonds" | "ruler" | "price" | "need" | "demand" | "prestige" | "claims" | "pride" | "commitments" | "rivals" | "trust" | "embassy" | "grievance" | "feud" | "council" | "exchange" | "dependence";
+  id: "relation" | "temper" | "strength" | "danger" | "distance" | "bonds" | "ruler" | "price" | "need" | "demand" | "prestige" | "claims" | "pride" | "commitments" | "rivals" | "trust" | "embassy" | "grievance" | "feud" | "council" | "exchange" | "dependence" | "goodwill" | "dread";
   points: number;
 }
 
@@ -126,6 +128,7 @@ export function judgeTreaty(campaign: Campaign, from: KingdomId, judge: KingdomI
   const commitments = treaty === "alliance" || treaty === "defensivePact" ? Math.max(0, held(["alliance", "defensivePact"]) - 1) * -20
     : treaty === "marriage" ? held(["marriage"]) * -26 : treaty === "trade" ? Math.max(0, held(["trade"]) - 3) * -11 : 0;
   const common: VerdictFactor[] = [
+    { id: "goodwill", points: from === realm.playerId ? rulesOf(campaign).diplomacy.goodwill : 0 }, { id: "dread", points: from === realm.playerId ? -dreadOf(campaign, judge) : 0 },
     { id: "commitments", points: commitments }, { id: "rivals", points: servesFoe ? -35 : 0 },
     { id: "relation", points: relation }, { id: "demand", points: -(DEMANDS[treaty] ?? 0) }, { id: "ruler", points: (diplomat - 5) * 2 }, { id: "prestige", points: prestige },
     { id: "temper", points: (temper.trust - 1) * 14 }, ...standingFactors(campaign, from, judge),

@@ -8,7 +8,8 @@ import {
 import { weekOf } from "@/core/calendar";
 import type { Campaign } from "@/core/types";
 import { generateWorld } from "@/core/world";
-import { describeAmbition, describeDecision, describeDecisionChoice, describeEntry, describeMatter, describeOrigin, describeReign } from "@/i18n/describeDynasty";
+import { describeEntry } from "@/i18n/describeAnnals";
+import { describeAmbition, describeDecision, describeDecisionChoice, describeMatter, describeOrigin, describeReign } from "@/i18n/describeDynasty";
 import { describeRoyalAct, describeRoyalRefusal } from "@/i18n/describeRoyalActs";
 import { reduceCampaign, type CampaignState } from "./campaignReducer";
 import type { RoyalAct } from "./royalActs";
@@ -109,7 +110,7 @@ describe("textes de la dynastie", () => {
       [title, text].forEach(readable);
     }
     const last = weeks.at(-1)!;
-    for (const entry of last.dynasty.chronicle) Object.values(describeEntry(last.dynasty, entry)).forEach(readable);
+    for (const entry of last.dynasty.chronicle) Object.values(describeEntry(last, entry)).forEach(readable);
     for (const reign of last.dynasty.reigns) describeReign(last, reign).forEach(readable);
     for (const person of Object.values(last.dynasty.characters)) readable(describeOrigin(last.dynasty, person));
   });

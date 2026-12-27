@@ -13,7 +13,8 @@ import { careerOf } from "@/core/realm";
 import type { Character, CharacterId } from "@/core/types";
 import { formatSigned, t } from "@/i18n";
 import { describeAmounts } from "@/i18n/capitalTexts";
-import { describeEntry, describeOrigin, describeSeason, nameOf } from "@/i18n/describeDynasty";
+import { describeEntry } from "@/i18n/describeAnnals";
+import { describeOrigin, describeSeason, nameOf } from "@/i18n/describeDynasty";
 import { kingdomName } from "@/i18n/describeRealm";
 import { stageTexts } from "@/i18n/stageTexts";
 import { useCampaign } from "@/state/CampaignProvider";
@@ -109,7 +110,7 @@ function Record({ person, onClose }: { person: Character; onClose: () => void })
             {moments.toReversed().slice(0, 12).map((entry) => (
               <li key={entry.id}>
                 <small>{describeSeason(entry.week)}</small>
-                <strong>{describeEntry(dynasty, entry).title}</strong>
+                <strong>{describeEntry(campaign, entry).title}</strong>
               </li>
             ))}
           </ol>

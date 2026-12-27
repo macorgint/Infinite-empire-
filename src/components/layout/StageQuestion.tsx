@@ -13,7 +13,7 @@ export function StageQuestion() {
   if (!isWaiting(campaign)) return null;
   const { economy, dynasty } = campaign;
   const { week: text } = t.economy;
-  // Une seule question à la fois : l'événement, puis la succession, puis la décision, puis l'affaire d'État.
-  const question = economy.event ? text.answer : dynasty.succession ? text.succeed : dynasty.decision ? text.decide : text.counsel;
+  // Une seule question à la fois : l'événement, la succession, la décision, l'affaire d'État, puis le récit.
+  const question = economy.event ? text.answer : dynasty.succession ? text.succeed : dynasty.decision ? text.decide : campaign.realm.event ? text.counsel : text.story;
   return <button type="button" className="end-week stage-question" onClick={() => postponeEvent(null)}><Icon name="chronicle" size={20} />{question}</button>;
 }

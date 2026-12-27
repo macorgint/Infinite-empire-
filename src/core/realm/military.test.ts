@@ -414,7 +414,7 @@ describe("guerres", () => {
     expect(advanceSieges(left).realm.sieges).toHaveLength(0);
   });
 
-  it("Memses prise paie une rançon et reste au joueur", () => {
+  it("Memphis prise paie une rançon et reste au joueur", () => {
     const war = must(declareWar(enrich(ready, near), near, ME, "conquest", mine));
     const [, campaign] = muster(changeLand(without(war, ME), SEAT, { garrison: 10 }), near, SEAT, { infantry: 3000 });
     const bare = { ...campaign, capital: { ...campaign.capital, buildings: campaign.capital.buildings.filter(({ type }) => type !== "walls") } };

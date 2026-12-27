@@ -1,3 +1,4 @@
+import { CAPITAL_NAME } from "@/core/world/capital";
 import { tradeTextsFr } from "./fr/tradeTexts";
 import { live, type Full } from "./language";
 import type { ContractCondition, CustomsPolicy, GoodClass, GuardId, MarketAccess, RouteStage, SanctionKind, WaitReason, CommercialCause } from "@/core/types";
@@ -5,9 +6,9 @@ import type { GoodPriceFactor, LineState, MerchantAim, RiskPart, Standing, Terms
 import { inText } from "./inText";
 
 const classes: Record<GoodClass, string> = { basic: "Basic goods", processed: "Processed goods", luxury: "Luxury goods", restricted: "Restricted goods" };
-const stages: Record<RouteStage, string> = { outbound: "On the way out", inbound: "On the way home", waiting: "In Memses", paused: "Paused" };
+const stages: Record<RouteStage, string> = { outbound: "On the way out", inbound: "On the way home", waiting: `In ${CAPITAL_NAME}`, paused: "Paused" };
 const waits: Record<WaitReason, string> = {
-  goods: "The goods for this caravan are missing in Memses.", gold: "There is not enough cobalt to pay for the journey.", closed: "The market is closed to Memses for now.", schedule: "This delivery is done. The caravan waits for the next one.",
+  goods: `The goods for this caravan are missing in ${CAPITAL_NAME}.`, gold: "There is not enough cobalt to pay for the journey.", closed: `The market is closed to ${CAPITAL_NAME} for now.`, schedule: "This delivery is done. The caravan waits for the next one.",
   blockade: "Enemy armies hold the road.", trouble: "An incident on the road holds the next caravan.",
   caravan: "No caravan serves this route. Assign one in the Caravans section.", reserve: "These crystals are in your reserves. Lower a reserve to export them.", quota: "The Summat export quota is reached for now.",
 };
@@ -54,14 +55,14 @@ const englishTradeTexts = {
   },
   plan: {
     title: "Open a route", town: "Destination", good: "Export", quantity: "Quantity", back: "Import", transport: "Transport", guard: "Guards", merchant: "Merchant", none: "None", skill: (value: number) => `skill ${value}/10`, held: (value: string) => `${value} in store`,
-    estimate: "One journey, there and back", revenue: "Sale of your goods", bonus: "Trade techniques and houses", importValue: "Goods brought back, at Memses prices", duties: "Foreign duties", fees: "Merchant fee", transportCost: "Transport and guards", purchases: "Purchases abroad", goodsCost: "Worth of your goods in Memses", upkeep: "Upkeep of the route",
+    estimate: "One journey, there and back", revenue: "Sale of your goods", bonus: "Trade techniques and houses", importValue: `Goods brought back, at ${CAPITAL_NAME} prices`, duties: "Foreign duties", fees: "Merchant fee", transportCost: "Transport and guards", purchases: "Purchases abroad", goodsCost: `Worth of your goods in ${CAPITAL_NAME}`, upkeep: "Upkeep of the route",
     profit: "Expected profit", weekly: (value: string) => `about ${value} each week, risk included`, duration: "Journey", each: (count: number) => `${days(count)} each way`, risk: "Risk of attack", riskHelp: "An attack takes part of the cargo. Guards, a skilled merchant and safer transport lower the risk.",
     open: "Open the route", noTown: "No foreign town is known yet. Send an expedition.", whyPrice: "Why this price", whyRisk: "Why this risk", best: "Best markets now", towns: (town: string, kingdom: string, count: number) => `${town}, ${kingdom} (${days(count)})`, free: "free town", ours: "your land", banned: "forbidden there",
     illegal: "The law of this kingdom forbids this good. A legal caravan cannot carry it.",
   },
   goods: {
     workshops: "Workshops", workshopsNote: "Craftsmen turn raw resources into goods worth trading. Each workshop level opens one bench, each foundry level two.", bench: (rank: number) => `Bench ${rank}`, rest: "Leave it idle", makes: (count: string, name: string) => `Makes ${count} ${name.toLowerCase()} a week from`,
-    study: (insight: number) => `Give one to the scholars (+${insight} insight)`, store: "Warehouse", storeNote: (room: number) => `Room for ${room} of each good. Raise the Royal Market to store more.`, held: "In store", nothing: "The warehouse is empty.", sell: (count: string, gold: string) => `Sell ${count} for ${gold}`, sellNote: "Merchants of Memses pay less than foreign towns, without any journey.",
+    study: (insight: number) => `Give one to the scholars (+${insight} insight)`, store: "Warehouse", storeNote: (room: number) => `Room for ${room} of each good. Raise the Royal Market to store more.`, held: "In store", nothing: "The warehouse is empty.", sell: (count: string, gold: string) => `Sell ${count} for ${gold}`, sellNote: `Merchants of ${CAPITAL_NAME} pay less than foreign towns, without any journey.`,
     prices: "Prices abroad", choose: "Good", town: "Town", price: "Price", usual: (price: string) => `Usual value ${price}`, trend: "Compared with the usual value", basicNote: "Food, water, stone and crystals can also be traded every week at the Royal Market.", toMarket: "Open the Royal Market", needs: (tech: string) => `needs ${tech}`,
   },
   contracts: {
@@ -90,7 +91,7 @@ const englishTradeTexts = {
   },
   upcoming: { outbound: (town: string) => `A caravan reaches ${town}`, inbound: (town: string) => `A caravan returns from ${town}`, contract: (good: string, kingdom: string) => `${good} due for ${kingdom}`, answer: (kingdom: string) => `Last day to answer ${kingdom}`, covertOut: (town: string) => `A covert convoy reaches ${town}`, covertIn: (town: string) => `A covert convoy returns from ${town}` },
   refusals: {
-    nothingToTrade: "Choose something to carry or to bring back.", unknownTown: "This town is not on your maps.", noPath: "No road leads there.", marketClosed: "This market is closed to Memses.", untaught: "This transport is not known yet.", tooHeavy: "The load is too heavy for this transport.", merchantBusy: "This person already has other duties.",
+    nothingToTrade: "Choose something to carry or to bring back.", unknownTown: "This town is not on your maps.", noPath: "No road leads there.", marketClosed: `This market is closed to ${CAPITAL_NAME}.`, untaught: "This transport is not known yet.", tooHeavy: "The load is too heavy for this transport.", merchantBusy: "This person already has other duties.",
     sameTown: "Choose two different towns.", foreignOrigin: "One end of the route must belong to you.", roadsNeeded: "Rail needs roads along at least 40% of the way.", accordNeeded: "This transport needs a trade agreement, an alliance or a vassalage with the owner of the town.", pilotNeeded: "This transport needs a merchant to lead it.",
     routeLimit: "Every route is taken. Raise the Royal Market or the capital.", restrictedGood: "The law of this kingdom forbids this good.", offerGone: "This offer is no longer open.", agreementLimit: "Four contracts at a time is the most your scribes can follow.", unwilling: "They refuse these terms. Try another price.",
     postOpen: "You already have a post here.", postUnwelcome: "This kingdom does not trust you enough for a post.", postLimit: "Raise the Royal Market to keep more posts.", independentKingdom: "They do not depend on your goods enough.", pressedRecently: "You pressed them recently. Wait two seasons.", atWarTrade: "You are at war.", embargoStands: "Your embargo already stands.",

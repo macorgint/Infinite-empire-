@@ -3,20 +3,21 @@ import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { ME, SEEDS, world, worlds } from "@/core/realm/fixtures";
 import { routeStatus } from "@/core/trade";
+import { renameCapital } from "@/core/world/capital";
 import type { Campaign, Character } from "@/core/types";
 import { advanceWeek, decodeCampaign, encodeCampaign, startCampaign } from ".";
 import { playWeek, STRATEGIES } from "./bots";
 
 const read = (name: string): string => gunzipSync(readFileSync(new URL(`./saves/${name}.json.gz`, import.meta.url))).toString("utf8");
 
-/** Toutes les personnes nommées de la partie, à Memses comme à l'étranger. */
+/** Toutes les personnes nommées de la partie, à Memphis comme à l'étranger. */
 const people = ({ dynasty, realm }: Campaign): readonly Character[] => [...Object.values(dynasty.characters), ...Object.values(realm.kingdoms).flatMap(({ ruler, officers }) => [...(ruler ? [ruler] : []), ...officers])];
 
 describe("vraies sauvegardes de la version 9", () => {
   for (const name of ["v9-commercial", "v9-expansionist"]) {
     it(`${name} s'ouvre sans rien perdre, puis continue`, () => {
       const text = read(name);
-      const old = JSON.parse(text) as Campaign;
+      const old = JSON.parse(renameCapital(text)) as Campaign;
       const { campaign, isEnlarged, isUpgraded, isAwakened } = decodeCampaign(text, world);
       expect([isEnlarged, isUpgraded, isAwakened]).toEqual([true, false, false]);
       for (const key of ["day", "stocks", "capital", "worldSeed", "aims", "journal"] as const) expect(campaign[key]).toEqual(old[key]);
@@ -49,7 +50,7 @@ describe("vraies sauvegardes des versions 10 et 11", () => {
   for (const name of ["v10-commercial", "v10-scientific", "v11-commercial", "v11-expansionist"]) {
     it(`${name} garde tout, reçoit ses métiers et continue`, () => {
       const text = read(name);
-      const old = JSON.parse(text) as Campaign;
+      const old = JSON.parse(renameCapital(text)) as Campaign;
       const { campaign, isModernised } = decodeCampaign(text, world);
       expect(isModernised).toBe(true);
       for (const key of ["day", "stocks", "capital", "worldSeed", "journal"] as const) expect(campaign[key]).toEqual(old[key]);
@@ -78,8 +79,36 @@ describe("vraies sauvegardes des versions 10 et 11", () => {
   }
 });
 
+describe("vraies sauvegardes de la version 12", () => {
+  for (const name of ["v12-aggressive", "v12-diplomatic"]) {
+    it(`${name} garde tout, continue en Prince et reçoit récits, annales et Conseil`, () => {
+      const text = read(name);
+      const old = JSON.parse(renameCapital(text)) as Campaign;
+      const { campaign, isEnlivened, isModernised } = decodeCampaign(text, world);
+      expect([isEnlivened, isModernised]).toEqual([true, false]);
+      // Les ouvrages s'écrivent sans leurs valeurs ordinaires ; tout le reste revient mot pour mot.
+      const { cities, ...same } = Object.fromEntries(Object.entries(old).filter(([key]) => key !== "format")) as unknown as Campaign;
+      for (const [key, value] of Object.entries(same)) expect(campaign[key as keyof Campaign], key).toEqual(value);
+      expect(campaign.cities).toMatchObject(cities);
+      expect(campaign.difficulty).toEqual({ id: "prince", changes: [] });
+      expect(campaign.story).toMatchObject({ tales: [], event: null });
+      expect(campaign.counsel).toMatchObject({ muted: [], records: [] });
+      const again = decodeCampaign(encodeCampaign(campaign), world);
+      expect(again).toMatchObject({ isEnlivened: false });
+      expect(again.campaign).toEqual(campaign);
+      // L'historien commence aujourd'hui : il n'invente rien d'hier, et l'histoire déjà écrite reste.
+      let next = campaign;
+      for (let week = 0; week < 12; week++) next = playWeek(next, STRATEGIES[4]!, "diplomatic").campaign;
+      expect(next.dynasty.chronicle.slice(0, old.dynasty.chronicle.length)).toEqual(old.dynasty.chronicle);
+      for (const { week } of next.dynasty.chronicle.slice(old.dynasty.chronicle.length)) expect(week).toBeGreaterThanOrEqual(Math.floor(old.day / 10));
+      expect(next.counsel.records.length).toBeGreaterThan(0);
+      expect(decodeCampaign(encodeCampaign(next), world).campaign).toEqual(next);
+    });
+  }
+});
+
 describe("premier jour d'une partie", () => {
-  it.each(SEEDS)("n'a aucune route de commerce, à Memses ni ailleurs (%s)", (seed) => {
+  it.each(SEEDS)("n'a aucune route de commerce, à Memphis ni ailleurs (%s)", (seed) => {
     const campaign = startCampaign(worlds.get(seed)!);
     expect(campaign.trade.routes).toEqual([]);
     expect(campaign.trade.proposals).toEqual([]);

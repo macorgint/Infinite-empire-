@@ -1,3 +1,5 @@
+import { remembers } from "@/core/story/legacies";
+import { rulesOf } from "@/core/difficulty";
 import { receive, spend } from "@/core/economy/inventory";
 import { boonOf } from "@/core/empire/boons";
 import { note } from "@/core/journal";
@@ -29,7 +31,7 @@ const motives = (campaign: Campaign, id: KingdomId): number => {
   const { realm } = campaign;
   const { behaviour } = kingdomOf(realm, id);
   const relation = scoreBetween(campaign, realm.playerId, id);
-  return (areAtWar(realm, id, realm.playerId) ? 30 : 0) + (isRival(realm, id, realm.playerId) ? 24 : 0) + Math.max(0, -relation - 8) + (behaviour === "opportunistic" ? 8 : behaviour === "aggressive" ? 5 : behaviour === "isolationist" ? -20 : 0);
+  return (remembers(campaign, "foreignShadow", { kingdomId: id }) ? 14 : 0) + (areAtWar(realm, id, realm.playerId) ? 30 : 0) + (isRival(realm, id, realm.playerId) ? 24 : 0) + Math.max(0, -relation - 8) + (behaviour === "opportunistic" ? 8 : behaviour === "aggressive" ? 5 : behaviour === "isolationist" ? -20 : 0);
 };
 
 /** Une cour hostile ou envieuse prépare quelque chose contre Nephar. */
@@ -38,7 +40,7 @@ export function hatchPlot(campaign: Campaign): Campaign {
   const { realm, intelligence, worldSeed } = campaign;
   if (week < FIRST_WEEK || intelligence.plots.length > 0 || (realm.cooldowns["plot:any"] ?? -99) > week - REST_WEEKS) return campaign;
   const random = realmRandom(worldSeed, `plot-${week}`);
-  if (!random.chance(0.12)) return campaign;
+  if (!random.chance(0.12 * rulesOf(campaign).rivals.pressure * (remembers(campaign, "doubleAgent") ? 0.5 : 1))) return campaign;
   const [schemer] = foreignKingdoms(realm).map(({ id }) => ({ id, weight: motives(campaign, id) })).filter(({ weight }) => weight > 14).toSorted((a, b) => b.weight - a.weight || a.id.localeCompare(b.id));
   if (!schemer) return campaign;
   const lands = landsOf(realm, realm.playerId);

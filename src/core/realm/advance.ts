@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import type { Campaign } from "@/core/types";
 import { collectIncome, governAll, growManpower } from "./ai";
 import { finishRecruits } from "./armies";
@@ -37,7 +38,7 @@ export function advanceRealm(campaign: Campaign): Campaign {
   for (const { id } of foreignKingdoms(next.realm)) next = collectIncome(next, id);
   next = withRealm(next, standingKingdoms(next.realm).reduce((realm, { id }) => growManpower(realm, next, id), next.realm));
   // 3. Relations : les souvenirs s'effacent, les traités et les offres arrivent à terme.
-  next = expireOffers(expireTreaties(withRealm(next, fadeRelations(next.realm))));
+  next = expireOffers(expireTreaties(withRealm(next, fadeRelations(next.realm, rulesOf(next).diplomacy))));
   next = advanceLearning(advanceCouncil(settleLanes(next)));
   // 4. Décisions des souverains, avec les mêmes ordres que le joueur.
   next = governAll(next);

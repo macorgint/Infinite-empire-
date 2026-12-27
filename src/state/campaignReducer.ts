@@ -48,6 +48,8 @@ export type NoticeContent =
   | { kind: "enlarged" }
   /** Partie d'avant la version 12 : villes unifiées, blocs et renseignement. */
   | { kind: "modernised" }
+  /** Partie d'avant la version 13 : Conseil, récits, Chronique impériale et niveaux. */
+  | { kind: "enlivened" }
   /** Partie d'avant le temps continu. */
   | { kind: "awakened" }
   /** Le temps n'a pas passé pendant l'absence du joueur. */
@@ -93,7 +95,7 @@ export type CampaignAction =
   | { type: "dismiss"; id: number };
 
 /** Messages qui restent affichés jusqu'à ce que le joueur les ait lus. */
-export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "converted", "enlarged", "modernised", "awakened", "renewed", "notSaved"]);
+export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "converted", "enlarged", "modernised", "enlivened", "awakened", "renewed", "notSaved"]);
 
 /** Au-delà, les messages les plus anciens laissent la place. */
 const MAX_NOTICES = 4;
@@ -115,7 +117,7 @@ function announce(state: CampaignState, contents: readonly NoticeContent[]): Cam
 }
 
 /** Moments que le joueur doit apprendre tout de suite ; les autres attendent dans la chronique. */
-const NEWS: ReadonlySet<ChronicleEntry["kind"]> = new Set(["birth", "death", "marriage", "majority", "adoption", "ambition", "dynastyGoal", "level", "ailing"]);
+const NEWS: ReadonlySet<ChronicleEntry["kind"]> = new Set(["birth", "death", "marriage", "majority", "adoption", "ambition", "dynastyGoal", "level", "ailing", "tale", "milestone", "reignLegacy"]);
 const MAX_NEWS = 2;
 
 /** Les nouvelles les plus marquantes, deux au plus : une semaine chargée ne noie pas le joueur. */

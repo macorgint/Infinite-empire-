@@ -259,7 +259,7 @@ describe("cinq règnes de vingt saisons", () => {
 });
 
 describe("sanctions et prix", () => {
-  it("un royaume qui sanctionne Memses la paie moins ou lui ferme sa porte", () => {
+  it("un royaume qui sanctionne Memphis la paie moins ou lui ferme sa porte", () => {
     const site = knownMarkets(rich).find(({ id }) => { const owner = marketOwner(rich, id); return owner !== null && owner !== ME; })!;
     const owner = marketOwner(rich, site.id)!;
     const punished = sanction(rich, owner, "tariff", 60);

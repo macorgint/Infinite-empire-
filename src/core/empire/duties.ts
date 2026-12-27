@@ -7,7 +7,8 @@ import type { Campaign, Character, CharacterId } from "@/core/types";
 export const isTravelling = ({ exploration }: Pick<Campaign, "exploration">, id: CharacterId): boolean => exploration.expeditions.some(({ leaderId, stage }) => leaderId === id && stage !== "back");
 
 /** Personnes dont un autre système garde le nom : elles ne s'oublient pas, même parties de la cour. */
-export const rememberedPeople = ({ exploration, research, families, trade, covert }: Campaign): readonly CharacterId[] => [
+export const rememberedPeople = ({ exploration, research, families, trade, covert, story }: Campaign): readonly CharacterId[] => [
+  ...story.tales.flatMap(({ cast }) => cast.characterId ?? []), ...story.legacies.flatMap(({ cast }) => cast.characterId ?? []),
   ...Object.values(families.houses).flatMap(({ members, founderId, headId }) => [...members, founderId, headId]), ...families.proposals.map(({ personId }) => personId),
   ...families.matters.flatMap(({ cast }) => Object.values(cast)), ...families.plots.flatMap(({ instigatorId, targetId }) => [instigatorId, ...(targetId ? [targetId] : [])]), ...Object.values(families.education).flatMap(({ mentorId, grade }) => (mentorId && !grade ? [mentorId] : [])),
   ...exploration.expeditions.map(({ leaderId }) => leaderId), ...exploration.records.flatMap(({ by }) => by ?? []), ...exploration.discoveries.flatMap(({ by }) => by ?? []), ...research.team,

@@ -1,3 +1,4 @@
+import { CAPITAL_NAME } from "@/core/world/capital";
 import type { FamilyTexts } from "../familyTexts";
 import { jours, nb } from "./words";
 
@@ -48,11 +49,11 @@ export const familyTextsFr: FamilyTexts = {
       choices: { bless: { name: "Bénir le mariage", text: "L'amour gagne, et leur maison se rapproche du trône." }, forbid: { name: "L'interdire", text: "L'ordre est sauf. Un cœur ne l'est pas." }, distract: { name: "Les envoyer en mission, séparément", text: "Voyager coûte cher, et c'est souvent efficace." }, ignore: { name: "Détourner les yeux", text: "Les marches du canal ont une bonne acoustique." } },
     },
     houseFeud: {
-      title: ({ house1, house2 }) => `La maison ${house1} contre la maison ${house2}`, text: ({ house1, house2 }) => `Deux cortèges se sont croisés sur un pont étroit et aucun n'a cédé. La circulation de Memses s'est arrêtée tout un après-midi. ${house1} et ${house2} attendent que vous disiez qui avait raison.`,
+      title: ({ house1, house2 }) => `La maison ${house1} contre la maison ${house2}`, text: ({ house1, house2 }) => `Deux cortèges se sont croisés sur un pont étroit et aucun n'a cédé. La circulation de ${CAPITAL_NAME} s'est arrêtée tout un après-midi. ${house1} et ${house2} attendent que vous disiez qui avait raison.`,
       choices: { mediate: { name: "Arbitrer", text: "Lent et coûteux, mais durable." }, sideFirst: { name: "Donner raison à la première", text: "Une amie gagnée, une amie perdue." }, sideSecond: { name: "Donner raison à la seconde", text: "Une amie gagnée, une amie perdue." }, ignore: { name: "Élargir le pont plus tard", text: "Aucune ne se sentira écoutée." } },
     },
     privilegeRequest: {
-      title: ({ house1 }) => `La maison ${house1} demande un privilège`, text: ({ head, house1 }) => `${head} vous rappelle, poliment et longuement, tout ce que la maison ${house1} a fait pour Memses. La liste s'achève par une demande.`,
+      title: ({ house1 }) => `La maison ${house1} demande un privilège`, text: ({ head, house1 }) => `${head} vous rappelle, poliment et longuement, tout ce que la maison ${house1} a fait pour ${CAPITAL_NAME}. La liste s'achève par une demande.`,
       choices: { grant: { name: "L'accorder", text: "Un cadeau généreux que d'autres appelleront faiblesse." }, bargain: { name: "Marchander", text: "Un privilège plus petit, et payé." }, refuse: { name: "Refuser", text: "La loi est la même pour tous." }, ignore: { name: "Laisser sans réponse", text: "Le silence est aussi une réponse." } },
     },
     merchantPower: {
@@ -65,7 +66,7 @@ export const familyTextsFr: FamilyTexts = {
     },
     disputedThrone: {
       title: ({ rival }) => `${rival} dispute la couronne`, text: ({ rival }) => `Le nouveau règne est jeune et ${rival} compte ses partisans. Personne n'a encore tracé de ligne, mais chacun fait attention à l'endroit où il se tient.`,
-      choices: { treat: { name: "Négocier un accord", text: "Des honneurs et des terres contre un serment public." }, oath: { name: "Exiger un serment devant la cour", text: "Ferme, et peu coûteux." }, exile: { name: "Éloigner cette personne de Memses", text: "Sûr aujourd'hui. Amer pendant des années." }, ignore: { name: "Ignorer la prétention", text: "Une prétention laissée seule ressemble à une prétention admise." } },
+      choices: { treat: { name: "Négocier un accord", text: "Des honneurs et des terres contre un serment public." }, oath: { name: "Exiger un serment devant la cour", text: "Ferme, et peu coûteux." }, exile: { name: `Éloigner cette personne de ${CAPITAL_NAME}`, text: "Sûr aujourd'hui. Amer pendant des années." }, ignore: { name: "Ignorer la prétention", text: "Une prétention laissée seule ressemble à une prétention admise." } },
     },
     foreignClaim: {
       title: ({ claimant, kingdom }) => `Une revendication de ${claimant} : ${kingdom}`, text: ({ claimant, kingdom }) => `Un nouveau règne commence chez ${kingdom}, et par le sang ${claimant} pourrait demander sa part. Leurs émissaires l'ont remarqué et se montrent d'une courtoisie inhabituelle.`,

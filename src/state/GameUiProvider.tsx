@@ -47,7 +47,7 @@ export type Siting =
   | { purpose: "work"; cityId: SettlementId; work: WorkId; tile: number | null };
 
 /** Fenêtres que l'on ouvre par-dessus n'importe quel écran. */
-export type GameWindow = "settingsOpen" | "worldOpen" | "developmentOpen";
+export type GameWindow = "settingsOpen" | "worldOpen" | "advisorOpen";
 
 interface UiState {
   view: ViewId;
@@ -89,14 +89,13 @@ interface UiState {
   forecastOpen: boolean;
   settingsOpen: boolean;
   worldOpen: boolean;
-  /** Tous les conseils de développement, rangés par domaine. */
-  developmentOpen: boolean;
+  /** Salle du Conseil impérial. */
+  advisorOpen: boolean;
   /** Semaine où le joueur a mis de côté l'événement, la décision ou la succession ; la question suivante s'ouvre d'elle-même. */
   postponedEvent: number | null;
   selection: Selection | null;
   /** Sur petit écran, le panneau d'information s'ouvre par-dessus la vue. */
   infoOpen: boolean;
-  dismissedDispatches: readonly string[];
   /** Lieu à montrer sur la carte ; un nouvel objet relance le déplacement. */
   focus: { selection: Selection } | null;
   /** Province dont la fiche complète est ouverte dans la vue Provinces. */
@@ -136,8 +135,7 @@ type UiAction =
   | { type: "openProvince"; id: ProvinceId | null }
   | { type: "showThrone" }
   | { type: "closeInfo" }
-  | { type: "planExpedition"; tile: number | null }
-  | { type: "dismissDispatch"; id: string };
+  | { type: "planExpedition"; tile: number | null };
 
 const INITIAL_STATE: UiState = {
   view: "map",
@@ -167,11 +165,10 @@ const INITIAL_STATE: UiState = {
   forecastOpen: false,
   settingsOpen: false,
   worldOpen: false,
-  developmentOpen: false,
+  advisorOpen: false,
   postponedEvent: null,
   selection: null,
   infoOpen: false,
-  dismissedDispatches: [],
   focus: null,
   openProvinceId: null,
   expeditionTile: null,
@@ -265,8 +262,6 @@ function reduce(state: UiState, action: UiAction): UiState {
       return { ...state, selection: null, infoOpen: true };
     case "closeInfo":
       return { ...state, selection: null, infoOpen: false, routeDraft: null, siting: null };
-    case "dismissDispatch":
-      return { ...state, dismissedDispatches: [...state.dismissedDispatches, action.id] };
   }
 }
 
@@ -352,7 +347,6 @@ interface GameUi extends UiState {
   openProvince(id: ProvinceId | null): void;
   showThrone(): void;
   closeInfo(): void;
-  dismissDispatch(id: string): void;
   follow(target: AdviceTarget): void;
   openLink(link: JournalLink): void;
   openTrade(tab: TradeTab): void;
@@ -428,7 +422,6 @@ export function GameUiProvider({ children }: { children: ReactNode }) {
       openProvince: (id) => dispatch({ type: "openProvince", id }),
       showThrone: () => dispatch({ type: "showThrone" }),
       closeInfo: () => dispatch({ type: "closeInfo" }),
-      dismissDispatch: (id) => dispatch({ type: "dismissDispatch", id }),
       openLink: (link) => dispatch(linkAction(link)),
       openTrade: (tab) => dispatch({ type: "openTrade", tab }),
       planExpedition: (tile) => dispatch({ type: "planExpedition", tile }),

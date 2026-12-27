@@ -52,7 +52,7 @@ describe("Concile des trônes", () => {
     expect(tally(spoken, openCases(spoken)[0]!).for).toBeGreaterThan(tally(campaign, entry!).for);
   });
 
-  it("une contrebande publique mène Memses devant l'assemblée, qui peut répondre ou réparer", () => {
+  it("une contrebande publique mène Memphis devant l'assemblée, qui peut répondre ou réparer", () => {
     const denounced = denounceSmuggling(rich, near, "incident-1", "grave", true);
     const [entry] = openCases(denounced);
     expect(entry).toMatchObject({ accuserId: near, accusedId: ME, cause: "smuggling", measure: "sanctions" });

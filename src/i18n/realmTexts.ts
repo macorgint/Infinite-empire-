@@ -103,7 +103,7 @@ const actions: Record<DiplomaticActionId, { name: string; text: string; effect: 
 
 const verdicts: Record<VerdictFactor["id"], string> = {
   relation: "Your relation", temper: "Character of their ruler", strength: "Balance of forces", danger: "Their current wars", distance: "Distance", bonds: "Existing bonds", ruler: "Your ruler's diplomacy", price: "Compensation",
-  need: "Interest in trade", demand: "Weight of the request", prestige: "Prestige of your reign", claims: "Your claim", pride: "Pride", commitments: "Promises you already made", rivals: "You are allied with their enemy", trust: "Trust in your word", embassy: "Your presence at their court", grievance: "Unsettled grievances", feud: "Declared rivalry", council: "Sanctions of the Council", exchange: "What each side would learn", dependence: "Their dependence on you",
+  goodwill: "Mood of the courts at this difficulty", dread: "Fear of an empire grown too large", need: "Interest in trade", demand: "Weight of the request", prestige: "Prestige of your reign", claims: "Your claim", pride: "Pride", commitments: "Promises you already made", rivals: "You are allied with their enemy", trust: "Trust in your word", embassy: "Your presence at their court", grievance: "Unsettled grievances", feud: "Declared rivalry", council: "Sanctions of the Council", exchange: "What each side would learn", dependence: "Their dependence on you",
 };
 
 const diplomaticRefusals: Record<Exclude<DiplomaticRefusal["reason"], "cooldown" | "resources">, string> = {

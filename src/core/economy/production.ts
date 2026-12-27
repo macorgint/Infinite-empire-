@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { buildingDefinition } from "@/core/capital/buildings";
 import { staffPlan } from "@/core/cities/labour";
 import { memsesId } from "@/core/cities/state";
@@ -25,7 +26,7 @@ const upperHand = ({ morale, arrears }: EconomyContext) => [["morale", morale], 
 
 /** Ce que perd un type de bâtiment quand il manque de bras : au pire, il rend encore quatre dixièmes. */
 const idle = ({ campaign }: EconomyContext, resource: "food" | "water" | "stone"): number =>
-  -staffPlan(campaign, memsesId(campaign)).posts.reduce((sum, { source, type, level, rate }) => sum + (source === "building" && rate < 1 ? (buildingDefinition(type as BuildingType).effects[resource] ?? 0) * level * 0.6 * (1 - rate) : 0), 0);
+  -staffPlan(campaign, memsesId(campaign)).posts.reduce((sum, { source, type, level, rate }) => sum + (source === "building" && rate < 1 ? (buildingDefinition(type as BuildingType).effects[resource] ?? 0) * level * rulesOf(campaign).construction.understaffed * (1 - rate) : 0), 0);
 
 export function waterLines(context: EconomyContext): LedgerLine[] {
   const { campaign, season } = context;

@@ -67,18 +67,19 @@ export function useCampaign(): GameCampaign {
   return context;
 }
 
-function openCampaign({ world, isMigrated, conversion }: GameWorld): CampaignState {
+function openCampaign({ world, isMigrated, conversion, difficulty }: GameWorld): CampaignState {
   const saved = loadCampaign(world);
   const contents: NoticeContent[] = [];
   if (isMigrated) contents.push({ kind: "migrated", seed: world.seed });
   if (conversion) contents.push({ kind: "converted", seed: world.seed, isSaved: conversion === "saved" });
   if (saved?.isEnlarged) contents.push({ kind: "enlarged" });
+  if (saved?.isEnlivened) contents.push({ kind: "enlivened" });
   if (saved?.isModernised) contents.push({ kind: "modernised" });
   if (saved?.isUpgraded) contents.push({ kind: "renewed" });
   if (saved?.isAwakened) contents.push({ kind: "awakened" });
   else if (saved) contents.push({ kind: "stood" });
   // Rien ne se passe pendant l'absence du joueur, et rien ne repart sans lui.
-  const campaign = saved?.campaign ?? startCampaign(world);
+  const campaign = saved?.campaign ?? startCampaign(world, difficulty ?? undefined);
   return {
     campaign: { ...campaign, clock: { ...campaign.clock, paused: true } },
     notices: contents.map((content, id) => ({ id, content })),

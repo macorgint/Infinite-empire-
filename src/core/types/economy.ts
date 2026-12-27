@@ -3,6 +3,7 @@ import type { BuildingType, CapitalLevel } from "./capital";
 import type { CourtModifierId } from "./dynasty";
 import type { ResourceAmounts, ResourceId } from "./resources";
 import type { DispatchCategory } from "./realm";
+import type { TaleModifierId } from "./story";
 import type { PowerId, SettlementId } from "./world";
 
 /* ---------- Comptes d'une semaine ---------- */
@@ -16,7 +17,7 @@ export type BaseSource =
   | "people" | "farms" | "industry" | "scribes" | "spoilage" | "evaporation"
   | "provinces" | "provinceCosts" | "armyPay" | "rations" | "tribute" | "reparations" | "merchants" | "nobles" | "embassies"
   | "boons" | "mines" | "research" | "caravans" | "workshops" | "customs"
-  | "understaffed" | "cities" | "cityNeeds" | "cityUpkeep" | "roadCare" | "summatWorks"
+  | "difficulty" | "understaffed" | "cities" | "cityNeeds" | "cityUpkeep" | "roadCare" | "summatWorks"
   | ModifierId;
 
 export type LineSource = BuildingType | BaseSource;
@@ -118,7 +119,7 @@ export type DecreeId = "rationing" | "harvestCall" | "corvee" | "festival" | "ch
 export type EventModifierId =
   | "hiddenSpring" | "rockfall" | "demandFood" | "demandStone" | "brokenChannels" | "merchantDebt" | "crystalVein" | "dustStorm"
   | "fairAudit" | "feast";
-export type ModifierId = DecreeId | EventModifierId | CourtModifierId;
+export type ModifierId = DecreeId | EventModifierId | CourtModifierId | TaleModifierId;
 
 export interface ActiveModifier {
   id: ModifierId;

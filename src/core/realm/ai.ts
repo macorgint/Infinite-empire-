@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import type { Army, Campaign, KingdomId, Land, PeaceTerm, PriorityId, ProvinceId, Realm, UnitId, War, WarObjective } from "@/core/types";
 import type { Random } from "@/core/world/random";
 import { earn } from "./accounts";
@@ -16,6 +17,7 @@ import {
   alliesOf, areAtWar, areNeighbours, armiesIn, armiesOf, borderLands, clamp, enemiesOf, foreignKingdoms, holderOf, hopsIn, isPlayerSeat, kingdomOf, landOf, landsOf, menIn, openWars,
   overlordOf, realmRandom, nearKingdoms, sideOf, siegeAt, sum, thisWeek, treatyBetween,
 } from "./query";
+import { dreadOf } from "./dread";
 import { haveContact, scoreBetween } from "./relations";
 import { assaultRatio, orderAssault, setSiegeTactic, siegeWeeks, wallBonus } from "./sieges";
 import { holdCourt } from "./court";
@@ -113,7 +115,7 @@ const isAffordable = (campaign: Campaign, id: KingdomId, gold: number) => kingdo
 function raiseTroops(campaign: Campaign, id: KingdomId, outlook: Outlook, random: Random): Campaign {
   const { realm } = campaign;
   const { behaviour, priority } = kingdomOf(realm, id);
-  const share = (outlook.atWar ? 0.5 : 0.26) * TEMPERS[behaviour].army + (priority === "military" ? 0.1 : 0) + (priority === "defence" ? 0.12 : 0);
+  const share = (outlook.atWar ? 0.5 : 0.26) * TEMPERS[behaviour].army * rulesOf(campaign).military.effort + (priority === "military" ? 0.1 : 0) + (priority === "defence" ? 0.12 : 0);
   if (armyCosts(campaign, id).pay > outlook.income * share || (outlook.balance < 0 && !outlook.atWar)) return campaign;
   const lands = landsOf(realm, id).filter((land) => checkRecruit(campaign, id, land.id, "infantry", COMPANY) === null);
   const seat = lands.find((land) => land.id === kingdomOf(realm, id).capitalId) ?? lands[0];
@@ -154,16 +156,13 @@ const worthOfWork = (land: Land, work: "develop" | "roads" | "fortify", priority
 
 const isDeterred = (realm: Realm, id: KingdomId, target: KingdomId, week: number) => (realm.cooldowns[`deterred:${id}:${target}`] ?? 0) > week;
 
-/** Semaine avant laquelle personne ne touche aux terres qui entourent Memses. */
-const NEAR_MEMSES_AFTER = 55;
-
 function expand(campaign: Campaign, id: KingdomId, random: Random): Campaign {
   const { realm } = campaign;
   const week = thisWeek(campaign);
   const kingdom = kingdomOf(realm, id);
   if (landsOf(realm, id).length >= Math.min(reachCap(campaign, id), 3 + Math.round(TEMPERS[kingdom.behaviour].growth * 3))) return campaign;
   const near = new Set(landOf(realm, campaign.capital.provinceId).links.map((link) => link.id));
-  const [best] = borderLands(realm, id).filter((land) => land.ownerId === null && (week >= NEAR_MEMSES_AFTER || !near.has(land.id)) && checkAnnex(campaign, id, land.id) === null)
+  const [best] = borderLands(realm, id).filter((land) => land.ownerId === null && (week >= rulesOf(campaign).rivals.landRush || !near.has(land.id)) && checkAnnex(campaign, id, land.id) === null)
     .map((land) => ({ land, worth: land.strategicValue + (land.claims.includes(id) ? 30 : 0) + (kingdom.ambition === "secureWater" ? land.water * 0.5 : 0) + influenceOn(campaign, land.id, id) * 0.3 + random.range(0, 25) }))
     .sort((a, b) => b.worth - a.worth);
   if (!best) return campaign;
@@ -171,11 +170,13 @@ function expand(campaign: Campaign, id: KingdomId, random: Random): Campaign {
   return result.ok ? decide(result.campaign, id, "expand", best.land.claims.includes(id) ? "claim" : kingdom.ambition === "secureWater" ? "need" : "ambition", null, best.land.name) : campaign;
 }
 
-/** Semaine avant laquelle aucun royaume n'attaque le joueur : le temps d'apprendre et de s'armer. */
-export const PLAYER_GRACE = 45;
 /** Semaines entre un avertissement au joueur et une guerre. */
 const NOTICE = 5;
 const PEACE_REST = 24;
+
+/** Une frontière que l'on voit de chez soi, sans murs ni armée : seul ce qu'un voisin peut savoir compte. */
+const isExposed = ({ realm }: Campaign, id: KingdomId, other: KingdomId): boolean =>
+  borderLands(realm, id).some((land) => land.ownerId === other && land.fort === 0 && armiesIn(realm, land.id).length === 0);
 
 /** Cherche une guerre qui vaille la peine. Une cible forte, amie ou protégée décourage. */
 function considerWar(campaign: Campaign, id: KingdomId, outlook: Outlook, random: Random): Campaign {
@@ -185,21 +186,23 @@ function considerWar(campaign: Campaign, id: KingdomId, outlook: Outlook, random
   const temper = TEMPERS[kingdom.behaviour];
   const { playerId } = realm;
   const overlord = overlordOf(realm, id);
-  if (outlook.atWar || week < 18 || outlook.weariness > 12 || kingdom.crisisUntil !== null || outlook.stability < 30 || kingdom.stocks.gold < 180 || (kingdom.lastPeace !== null && week - kingdom.lastPeace < PEACE_REST)) return campaign;
+  const { grace, warlust, margin, warChest, cunning } = rulesOf(campaign).military;
+  if (outlook.atWar || week < 18 || outlook.weariness > 12 || kingdom.crisisUntil !== null || outlook.stability < 30 || kingdom.stocks.gold < warChest || (kingdom.lastPeace !== null && week - kingdom.lastPeace < PEACE_REST)) return campaign;
   if (overlord) return campaign;
   // À chaque délibération, l'idée d'une guerre ne vient qu'aux tempéraments qui la cherchent.
-  if (!random.chance(0.16 * temper.war)) return campaign;
+  if (!random.chance(0.16 * temper.war * warlust)) return campaign;
   const targets = nearKingdoms(realm, id).flatMap((other) => {
     const rival = kingdomOf(realm, other);
     if (treatyBetween(realm, id, other, "truce", "alliance", "vassalage") || isDeterred(realm, id, other, week)) return [];
-    if (other === playerId && (week < PLAYER_GRACE || landsOf(realm, playerId).length < 2 || realm.wars.some((war) => war.end === null && sideOf(war, playerId)))) return [];
+    if (other === playerId && (week < grace || landsOf(realm, playerId).length < 2 || realm.wars.some((war) => war.end === null && sideOf(war, playerId)))) return [];
     const relation = scoreBetween(campaign, id, other);
     const claimed = landsOf(realm, other).find(({ claims, id: landId }) => claims.includes(id) && !isPlayerSeat(campaign, landId));
     const isWeak = rival.crisisUntil !== null || enemiesOf(realm, other).length > 0;
-    const greed = -relation + (claimed ? 25 : 0) + (isWeak && kingdom.behaviour === "opportunistic" ? 30 : isWeak ? 8 : 0) + (kingdom.ambition === "expandBorders" || (kingdom.ambition === "restoreClaims" && claimed) ? 12 : 0) - bindingTreaties(realm, id, other).length * 40 - sharedBlocs(campaign, id, other).length * 35 - (other === playerId ? dependencyOf(campaign, id).score * 0.4 : 0);
+    // Un empire qui dépasse tous les autres fait peur, et la peur arme ses voisins.
+    const greed = -relation + (other === playerId ? dreadOf(campaign, id) : 0) + (claimed ? 25 : 0) + (isWeak && kingdom.behaviour === "opportunistic" ? 30 : isWeak ? 8 : 0) + (kingdom.ambition === "expandBorders" || (kingdom.ambition === "restoreClaims" && claimed) ? 12 : 0) - bindingTreaties(realm, id, other).length * 40 + (other === playerId ? dreadOf(campaign, id) : 0) + (cunning === 2 && isExposed(campaign, id, other) ? 10 : 0) - sharedBlocs(campaign, id, other).length * 35 - (other === playerId ? dependencyOf(campaign, id).score * 0.4 : 0);
     const defenders = [...new Set([other, ...alliesOf(realm, other), ...blocDefenders(campaign, other), ...(overlordOf(realm, other) ? [overlordOf(realm, other)!] : [])])].filter((ally) => ally !== id);
     const ratio = outlook.strength / Math.max(1, sum(defenders.map((ally) => strengthOf(campaign, ally) * (ally === other ? 1 : 0.7))));
-    return greed > 24 / temper.war && ratio > clamp(1.45 / temper.war, 1.1, 2.2) ? [{ other, claimed, greed: greed * Math.min(2, ratio) }] : [];
+    return greed > 24 / temper.war && ratio > clamp(1.45 / temper.war, 1.1, 2.2) * margin ? [{ other, claimed, greed: greed * Math.min(2, ratio) }] : [];
   }).sort((a, b) => b.greed - a.greed);
   const [target] = targets;
   if (!target) return campaign;
@@ -251,11 +254,12 @@ function negotiateWithOthers(campaign: Campaign, id: KingdomId, outlook: Outlook
   const { playerId } = realm;
   const { behaviour, stocks, ambition } = kingdomOf(realm, id);
   const seat = kingdomOf(realm, id).capitalId;
+  const dread = dreadOf(campaign, id);
   const others = random.shuffle(Object.values(realm.kingdoms).filter((other) => other.id !== id && other.fallenWeek === null && (hopsIn(realm, seat).get(other.capitalId) ?? 9) <= 6 && !areAtWar(realm, id, other.id)));
   for (const { id: other } of others) {
     const relation = scoreBetween(campaign, id, other);
     const wants = [
-      ...(outlook.atWar || outlook.threat > 1.2 ? (["alliance", "defensivePact"] as const) : TEMPERS[behaviour].trust > 1.2 ? (["defensivePact"] as const) : []),
+      ...(outlook.atWar || outlook.threat > 1.2 || (dread > 6 && other !== playerId) ? (["alliance", "defensivePact"] as const) : TEMPERS[behaviour].trust > 1.2 ? (["defensivePact"] as const) : []),
       ...(relation > 20 && haveContact(realm, id, other) && other !== playerId ? (["scientificCooperation"] as const) : []),
       ...(relation > 45 && TEMPERS[behaviour].trust >= 0.9 ? (["alliance", "marriage"] as const) : []),
       "trade" as const, ...(areNeighbours(realm, id, other) ? (["nonAggression"] as const) : []),
@@ -340,6 +344,7 @@ function commandArmies(campaign: Campaign, id: KingdomId): Campaign {
 
 /** Un chef choisit sa façon de combattre selon ce qui l'attend, avec la même estimation que le joueur. */
 function chooseApproach(campaign: Campaign, army: Army, target: ProvinceId): Campaign {
+  if (rulesOf(campaign).military.cunning === 0) return campaign;
   const { realm } = campaign;
   const land = landOf(realm, target);
   const { fort, garrison } = land.occupierId ? { fort: 0, garrison: 0 } : defencesOf(campaign, land);
@@ -366,6 +371,7 @@ function pickTarget(campaign: Campaign, army: Army, wars: readonly War[]): Provi
   const { realm } = campaign;
   const id = army.kingdomId;
   const enemies = new Set(enemiesOf(realm, id));
+  const isShrewd = rulesOf(campaign).military.cunning === 2;
   const goals = new Set(wars.filter((war) => sideOf(war, id) === "attacker").flatMap(({ landId }) => landId ?? []));
   const options = Object.values(realm.lands).flatMap((land) => {
     const holder = holderOf(land);
@@ -379,7 +385,9 @@ function pickTarget(campaign: Campaign, army: Army, wars: readonly War[]): Provi
     const { field, hold } = oddsAt(campaign, army, land.id);
     if (field < (isOwn ? 0.9 : 1.1) || (!isOwn && hold < 1.6)) return [];
     const worth = 30 + land.strategicValue * 0.3 + (isOwn ? 45 : 0) + (goals.has(land.id) ? 50 : 0) - (land.fort * 6);
-    return [{ id: land.id, worth: worth / (march.weeks + 1.5) }];
+    // Un chef rusé frappe d'abord là où la garde est mince.
+    const ease = isShrewd ? clamp(hold / 2.4, 0.75, 1.5) : 1;
+    return [{ id: land.id, worth: (worth * ease) / (march.weeks + 1.5) }];
   });
   return options.sort((a, b) => b.worth - a.worth || a.id.localeCompare(b.id))[0]?.id ?? null;
 }
