@@ -25,7 +25,7 @@ const each = (posts: Posts) => Object.entries(posts) as [PeopleId, number][];
 
 export const NO_WORKFORCE: Workforce = { capital: none(), focus: {}, priorities: {} };
 
-/** Petits métiers qu'aucun ouvrage ne porte. À Memses, ils suivent la population. */
+/** Petits métiers qu'aucun ouvrage ne porte. À Memphis, ils suivent la population. */
 const TOWN_TRADES: Posts = { workers: 0.2, farmers: 0.14, artisans: 0.05, merchants: 0.04 };
 const CAPITAL_TRADES: Posts = { workers: 0.16, farmers: 0.1, artisans: 0.035, merchants: 0.03, scholars: 0.008, soldiers: 0.015, nobles: 0.008, clergy: 0.012, administrators: 0.012 };
 const tradesOf = (campaign: Campaign, city: City | undefined): Counts => {
@@ -194,7 +194,7 @@ export function shiftPeople(people: Readonly<Record<PeopleId, number>>, plan: St
   return next;
 }
 
-/** Métiers de Memses au premier jour, ou dans une partie qui n'en avait pas : ses postes ouverts, à l'échelle de sa population. */
+/** Métiers de Memphis au premier jour, ou dans une partie qui n'en avait pas : ses postes ouverts, à l'échelle de sa population. */
 export function firstPeople(campaign: Campaign): Counts {
   const { population } = campaign.capital;
   const plan = staffPlan({ ...campaign, workforce: { ...NO_WORKFORCE, focus: {}, priorities: {} } }, memsesId(campaign));
@@ -206,7 +206,7 @@ export function firstPeople(campaign: Campaign): Counts {
 }
 export const settleWorkforce = (campaign: Campaign): Campaign => ({ ...campaign, workforce: { ...campaign.workforce, capital: firstPeople(campaign) } });
 
-/** Une semaine de Memses : ses métiers suivent sa population et ses besoins. */
+/** Une semaine de Memphis : ses métiers suivent sa population et ses besoins. */
 export function advanceCapitalPeople(campaign: Campaign): Campaign {
   const id = memsesId(campaign);
   const { workforce, capital, cities } = campaign;

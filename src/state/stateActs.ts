@@ -12,7 +12,7 @@ import type {
 import { callSummit, fileComplaint, lobby, replyTo, takeStance, type CouncilRefusal as ThroneRefusal } from "@/core/council";
 import { missingFor } from "@/core/economy";
 
-/** Tout ce que le joueur peut ordonner hors de Memses. */
+/** Tout ce que le joueur peut ordonner hors de Memphis. */
 export type StateAct =
   | { kind: "annex"; landId: ProvinceId }
   | { kind: "governor"; landId: ProvinceId; id: CharacterId }

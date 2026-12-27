@@ -28,11 +28,11 @@ export const STATUS_OF: Record<PowerKind, OwnershipStatus> = {
 
 /** Répartition politique au début d'une partie. Les distances sont en cases. */
 const START = {
-  /** Memses est la seule province du joueur. */
+  /** Memphis est la seule province du joueur. */
   empireSize: 1,
   rivals: { least: 4, most: 5, hostile: 2 },
   rivalSize: { least: 2, most: 3 },
-  /** Nombre de frontières à franchir depuis Memses pour atteindre une terre étrangère. */
+  /** Nombre de frontières à franchir depuis Memphis pour atteindre une terre étrangère. */
   rivalHops: 3,
   /** Distance visée : assez loin pour ne pas gêner, assez près pour compter. */
   rivalDistance: 18,
@@ -61,7 +61,7 @@ export function countHops(shapes: readonly Pick<ProvinceShape, "neighbors">[], f
 }
 
 /**
- * Place Memses, puis des empires étrangers petits et lointains, puis des cités libres.
+ * Place Memphis, puis des empires étrangers petits et lointains, puis des cités libres.
  * Tout le reste du monde est neutre : c'est l'espace d'expansion du joueur.
  */
 export function generateRealms(
@@ -154,7 +154,7 @@ export function generateRealms(
     const candidates = free().filter(
       (index) =>
         (hops[index]! > 1 || beside < locals.besideCapital) &&
-        // La première cité libre est toujours à portée de Memses.
+        // La première cité libre est toujours à portée de Memphis.
         (count > 0 || hops[index]! <= 2) &&
         localSeats.every((other) => distance(index, other) >= locals.spacing),
     );

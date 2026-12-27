@@ -88,7 +88,12 @@ Dans la page, vérifiez que :
 51. « Workforce » : encourager un métier ou donner la priorité à un bâtiment change les postes pourvus ;
 52. « Diplomacy » : blocs, accords sur le Summat, agents et missions, avec les chances et leurs raisons ;
 53. les plans « Influence » et « Intelligence » colorent la carte et proposent leurs actions ;
-54. la roue dentée ouvre les paramètres : passer en français change tout l'écran aussitôt, et le choix reste après un rechargement.
+54. la roue dentée ouvre les paramètres : passer en français change tout l'écran aussitôt, et le choix reste après un rechargement ;
+55. une nouvelle partie demande sa difficulté : Noble, Prince ou Pharaon ; les paramètres la montrent et permettent d'en changer ;
+56. le Conseil impérial, à droite de la carte : un appui sur un conseil mène à l'écran où agir, la croix l'écarte ;
+57. le rouleau de la barre du haut ouvre le Conseil : désaccords, événements récents, conseils passés et réglages ;
+58. un récit s'ouvre quand la situation s'y prête : chaque réponse annonce son prix, son risque et ce qu'elle laisse ;
+59. « Chronicle » : l'histoire de l'empire avec ses filtres, le bilan de chaque règne et les nouvelles du moment.
 
 ## La capitale
 
@@ -340,6 +345,34 @@ La langue vit dans le navigateur, hors des sauvegardes.
 **Anciennes parties** : une sauvegarde de la version 11 garde tout, et une copie reste à côté. Ses habitants reçoivent les métiers que demandent ses bâtiments.
 Les blocs, accords et agents partent de rien. L'accueil ne s'impose pas à une partie déjà commencée.
 
+## L'Empire vivant
+
+La version 13 fait parler ce que le jeu savait déjà : un Conseil, des récits, une chronique et trois niveaux de difficulté.
+
+| Réglage | Fichier |
+| --- | --- |
+| Chiffres des trois difficultés | `src/core/difficulty/levels.ts`, le seul tableau |
+| Origine et priorité des conseils | `src/core/advisor/sources.ts` |
+| Désaccords, rythme et mémoire du Conseil | `src/core/advisor/debates.ts`, `counsel.ts` |
+| Récits, étapes, réponses | `src/core/story/tales.ts`, textes dans `src/i18n/storyTexts.ts` |
+| Traces laissées par les décisions | `src/core/story/legacies.ts`, `echoes.ts` |
+| Événements des autres cours | `src/core/story/abroad.ts` |
+| Ce que l'historien garde, seuils | `src/core/annals/keep.ts` |
+| Catégories et bilans de règne | `src/core/annals/reigns.ts` |
+| Nom de la capitale | `src/core/world/capital.ts` |
+| Passage des anciennes parties | `src/core/campaign/migrations/v13.ts` |
+
+**Conseil** : un conseil naît d'une alerte, d'une menace, d'une affaire de famille ou d'une occasion réelle, et n'est donné que si l'action est possible.
+Une alerte reste tant que son motif dure. Une idée se retire d'elle-même. Un conseil écarté ne revient que si la situation change.
+
+**Ajouter un récit** : une entrée dans `tales.ts`, ses textes en anglais et en français. `living.test.ts` refuse une étape ou une réponse sans texte,
+et `story.test.ts` une étape sans issue, une réponse gratuite et sans revers, ou une question à laquelle un trésor vide ne pourrait pas répondre.
+
+**Difficulté** : Prince vaut les chiffres d'avant la version 13. Pharaon ne donne rien aux rivaux : le premier jour, leur monde est le même à tous les niveaux.
+Les règles se lisent au moment du calcul, donc un changement ne touche jamais au passé.
+
+**Anciennes parties** : une sauvegarde de la version 12 continue en Prince et une copie reste à côté. L'historien commence le jour du chargement, sans inventer d'hier.
+
 ## Le monde généré
 
 Chaque monde naît d'une **graine**, un court texte comme `KARU` ou `7QK2-M9XD`.
@@ -357,7 +390,7 @@ puis « Preview » et « Begin in this world ». Le monde choisi remplace celui 
 Deux empreintes identiques veulent dire deux mondes identiques.
 
 **Sauvegarde** : le monde entier, et pas seulement sa graine, est gardé dans le stockage local du navigateur (environ 150 Ko).
-Il ne change donc pas si le générateur évolue. Seule exception : un monde créé avant Memphis garde ses terres,
+Il ne change donc pas si le générateur évolue. Seule exception : un monde créé avant que la capitale existe garde ses terres,
 mais ses puissances sont redistribuées au premier chargement. Effacer les données du navigateur l'efface aussi.
 C'est un document JSON, prêt à aller dans une colonne `jsonb` de Supabase.
 

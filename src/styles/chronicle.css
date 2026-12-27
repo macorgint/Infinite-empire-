@@ -29,6 +29,9 @@
 .counsel-group[data-severity="warning"] { --severity: #b06a20; }
 .counsel-group[data-severity="opportunity"] { --severity: var(--turquoise-dark); }
 .counsel-group[data-severity="development"] { --severity: var(--navy-600); }
+.council-lines li { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+.council-lines li > strong { font: 400 1.15rem/1.25 var(--display); }
+.council-lines li > :is(small, span) { text-align: left; }
 .counsel-group > h3 { color: var(--severity); }
 .counsel-group > ul { display: grid; gap: 0.7rem; }
 .counsel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; padding: 0.85rem 1rem; background: rgb(255 248 224 / 0.6); }
@@ -89,7 +92,7 @@
 
 /* ---------- Niveaux de difficulté ---------- */
 .destiny-dialog { width: min(68rem, calc(100vw - 1.5rem)); }
-.destinies { display: grid; grid-template-columns: 1fr 1.06fr 1.12fr; align-items: end; gap: 0.9rem; }
+.destinies { display: grid; grid-template-columns: 1fr 1.06fr 1.12fr; align-items: stretch; gap: 0.9rem; }
 .destiny { --level: var(--turquoise-dark); --head: linear-gradient(#d9ecdf, #b9dccd); --on-head: #17504a; position: relative; display: grid; grid-template-rows: auto 1fr; border: 2px solid transparent; outline: 1px solid rgb(125 92 34 / 0.45); background: rgb(255 248 224 / 0.7); cursor: pointer; }
 .destiny[data-level="prince"] { --level: var(--gold-dark); --head: linear-gradient(#24406f, var(--navy-800)); --on-head: var(--gold-bright); }
 .destiny[data-level="pharaoh"] { --level: var(--carnelian); --head: radial-gradient(circle at 50% 20%, #a8442c, #3b130e 78%); --on-head: #ffdc8f; }
@@ -97,9 +100,7 @@
 .destiny:hover { background: #fffaf0; }
 .destiny:has(:checked) { border-color: var(--level); outline: 3px solid var(--gold-bright); background: #fffaf0; }
 .destiny:has(:focus-visible) { outline: 3px solid var(--turquoise); outline-offset: 3px; }
-.destiny-head { display: grid; justify-items: center; gap: 0.15rem; padding: 0.9rem 0.8rem 0.7rem; background: var(--head); color: var(--on-head); }
-.destiny[data-level="prince"] .destiny-head { padding-top: 1.3rem; }
-.destiny[data-level="pharaoh"] .destiny-head { padding-block: 1.7rem 1rem; }
+.destiny-head { display: grid; align-content: center; justify-items: center; min-height: 11rem; gap: 0.15rem; padding: 0.9rem 0.8rem 0.7rem; background: var(--head); color: var(--on-head); }
 .destiny-emblem { width: 5.5rem; }
 .destiny-head strong { font: 400 1.7rem/1.1 var(--display); }
 .destiny[data-level="pharaoh"] .destiny-head strong { font-size: 2.1rem; }
@@ -111,7 +112,7 @@
 .destiny-challenge { padding-bottom: 0.5rem; border-bottom: 1px solid rgb(125 92 34 / 0.35); font: 400 1.2rem/1.3 var(--display); }
 .destiny-challenge b { font: 700 1rem/1.3 var(--body); }
 .destiny-body em { padding-top: 0.5rem; border-top: 1px solid rgb(125 92 34 / 0.35); font-style: normal; font-weight: 500; }
-.destiny-actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.6rem 1.4rem; padding-block: 0.7rem; }
+.destiny-actions { position: sticky; z-index: 1; bottom: 0; margin-inline: -1rem; padding-inline: 1rem; background: var(--parchment); box-shadow: 0 -8px 12px var(--parchment); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.6rem 1.4rem; padding-block: 0.7rem; }
 
 @media (max-width: 760px) {
   .destinies, .debate > div { grid-template-columns: minmax(0, 1fr); }

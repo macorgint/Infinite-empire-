@@ -21,7 +21,7 @@ const levels: Readonly<Record<DifficultyId, LevelText>> = {
 };
 
 export const difficultyTexts = live({
-  levels, title: "Choose your destiny", lead: "The level changes how the world behaves, not the rules it follows. Rivals obey the same laws as you, on every level.", recommended: "Recommended", challenge: "Expected challenge", player: "For whom",
+  levels, title: "Choose your destiny", lead: "The level changes what your empire costs and how its rivals behave. Rivals never receive free resources, on any level.", recommended: "Recommended", challenge: "Expected challenge", player: "For whom",
   rows: { economy: "Economy", courts: "Diplomacy", war: "Rivals", recovery: "Mistakes" }, pick: (name: string) => `Choose ${name}`, begin: (name: string) => `Begin as ${name}`, none: "Choose a level to begin.",
   current: "Difficulty", since: (date: string, from: string) => `Changed on ${date}. It was ${from} before.`, change: "Change the difficulty", confirm: (name: string) => `Continue as ${name}`,
   note: "Only what happens from now on will change. Your buildings, stores, people, relations and past events stay exactly as they are.", keep: "Keep the current level", changed: (name: string) => `The empire now plays by the rules of ${name}. The past is untouched.`,
@@ -43,7 +43,7 @@ export const difficultyTexts = live({
       player: "Pour celles et ceux qui connaissent bien l'empire.",
     },
   },
-  title: "Choisissez votre destin", lead: "Le niveau change la conduite du monde, pas les lois qu'il suit. À tous les niveaux, vos rivaux obéissent aux mêmes règles que vous.", recommended: "Recommandé", challenge: "Défi attendu", player: "Pour qui",
+  title: "Choisissez votre destin", lead: "Le niveau change ce que coûte votre empire et la conduite de ses rivaux. À aucun niveau, ils ne reçoivent de réserves gratuites.", recommended: "Recommandé", challenge: "Défi attendu", player: "Pour qui",
   rows: { economy: "Économie", courts: "Diplomatie", war: "Rivaux", recovery: "Erreurs" }, pick: (name) => `Choisir ${name}`, begin: (name) => `Commencer en ${name}`, none: "Choisissez un niveau pour commencer.",
   current: "Difficulté", since: (date, from) => `Changée le ${date}. C'était ${from} auparavant.`, change: "Changer la difficulté", confirm: (name) => `Continuer en ${name}`,
   note: "Seul ce qui arrivera désormais changera. Vos bâtiments, vos réserves, vos habitants, vos relations et les événements passés restent exactement tels quels.", keep: "Garder le niveau actuel", changed: (name) => `L'empire suit maintenant les règles du niveau ${name}. Le passé n'a pas changé.`,

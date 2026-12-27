@@ -7,7 +7,7 @@ export const PEOPLE: readonly PeopleId[] = ["workers", "farmers", "artisans", "m
 
 type Located = Pick<Campaign, "atlas" | "realm">;
 
-/** Memses reste gérée par son propre chantier ; ses terres peuvent pourtant porter des ouvrages. */
+/** Memphis reste gérée par son propre chantier ; ses terres peuvent pourtant porter des ouvrages. */
 export const memsesId = ({ atlas }: Pick<Campaign, "atlas">): CityId => (atlas.sitesAt[atlas.capitalTile] ?? []).find((id) => atlas.sites[id]?.kind === "settlement")!;
 export const cityById = ({ cities }: Pick<Campaign, "cities">, id: CityId): City | undefined => cities.list.find((city) => city.id === id);
 export const cityAt = ({ cities }: Pick<Campaign, "cities">, tile: number): City | undefined => cities.list.find((city) => city.tile === tile);

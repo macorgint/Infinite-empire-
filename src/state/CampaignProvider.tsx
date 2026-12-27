@@ -98,7 +98,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   useAutosave(campaign, useCallback(() => dispatch({ type: "notify", content: { kind: "notSaved" } }), []));
   useGameClock(campaign, dispatch);
 
-  // La carte ne redessine Memses que si un bâtiment ou un niveau change.
+  // La carte ne redessine Memphis que si un bâtiment ou un niveau change.
   const { capital } = campaign;
   const { level, buildings } = capital;
   useEffect(() => {

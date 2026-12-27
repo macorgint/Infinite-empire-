@@ -150,7 +150,7 @@ function addEconomy(old: Campaign, world: World): Campaign {
     RESOURCE_IDS.map((id) => [id, Math.floor(old.stocks[id] ?? STARTING_EMPIRE.stocks[id])]),
   ) as Record<(typeof RESOURCE_IDS)[number], number>;
   const capital = { ...old.capital, population: Math.round(old.capital.population), land: landOf(world, old.capital.provinceId) };
-  // Une ville plus grande que Memses au premier jour a des citernes à moitié pleines.
+  // Une ville plus grande que Memphis au premier jour a des citernes à moitié pleines.
   stocks.water = Math.max(stocks.water, Math.round(capacitiesOf(capital).water / 2));
   const campaign: Campaign = {
     ...old,

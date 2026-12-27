@@ -2,7 +2,7 @@ import type { BuildingType, Campaign, CityId, PeopleId, WorkCategory, WorkId } f
 import { levelsOf, memsesId, worksOf } from "./state";
 
 /*
- * Un seul catalogue pour toutes les villes. Memses garde les bâtiments de sa couronne, avec leurs
+ * Un seul catalogue pour toutes les villes. Memphis garde les bâtiments de sa couronne, avec leurs
  * niveaux et leurs comptes ; ils s'y rangent dans les mêmes catégories que les ouvrages. Quand un
  * bâtiment de la couronne tient déjà un rôle, l'ouvrage équivalent ne se propose pas une seconde fois.
  */
@@ -20,7 +20,7 @@ export const CROWN_JOBS: Readonly<Record<BuildingType, Readonly<Partial<Record<P
   temple: { clergy: 110 }, training: { soldiers: 180 }, walls: { soldiers: 90 }, observatory: { scholars: 90 }, sunwell: { artisans: 80, scholars: 20 }, foundry: { artisans: 160, workers: 80 }, infirmary: { scholars: 60, clergy: 30 },
 };
 
-/** Ouvrages dont un bâtiment de la couronne tient le rôle à Memses. */
+/** Ouvrages dont un bâtiment de la couronne tient le rôle à Memphis. */
 export const CROWN_ROLE: Readonly<Partial<Record<WorkId, BuildingType>>> = {
   royalMarket: "market", grainStorage: "granary", resourceWorkshop: "workshop", templeOfNephar: "temple", administrativeComplex: "administration", governorResidence: "palace",
   recruitmentGrounds: "training", defensiveWorks: "walls", researchInstitute: "observatory", irrigationNetwork: "irrigation", waterReservoir: "reservoir",

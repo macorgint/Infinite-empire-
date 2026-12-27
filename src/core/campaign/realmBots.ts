@@ -151,13 +151,13 @@ function attack(campaign: Campaign): Campaign {
   return target ? attempt(campaign, declareWar(campaign, playerId, target.id, target.objective, target.landId)) : campaign;
 }
 
-/** Rien ne retient l'agrandissement de Memses, sauf l'influence : mieux vaut la garder. */
+/** Rien ne retient l'agrandissement de Memphis, sauf l'influence : mieux vaut la garder. */
 function isSavingForCity(campaign: Campaign): boolean {
   const refusal = checkExpansion(campaign);
   return refusal?.reason === "resources" && Object.keys(refusal.missing).join() === "influence";
 }
 
-/** Une semaine de règne au-delà des murs de Memses. */
+/** Une semaine de règne au-delà des murs de Memphis. */
 export function rule(start: Campaign, style: RealmStyle): Campaign {
   let campaign = mind(answerWorld(start));
   if (style === "home") return campaign;

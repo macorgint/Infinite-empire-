@@ -46,7 +46,7 @@ export function collectIncome(campaign: Campaign, id: KingdomId): Campaign {
   const store = 900 + landsOf(campaign.realm, id).length * 350;
   let next = earn(campaign, id, { gold, food, water, stone, influence, crystals });
   const { stocks } = kingdomOf(next.realm, id);
-  // Les coffres et les greniers ont une fin, comme à Memses.
+  // Les coffres et les greniers ont une fin, comme à Memphis.
   const capped = { gold: Math.min(store * 2, stocks.gold), food: Math.min(store * 2, stocks.food), water: Math.min(store, stocks.water), stone: Math.min(store, stocks.stone), influence: Math.min(200, stocks.influence), crystals: Math.min(80, stocks.crystals) };
   const target = 62 + (kingdom.crisisUntil !== null ? -20 : 0) - wearinessOf(next.realm, id) * 0.35 + (stocks.gold <= 0 ? -10 : 0);
   next = withRealm(next, editKingdom(next.realm, id, { stocks: capped, stability: Math.round((kingdom.stability + clamp((target - kingdom.stability) * 0.1, -2, 2)) * 10) / 10 }));

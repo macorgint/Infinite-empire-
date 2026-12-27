@@ -22,7 +22,7 @@ import { useDynasty } from "./useDynasty";
 const text = t.living.family;
 const { houses: words } = text;
 
-/** Les grandes maisons de Memses, et ce qu'elles attendent du trône. */
+/** Les grandes maisons de Memphis, et ce qu'elles attendent du trône. */
 export function HousesSection() {
   const { families } = useDynasty().campaign;
   return (

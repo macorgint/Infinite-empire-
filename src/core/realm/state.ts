@@ -64,7 +64,7 @@ function createLands(world: World): Record<string, Land> {
 export const createFactions = (): Record<FactionId, Faction> =>
   Object.fromEntries(FACTION_IDS.map((id) => [id, { ...FACTION_START[id], marks: [], demand: null, warnedSince: null, crisisSince: null, history: [] }])) as unknown as Record<FactionId, Faction>;
 
-/** Première garde de Memses, prête dès le premier jour. */
+/** Première garde de Memphis, prête dès le premier jour. */
 export const STARTING_GUARD = { infantry: 300 } as const;
 
 /**

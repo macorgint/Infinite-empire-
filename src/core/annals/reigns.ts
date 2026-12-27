@@ -61,7 +61,13 @@ export interface ReignSummary {
   closing: Campaign["annals"]["marks"][string]["closing"];
 }
 
-const heaviest = (entries: readonly ChronicleEntry[]) => entries.toSorted((a, b) => b.weight - a.weight || b.week - a.week).slice(0, SHOWN).toSorted((a, b) => a.week - b.week);
+/** Les pages les plus lourdes, sans que cinq fois la même chose cache le reste du règne. */
+function heaviest(entries: readonly ChronicleEntry[]): readonly ChronicleEntry[] {
+  const sorted = entries.toSorted((a, b) => b.weight - a.weight || b.week - a.week);
+  const sameBefore = (entry: ChronicleEntry, index: number) => sorted.slice(0, index).filter(({ kind, note }) => kind === entry.kind && note?.kind === entry.note?.kind).length;
+  const varied = sorted.filter((entry, index) => entry.kind === "decision" || entry.kind === "tale" || sameBefore(entry, index) < 2);
+  return [...varied, ...sorted.filter((entry) => !varied.includes(entry))].slice(0, SHOWN).toSorted((a, b) => a.week - b.week);
+}
 
 function themeOf(facts: ReignSummary["facts"], weeks: number): ReignTheme {
   if (weeks < 27) return "brief";

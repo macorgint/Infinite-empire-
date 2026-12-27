@@ -62,10 +62,12 @@ export function describeTaleChoice(campaign: Campaign, tale: Tale, choice: Story
   const effects = describeEffects(plain, names);
   const isEmpty = effects.length === 1 && effects[0] === t.realm.government.nothing;
   const goesOn = plain.next || win?.next || lose?.next;
-  const told = (outcome: StoryEffects) => [...describeEffects(outcome, names), ...describeLegacyLine(outcome)].join(". ");
+  // Une chance peut clore le récit d'un côté et le poursuivre de l'autre : chaque issue le dit alors elle-même.
+  const isSplit = !plain.next && win && lose && Boolean(win.next) !== Boolean(lose.next);
+  const told = (outcome: StoryEffects) => [...describeEffects(outcome, names), ...describeLegacyLine(outcome), ...(isSplit ? [outcome.next ? text.continues : text.ends] : [])].join(". ");
   return {
     now: [...cost, ...(isEmpty && (cost.length > 0 || choice.gamble) ? [] : effects)],
-    later: [...describeLegacyLine(plain), goesOn ? text.continues : text.ends],
+    later: [...describeLegacyLine(plain), ...(isSplit ? [] : [goesOn ? text.continues : text.ends])],
     gamble: choice.gamble && win && lose ? { chance: text.chance(Math.round(chance! * 100), t.dynasty.attributes[choice.gamble.attribute].name.toLowerCase()), win: told(win), lose: told(lose) } : null,
   };
 }

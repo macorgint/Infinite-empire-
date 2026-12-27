@@ -82,7 +82,7 @@ const debates: Readonly<Record<DebateId, { title: string; sides: readonly [strin
 const english = {
   title: "Imperial Advisor", open: "Open the Imperial Advisor", close: "Close the Imperial Advisor", expand: "Show the recommendations", minimize: "Minimize the Imperial Advisor", calm: "Nothing presses. Follow your own ambition.", more: "Hear the whole council", count: (count: number) => (count === 1 ? "1 matter" : `${count} matters`),
   advisors, why, go, state, needs, debates,
-  tabs: { now: "Council", debates: "Disagreements", recent: "Recent events", past: "Past advice", settings: "Settings" }, severities: { urgent: "Urgent", decision: "Awaiting your decision", warning: "Warnings", opportunity: "Opportunities", development: "Ideas" } as Readonly<Record<CounselSeverity, string>>,
+  tabs: { now: "Council", debates: "Disagreements", recent: "Recent events", past: "Past advice", settings: "Settings" }, severities: { urgent: "Urgent", decision: "Awaiting your decision", warning: "Warning", opportunity: "Opportunity", development: "Idea" } as Readonly<Record<CounselSeverity, string>>,
   reason: "Why it matters", advice: "Recommended", dismiss: "Set aside", dismissed: "Set aside", resolved: "Settled", recall: "Listen again", since: (weeks: string) => `For ${weeks}`, fresh: "New", vacant: "A senior clerk speaks for this office", speaks: (name: string, advisor: string) => `${name}, ${advisor}`,
   everyone: "Everyone", noDebate: "Your advisers agree for once.", debateIntro: "Same figures, different conclusions. You decide.", noPast: "No past advice yet.", pastIntro: "What the council told you, and what became of it.", noRecent: "Nothing worth telling yet.", history: "Open the Imperial Chronicle",
   settings: {

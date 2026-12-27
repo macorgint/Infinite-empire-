@@ -50,7 +50,7 @@ export const mysteryDefinition = (id: MysteryId): MysteryDefinition => byId.get(
 export const MYSTERY_STAGES: readonly MysteryStage[] = ["hidden", "rumoured", "located", "investigated", "recovered", "settled"];
 export const hasReached = ({ stage }: Mystery, wanted: MysteryStage): boolean => MYSTERY_STAGES.indexOf(stage) >= MYSTERY_STAGES.indexOf(wanted);
 
-/** Pose chaque mystère sur un lieu différent. Le premier se cache assez près de Memses pour ouvrir l'aventure. */
+/** Pose chaque mystère sur un lieu différent. Le premier se cache assez près de Memphis pour ouvrir l'aventure. */
 export function placeMysteries(atlas: Atlas, seed: string): readonly Mystery[] {
   const random = randomFor(seed, "mysteries");
   const landmarks = Object.values(atlas.sites).filter(({ kind, type }) => kind === "landmark" && type !== "site");
@@ -80,7 +80,7 @@ export function advanceMystery(campaign: Campaign, id: MysteryId, stage: Mystery
   return { ...campaign, exploration: { ...exploration, mysteries: exploration.mysteries.map((other) => (other.id === id ? { ...other, stage, day, choice } : other)) } };
 }
 
-/** Prochaine rumeur : le mystère caché le plus proche de Memses. */
+/** Prochaine rumeur : le mystère caché le plus proche de Memphis. */
 export function nextRumour({ atlas, exploration }: Campaign): Mystery | undefined {
   const away = ({ siteId }: Mystery) => hexDistance(atlas.capitalTile, atlas.sites[siteId]!.tile);
   return exploration.mysteries.filter(({ stage }) => stage === "hidden").toSorted((a, b) => away(a) - away(b))[0];

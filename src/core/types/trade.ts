@@ -30,7 +30,7 @@ export type GuardId = "none" | "escort" | "company";
 export type CustomsPolicy = "light" | "fair" | "heavy";
 export type MarketAccess = "home" | "open" | "limited" | "closed";
 export type RouteStage = "outbound" | "inbound" | "waiting" | "paused";
-/** Ce qui retient une caravane à Memses. */
+/** Ce qui retient une caravane à Memphis. */
 export type WaitReason = "goods" | "gold" | "closed" | "schedule" | "blockade" | "trouble" | "caravan" | "reserve" | "quota";
 /** État affiché d'une route : déduit de ce qui lui arrive, jamais enregistré. */
 export type RouteStatus = "proposed" | "construction" | "active" | "disrupted" | "blockaded" | "suspended" | "closed";
@@ -43,12 +43,12 @@ export interface RouteEvent {
   gold: number;
 }
 
-/** Route commerciale tenue par de vraies caravanes, entre Memses et une ville du monde. */
+/** Route commerciale tenue par de vraies caravanes, entre Memphis et une ville du monde. */
 export interface CaravanRoute {
   id: string;
   /** Nom donné par le joueur ; nul, la route porte celui de ses deux bouts. */
   name: string | null;
-  /** Ville de départ dans l'empire ; nulle pour Memses. */
+  /** Ville de départ dans l'empire ; nulle pour Memphis. */
   originId: SettlementId | null;
   siteId: SettlementId;
   /** Jour où les étapes et les dépôts sont prêts. */
@@ -69,7 +69,7 @@ export interface CaravanRoute {
   waiting: WaitReason | null;
   /** Ce que fera la caravane à son prochain retour. */
   then: "again" | "pause" | "close" | "free";
-  /** Trajet, de Memses à la destination. */
+  /** Trajet, de Memphis à la destination. */
   path: readonly number[];
   /** Jours d'un aller. */
   days: number;
@@ -94,7 +94,7 @@ export type ContractCondition = "punctual" | "clean" | "exclusive";
 export interface ContractTerms {
   kingdomId: KingdomId;
   siteId: SettlementId;
-  /** Vu de Memses : livrer (`sell`) ou recevoir (`buy`). */
+  /** Vu de Memphis : livrer (`sell`) ou recevoir (`buy`). */
   side: ContractSide;
   good: GoodId;
   quantity: number;
@@ -190,7 +190,7 @@ export interface Trade {
   offers: readonly ContractOffer[];
   agreements: readonly Agreement[];
   posts: readonly { siteId: SettlementId; opened: number }[];
-  /** Ce que les ventes et les achats de Memses pèsent sur chaque marché, en pour cent. */
+  /** Ce que les ventes et les achats de Memphis pèsent sur chaque marché, en pour cent. */
   pressure: Readonly<Record<SettlementId, Readonly<Partial<Record<GoodId, number>>>>>;
   /** Valeur échangée récemment avec chaque royaume. */
   flows: Readonly<Record<KingdomId, number>>;
@@ -198,7 +198,7 @@ export interface Trade {
   customs: CustomsPolicy;
   marks: readonly Mark<CommercialCause>[];
   sanctions: readonly Sanction[];
-  /** Royaumes à qui Memses refuse ses marchandises. */
+  /** Royaumes à qui Memphis refuse ses marchandises. */
   embargoes: readonly KingdomId[];
   /** Dernière pression exercée sur chaque royaume dépendant. */
   leverage: Readonly<Record<KingdomId, number>>;

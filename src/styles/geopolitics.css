@@ -84,6 +84,6 @@
 }
 @media (max-width: 960px) {
   .topbar-tools { grid-area: affairs; }
-  .development { top: auto; right: 0.7rem; bottom: 4.6rem; width: min(17rem, calc(100% - 5rem)); }
+  .development { top: auto; right: auto; bottom: 1rem; left: 0.7rem; width: min(17rem, calc(100% - 5rem)); }
   .stage[data-info="true"] .development { display: none; }
 }

@@ -63,7 +63,7 @@ function TaleCard({ tale }: { tale: Tale }) {
                   {gamble && <span className="odds">{gamble.chance}</span>}
                   {gamble && <span>{text.win}{t.colon}{gamble.win}</span>}
                   {gamble && <span className="risk">{text.lose}{t.colon}{gamble.lose}</span>}
-                  <span className="veil"><b>{text.later}.</b> {later.join(". ")}</span>
+                  {later.length > 0 && <span className="veil"><b>{text.later}.</b> {later.join(". ")}</span>}
                   {missing && <em>{t.realm.missing(describeAmounts(missing))}</em>}
                 </button>
               </li>

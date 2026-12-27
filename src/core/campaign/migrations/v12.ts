@@ -23,5 +23,5 @@ export function mendStatecraft(campaign: Campaign): { campaign: Campaign; isMend
   if (!isSoundMentor(campaign.mentor)) patch.mentor = SEASONED_MENTOR;
   return Object.keys(patch).length === 0 ? { campaign, isMended: false } : { campaign: { ...campaign, ...patch }, isMended: true };
 }
-/** Installe les métiers de Memses et les premières recrues. */
+/** Installe les métiers de Memphis et les premières recrues. */
 export const modernise = (campaign: Campaign): Campaign => refreshCandidates(settleWorkforce(campaign));

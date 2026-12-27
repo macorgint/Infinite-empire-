@@ -5,7 +5,7 @@ import { kingdomOf } from "./query";
 
 /*
  * Ce que le savoir donne à un royaume, joueur ou non. Les techniques étrangères ont les mêmes
- * effets militaires que celles de Memses : aucun camp n'a sa propre règle.
+ * effets militaires que celles de Memphis : aucun camp n'a sa propre règle.
  */
 
 const cache = new WeakMap<readonly TechId[], Boons>();

@@ -7,7 +7,7 @@ import type { GoodId } from "./trade";
 import type { CultureId, DevelopmentLevel, NaturalBarrier, PowerId, PowerKind, ProvinceId, SettlementId, StrategicTrait, TerrainType } from "./world";
 
 /*
- * Le royaume vivant : tout ce qui change hors des murs de Memses. Le monde généré ne bouge
+ * Le royaume vivant : tout ce qui change hors des murs de Memphis. Le monde généré ne bouge
  * jamais ; cette partie de la sauvegarde dit qui possède ses provinces et ce qui s'y passe.
  */
 

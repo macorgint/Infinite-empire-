@@ -17,7 +17,7 @@ const REST_WEEKS = 6;
 
 const NEEDS = ["food", "water", "stone"] as const;
 
-/** Ce qu'un royaume gagnerait à une route avec Memses. Sans raison, il ne propose rien. */
+/** Ce qu'un royaume gagnerait à une route avec Memphis. Sans raison, il ne propose rien. */
 export function proposalMotive(campaign: Campaign, id: KingdomId): { reason: RouteProposal["reason"]; good: GoodId; side: "sell" | "buy" } | null {
   const { realm, stocks } = campaign;
   const { stocks: theirs, ambition } = kingdomOf(realm, id);

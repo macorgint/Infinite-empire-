@@ -5,7 +5,7 @@ import { useDynasty } from "@/components/dynasty/useDynasty";
 import { categoryOf } from "@/core/annals";
 import type { ChronicleEntry } from "@/core/types";
 import { annalTexts as text } from "@/i18n/annalTexts";
-import { describeEntry, placesOf } from "@/i18n/describeAnnals";
+import { addsTo, describeEntry, placesOf } from "@/i18n/describeAnnals";
 import { describeSeason, nameOf } from "@/i18n/describeDynasty";
 import { useGameUi } from "@/state/GameUiProvider";
 import { ANNAL_ICONS } from "./icons";
@@ -14,7 +14,8 @@ import { ANNAL_ICONS } from "./icons";
 export function EntryItem({ entry }: { entry: ChronicleEntry }) {
   const { campaign, dynasty } = useDynasty();
   const { openPerson, openKingdom, openProvince } = useGameUi();
-  const { title, text: story } = describeEntry(campaign, entry);
+  const told = describeEntry(campaign, entry);
+  const [{ title }, story] = [told, addsTo(told)];
   const category = categoryOf(entry);
   const { kingdoms, land } = placesOf(campaign, entry);
   const people = [...new Set(entry.who)].map((id) => dynasty.characters[id]).filter((person) => person !== undefined);

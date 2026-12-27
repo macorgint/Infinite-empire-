@@ -25,7 +25,7 @@ let [LIGHT, MID, SHADE, TEAL] = MASONRY.sunthrone;
 /** Pierre du peuple en cours de dessin. */
 export const stone = () => ({ light: LIGHT, mid: MID, shade: SHADE, accent: TEAL });
 
-/** Dessine avec la pierre d'un peuple, puis revient à celle de Memses. */
+/** Dessine avec la pierre d'un peuple, puis revient à celle de Memphis. */
 export function withMasonry(culture: CultureId, paint: () => void): void {
   [LIGHT, MID, SHADE, TEAL] = MASONRY[culture];
   paint();
@@ -448,7 +448,7 @@ export interface CapitalLook {
   buildings: readonly Building[];
 }
 
-/** Memses telle que le joueur l'a construite. */
+/** Memphis telle que le joueur l'a construite. */
 export function paintCapital({ level, buildings }: CapitalLook): HTMLCanvasElement {
   const { canvas, context } = createArt(ART_SIZE * 2);
   const built = (type: BuildingType) => buildings.filter((building) => building.type === type && building.level > 0);

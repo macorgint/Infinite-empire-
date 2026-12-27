@@ -11,7 +11,7 @@ import type { AdvisorId, CounselPace } from "@/core/types";
 import { t } from "@/i18n";
 import { counselTexts as text } from "@/i18n/counselTexts";
 import { describeCounsel, describeDebate } from "@/i18n/describeCounsel";
-import { describeEntry } from "@/i18n/describeAnnals";
+import { addsTo, describeEntry } from "@/i18n/describeAnnals";
 import { describeSeason, nameOf } from "@/i18n/describeDynasty";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
@@ -144,7 +144,7 @@ function Recent({ onLeave }: { onLeave: () => void }) {
   return (
     <>
       {entries.length === 0 ? <p>{text.noRecent}</p> : (
-        <ul className="moments">{entries.map((entry) => { const { title, text: about } = describeEntry(campaign, entry); return <li key={entry.id}><small>{describeSeason(entry.week)}</small><strong>{title}</strong><span>{about}</span></li>; })}</ul>
+        <ul className="moments council-lines">{entries.map((entry) => { const told = describeEntry(campaign, entry); const about = addsTo(told); return <li key={entry.id}><small>{describeSeason(entry.week)}</small><strong>{told.title}</strong>{about && <span>{about}</span>}</li>; })}</ul>
       )}
       <button type="button" className="text-button" onClick={() => { onLeave(); navigate("chronicle"); }}>{text.history}</button>
     </>
@@ -158,7 +158,7 @@ function Past() {
   return (
     <>
       <p className="note">{text.pastIntro}</p>
-      <ul className="moments">
+      <ul className="moments council-lines">
         {past.slice(0, 40).map(({ key, source, state, last, advisor }) => (
           <li key={key}>
             <small>{describeSeason(last)}, {text.advisors[advisor].name}</small>

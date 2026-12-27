@@ -119,7 +119,7 @@ export function season(person: Character, isWon: boolean, scale: number, isAttac
   return { person: next, isFamed: before.renown < 45 && renown >= 45 };
 }
 
-/** Inscrit une bataille dans la carrière d'un chef, à la cour de Memses comme à l'étranger. */
+/** Inscrit une bataille dans la carrière d'un chef, à la cour de Memphis comme à l'étranger. */
 export function seasonCommander(campaign: Campaign, kingdomId: KingdomId, id: CharacterId, isWon: boolean, scale: number, isAttacker: boolean): { campaign: Campaign; isFamed: boolean } {
   const { realm, dynasty } = campaign;
   if (kingdomId !== realm.playerId) {

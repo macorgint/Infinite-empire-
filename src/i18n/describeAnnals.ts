@@ -27,7 +27,9 @@ export function describeEntry(campaign: Campaign, entry: ChronicleEntry): EntryT
     case "worldNews": {
       const [first, second] = news!.kingdoms;
       const names = { k: first ? kingdomName(realm, first) : "", o: second ? kingdomName(realm, second) : "", l: news!.landId ? landName(realm, news!.landId) : "" };
-      return { category: news!.topic === "military" ? "war" : "court", title: fill(text.worldNews[news!.kind]!, names), text: describeNews(campaign, { ...news!, id: entry.id, week: entry.week, weight: entry.weight }) };
+      const title = fill(text.worldNews[news!.kind]!, names);
+      const told = describeNews(campaign, { ...news!, id: entry.id, week: entry.week, weight: entry.weight });
+      return { category: news!.topic === "military" ? "war" : "court", title, text: told };
     }
     case "milestone": {
       const [measure, count] = detail!.split("|") as [MilestoneKind, string];
@@ -42,6 +44,9 @@ export function describeEntry(campaign: Campaign, entry: ChronicleEntry): EntryT
   }
   throw new Error(`Entrée inconnue : ${kind}`);
 }
+
+/** Le récit, sauf quand il ne dit rien de plus que son titre. */
+export const addsTo = ({ title, text: story }: EntryText): string | null => (story === "" || story === `${title}.` ? null : story);
 
 /** Royaumes et provinces cités, pour ceux qui existent encore. */
 export function placesOf({ realm }: Campaign, { about, news }: ChronicleEntry): { kingdoms: readonly { id: string; name: string }[]; land: { id: string; name: string } | null } {

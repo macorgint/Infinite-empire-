@@ -105,7 +105,7 @@ export type PlantScale = "small" | "commercial" | "industrial" | "state";
 export interface Work {
   id: string;
   type: WorkId;
-  /** Ville qui l'a bâti ; Memses compte comme une ville. */
+  /** Ville qui l'a bâti ; Memphis compte comme une ville. */
   cityId: CityId;
   /** Case occupée ; nulle dans les murs. */
   tile: number | null;

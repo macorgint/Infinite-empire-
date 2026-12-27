@@ -63,7 +63,7 @@ interface UiState {
   diplomacyTab: DiplomacyTab;
   routeDraft: RouteDraft | null;
   siting: Siting | null;
-  /** Ville ouverte dans l'écran des villes ; nulle pour Memses. */
+  /** Ville ouverte dans l'écran des villes ; nulle pour Memphis. */
   cityId: SettlementId | null;
   /** Attaque que le joueur étudie avant de l'ordonner. */
   battlePlan: { armyId: string; landId: ProvinceId } | null;

@@ -59,7 +59,7 @@ const blank = (campaign: Omit<Campaign, "realm">, surveyed: readonly ProvinceId[
 /** Avant le premier regard : une carte blanche. */
 export const unexplored = (campaign: Omit<Campaign, "realm" | "exploration">): Exploration => blank(campaign as Omit<Campaign, "realm">, []);
 
-/** Première connaissance : Memses et ce que l'on voit de ses murs. */
+/** Première connaissance : Memphis et ce que l'on voit de ses murs. */
 export function beginExploration(campaign: Campaign): Campaign {
   const lands = [...landsInSight(campaign)];
   const { exploration } = chart(campaign.exploration, lands.flatMap((id) => shoreOf(campaign.atlas, id)), campaign.day, null, "home");

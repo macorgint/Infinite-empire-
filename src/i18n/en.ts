@@ -184,7 +184,7 @@ const buildingCategories: Record<BuildingCategory, string> = {
   military: "Military",
 };
 
-/** `epithet` est le nom que les habitants de Memses donnent au bâtiment. */
+/** `epithet` est le nom que les habitants de Memphis donnent au bâtiment. */
 const buildings: Record<BuildingType, { name: string; epithet: string; description: string }> = {
   estate: { name: "Agricultural Estate", epithet: "Fields of the Ring", description: "Ring fields worked by crown tenants. Each level feeds more of the city." },
   granary: { name: "Granary", epithet: "House of Full Jars", description: "Sealed towers that keep grain dry between two storms." },

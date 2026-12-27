@@ -3,7 +3,7 @@ import type { Messages } from "../en";
 import type { Full } from "../language";
 
 /*
- * Textes français de l'interface générale. Les noms propres et les matières du monde (Memses, Nephar, Summ,
+ * Textes français de l'interface générale. Les noms propres et les matières du monde (Memphis, Nephar, Summ,
  * Summat, Cobalt, noms des grandes régions) gardent leur forme d'origine.
  */
 const plus = (amount: string) => amount.replace("+", "");

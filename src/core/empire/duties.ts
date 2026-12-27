@@ -3,7 +3,7 @@ import { everyone, isAlive, isRelative, reignOf, roleOf } from "@/core/dynasty/q
 import { isAdult } from "@/core/dynasty/time";
 import type { Campaign, Character, CharacterId } from "@/core/types";
 
-/** Vrai si cette personne est loin de Memses, à la tête d'une expédition. */
+/** Vrai si cette personne est loin de Memphis, à la tête d'une expédition. */
 export const isTravelling = ({ exploration }: Pick<Campaign, "exploration">, id: CharacterId): boolean => exploration.expeditions.some(({ leaderId, stage }) => leaderId === id && stage !== "back");
 
 /** Personnes dont un autre système garde le nom : elles ne s'oublient pas, même parties de la cour. */

@@ -44,7 +44,7 @@ export function recruitAgent(campaign: Campaign, id: string): Result {
   const next = editIntelligence(spend(campaign, RECRUIT_COST, "realm"), { agents: [...agents, { ...person, recruited: campaign.day }], candidates: candidates.filter((other) => other !== person) });
   return { ok: true, campaign: note(next, "agentRecruited", { weight: 1, tone: "good", params: { name: person.name }, link: { to: "view", view: "spies" } }) };
 }
-/** Installe un agent à l'étranger, ou le rappelle à Memses. */
+/** Installe un agent à l'étranger, ou le rappelle à Memphis. */
 export function postAgent(campaign: Campaign, id: string, postId: KingdomId | null): Result {
   const agent = campaign.intelligence.agents.find((other) => other.id === id);
   if (!agent) return no({ reason: "gone" });

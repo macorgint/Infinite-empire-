@@ -128,7 +128,7 @@ export interface CouncilAct {
   reputation?: number;
   satisfaction?: number;
   morale?: number;
-  /** Effet sur toutes les provinces, sauf Memses. */
+  /** Effet sur toutes les provinces, sauf Memphis. */
   provinces?: { stability?: number; integration?: number; infrastructure?: number };
 }
 

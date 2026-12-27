@@ -110,7 +110,7 @@ export function efficiencyOf(campaign: Campaign, land: Land): { total: number; p
   return { total: clamp(1 + sum(parts.map(({ percent }) => percent)) / 100, 0.1, 2), parts };
 }
 
-/** Ce qu'une province donne chaque semaine. Memses n'y figure pas : sa ville a ses propres comptes. */
+/** Ce qu'une province donne chaque semaine. Memphis n'y figure pas : sa ville a ses propres comptes. */
 export function yieldOf(campaign: Campaign, land: Land): ResourceAmounts {
   if (isPlayerSeat(campaign, land.id)) return {};
   const { total } = efficiencyOf(campaign, land);
@@ -129,7 +129,7 @@ export function costOf(campaign: Campaign, land: Land): number {
 
 /* ---------- Défenses et hommes ---------- */
 
-/** Remparts et garnison. Ceux de Memses viennent de ses bâtiments. */
+/** Remparts et garnison. Ceux de Memphis viennent de ses bâtiments. */
 export function defencesOf(campaign: Campaign, land: Land): { fort: number; garrison: number } {
   if (!isPlayerSeat(campaign, land.id)) return { fort: land.fort, garrison: land.garrison };
   const walls = campaign.capital.buildings.reduce((level, building) => (building.type === "walls" ? Math.max(level, building.level) : level), 0);
@@ -162,7 +162,7 @@ export function manpowerCap(campaign: Campaign, id: KingdomId): number {
 
 export const MANPOWER_GROWTH = 0.025;
 
-/** Écoles et ateliers militaires : les bâtiments de Memses, ou le développement d'une capitale étrangère. */
+/** Écoles et ateliers militaires : les bâtiments de Memphis, ou le développement d'une capitale étrangère. */
 export function facilitiesOf({ realm, capital }: Campaign, id: KingdomId): Facilities {
   if (id === realm.playerId) {
     const level = (type: string) => capital.buildings.reduce((best, building) => (building.type === type ? Math.max(best, building.level) : best), 0);

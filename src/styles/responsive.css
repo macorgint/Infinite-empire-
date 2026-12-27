@@ -7,7 +7,8 @@
 @media (max-width: 1560px) {
   .topbar { gap: 0.75rem; padding-inline: 0.9rem; }
   .resources { gap: 0.1rem; }
-  .resource > button { gap: 0.25rem 0.4rem; padding-inline: 0.45rem; }
+  .resource > button { gap: 0.25rem 0.35rem; padding-inline: 0.3rem; }
+  .topbar .affairs-button:not(.settings-button) { padding-inline: 0.7rem; }
   .resource-value small { display: block; margin: 0; line-height: 1.1; }
 }
 

@@ -10,7 +10,7 @@ const text = t.living.family;
 export const describeRecord = ({ kind, who, detail }: HouseRecord): string => text.records[kind](who ?? "", detail ?? "");
 export const describeDowry = (offer: OfferId, isForeign: boolean): string => describeAmounts(dowryOf(offer, isForeign));
 
-/** Famille d'un parti : sa maison à Memses, ou sa cour. */
+/** Famille d'un parti : sa maison à Memphis, ou sa cour. */
 export const matchHouse = ({ families, realm }: Campaign, { houseId, kingdomId }: Pick<Match, "houseId" | "kingdomId">): string =>
   houseId ? text.house(families.houses[houseId]!.name) : kingdomId ? kingdomName(realm, kingdomId) : "";
 

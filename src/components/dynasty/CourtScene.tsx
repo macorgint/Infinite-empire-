@@ -6,7 +6,7 @@ import { CharacterPortrait } from "./CharacterPortrait";
 import { GenderTag } from "./GenderTag";
 import { useDynasty } from "./useDynasty";
 
-/** Frise peinte en tête d'une fenêtre royale : les personnes en scène, sous le ciel de Memses. */
+/** Frise peinte en tête d'une fenêtre royale : les personnes en scène, sous le ciel de Memphis. */
 export function CourtScene({ people, tone = "plain" }: { people: readonly Character[]; tone?: "good" | "bad" | "plain" | "offer" }) {
   const { dynasty, week } = useDynasty();
   return (

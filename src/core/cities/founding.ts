@@ -17,7 +17,7 @@ export const SETTLERS = 500;
 const LEAST_PEOPLE = 4_000;
 const LEAST_CALM = 25;
 
-/** Villes que l'administration de Memses peut suivre, Memses à part. */
+/** Villes que l'administration de Memphis peut suivre, Memphis à part. */
 export function administrativeCapacity(campaign: Campaign): number {
   const { capital, research, realm } = campaign;
   // La première terre conquise apporte une place, puis une toutes les deux terres.

@@ -15,7 +15,7 @@ const FROM_WORKS: readonly (readonly [WorkEffectId, EmpireEffectId, number])[] =
 /** Les villes comptent pour l'empire entier, dans une limite qui garde leur place aux découvertes et aux techniques. */
 const cityBoons = (campaign: Campaign): Boons => {
   const works = worksOf(campaign, memsesId(campaign));
-  // À Memses, un ouvrage de la ville loge, sert et rassure comme un bâtiment de la couronne.
+  // À Memphis, un ouvrage de la ville loge, sert et rassure comme un bâtiment de la couronne.
   const capital: [EmpireEffectId, number][] = [["housing", effectSum(works, "housing")], ["prosperity", Math.min(15, effectSum(works, "services") * 0.3 + effectSum(works, "attraction") * 0.3)], ["stability", Math.min(12, effectSum(works, "order") * 0.4)]];
   return Object.fromEntries([...FROM_WORKS.map(([effect, boon, most]) => [boon, Math.round(Math.min(most, empireEffect(campaign, effect)))] as const), ...capital.map(([boon, amount]) => [boon, Math.round(amount)] as const)].filter(([, amount]) => amount > 0));
 };

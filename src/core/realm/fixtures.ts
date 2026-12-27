@@ -19,12 +19,12 @@ export const SEAT = fresh.capital.provinceId;
 export const wealthy = (campaign: Campaign): Campaign => ({ ...campaign, stocks: { gold: 6_000, food: 6_000, water: 3_000, stone: 6_000, influence: 900, crystals: 200 } });
 export const rich = wealthy(fresh);
 
-/** Royaumes étrangers, du plus proche de Memses au plus lointain. */
+/** Royaumes étrangers, du plus proche de Memphis au plus lointain. */
 export const neighbours = foreignKingdoms(fresh.realm)
   .map(({ id, capitalId }) => ({ id, hops: hopsIn(fresh.realm, SEAT).get(capitalId) ?? 99 }))
   .sort((a, b) => a.hops - b.hops || a.id.localeCompare(b.id)).map(({ id }) => id);
 
-/** Terre libre qui touche Memses. */
+/** Terre libre qui touche Memphis. */
 export const FREE = borderLands(fresh.realm, ME).find(({ ownerId }) => ownerId === null)!.id;
 
 export const give = (campaign: Campaign, landId: ProvinceId, to: KingdomId | null, how: Parameters<typeof transferLand>[3] = "annexed"): Campaign => transferLand(campaign, landId, to, how);

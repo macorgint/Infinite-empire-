@@ -7,7 +7,7 @@ import { laneIncome } from "./lanes";
 import { TRIBUTE_SHARE } from "./treaties";
 import { GOVERNMENTS } from "./governments";
 
-/** Ce que donnent toutes les provinces d'un royaume, hors Memses. */
+/** Ce que donnent toutes les provinces d'un royaume, hors Memphis. */
 export function provinceIncome(campaign: Campaign, id: KingdomId): Record<ResourceId, number> {
   const total: Record<ResourceId, number> = { gold: 0, food: 0, water: 0, stone: 0, influence: 0, crystals: 0 };
   for (const land of landsOf(campaign.realm, id)) for (const [resource, amount] of Object.entries(yieldOf(campaign, land)) as [ResourceId, number][]) total[resource] += amount;
@@ -32,7 +32,7 @@ export function tributeOf(campaign: Campaign, vassalId: KingdomId): number {
   return Math.max(1, Math.round((provinceIncome(campaign, vassalId).gold + own) * TRIBUTE_SHARE));
 }
 
-/** Revenu propre d'une cour étrangère : l'équivalent des terres de la couronne de Memses. */
+/** Revenu propre d'une cour étrangère : l'équivalent des terres de la couronne de Memphis. */
 export const CROWN_INCOME = 22;
 
 /** Solde des réparations de guerre. */
@@ -43,7 +43,7 @@ export const reparationsOf = ({ realm }: Campaign, id: KingdomId): number =>
 export const POST_COSTS = { ambassador: 2, embassy: 5 } as const;
 export const embassyCosts = ({ realm }: Pick<Campaign, "realm">, id: KingdomId): number => sum(realm.embassies.filter(({ from }) => from === id).map(({ kind }) => POST_COSTS[kind]));
 
-/** Lignes que le reste du monde ajoute aux comptes de Memses. Le commerce passe par les routes du trésor. */
+/** Lignes que le reste du monde ajoute aux comptes de Memphis. Le commerce passe par les routes du trésor. */
 export function realmLines(campaign: Campaign, resource: ResourceId): readonly (readonly [LineSource, LineGroup, number])[] {
   const { realm } = campaign;
   const id = realm.playerId;
