@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { MarchBanner } from "@/components/realm/March";
-import { DevelopmentPanel } from "@/components/mentor/DevelopmentPanel";
+import { AdvisorPanel } from "@/components/advisor/AdvisorPanel";
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { t } from "@/i18n";
 import { useLanguage } from "@/state/settings";
@@ -33,7 +33,7 @@ export function MapOverlay() {
       <MapModes />
       <TileTip />
       <MarchBanner />
-      <DevelopmentPanel />
+      <AdvisorPanel />
       <div className="map-controls" role="group" aria-label={t.map.label}>
         <button
           type="button"

@@ -38,7 +38,7 @@ function settleBattle(campaign: Campaign, { battle }: ClashResult, war: War | nu
   next = withRealm(next, realm);
   if (isOurs && battle.kind !== "militia") {
     const enemy = parties.find((id) => id !== playerId);
-    next = honourBattle(next, landOf(realm, landId).name, enemy ? nameOfKingdom(realm, enemy) : "", isVictory, scale);
+    next = honourBattle(next, landOf(realm, landId).name, enemy ? nameOfKingdom(realm, enemy) : "", isVictory, scale, { landId, ...(enemy && { kingdomIds: [enemy] }) });
   }
   return next;
 }

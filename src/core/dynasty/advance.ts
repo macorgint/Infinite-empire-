@@ -3,6 +3,7 @@ import { totalEffects } from "@/core/capital/effects";
 import { withModifier } from "@/core/economy/modifiers";
 import type { Campaign, Character, CompletionEvent, CourtRole, Dynasty, WeekReport } from "@/core/types";
 import { promisedPeople, rememberedPeople } from "@/core/empire/duties";
+import { birthShare } from "@/core/lineage/household";
 import { forgetStrangers, refreshCandidates } from "./court";
 import { openDecision } from "./decisions";
 import { editCharacter, record, withDynasty } from "./edit";
@@ -130,7 +131,7 @@ export function advanceDynasty(campaign: Campaign, deeds: WeekDeeds): Campaign {
   const week = weekOf(campaign.day);
   const wasRegency = campaign.dynasty.regentId !== null;
   let dynasty = rememberWeek(campaign.dynasty, week, deeds);
-  dynasty = welcomeChildren(dynasty, worldSeed, week);
+  dynasty = welcomeChildren(dynasty, worldSeed, week, (person) => birthShare({ ...campaign, dynasty }, person));
   dynasty = celebrateBirthdays(dynasty, worldSeed, week, totalEffects(campaign.capital).health);
 
   const ruler = rulerOf(dynasty);
@@ -139,6 +140,6 @@ export function advanceDynasty(campaign: Campaign, deeds: WeekDeeds): Campaign {
     return withModifier(withDynasty(campaign, dynasty), "mourning", week + 5);
   }
   dynasty = settleRegency(dynasty, week, wasRegency);
-  if (week % WEEKS_PER_SEASON === 0) dynasty = forgetStrangers(turnSeason(dynasty, worldSeed, week, economy.satisfaction, stocks.gold, promisedPeople(campaign)), rememberedPeople(campaign));
+  if (week % WEEKS_PER_SEASON === 0) dynasty = forgetStrangers(turnSeason(dynasty, worldSeed, week, economy.satisfaction, stocks.gold, [...promisedPeople(campaign), ...Object.keys(campaign.lineage.wills)]), rememberedPeople(campaign));
   return openDecision(withDynasty(campaign, dynasty));
 }

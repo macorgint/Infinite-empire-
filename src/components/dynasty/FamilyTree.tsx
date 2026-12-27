@@ -5,11 +5,13 @@ import { useEffect, useMemo, useState, type WheelEvent } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { usePan } from "@/components/ui/usePan";
 import { Pick } from "@/components/realm/parts";
-import { ageAt, ancestorsTree, descendantsTree, familyTree, flipTree, heirOf, kinshipOf, layoutTree, lineToHeir, successionOrder, type TreeLayout } from "@/core/dynasty";
+import { ageAt, ancestorsTree, descendantsTree, familyTree, flipTree, generationOf, heirOf, kinshipOf, layoutTree, lineToHeir, pruneTree, successionOrder, type TreeLayout, type TreeNode } from "@/core/dynasty";
 import { ROYAL_HOUSE, allHouses, houseOfPerson } from "@/core/families";
-import type { CharacterId, HouseId } from "@/core/types";
+import { lifeOf } from "@/core/lineage";
+import type { Campaign, Character, CharacterId, HouseId } from "@/core/types";
 import { t } from "@/i18n";
 import { nameOf } from "@/i18n/describeDynasty";
+import { lineageTexts } from "@/i18n/lineageTexts";
 import { useGameUi } from "@/state/GameUiProvider";
 import { CharacterPortrait } from "./CharacterPortrait";
 import { useDynasty } from "./useDynasty";
@@ -24,12 +26,32 @@ const CELL = { width: 124, height: 216, card: 156 } as const;
 const ZOOMS = [0.4, 0.55, 0.7, 0.85, 1, 1.2, 1.45] as const;
 const RANKS_SHOWN = 6;
 
+type Sieve = keyof typeof lineageTexts.tree.filters;
+/** Personnes qu'un filtre met en avant ; nul quand il montre tout le monde. */
+function sieveFor(campaign: Campaign, sieve: Sieve, rulerId: CharacterId): ((person: Character) => boolean) | null {
+  if (sieve === "all") return null;
+  const { dynasty } = campaign;
+  const heirs = new Set(sieve === "heirs" ? successionOrder(dynasty).slice(0, 8).map(({ id }) => id) : []);
+  const present = sieve === "present" ? generationOf(dynasty, dynasty.characters[rulerId]!) : 0;
+  const isMarried = ({ id, spouse, deathWeek }: Character) => deathWeek === null && spouse !== null && dynasty.characters[spouse]?.deathWeek === null && id !== spouse;
+  const isNoble = ({ id }: Character) => { const house = houseOfPerson(campaign, id); return house !== null && house.kind !== "royal"; };
+  switch (sieve) {
+    case "present": return (person) => (person.royal ? generationOf(dynasty, person) === present : person.spouse !== null && dynasty.characters[person.spouse]?.royal === true && generationOf(dynasty, dynasty.characters[person.spouse]!) === present);
+    case "living": return ({ deathWeek }) => deathWeek === null;
+    case "gone": return ({ deathWeek }) => deathWeek !== null;
+    case "heirs": return ({ id }) => id === rulerId || heirs.has(id);
+    case "married": return isMarried;
+    case "houses": return (person) => isNoble(person) || (person.spouse !== null && dynasty.characters[person.spouse] !== undefined && isNoble(dynasty.characters[person.spouse]!));
+  }
+}
+
 /** Arbre de famille : maisons, ascendants, descendants, branches que l'on ouvre, zoom et déplacement. */
 export function FamilyTree() {
   const { campaign, dynasty, ruler } = useDynasty();
   const { treeFocus, showInTree } = useGameUi();
   const [mode, setMode] = useState<Mode>("near");
   const [closed, setClosed] = useState<ReadonlySet<CharacterId>>(new Set());
+  const [sieve, setSieve] = useState<Sieve>("all");
   const focus = (treeFocus ? dynasty.characters[treeFocus] : undefined) ?? ruler;
   const own = houseOfPerson(campaign, focus.id);
   const isRoyal = !own || own.id === ROYAL_HOUSE;
@@ -37,12 +59,14 @@ export function FamilyTree() {
   // La famille proche n'a de sens que pour le souverain : une autre personne ouvre sa descendance ou sa maison.
   const shown: Mode = mode === "near" && (!isRoyal || focus.id !== ruler.id) ? "whole" : mode;
 
+  const isWanted = useMemo(() => sieveFor(campaign, sieve, ruler.id), [campaign, sieve, ruler.id]);
   const layout = useMemo(() => {
-    if (shown === "ancestors") return flipTree(layoutTree(ancestorsTree(dynasty, focus, closed)));
-    if (shown === "descendants") return layoutTree(descendantsTree(dynasty, focus, Infinity, closed));
-    if (isRoyal) return layoutTree(familyTree(dynasty, shown, closed));
-    return layoutTree(descendantsTree(dynasty, dynasty.characters[house.founderId] ?? focus, Infinity, closed));
-  }, [dynasty, focus, shown, closed, isRoyal, house.founderId]);
+    const kept = (tree: TreeNode) => (isWanted ? pruneTree(tree, isWanted) ?? { ...tree, children: [] } : tree);
+    if (shown === "ancestors") return flipTree(layoutTree(kept(ancestorsTree(dynasty, focus, closed))));
+    if (shown === "descendants") return layoutTree(kept(descendantsTree(dynasty, focus, Infinity, closed)));
+    if (isRoyal) return layoutTree(kept(familyTree(dynasty, shown, closed)));
+    return layoutTree(kept(descendantsTree(dynasty, dynasty.characters[house.founderId] ?? focus, Infinity, closed)));
+  }, [dynasty, focus, shown, closed, isRoyal, house.founderId, isWanted]);
 
   const toggle = (id: CharacterId) => setClosed((before) => {
     const next = new Set(before);
@@ -66,10 +90,11 @@ export function FamilyTree() {
           </button>
         ))}
       </div>
-      <p className="note">{text.hint}</p>
-      <Canvas key={`${shown}-${focus.id}`} layout={layout} focusId={focus.id} onToggle={toggle} />
+      <div className="tree-sieve"><p className="note">{text.hint}</p><Pick label={lineageTexts.tree.label} value={sieve} options={Object.entries(lineageTexts.tree.filters)} onPick={(id) => setSieve(id as Sieve)} /></div>
+      <Canvas key={`${shown}-${focus.id}-${sieve}`} isWanted={isWanted} layout={layout} focusId={focus.id} onToggle={toggle} />
       <ul className="tree-legend">
         {(["line", "union", "adopted", "dead"] as const).map((id) => <li key={id} data-mark={id}>{text.legend[id]}</li>)}
+        <li data-mark="natural">{lineageTexts.tree.natural}</li>
         {closed.size > 0 && <li><button type="button" className="text-button" onClick={() => setClosed(new Set())}>{text.expandAll}</button></li>}
         {focus.id !== ruler.id && <li><button type="button" className="text-button" onClick={() => { showInTree(null); setMode("near"); }}>{text.centre}</button></li>}
       </ul>
@@ -78,8 +103,8 @@ export function FamilyTree() {
 }
 
 /** Le dessin lui-même : des traits en dessous, une fiche par personne au-dessus. */
-function Canvas({ layout, focusId, onToggle }: { layout: TreeLayout; focusId: CharacterId; onToggle: (id: CharacterId) => void }) {
-  const { dynasty, week, ruler } = useDynasty();
+function Canvas({ layout, focusId, isWanted, onToggle }: { isWanted: ((person: Character) => boolean) | null; layout: TreeLayout; focusId: CharacterId; onToggle: (id: CharacterId) => void }) {
+  const { campaign, dynasty, week, ruler } = useDynasty();
   const { openPerson } = useGameUi();
   const { frame, handlers, unlessDragged } = usePan();
   const [zoom, setZoom] = useState(4);
@@ -130,7 +155,7 @@ function Canvas({ layout, focusId, onToggle }: { layout: TreeLayout; focusId: Ch
               <div key={`${person.id}-${x}`} className="tree-spot" style={{ left: x * CELL.width, top: y * CELL.height }}>
                 <button
                   type="button" className="tree-card" aria-label={t.dynasty.open(name)} title={`${t.dynasty.kinships[kinshipOf(dynasty, person)]}. ${t.dynasty.gender(person.gender)}`} data-focus={person.id === focusId && person.id !== ruler.id}
-                  data-ruler={person.id === ruler.id} data-reigned={dynasty.reigns.some(({ rulerId }) => rulerId === person.id)} data-line={line.has(person.id)} data-deceased={person.deathWeek !== null} onClick={() => unlessDragged(() => openPerson(person.id))}
+                  data-ruler={person.id === ruler.id} data-reigned={dynasty.reigns.some(({ rulerId }) => rulerId === person.id)} data-line={line.has(person.id)} data-deceased={person.deathWeek !== null} data-muted={isWanted !== null && !isWanted(person)} data-natural={person.royal ? undefined : lifeOf(campaign, person).birth === "natural"} onClick={() => unlessDragged(() => openPerson(person.id))}
                 >
                   <CharacterPortrait dynasty={dynasty} person={person} week={week} />
                   <strong>{name}</strong>

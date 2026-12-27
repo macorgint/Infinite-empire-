@@ -5,6 +5,7 @@ import {
 } from "@/core/dynasty";
 import { weekOf } from "@/core/calendar";
 import { answerEvent, checkDecree, eventDefinition, listAlerts, missingFor, orderDecree, planWeek, quote, setTax, trade } from "@/core/economy";
+import { answerTale, choicesOf, currentTale } from "@/core/story";
 import type { BuildingType, Campaign, WeekReport } from "@/core/types";
 import { advanceWeek } from "./advance";
 import { rule, type RealmStyle } from "./realmBots";
@@ -44,8 +45,18 @@ function answer(campaign: Campaign): Campaign {
 /** Joueur absent : il ne répond à rien. Seule une succession se règle, dans l'ordre prévu. */
 export function ignoring(campaign: Campaign): Campaign {
   const { economy, dynasty, realm } = campaign;
-  const quiet = { ...campaign, economy: { ...economy, event: null }, dynasty: { ...dynasty, decision: null }, realm: { ...realm, event: null } };
+  // Un récit sans réponse s'éteint, comme les autres questions que personne n'entend.
+  const story = { ...campaign.story, event: null, tales: campaign.story.tales.filter(({ id }) => id !== campaign.story.event) };
+  const quiet = { ...campaign, story, economy: { ...economy, event: null }, dynasty: { ...dynasty, decision: null }, realm: { ...realm, event: null } };
   return dynasty.succession ? crown(quiet, dynasty.succession.options[0]!.characterId) : quiet;
+}
+
+/** Répond au récit ouvert : les choix changent avec l'étape, comme chez un joueur qui n'a pas de méthode. */
+export function answerStory(campaign: Campaign): Campaign {
+  const tale = currentTale(campaign);
+  if (!tale) return campaign;
+  const affordable = choicesOf(tale).filter(({ cost = {} }) => !missingFor(campaign.stocks, cost));
+  return accepted(answerTale(campaign, tale.id, affordable[(tale.path.length + tale.start) % affordable.length]!.id), campaign);
 }
 
 /** Répond à la vie de la dynastie : succession, décision, mariage, progrès et charges vacantes. */
@@ -58,6 +69,7 @@ export function holdCourt(start: Campaign): Campaign {
     const choice = decisionRule(decision.id).choices.find((candidate) => checkChoice(campaign, candidate) === null)!;
     campaign = accepted(answerDecision(campaign, decision.id, choice.id), campaign);
   }
+  campaign = answerStory(campaign);
   const [suitor] = campaign.dynasty.suitors;
   if (suitor) campaign = marry(campaign, suitor);
   if (reignOf(campaign.dynasty).points > 0) {

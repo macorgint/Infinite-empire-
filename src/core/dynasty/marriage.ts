@@ -13,7 +13,7 @@ import { affinity } from "./traits";
 export const INVITATION_COST: ResourceAmounts = { influence: 12 };
 export const SUITOR_COUNT = 3;
 const MAX_CHILDREN = 4;
-const MAX_LIVING_ROYALS = 16;
+const MAX_LIVING_ROYALS = 20;
 /** Semaines entre deux naissances d'un même couple. */
 const BIRTH_GAP = 14;
 const FERTILE = { from: 18, to: 43 };
@@ -100,8 +100,11 @@ export function canHaveChild(dynasty: Dynasty, person: Character, week: number):
   return everyone(dynasty).filter((relative) => relative.royal && isAlive(relative)).length < MAX_LIVING_ROYALS;
 }
 
+/** Chance hebdomadaire de base ; le foyer, les âges et le lien du couple la multiplient. */
+export const birthChance = (isReigning: boolean, firstborn: boolean): number => (isReigning ? (firstborn ? 0.075 : 0.035) : 0.016);
+
 /** Naissances de la semaine, dans le couple régnant et chez ses proches. */
-export function welcomeChildren(dynasty: Dynasty, seed: string, week: number): Dynasty {
+export function welcomeChildren(dynasty: Dynasty, seed: string, week: number, share: (person: Character) => number = () => 1): Dynasty {
   let next = dynasty;
   const ruler = rulerOf(dynasty);
   for (const parent of everyone(dynasty)) {
@@ -112,7 +115,7 @@ export function welcomeChildren(dynasty: Dynasty, seed: string, week: number): D
     const isReigning = parent.id === ruler.id;
     const random = dynastyRandom(seed, `birth-${week}-${parent.id}`);
     const firstborn = childrenOf(next, parent.id).length === 0;
-    if (!random.chance(isReigning ? (firstborn ? 0.075 : 0.035) + partner.opinion / 5_000 : 0.014)) continue;
+    if (!random.chance(birthChance(isReigning, firstborn) * share(parent))) continue;
     const [child, counted] = createChild(next, random, week, parent, partner, ancestralName(next, random));
     next = record(addCharacters(counted, child), week, "birth", isReigning ? 3 : 2, [child.id, parent.id, partner.id]);
     if (isReigning) next = changeStanding(gainExperience(next, EXPERIENCE.birth, week), { legitimacy: firstborn ? 5 : 1, prestige: 2 });

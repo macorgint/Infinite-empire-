@@ -1,9 +1,10 @@
 import type { Character, CharacterId, SuccessionLaw } from "./dynasty";
 import type { KingdomId } from "./geopolitics";
+import type { HouseHolding, TermId, TieKind } from "./lineage";
 import type { ResourceAmounts } from "./resources";
 
 export type HouseId = string;
-export type HouseKind = "royal" | "noble" | "political" | "merchant" | "military" | "religious";
+export type HouseKind = "royal" | "noble" | "political" | "merchant" | "military" | "religious" | "provincial" | "scholarly" | "rising";
 
 /** Ce qu'une maison veut obtenir du trône. Chaque souhait se vérifie dans la partie elle-même. */
 export type WishId = "courtSeat" | "union" | "governorship" | "command" | "scholar" | "journey" | "caravan";
@@ -13,7 +14,7 @@ export interface HouseWish {
   until: number;
 }
 
-export type HouseRecordKind = "founded" | "head" | "birth" | "death" | "marriage" | "wishMet" | "wishLost" | "plot" | "privilege" | "punished" | "feud" | "peace";
+export type HouseRecordKind = "founded" | "head" | "birth" | "death" | "marriage" | "wishMet" | "wishLost" | "plot" | "privilege" | "punished" | "feud" | "peace" | "landed" | "landless" | "risen" | "fallen";
 export interface HouseRecord {
   week: number;
   kind: HouseRecordKind;
@@ -40,6 +41,10 @@ export interface House {
   relations: Readonly<Record<HouseId, number>>;
   wish: HouseWish | null;
   records: readonly HouseRecord[];
+  /** Provinces confiées à la maison. */
+  holdings?: readonly HouseHolding[];
+  /** Semaine où la maison s'est éteinte ou a perdu son rang. */
+  ended?: number | null;
 }
 
 /* ---------- Liens entre personnes ---------- */
@@ -47,7 +52,7 @@ export interface House {
 export type BondKind = "loving" | "affectionate" | "respectful" | "friendly" | "distant" | "jealous" | "suspicious" | "resentful" | "rivalrous" | "hostile";
 /** Ce qui s'est vraiment passé entre deux personnes. */
 export type BondReason =
-  | "childhood" | "quarrel" | "passedOver" | "rivalry" | "wedding" | "child" | "grief" | "favour" | "slight" | "journey" | "romance" | "reconciled" | "plot" | "guidance" | "succession";
+  | "childhood" | "quarrel" | "passedOver" | "rivalry" | "wedding" | "child" | "grief" | "favour" | "slight" | "journey" | "romance" | "reconciled" | "plot" | "guidance" | "succession" | "secret" | "friendship" | "promise";
 export interface BondMemory {
   reason: BondReason;
   points: number;
@@ -68,7 +73,7 @@ export interface Union {
 /* ---------- Éducation ---------- */
 
 export type LifeStage = "infant" | "child" | "adolescent" | "adult" | "elderly";
-export type EducationPath = "political" | "military" | "scientific" | "diplomatic" | "religious" | "economic" | "administrative";
+export type EducationPath = "political" | "military" | "scientific" | "diplomatic" | "religious" | "economic" | "administrative" | "courtly" | "traditional";
 export type EducationGrade = "poor" | "fair" | "good" | "brilliant";
 export interface Education {
   path: EducationPath;
@@ -96,6 +101,10 @@ export interface MarriageProposal {
   day: number;
   /** Jour de la réponse, ou de la fin de l'attente. */
   answerDay: number;
+  /** Ce que le trône promet en plus de la dot. */
+  terms?: readonly TermId[];
+  /** Vrai quand les deux promis se sont choisis. */
+  byHeart?: boolean;
 }
 
 /* ---------- Intrigues et affaires de famille ---------- */
@@ -116,7 +125,8 @@ export interface Plot {
   searched: number | null;
 }
 
-export type MatterKind = "siblingRivalry" | "coldMarriage" | "giftedChild" | "unsuitableLove" | "houseFeud" | "privilegeRequest" | "merchantPower" | "elderCounsel" | "disputedThrone" | "foreignClaim";
+export type MatterKind = "siblingRivalry" | "coldMarriage" | "giftedChild" | "unsuitableLove" | "houseFeud" | "privilegeRequest" | "merchantPower" | "elderCounsel" | "disputedThrone" | "foreignClaim"
+  | "secretRumour" | "secretChild" | "risingHouse" | "fallingHouse" | "brokenPromise" | "foreignCustoms" | "traditionalists" | "forbiddenFriend" | "comingOfAge" | "inheritanceQuarrel" | "ageOfChange" | "viceroyDemands" | "unionUnrest";
 /** Situation née de la famille réelle, qui attend une réponse jusqu'à `until`. */
 export interface FamilyMatter {
   id: string;
@@ -143,7 +153,12 @@ export interface MatterOutcome {
   prestige?: number;
   reputation?: number;
   relation?: number;
-  act?: "wed" | "tutor" | "claimLand";
+  /** Réputation de chaque personne citée. */
+  standing?: Readonly<Record<string, number>>;
+  /** Accueil de l'union entre les deux couronnes. */
+  acceptance?: number;
+  tie?: TieKind;
+  act?: "wed" | "tutor" | "claimLand" | "acknowledge" | "legitimise" | "deny" | "silence" | "raiseHouse" | "endHouse" | "saveHouse" | "keepVow" | "reveal" | "endAffair" | "journey";
 }
 
 /** Tout ce que les familles ajoutent à la dynastie. */

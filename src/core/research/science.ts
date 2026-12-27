@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { totalEffects } from "@/core/capital/effects";
 import { reignOf } from "@/core/dynasty/query";
 import { devotionOf } from "@/core/dynasty/effects";
@@ -51,7 +52,7 @@ export function scienceRate(campaign: Campaign, id: TechId | null): ScienceRate 
     { id: "insight" as const, amount: research.insight > 0 ? 25 : 0 },
     { id: "arrears" as const, amount: economy.streaks.gold > 0 ? -30 : 0 },
   ].filter(({ amount }) => amount !== 0);
-  const raw = points.reduce((sum, { amount }) => sum + amount, 0) * Math.max(0.2, 1 + percents.reduce((sum, { amount }) => sum + amount, 0) / 100);
+  const raw = points.reduce((sum, { amount }) => sum + amount, 0) * Math.max(0.2, 1 + percents.reduce((sum, { amount }) => sum + amount, 0) / 100) * rulesOf(campaign).research.pace;
   const most = id ? costOfTech(id) / leastDays(id) : Infinity;
   return { daily: Math.round(Math.min(raw, most) * 100) / 100, points, percents };
 }

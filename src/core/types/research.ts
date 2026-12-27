@@ -1,4 +1,5 @@
 import type { BuildingType } from "./capital";
+import type { AgeId } from "./ages";
 import type { WorkId } from "./civilization";
 import type { CharacterId } from "./dynasty";
 import type { Boons } from "./empire";
@@ -7,7 +8,7 @@ import type { UnitId } from "./geopolitics";
 import type { AdvancedGood, TransportId } from "./trade";
 
 export type TechBranch =
-  | "energy" | "materials" | "transport" | "agriculture" | "military" | "arms" | "armoured" | "medicine" | "computing" | "archaeology" | "architecture" | "space";
+  | "energy" | "materials" | "transport" | "agriculture" | "military" | "arms" | "armoured" | "medicine" | "computing" | "archaeology" | "architecture" | "space" | "heritage";
 
 export type TechId =
   | "solarCollection" | "crystalCells" | "atmosphericEnergy" | "powerGrid" | "crystalConversion" | "experimentalReactors"
@@ -28,7 +29,8 @@ export type TechId =
   | "crystalResonance" | "lostNepharianEngineering" | "precursorTechnology"
   | "desertAgriculture" | "summCultivation" | "summYieldOptimization"
   | "advancedStorage" | "crystalSummInteraction" | "summatProcessing" | "industrialRefining" | "qualityControl" | "commercialDistribution"
-  | "orbitalObservation" | "longRangeExploration" | "deepSpaceSignals" | "orbitalInfrastructure";
+  | "orbitalObservation" | "longRangeExploration" | "deepSpaceSignals" | "orbitalInfrastructure"
+  | "genealogicalArchives" | "monumentalGeometry" | "provincialCodes" | "openScholarship" | "harmonicPlanning" | "crystalHarmony";
 
 export type TechTier = 1 | 2 | 3 | 4 | 5;
 
@@ -57,6 +59,8 @@ export interface Technology {
   requires: readonly TechId[];
   /** Mystère qu'il faut avoir étudié sur place : aucun laboratoire ne le remplace. */
   mystery: MysteryId | null;
+  /** Âge de Nephar avant lequel personne n'y songe. */
+  age: AgeId | null;
   boons: Boons;
   unlocks: readonly TechUnlock[];
 }

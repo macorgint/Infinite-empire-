@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import type { Campaign, MarketState, TradeGood } from "@/core/types";
 import { receive, spend } from "./inventory";
 import { HISTORY_LENGTH, MAX_PRESSURE, PRESSURE_AT_LIMIT, quote, type Quote } from "./marketPrices";
@@ -92,7 +93,7 @@ export function reopenMarket(campaign: Campaign): Campaign {
       ...campaign.economy,
       market: {
         ...market,
-        pressure: perGood((good) => Math.round(market.pressure[good] * PRESSURE_MEMORY * 1_000) / 1_000),
+        pressure: perGood((good) => Math.round(market.pressure[good] * PRESSURE_MEMORY * rulesOf(campaign).economy.marketMemory * 1_000) / 1_000),
         traded: perGood(() => ({ bought: 0, sold: 0 })),
       },
     },

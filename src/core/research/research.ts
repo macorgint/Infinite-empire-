@@ -1,23 +1,25 @@
+import { hasReachedAge } from "@/core/ages/state";
 import { availablePeople, dutyOf } from "@/core/empire/duties";
 import { isAlive } from "@/core/dynasty/query";
 import { editHouse, houseOfPerson } from "@/core/families/houses";
 import { hasReached } from "@/core/exploration/mysteries";
 import { note } from "@/core/journal";
-import type { Campaign, Character, CharacterId, Funding, MysteryId, Research, TechId } from "@/core/types";
+import type { AgeId, Campaign, Character, CharacterId, Funding, MysteryId, Research, TechId } from "@/core/types";
 import { gainInsight } from "./insight";
 import { knows } from "./effects";
 import { scienceRate, teamSlots } from "./science";
 import { TECHNOLOGIES, costOfTech, technology } from "./technologies";
 
 export type TechStatus = "done" | "active" | "available" | "locked";
-export type TechRefusal = { reason: "known" } | { reason: "techs"; missing: readonly TechId[] } | { reason: "mystery"; mystery: MysteryId };
+export type TechRefusal = { reason: "known" } | { reason: "techs"; missing: readonly TechId[] } | { reason: "mystery"; mystery: MysteryId } | { reason: "age"; age: AgeId };
 
 const isStudied = ({ exploration }: Pick<Campaign, "exploration">, id: MysteryId): boolean => exploration.mysteries.some((mystery) => mystery.id === id && hasReached(mystery, "investigated"));
 
 /** Ce qui manque pour commencer une technique ; `planned` compte comme déjà acquis. */
 export function checkTech(campaign: Campaign, id: TechId, planned: readonly TechId[] = []): TechRefusal | null {
-  const { requires, mystery } = technology(id);
+  const { requires, mystery, age } = technology(id);
   if (knows(campaign.research, id)) return { reason: "known" };
+  if (age && !hasReachedAge(campaign, age)) return { reason: "age", age };
   const missing = requires.filter((required) => !knows(campaign.research, required) && !planned.includes(required));
   if (missing.length > 0) return { reason: "techs", missing };
   return mystery && !isStudied(campaign, mystery) ? { reason: "mystery", mystery } : null;
@@ -46,8 +48,10 @@ export function queueResearch(campaign: Campaign, id: TechId): { ok: true; campa
   const { current, queue } = campaign.research;
   if (queue.includes(id)) return { ok: true, campaign: withResearch(campaign, { queue: soundQueue(campaign, queue.filter((other) => other !== id)) }) };
   const path = pathTo(campaign, id);
+  const early = path.map((step) => technology(step).age).find((age) => age !== null && !hasReachedAge(campaign, age));
   const blocked = path.map((step) => technology(step).mystery).find((mystery) => mystery !== null && !isStudied(campaign, mystery));
   if (path.length === 0) return { ok: false, refusal: { reason: "known" } };
+  if (early) return { ok: false, refusal: { reason: "age", age: early } };
   if (blocked) return { ok: false, refusal: { reason: "mystery", mystery: blocked } };
   const wanted = [...queue, ...path.filter((step) => step !== current && !queue.includes(step))];
   if (current === null) return { ok: true, campaign: withResearch(campaign, { current: wanted[0]!, queue: wanted.slice(1, QUEUE_LIMIT + 1) }) };

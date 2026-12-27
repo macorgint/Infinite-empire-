@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { buildingDefinition } from "@/core/capital/buildings";
 import { salariesOf } from "@/core/dynasty/effects";
 import type { LedgerLine, LineGroup, TaxPolicy, WeekBook } from "@/core/types";
@@ -36,7 +37,7 @@ export function treasuryLines(context: EconomyContext): LedgerLine[] {
 
   const upkeep = new LineBook("gold");
   for (const [type, level] of levels) upkeep.add(type, "maintenance", -buildingDefinition(type).upkeep * level);
-  const thrift = [...modifiers.map(({ id, effects: { upkeep: percent } }) => [id, percent] as const), ...crownPercents(context, "upkeep")];
+  const thrift = [...modifiers.map(({ id, effects: { upkeep: percent } }) => [id, percent] as const), ["difficulty", rulesOf(campaign).economy.upkeep] as const, ...crownPercents(context, "upkeep")];
   upkeep.scale(thrift, "maintenance");
 
   const other = new LineBook("gold")

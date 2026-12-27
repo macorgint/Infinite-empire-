@@ -10,7 +10,7 @@ import type { Campaign, KingdomId } from "@/core/types";
 import { createWorldIndex } from "@/core/world";
 import { MAP_MODES, createMapPlan } from "@/game/map/mapPlan";
 import { t } from "@/i18n";
-import { describeEntry } from "@/i18n/describeDynasty";
+import { describeEntry } from "@/i18n/describeAnnals";
 import { describeAdvice, describeNews, describeOffer, describeRealmChoice, describeRealmEvent, describeTermFor, describeTreaty, sovereignName, unitRequirements } from "@/i18n/describeRealm";
 import { describeStateAct, describeStateRefusal } from "@/i18n/describeStateActs";
 import { isMinor, reduceCampaign, type CampaignState } from "./campaignReducer";
@@ -156,7 +156,7 @@ describe("textes", () => {
     }
     const last = [weeks[129]!, weeks[259]!];
     for (const campaign of last) {
-      for (const entry of campaign.dynasty.chronicle) readable(describeEntry(campaign.dynasty, entry).title, entry.kind);
+      for (const entry of campaign.dynasty.chronicle) readable(describeEntry(campaign, entry).title, entry.kind);
       for (const treaty of campaign.realm.treaties.filter(({ parties }) => parties.includes(ME))) for (const text of Object.values(describeTreaty(campaign.realm, treaty, ME))) readable(text, treaty.kind);
       for (const { id } of foreignKingdoms(campaign.realm)) readable(sovereignName(campaign, id));
     }
@@ -238,7 +238,7 @@ describe("anciennes sauvegardes", () => {
     expect(raised.economy.history).toEqual(economy.history);
     expect(raised.realm.week).toBe(40);
     expect(Object.values(raised.realm.lands).filter(({ ownerId }) => ownerId === ME).map(({ id }) => id)).toEqual([SEAT]);
-    expect(decodeCampaign(encodeCampaign(raised), world)).toEqual({ campaign: raised, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false });
+    expect(decodeCampaign(encodeCampaign(raised), world)).toEqual({ campaign: raised, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false, isEnlivened: false, isDeepened: false });
     let next = raised;
     for (let week = 0; week < 20; week++) next = advanceWeek(ignoring(next)).campaign;
     expect(next.realm.week).toBe(60);

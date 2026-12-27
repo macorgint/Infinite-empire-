@@ -6,6 +6,7 @@ import { STATUS_TONE } from "@/components/economy/statusTone";
 import { Icon } from "@/components/ui/Icon";
 import { isWaiting } from "@/core/campaign";
 import { t } from "@/i18n";
+import { counselTexts } from "@/i18n/counselTexts";
 import { stageTexts } from "@/i18n/stageTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
@@ -53,7 +54,7 @@ export function Affairs() {
 
 function AffairsPanel({ affairs, onClose }: { affairs: readonly Affair[]; onClose: () => void }) {
   const { campaign, status, endWeek, skipWeeks, restartGuides, act } = useCampaign();
-  const { showForecast, showBriefing, openEconomy } = useGameUi();
+  const { showForecast, showBriefing, openEconomy, showWindow } = useGameUi();
   const [goal] = useObjectives();
   const { week } = t.economy;
   const blocked = isWaiting(campaign);
@@ -82,6 +83,7 @@ function AffairsPanel({ affairs, onClose }: { affairs: readonly Affair[]; onClos
           <section key={level} data-level={level}><h3>{text[level]}</h3>{list}</section>
         );
       })}
+      <button type="button" className="text-button" aria-haspopup="dialog" onClick={leave(() => showWindow("advisorOpen", true))}>{counselTexts.more}</button>
       {goal && <ObjectiveMeter {...goal} />}
       <footer>
         <h3>{text.tools}</h3>
@@ -98,13 +100,12 @@ function AffairsPanel({ affairs, onClose }: { affairs: readonly Affair[]; onClos
 }
 
 function AffairList({ affairs, onOpen }: { affairs: readonly Affair[]; onOpen: () => void }) {
-  const { dismissDispatch } = useGameUi();
   return (
     <ul className="affair-list">
-      {affairs.map(({ id, icon, title, text: about, open }) => (
+      {affairs.map(({ id, icon, title, text: about, open, dismiss }) => (
         <li key={id}>
           <button type="button" className="affair-open" onClick={() => { onOpen(); open(); }}><Icon name={icon} size={20} /><span><strong>{title}</strong>{about}</span></button>
-          <button type="button" className="round-button" aria-label={t.dispatches.dismiss(title)} onClick={() => dismissDispatch(id)}><Icon name="close" size={16} /></button>
+          <button type="button" className="round-button" aria-label={t.dispatches.dismiss(title)} onClick={dismiss}><Icon name="close" size={16} /></button>
         </li>
       ))}
     </ul>

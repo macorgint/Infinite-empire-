@@ -1,3 +1,4 @@
+import { CAPITAL_NAME } from "@/core/world/capital";
 import { livingTextsFr } from "./fr/livingTexts";
 import { live, type Full } from "./language";
 import { aimTexts } from "./aimTexts";
@@ -48,9 +49,9 @@ const englishLivingTexts = {
     in: (days: number) => (days === 1 ? "tomorrow" : `in ${days} days`),
     kinds: upcoming,
     building: (name: string, level: number) => `${name}, level ${level}`,
-    expansion: (level: number) => `Memses reaches level ${level}`,
+    expansion: (level: number) => `${CAPITAL_NAME} reaches level ${level}`,
     army: (land: string) => `Your army reaches ${land}`,
-    expedition: (name: string) => `${name} returns to Memses`,
+    expedition: (name: string) => `${name} returns to ${CAPITAL_NAME}`,
     wedding: (name: string, partner: string) => `Answer about ${name} and ${partner}`,
     majority: (name: string) => `${name} becomes an adult`,
     season: (season: string) => `${season} begins`,

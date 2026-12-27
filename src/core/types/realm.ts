@@ -4,6 +4,7 @@ export type ViewId =
   | "provinces"
   | "economy"
   | "dynasty"
+  | "ages"
   | "exploration"
   | "technology"
   | "trade"

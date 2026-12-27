@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { buildingDefinition } from "@/core/capital/buildings";
 import type { BuildingType } from "@/core/types";
 import type { EconomyContext } from "./context";
@@ -27,8 +28,8 @@ export const farmWater = (context: EconomyContext) =>
 export const industryWater = (context: EconomyContext) => waterUsedBy(context, (type) => !FARMS.has(type));
 
 export const spoilage = ({ campaign, effects }: EconomyContext) =>
-  campaign.stocks.food * SPOILAGE * (1 - Math.min(75, effects.preservation) / 100);
+  campaign.stocks.food * SPOILAGE * rulesOf(campaign).economy.waste * (1 - Math.min(75, effects.preservation) / 100);
 
 /** Les bassins couverts protègent l'eau du soleil. */
 export const evaporation = ({ campaign, levels }: EconomyContext) =>
-  campaign.stocks.water * EVAPORATION * (1 - Math.min(75, (levels.get("reservoir") ?? 0) * 15) / 100);
+  campaign.stocks.water * EVAPORATION * rulesOf(campaign).economy.waste * (1 - Math.min(75, (levels.get("reservoir") ?? 0) * 15) / 100);

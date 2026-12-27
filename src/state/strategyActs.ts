@@ -6,9 +6,13 @@ import { finishLesson, restartLessons, seeHint, setLessons, welcome } from "@/co
 import {
   answerInvitation, banExports, demandConcession, endAccord, foundBloc, inviteToBloc, leaveBloc, liftBan, signAccord, type AccordRefusal, type BlocRefusal, type ConcessionId, type ConcessionRefusal,
 } from "@/core/statecraft";
-import type { AccordKind, BlocKind, Campaign, CityId, CovertMissionId, ExportBan, HintId, KingdomId, LessonId, PeopleId, StaffPriority } from "@/core/types";
+import { dismissCounsel, muteAdvisor, recallCounsel, setPace, type Counsel } from "@/core/advisor";
+import { beginCampaignAt } from "@/core/campaign";
+import { changeDifficulty } from "@/core/difficulty";
+import { answerTale } from "@/core/story";
+import type { AccordKind, AdvisorId, BlocKind, Campaign, CityId, CounselPace, CovertMissionId, DifficultyId, ExportBan, HintId, KingdomId, LessonId, PeopleId, ResourceAmounts, StaffPriority } from "@/core/types";
 
-/** Ordres de la version 12 : main-d'œuvre, blocs, accords de Summat, renseignement et accompagnement. */
+/** Ordres des versions 12 et 13 : main-d'œuvre, blocs, accords de Summat, renseignement, accompagnement, récits, Conseil et difficulté. */
 export type StrategyAct =
   | { kind: "staffPriority"; id: string; priority: StaffPriority | 0 }
   | { kind: "peopleFocus"; cityId: CityId; group: PeopleId | null }
@@ -32,18 +36,27 @@ export type StrategyAct =
   | { kind: "lessons"; on: boolean }
   | { kind: "restartLessons" }
   | { kind: "lessonDone"; id: LessonId }
-  | { kind: "hintSeen"; id: HintId };
+  | { kind: "hintSeen"; id: HintId }
+  | { kind: "answerTale"; id: string; choice: string }
+  | { kind: "dismissCounsel"; counsel: Counsel }
+  | { kind: "recallCounsel"; key: string }
+  | { kind: "muteAdvisor"; id: AdvisorId; muted: boolean }
+  | { kind: "counselPace"; pace: CounselPace }
+  /** Niveau choisi avant le premier jour. */
+  | { kind: "beginAt"; difficulty: DifficultyId }
+  | { kind: "difficulty"; to: DifficultyId };
 
 export type StrategyRefusal =
   | { reason: "strategy"; area: "bloc"; refusal: BlocRefusal }
   | { reason: "strategy"; area: "accord"; refusal: AccordRefusal }
+  | { reason: "strategy"; area: "tale"; refusal: { reason: "resources"; missing: ResourceAmounts } }
   | { reason: "strategy"; area: "concession"; refusal: ConcessionRefusal }
   | { reason: "strategy"; area: "agent"; refusal: AgentRefusal | MissionRefusal };
 type StrategyResult = { ok: true; campaign: Campaign } | { ok: false; refusal: StrategyRefusal };
 
 const KINDS: readonly string[] = [
   "staffPriority", "peopleFocus", "foundBloc", "inviteBloc", "answerBloc", "leaveBloc", "signAccord", "endAccord", "banExports", "liftBan", "concession", "recruitAgent", "postAgent", "dismissAgent", "startMission", "abortMission",
-  "answerCrisis", "answerForeignPlot", "welcome", "lessons", "restartLessons", "lessonDone", "hintSeen",
+  "answerCrisis", "answerForeignPlot", "welcome", "lessons", "restartLessons", "lessonDone", "hintSeen", "answerTale", "dismissCounsel", "recallCounsel", "muteAdvisor", "counselPace", "beginAt", "difficulty",
 ] satisfies StrategyAct["kind"][];
 export const isStrategy = (act: { kind: string }): act is StrategyAct => KINDS.includes(act.kind);
 
@@ -76,5 +89,12 @@ export function performStrategy(campaign: Campaign, act: StrategyAct): StrategyR
     case "restartLessons": return done(restartLessons(campaign));
     case "lessonDone": return done(finishLesson(campaign, act.id));
     case "hintSeen": return done(seeHint(campaign, act.id));
+    case "answerTale": return told("tale", answerTale(campaign, act.id, act.choice));
+    case "dismissCounsel": return done(dismissCounsel(campaign, act.counsel));
+    case "recallCounsel": return done(recallCounsel(campaign, act.key));
+    case "muteAdvisor": return done(muteAdvisor(campaign, act.id, act.muted));
+    case "counselPace": return done(setPace(campaign, act.pace));
+    case "beginAt": return done(beginCampaignAt(campaign, act.difficulty));
+    case "difficulty": return done(changeDifficulty(campaign, act.to));
   }
 }

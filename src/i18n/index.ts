@@ -31,7 +31,7 @@ export const formatPace = signedTenth;
 /** Mesure au dixième, sans signe. */
 export const formatTenth = tenth;
 
-/** Quantité d'une ressource : les cristaux se comptent au dixième. */
+/** Quantité d'une ressource : le crystal se compte au dixième. */
 export const formatAmount = (id: ResourceId, value: number) => (DECIMALS[id] > 0 ? tenth : integer)(value);
 export const formatChange = (id: ResourceId, value: number) => (DECIMALS[id] > 0 ? signedTenth : signed)(value);
 

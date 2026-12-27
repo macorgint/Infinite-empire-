@@ -1,5 +1,6 @@
 import type { TileLayers, World } from "@/core/types";
 import { fromBase64, toBase64 } from "./base64";
+import { renameCapital } from "./capital";
 import { TILE_COUNT } from "./hex";
 import { NO_PROVINCE } from "./terrainTypes";
 import { hashText } from "./random";
@@ -28,8 +29,9 @@ export function encodeWorld(world: World): WorldDocument {
  * Un monde d'avant les cases hexagonales garde sa géographie : ses cases en sont déduites.
  */
 export function decodeWorld(document: WorldDocument | LegacyWorldDocument): World {
-  if ("layers" in document) return upgradeWorld(document);
-  const { format, tiles, ...rest } = document;
+  if ("layers" in document) return withCapitalName(upgradeWorld(document));
+  const { format, tiles, ...saved } = document;
+  const rest = withCapitalName(saved);
   if (format !== WORLD_FORMAT) throw new Error(`Format de monde inconnu : ${format}`);
   const decoded = Object.fromEntries(
     LAYERS.map((name) => {
@@ -43,6 +45,13 @@ export function decodeWorld(document: WorldDocument | LegacyWorldDocument): Worl
   if (decoded.region.some((region) => region >= rest.regions.length)) throw new Error("Une case renvoie à une région inconnue");
   if (decoded.province.some((province) => province !== NO_PROVINCE && province >= rest.provinces.length)) throw new Error("Une case renvoie à une province inconnue");
   return { ...rest, tiles: decoded };
+}
+
+/** La capitale d'un monde sauvegardé prend son nom d'aujourd'hui ; les cases n'ont rien à y changer. */
+function withCapitalName<T extends object>(saved: T): T {
+  const { tiles, ...rest } = saved as T & { tiles?: unknown };
+  const renamed = JSON.parse(renameCapital(JSON.stringify(rest))) as T;
+  return tiles === undefined ? renamed : { ...renamed, tiles };
 }
 
 /** Range les clés : une base `jsonb` ne garde pas leur ordre, qui ne doit donc rien changer. */

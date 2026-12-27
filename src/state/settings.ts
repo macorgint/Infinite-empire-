@@ -15,10 +15,12 @@ export interface Settings {
   motion: boolean;
   /** Conseils affichés la première fois que le joueur rencontre un système. */
   hints: boolean;
-  /** Panneau des prochains objectifs, sur la carte. */
+  /** Panneau du Conseil impérial, sur la carte. */
   aims: boolean;
+  /** Panneau du Conseil déplié. */
+  advisorOpen: boolean;
 }
-export const DEFAULT_SETTINGS: Settings = { quality: "standard", motion: true, hints: true, aims: true };
+export const DEFAULT_SETTINGS: Settings = { quality: "standard", motion: true, hints: true, aims: true, advisorOpen: true };
 const KEY = "infinite-empire.settings";
 
 let settings: Settings = DEFAULT_SETTINGS;
@@ -29,8 +31,8 @@ export const subscribeSettings = (listener: () => void): (() => void) => { liste
 /** Garde ce qui est compris, et remplace le reste par le réglage d'origine. */
 export function readSettings(value: unknown): Settings {
   const told = (typeof value === "object" && value !== null ? value : {}) as Partial<Record<keyof Settings, unknown>>;
-  const flag = (id: "motion" | "hints" | "aims") => (typeof told[id] === "boolean" ? (told[id] as boolean) : DEFAULT_SETTINGS[id]);
-  return { quality: told.quality === "light" || told.quality === "high" ? told.quality : "standard", motion: flag("motion"), hints: flag("hints"), aims: flag("aims") };
+  const flag = (id: "motion" | "hints" | "aims" | "advisorOpen") => (typeof told[id] === "boolean" ? (told[id] as boolean) : DEFAULT_SETTINGS[id]);
+  return { quality: told.quality === "light" || told.quality === "high" ? told.quality : "standard", motion: flag("motion"), hints: flag("hints"), aims: flag("aims"), advisorOpen: flag("advisorOpen") };
 }
 export function changeSettings(change: Partial<Settings>): void {
   settings = { ...settings, ...change };

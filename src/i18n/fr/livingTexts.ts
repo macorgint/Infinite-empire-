@@ -1,3 +1,4 @@
+import { CAPITAL_NAME } from "@/core/world/capital";
 import type { LivingTexts } from "../livingTexts";
 import { explorationTextsFr } from "./explorationTexts";
 import { familyTextsFr } from "./familyTexts";
@@ -12,7 +13,7 @@ export const livingTextsFr: LivingTexts = {
     label: "Temps", play: "Laisser filer le temps", pause: "Mettre en pause", paused: "En pause", waiting: "Attend votre réponse", speed: "Vitesse", speeds: { slow: "Lente", normal: "Normale", fast: "Rapide", veryFast: "Très rapide" }, pace: (seconds) => `un jour toutes les ${seconds} s`,
     date: (day, season) => `Jour ${day}, ${season}`, subdate: (year, week) => `An ${year}, semaine ${week}`, upcoming: "Ce qui vient", close: "Fermer", nothing: "Rien n'est encore prévu. Lancez des travaux, envoyez une armée ou une expédition.", in: (days) => (days === 1 ? "demain" : `dans ${days} jours`),
     kinds: { building: "Chantier", expansion: "Capitale", army: "Armée", majority: "Majorité", season: "Nouvelle saison", expedition: "Expédition", tech: "Recherche", caravan: "Caravane", contract: "Contrat", smuggling: "Clandestin", wedding: "Mariage", route: "Route commerciale", council: "Conseil des Trônes" },
-    building: (name, level) => `${name}, niveau ${level}`, expansion: (level) => `Memses atteint le niveau ${level}`, army: (land) => `Votre armée atteint ${land}`, expedition: (name) => `${name} rentre à Memses`, wedding: (name, partner) => `Réponse au sujet de ${name} et ${partner}`, majority: (name) => `${name} devient adulte`,
+    building: (name, level) => `${name}, niveau ${level}`, expansion: (level) => `${CAPITAL_NAME} atteint le niveau ${level}`, army: (land) => `Votre armée atteint ${land}`, expedition: (name) => `${name} rentre à ${CAPITAL_NAME}`, wedding: (name, partner) => `Réponse au sujet de ${name} et ${partner}`, majority: (name) => `${name} devient adulte`,
     season: (season) => `Nouvelle saison : ${season}`, council: (kingdom) => `Le Conseil vote sur ${kingdom}`, route: (town) => `La route de ${town} est prête`, alarm: "Mettre en pause à l'arrivée d'une nouvelle grave",
     help: "Le temps s'arrête quand vous mettez en pause, quand une question attend votre réponse, et quand vous quittez ou masquez cette page. Rien ne se passe en votre absence, car un navigateur ne sait pas mesurer une absence de façon sûre. Raccourcis : espace pour la pause, 1 à 4 pour la vitesse.",
   },

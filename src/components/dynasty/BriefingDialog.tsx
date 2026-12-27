@@ -2,15 +2,16 @@
 
 import { useEffect } from "react";
 import { ObjectiveMeter, useObjectives } from "@/components/economy/ObjectiveList";
+import { useCounsel } from "@/components/advisor/useCounsel";
 import { Icon } from "@/components/ui/Icon";
 import { createBriefing } from "@/core/dynasty";
-import { listAdvice, recentNews } from "@/core/realm";
+import { recentNews } from "@/core/realm";
 import { t } from "@/i18n";
-import { describeAlert } from "@/i18n/describeEconomy";
-import { describeEntry, describeMatter, describeSeason, nameOf } from "@/i18n/describeDynasty";
-import { describeAdvice, describeNews } from "@/i18n/describeRealm";
+import { counselTexts } from "@/i18n/counselTexts";
+import { describeEntry } from "@/i18n/describeAnnals";
+import { describeSeason, nameOf } from "@/i18n/describeDynasty";
+import { describeNews } from "@/i18n/describeRealm";
 import { returnsAfterAbsence, saveVisit } from "@/services/visitStorage";
-import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { CourtScene } from "./CourtScene";
 import { Dialog } from "./Dialog";
@@ -46,7 +47,8 @@ interface Line {
   key: string;
   topic: string;
   title: string;
-  text?: string;
+  text: string;
+  go: string;
   urgent: boolean;
   open: () => void;
 }
@@ -54,9 +56,9 @@ interface Line {
 function Lines({ lines }: { lines: readonly Line[] }) {
   return (
     <ul className="matters">
-      {lines.map(({ key, topic, title, text: about, urgent, open }) => (
+      {lines.map(({ key, topic, title, text: about, go, urgent, open }) => (
         <li key={key} data-urgent={urgent}>
-          <button type="button" onClick={open}><strong>{title}</strong><span><b className="topic">{topic}.</b> {about}</span><em>{text.go}</em></button>
+          <button type="button" onClick={open}><strong>{title}</strong><span><b className="topic">{topic}.</b> {about}</span><em>{go}</em></button>
         </li>
       ))}
     </ul>
@@ -66,24 +68,19 @@ function Lines({ lines }: { lines: readonly Line[] }) {
 /** Le rapport impérial : l'urgent d'abord, puis les occasions et les nouvelles. */
 function Briefing({ onClose }: { onClose: () => void }) {
   const { campaign, dynasty, ruler } = useDynasty();
-  const { alerts } = useCampaign();
-  const { openDynasty, openEconomy, follow } = useGameUi();
   const [goal] = useObjectives();
-  const { matters, news } = createBriefing(campaign);
-  const { adviceTopics, briefing: labels } = t.realm;
-  const advice = listAdvice(campaign).map((entry): Line & { isIdea: boolean } => ({
-    key: [entry.id, entry.kingdomId, entry.landId, entry.factionId, entry.armyId].join("-"), topic: adviceTopics[entry.topic], ...describeAdvice(campaign, entry), urgent: entry.urgency === 3,
-    isIdea: entry.urgency === 1, open: () => follow(entry.target),
+  const { news } = createBriefing(campaign);
+  const { briefing: labels } = t.realm;
+  // Le rapport répète ce que dit le Conseil impérial : une seule liste, un seul avis.
+  const counsel = useCounsel().map((line): Line & { isIdea: boolean } => ({
+    key: line.key, topic: counselTexts.advisors[line.advisor].name, title: line.title, text: line.text || line.why, go: line.go, urgent: line.severity === "urgent", isIdea: line.severity === "opportunity" || line.severity === "development",
+    open: () => { onClose(); line.open(); },
   }));
-  const urgent: readonly Line[] = [
-    ...alerts.filter(({ severity }) => severity !== "notice").map((alert): Line => ({ key: alert.id + (alert.resource ?? ""), topic: adviceTopics.economy, title: describeAlert(alert), urgent: alert.severity === "critical", open: () => { onClose(); openEconomy("overview"); } })),
-    ...matters.map((matter): Line => ({ key: matter.key, topic: t.views.dynasty.label, ...describeMatter(dynasty, matter), urgent: matter.urgent, open: () => openDynasty(matter.tab) })),
-    ...advice.filter(({ isIdea }) => !isIdea),
-  ].toSorted((a, b) => Number(b.urgent) - Number(a.urgent));
-  const ideas = advice.filter(({ isIdea }) => isIdea);
+  const urgent = counsel.filter(({ isIdea }) => !isIdea);
+  const ideas = counsel.filter(({ isIdea }) => isIdea);
   const events = [
     ...recentNews(campaign, 18, 8).map((item) => ({ key: item.id, week: item.week, title: describeNews(campaign, item) })),
-    ...news.map((entry) => ({ key: entry.id, week: entry.week, title: describeEntry(dynasty, entry).title })),
+    ...news.map((entry) => ({ key: entry.id, week: entry.week, title: describeEntry(campaign, entry).title })),
   ].toSorted((a, b) => b.week - a.week);
   return (
     <Dialog className="briefing" labelledBy="briefing-title" onClose={onClose}>

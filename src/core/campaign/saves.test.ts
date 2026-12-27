@@ -3,6 +3,7 @@ import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { ME, SEEDS, world, worlds } from "@/core/realm/fixtures";
 import { routeStatus } from "@/core/trade";
+import { renameCapital } from "@/core/world/capital";
 import type { Campaign, Character } from "@/core/types";
 import { advanceWeek, decodeCampaign, encodeCampaign, startCampaign } from ".";
 import { playWeek, STRATEGIES } from "./bots";
@@ -16,7 +17,7 @@ describe("vraies sauvegardes de la version 9", () => {
   for (const name of ["v9-commercial", "v9-expansionist"]) {
     it(`${name} s'ouvre sans rien perdre, puis continue`, () => {
       const text = read(name);
-      const old = JSON.parse(text) as Campaign;
+      const old = JSON.parse(renameCapital(text)) as Campaign;
       const { campaign, isEnlarged, isUpgraded, isAwakened } = decodeCampaign(text, world);
       expect([isEnlarged, isUpgraded, isAwakened]).toEqual([true, false, false]);
       for (const key of ["day", "stocks", "capital", "worldSeed", "aims", "journal"] as const) expect(campaign[key]).toEqual(old[key]);
@@ -49,12 +50,13 @@ describe("vraies sauvegardes des versions 10 et 11", () => {
   for (const name of ["v10-commercial", "v10-scientific", "v11-commercial", "v11-expansionist"]) {
     it(`${name} garde tout, reçoit ses métiers et continue`, () => {
       const text = read(name);
-      const old = JSON.parse(text) as Campaign;
+      const old = JSON.parse(renameCapital(text)) as Campaign;
       const { campaign, isModernised } = decodeCampaign(text, world);
       expect(isModernised).toBe(true);
       for (const key of ["day", "stocks", "capital", "worldSeed", "journal"] as const) expect(campaign[key]).toEqual(old[key]);
       expect(campaign.research.done).toEqual(old.research.done);
-      expect(Object.keys(campaign.dynasty.characters)).toEqual(Object.keys(old.dynasty.characters));
+      // Personne ne disparaît ; deux maisons nouvelles arrivent avec les leurs.
+      expect(Object.keys(campaign.dynasty.characters)).toEqual(expect.arrayContaining(Object.keys(old.dynasty.characters)));
       expect(campaign.trade.routes.map(({ id }) => id)).toEqual(old.trade.routes.map(({ id }) => id));
       if (name.startsWith("v11")) {
         const city = ({ cities }: Campaign) => cities.list.map(({ id, name: called, homes }) => ({ id, called, homes }));
@@ -73,6 +75,70 @@ describe("vraies sauvegardes des versions 10 et 11", () => {
       expect(again.campaign).toEqual(campaign);
       let next = campaign;
       for (let week = 0; week < 4; week++) next = advanceWeek(next).campaign;
+      expect(decodeCampaign(encodeCampaign(next), world).campaign).toEqual(next);
+    });
+  }
+});
+
+describe("vraies sauvegardes de la version 12", () => {
+  for (const name of ["v12-aggressive", "v12-diplomatic"]) {
+    it(`${name} garde tout, continue en Prince et reçoit récits, annales et Conseil`, () => {
+      const text = read(name);
+      const old = JSON.parse(renameCapital(text)) as Campaign;
+      const { campaign, isEnlivened, isModernised } = decodeCampaign(text, world);
+      expect([isEnlivened, isModernised]).toEqual([true, false]);
+      // Les ouvrages s'écrivent sans leurs valeurs ordinaires ; tout le reste revient mot pour mot.
+      const { cities, ...same } = Object.fromEntries(Object.entries(old).filter(([key]) => key !== "format")) as unknown as Campaign;
+      const { dynasty, families, ...untouched } = same;
+      for (const [key, value] of Object.entries(untouched)) expect(campaign[key as keyof Campaign], key).toEqual(value);
+      // Les gens, les règnes et les maisons d'hier restent mot pour mot ; seules s'ajoutent les maisons de province et de savants.
+      expect(campaign.dynasty.characters).toMatchObject(dynasty.characters);
+      for (const key of ["house", "reigns", "court", "heirId", "chronicle"] as const) expect(campaign.dynasty[key], key).toEqual(dynasty[key]);
+      expect(campaign.families.houses).toMatchObject(families.houses);
+      expect(Object.keys(campaign.families.houses)).toHaveLength(Object.keys(families.houses).length + 2);
+      expect(campaign.cities).toMatchObject(cities);
+      expect(campaign.difficulty).toEqual({ id: "prince", changes: [] });
+      expect(campaign.story).toMatchObject({ tales: [], event: null });
+      expect(campaign.counsel).toMatchObject({ muted: [], records: [] });
+      const again = decodeCampaign(encodeCampaign(campaign), world);
+      expect(again).toMatchObject({ isEnlivened: false });
+      expect(again.campaign).toEqual(campaign);
+      // L'historien commence aujourd'hui : il n'invente rien d'hier, et l'histoire déjà écrite reste.
+      let next = campaign;
+      for (let week = 0; week < 12; week++) next = playWeek(next, STRATEGIES[4]!, "diplomatic").campaign;
+      expect(next.dynasty.chronicle.slice(0, old.dynasty.chronicle.length)).toEqual(old.dynasty.chronicle);
+      for (const { week } of next.dynasty.chronicle.slice(old.dynasty.chronicle.length)) expect(week).toBeGreaterThanOrEqual(Math.floor(old.day / 10));
+      expect(next.counsel.records.length).toBeGreaterThan(0);
+      expect(decodeCampaign(encodeCampaign(next), world).campaign).toEqual(next);
+    });
+  }
+});
+
+describe("vraies sauvegardes de la version 13", () => {
+  for (const [name, difficulty] of [["v13-scientific", "prince"], ["v13-expansionist", "noble"]] as const) {
+    it(`${name} garde tout et reçoit ses Âges, ses vies et ses cours`, () => {
+      const text = read(name);
+      const old = JSON.parse(renameCapital(text)) as Campaign;
+      const { campaign, isDeepened, isEnlivened, isMended } = decodeCampaign(text, world);
+      expect([isDeepened, isEnlivened, isMended]).toEqual([true, false, false]);
+      const { dynasty, families, cities, ...untouched } = Object.fromEntries(Object.entries(old).filter(([key]) => key !== "format")) as unknown as Campaign;
+      for (const [key, value] of Object.entries(untouched)) expect(campaign[key as keyof Campaign], key).toEqual(value);
+      expect(campaign.dynasty.characters).toMatchObject(dynasty.characters);
+      for (const key of ["house", "reigns", "court", "heirId", "law"] as const) expect(campaign.dynasty[key], key).toEqual(dynasty[key]);
+      // La chronique et les ouvrages s'écrivent sans leurs valeurs ordinaires.
+      expect(campaign.dynasty.chronicle).toMatchObject(dynasty.chronicle);
+      expect(campaign.families.houses).toMatchObject(families.houses);
+      expect(campaign.cities).toMatchObject(cities);
+      expect(campaign.difficulty.id).toBe(difficulty);
+      // Les âges passés se lisent dans ce que l'empire est devenu ; chaque trône étranger a sa famille.
+      expect(campaign.ages.log.length).toBeGreaterThanOrEqual(1);
+      for (const { id, fallenWeek } of Object.values(campaign.realm.kingdoms)) if (id !== campaign.realm.playerId && fallenWeek === null) expect(campaign.lineage.courts[id]!.royals.length, id).toBeGreaterThan(0);
+      const again = decodeCampaign(encodeCampaign(campaign), world);
+      expect(again.isDeepened).toBe(false);
+      expect(again.campaign).toEqual(campaign);
+      let next = campaign;
+      for (let week = 0; week < 12; week++) next = playWeek(next, STRATEGIES[4]!, "home").campaign;
+      expect(next.dynasty.chronicle.slice(0, old.dynasty.chronicle.length)).toEqual(campaign.dynasty.chronicle);
       expect(decodeCampaign(encodeCampaign(next), world).campaign).toEqual(next);
     });
   }

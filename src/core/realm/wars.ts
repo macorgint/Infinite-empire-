@@ -1,7 +1,7 @@
 import { reignOf } from "@/core/dynasty/query";
 import { record, withDynasty } from "@/core/dynasty/edit";
 import { addDeeds, changeStanding } from "@/core/dynasty/standing";
-import type { Campaign, KingdomId, Land, ProvinceId, Realm, ResourceAmounts, Treaty, War, WarObjective, WarToll } from "@/core/types";
+import type { Campaign, ChronicleSubject, KingdomId, Land, ProvinceId, Realm, ResourceAmounts, Treaty, War, WarObjective, WarToll } from "@/core/types";
 import { missingOf, pay } from "./accounts";
 import { editRealm, editWar, report, takeRealmId, withRealm } from "./edit";
 import { TEMPERS } from "./governments";
@@ -277,13 +277,16 @@ export function countLand(realm: Realm, warId: string, id: KingdomId): Realm {
 }
 
 /** Une victoire éclatante grandit le souverain ; une défaite l'entame. */
-export function honourBattle(campaign: Campaign, landName: string, enemy: string, isVictory: boolean, scale: number): Campaign {
+export function honourBattle(campaign: Campaign, landName: string, enemy: string, isVictory: boolean, scale: number, about: ChronicleSubject = {}): Campaign {
   const week = thisWeek(campaign);
   const change = isVictory ? { prestige: Math.round(2 + scale * 4), reputation: 1 } : { prestige: -1, reputation: -1 };
   let dynasty = changeStanding(campaign.dynasty, change);
   if (isVictory) dynasty = addDeeds(dynasty, { valor: 1 });
   // Les escarmouches ne laissent pas de trace dans l'histoire.
-  if (scale >= 0.5) dynasty = record(dynasty, week, isVictory ? "victory" : "defeat", 2, [], `${landName}|${enemy}`);
+  const [kind, detail] = [isVictory ? "victory" as const : "defeat" as const, `${landName}|${enemy}`];
+  // Deux combats au même endroit la même semaine ne font qu'une page.
+  const isTold = dynasty.chronicle.slice(-6).some((entry) => entry.week === week && entry.kind === kind && entry.detail === detail);
+  if (scale >= 0.5 && !isTold) dynasty = record(dynasty, week, kind, 2, [], detail, about);
   return withDynasty(campaign, dynasty);
 }
 

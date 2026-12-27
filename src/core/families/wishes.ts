@@ -41,7 +41,7 @@ function isPossible(campaign: Campaign, id: WishId): boolean {
 }
 
 const TASTES: Readonly<Record<Exclude<HouseKind, "royal">, readonly WishId[]>> = {
-  noble: ["union", "governorship", "courtSeat"], political: ["courtSeat", "governorship", "union"], merchant: ["caravan", "journey", "union"], military: ["command", "governorship", "journey"], religious: ["courtSeat", "scholar", "union"],
+  noble: ["union", "governorship", "courtSeat"], political: ["courtSeat", "governorship", "union"], merchant: ["caravan", "journey", "union"], military: ["command", "governorship", "journey"], religious: ["courtSeat", "scholar", "union"], provincial: ["governorship", "union", "command"], scholarly: ["scholar", "journey", "courtSeat"], rising: ["courtSeat", "command", "caravan"],
 };
 
 export function advanceWishes(campaign: Campaign): Campaign {

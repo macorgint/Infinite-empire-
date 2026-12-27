@@ -1,6 +1,7 @@
 import { developmentOf, networksOf, peopleIn, reportCity, structuresOf, type CityStructure, type DevelopmentStage, type NetworkId } from "@/core/cities";
+import { OUTDATED, ageRank, hasReachedAge } from "@/core/ages";
 import { cityById } from "@/core/cities";
-import type { Campaign, CityId, CultureId, DistrictId } from "@/core/types";
+import type { Campaign, CityId, CultureId, DistrictId, WorkId } from "@/core/types";
 
 /*
  * Plan de la maquette : où se dresse chaque bâtiment, combien de maisons, quels réseaux. Il ne contient que
@@ -19,7 +20,11 @@ export const CELL = 1.6;
 /** Les parcelles d'un quartier se remplissent du centre vers les bords. */
 const CELLS: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 
-export interface PlacedStructure extends CityStructure { u: number; v: number; size: number }
+export interface PlacedStructure extends CityStructure {
+  u: number; v: number; size: number;
+  /** Monument historique, ouvrage d'un âge passé, ou construction de son temps. */
+  era: "monument" | "dated" | "present";
+}
 export interface House { u: number; v: number; size: number; height: number; tone: number; isTower: boolean }
 export interface CityModelPlan {
   name: string;
@@ -31,6 +36,8 @@ export interface CityModelPlan {
   structures: readonly PlacedStructure[];
   houses: readonly House[];
   networks: Readonly<Record<NetworkId, number>>;
+  /** Rang de l'âge de ceux qui y règnent, de 1 à 7. */
+  age: number;
   /** Poids de chaque quartier : ses niveaux bâtis. */
   districts: Readonly<Record<DistrictId, number>>;
   /** Distance du centre au bord de la ville. */
@@ -49,10 +56,18 @@ export function planCityModel(campaign: Campaign, cityId: CityId): CityModelPlan
   const all = structuresOf(campaign, cityId);
   const { population } = reportCity(campaign, cityId);
   const isRising = city !== undefined && campaign.day < city.ready;
+  const { realm } = campaign;
+  const ownerId = city ? (realm.lands[city.landId]?.ownerId ?? realm.playerId) : realm.playerId;
+  const monuments = new Set(campaign.ages.monuments.map(({ ref }) => ref));
+  const eraOf = ({ id, type }: CityStructure): PlacedStructure["era"] => {
+    if (monuments.has(id)) return "monument";
+    const dated = OUTDATED[type as WorkId];
+    return ownerId === realm.playerId && dated && hasReachedAge(campaign, dated.from) ? "dated" : "present";
+  };
 
   const used = new Map<ZoneId, number>();
   const outlying: CityStructure[] = [];
-  const placed: PlacedStructure[] = [];
+  const placed: Omit<PlacedStructure, "era">[] = [];
   const spill: CityStructure[] = [];
   for (const structure of all) {
     if (structure.isOutlying) { outlying.push(structure); continue; }
@@ -73,13 +88,13 @@ export function planCityModel(campaign: Campaign, cityId: CityId): CityModelPlan
 
   const districts = Object.fromEntries(ZONE_IDS.filter((id) => id !== "gardens").map((id) => [id, all.reduce((sum, { district, level }) => sum + (district === id ? level : 0), 0)])) as Record<DistrictId, number>;
   return {
-    name: city?.name ?? campaign.atlas.sites[cityId]!.name, stage, isCapital: !city, isRising, districts, structures: isRising ? [] : placed,
+    name: city?.name ?? campaign.atlas.sites[cityId]!.name, stage, isCapital: !city, isRising, districts, age: ageRank(campaign, ownerId), structures: isRising ? [] : placed.map((structure) => ({ ...structure, era: eraOf(structure) })),
     culture: !city || (city.origin === "founded") ? "sunthrone" : (campaign.realm.lands[city.landId]?.culture ?? "sunthrone"),
     houses: isRising ? [] : houses(population, stage, used, peopleIn(campaign, cityId).nobles / Math.max(1, population)),
     networks: networksOf(campaign, cityId), reach: [5.6, 7.2, 8.6, 9.6, 9.6, 9.6][stage - 1]!,
   };
 }
-const at = (structure: CityStructure, zone: ZoneId, rank: number): PlacedStructure => ({ ...structure, u: ZONES[zone][0] * ZONE_STEP + CELLS[rank]![0] * CELL, v: ZONES[zone][1] * ZONE_STEP + CELLS[rank]![1] * CELL, size: CELL * 0.86 });
+const at = (structure: CityStructure, zone: ZoneId, rank: number): Omit<PlacedStructure, "era"> => ({ ...structure, u: ZONES[zone][0] * ZONE_STEP + CELLS[rank]![0] * CELL, v: ZONES[zone][1] * ZONE_STEP + CELLS[rank]![1] * CELL, size: CELL * 0.86 });
 
 /** Les maisons suivent la population : elles occupent les parcelles libres, du quartier résidentiel vers les autres. */
 function houses(population: number, stage: DevelopmentStage, used: ReadonlyMap<ZoneId, number>, wealth: number): readonly House[] {

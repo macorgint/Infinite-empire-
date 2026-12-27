@@ -1,3 +1,4 @@
+import { CAPITAL_NAME } from "@/core/world/capital";
 import { explorationTextsFr } from "./fr/explorationTexts";
 import { live, type Full } from "./language";
 import type { Compass } from "@/core/atlas";
@@ -42,23 +43,23 @@ const troubles: Record<TroubleId, string> = {
 const stages: Record<Expedition["stage"], string> = { outbound: "On the way out", working: "At work on site", returning: "On the way home", back: "Returned" };
 const compass: Record<Compass, string> = { north: "north", northEast: "north-east", east: "east", southEast: "south-east", south: "south", southWest: "south-west", west: "west", northWest: "north-west" };
 const visibility: Record<Visibility, string> = { unknown: "Unknown", discovered: "Known, out of sight", visible: "In sight" };
-const charted: Record<ChartedBy, string> = { home: "Known since the foundation of Memses", patrol: "Seen by your patrols", envoy: "Described by your envoys", expedition: "Charted by an expedition", archive: "Known from the old maps" };
+const charted: Record<ChartedBy, string> = { home: `Known since the foundation of ${CAPITAL_NAME}`, patrol: "Seen by your patrols", envoy: "Described by your envoys", expedition: "Charted by an expedition", archive: "Known from the old maps" };
 const skills: Record<ExplorerSkill, string> = { exploration: "Exploration", intelligence: "Intelligence", survival: "Survival", leadership: "Leadership", curiosity: "Curiosity" };
 const kinds: Record<DiscoveryKind, string> = { geographical: "Geographical", historical: "Historical", scientific: "Scientific", strategic: "Strategic" };
-const mysteryStages: Record<MysteryStage, string> = { hidden: "Unheard of", rumoured: "A rumour", located: "Located", investigated: "Investigated", recovered: "Its secret is in Memses", settled: "Settled" };
+const mysteryStages: Record<MysteryStage, string> = { hidden: "Unheard of", rumoured: "A rumour", located: "Located", investigated: "Investigated", recovered: `Its secret is in ${CAPITAL_NAME}`, settled: "Settled" };
 
 const mysteries: Record<MysteryId, MysteryText> = {
   buriedComplex: {
     name: "The Halls Beneath", rumour: "Herders speak of doors in the bedrock, older than the first dynasty.",
     located: "Straight corridors run under the sand. No known dynasty cut stone this way.",
     investigated: "The halls were a place of research. Their builders measured stone, light and patience.",
-    recovered: "Measuring rods, moulds and wall plans have reached Memses. The halls await your decision.",
+    recovered: `Measuring rods, moulds and wall plans have reached ${CAPITAL_NAME}. The halls await your decision.`,
     choices: {
       exploit: { name: "Reopen the workshops", text: "The halls serve the quarries and the refineries." },
       preserve: { name: "Seal and honour them", text: "A place of pilgrimage that no tool may touch." },
       study: { name: "Give them to the scholars", text: "Every wall is copied before anything is moved." },
     },
-    settled: { exploit: "The old workshops ring with hammers again.", preserve: "Pilgrims now walk the silent corridors.", study: "The scholars of Memses work among the ancient plans." },
+    settled: { exploit: "The old workshops ring with hammers again.", preserve: "Pilgrims now walk the silent corridors.", study: `The scholars of ${CAPITAL_NAME} work among the ancient plans.` },
   },
   ancientEngine: {
     name: "The Warm Engine", rumour: "Caravans avoid a place where the ground stays warm through the night.",
@@ -70,13 +71,13 @@ const mysteries: Record<MysteryId, MysteryText> = {
       preserve: { name: "Let it sleep", text: "The warmth remains a wonder shared by all." },
       study: { name: "Take its measure", text: "Learn the principle before using the machine." },
     },
-    settled: { exploit: "The Warm Engine now feeds the refineries of Memses.", preserve: "The engine sleeps under guard, warm as ever.", study: "The principle of the engine is taught in Memses." },
+    settled: { exploit: `The Warm Engine now feeds the refineries of ${CAPITAL_NAME}.`, preserve: "The engine sleeps under guard, warm as ever.", study: `The principle of the engine is taught in ${CAPITAL_NAME}.` },
   },
   sunkenCity: {
     name: "The City Below", rumour: "Wells in the far provinces sometimes return the echo of a street.",
     located: "Terraces descend under an overhang, far below the reach of the sun. They are empty and well kept.",
     investigated: "Thousands lived here on a hidden river. They left in good order, carrying their records.",
-    recovered: "Water gates, seals and house registers have reached Memses. The city awaits your decision.",
+    recovered: `Water gates, seals and house registers have reached ${CAPITAL_NAME}. The city awaits your decision.`,
     choices: {
       exploit: { name: "Settle families there", text: "New homes and the trade that follows." },
       preserve: { name: "Keep it as it was left", text: "A shared memory that steadies the realm." },
@@ -88,19 +89,19 @@ const mysteries: Record<MysteryId, MysteryText> = {
     name: "The Unfinished Answer", rumour: "Travellers describe a monument that casts no shadow at noon on one day of the year.",
     located: "A vast structure stands alone, aligned on nothing the astronomers can name.",
     investigated: "The monument marks distances. Lines cut in its base point to places far beyond the known roads.",
-    recovered: "Rubbings of all its lines have been laid side by side in Memses. The monument awaits your decision.",
+    recovered: `Rubbings of all its lines have been laid side by side in ${CAPITAL_NAME}. The monument awaits your decision.`,
     choices: {
       exploit: { name: "Quarry the outer ring", text: "Fine stone and crystal inlays." },
       preserve: { name: "Declare it sacred", text: "The whole empire recognises the sign." },
       study: { name: "Read its distances", text: "Its lines guide every later expedition." },
     },
-    settled: { exploit: "The outer ring now stands in the walls of Memses.", preserve: "The Unfinished Answer is sacred ground.", study: "Explorers now steer by the monument's lines." },
+    settled: { exploit: `The outer ring now stands in the walls of ${CAPITAL_NAME}.`, preserve: "The Unfinished Answer is sacred ground.", study: "Explorers now steer by the monument's lines." },
   },
   sealedArchive: {
     name: "The Archive of Patience", rumour: "An old song counts the steps to a library that was closed on purpose.",
     located: "A door without a handle, covered with the same sentence in nine scripts.",
     investigated: "The archive is intact. It was sealed so that nobody would read it too early.",
-    recovered: "The first shelves have been opened and copied in Memses. The rest awaits your decision.",
+    recovered: `The first shelves have been opened and copied in ${CAPITAL_NAME}. The rest awaits your decision.`,
     choices: {
       exploit: { name: "Sell copies abroad", text: "Every court will pay to read it." },
       preserve: { name: "Teach from it slowly", text: "Schools gain more than workshops." },
@@ -112,7 +113,7 @@ const mysteries: Record<MysteryId, MysteryText> = {
     name: "The Roads Under Sand", rumour: "After great storms, a straight line shows for one morning across the dunes.",
     located: "A paved way lies under the sand, wide enough for ten carts and still level.",
     investigated: "The roads joined far cities. Relay halls stand along them at one day's distance.",
-    recovered: "The plan of the whole network has been redrawn in Memses. The roads await your decision.",
+    recovered: `The plan of the whole network has been redrawn in ${CAPITAL_NAME}. The roads await your decision.`,
     choices: {
       exploit: { name: "Reopen them to trade", text: "Caravans travel faster and earn more." },
       preserve: { name: "Mark them as heritage", text: "Each relay hall becomes a shrine." },
@@ -162,7 +163,7 @@ const englishExplorationTexts = {
   relicsFound: (count: number) => ` ${count} ancient ${count === 1 ? "relic goes" : "relics go"} to the warehouse, to sell or to study.`, minerals: (amount: string) => `and ${amount} rare minerals a week for the warehouse`,
   summary: (tiles: number, sites: number, prestige: number, insight: number) => `${tiles} tiles charted, ${sites} ${sites === 1 ? "place" : "places"} found, ${prestige} prestige, ${insight} insight.`,
   reports: {
-    left: "The expedition leaves Memses.", back: "The expedition enters Memses.", turned: "Too many losses. The expedition turns back.",
+    left: `The expedition leaves ${CAPITAL_NAME}.`, back: `The expedition enters ${CAPITAL_NAME}.`, turned: "Too many losses. The expedition turns back.",
     arrived: (land: string) => `They reach their goal in ${land}.`, province: (land: string) => `${land} is fully surveyed.`, site: (site: string) => `They find ${site}.`,
     studied: (site: string) => `The study of ${site} is complete.`, trouble: (trouble: string) => `They are delayed by ${trouble}.`, mystery: (mystery: string, stage: string) => `${mystery}: ${stage.toLowerCase()}.`,
   },
@@ -175,14 +176,14 @@ const englishExplorationTexts = {
   mysteryIntro: "Six ancient mysteries lie on this map. Only rumours reach you until somebody goes to look.",
   untold: (count: number) => (count === 1 ? "One more mystery has not been heard of yet." : `${count} more mysteries have not been heard of yet.`),
   nextStep: { hidden: "", rumoured: "Chart the lands around it.", located: "Send an expedition to study it.", investigated: "Send an expedition to recover its secret.", recovered: "Decide its fate. The choice is final.", settled: "" } satisfies Record<MysteryStage, string>,
-  rumourArea: (distance: number, direction: string) => `Somewhere to the ${direction}, about ${distance} tiles from Memses.`,
+  rumourArea: (distance: number, direction: string) => `Somewhere to the ${direction}, about ${distance} tiles from ${CAPITAL_NAME}.`,
   decide: "Decide its fate",
   minesIntro: "Deposits in your own provinces can be opened. Each open deposit costs more than the last and produces every week.",
   mineOpen: "Open", mineYield: (amount: string) => `${amount} each week`, openMine: "Open this deposit", noDeposits: "No known deposit lies in your provinces.",
-  uncharted: { title: "Uncharted land", lead: "No map of the empire shows this place. What lies here is unknown.", send: "Send an expedition", distance: "Distance from Memses", tip: "Uncharted land" },
+  uncharted: { title: "Uncharted land", lead: "No map of the empire shows this place. What lies here is unknown.", send: "Send an expedition", distance: `Distance from ${CAPITAL_NAME}`, tip: "Uncharted land" },
   knowledge: "Knowledge", state: "State", knownHow: "Source", since: (day: number) => `day ${day}`,
   refusals: {
-    kit: "The warehouse needs 4 advanced equipment for a field kit.", leader: "This person cannot travel now.", route: "No road leads there.", site: "There is nothing left to do at this place.", limit: "Every expedition team is already travelling.", tooClose: "This place is at the gates of Memses. Your patrols already watch it.",
+    kit: "The warehouse needs 4 advanced equipment for a field kit.", leader: "This person cannot travel now.", route: "No road leads there.", site: "There is nothing left to do at this place.", limit: "Every expedition team is already travelling.", tooClose: `This place is at the gates of ${CAPITAL_NAME}. Your patrols already watch it.`,
     open: "This deposit is already open.", unknown: "This deposit has not been found yet.", foreign: "This land does not belong to you.",
   },
   insight: "insight", prestige: "prestige",

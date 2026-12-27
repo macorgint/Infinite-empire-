@@ -6,6 +6,7 @@ import { ADULT_AGE, ageAt, isBirthday } from "@/core/dynasty/time";
 import type { BehaviourId, Campaign, Character, CultureId, GovernmentId, Kingdom, KingdomId, Realm, TraitId } from "@/core/types";
 import { NameSmith, type Tongue } from "@/core/world/names";
 import type { Random } from "@/core/world/random";
+import { nextInLine, removeRoyal } from "@/core/lineage/courts";
 import { AMBITIONS_BY_BEHAVIOUR, BEHAVIOUR_TRAITS, GOVERNMENTS } from "./governments";
 import { editKingdom, report, takeRealmId, withRealm } from "./edit";
 import { armiesOf, clamp, foreignKingdoms, realmRandom, thisWeek } from "./query";
@@ -58,15 +59,20 @@ const CRISIS_WEEKS = 14;
 
 /** Un souverain étranger s'éteint : son héritier prend le trône, avec ses propres idées. */
 export function succeed(campaign: Campaign, id: KingdomId): Campaign {
+  // Le trône d'un parent de la maison suit son propre sang : son union règle sa succession.
+  if (campaign.lineage.unions.some((union) => union.kingdomId === id && union.kind === "kinThrone" && union.ended === null)) return campaign;
   const week = thisWeek(campaign);
   const kingdom = campaign.realm.kingdoms[id]!;
   const random = realmRandom(campaign.worldSeed, `succession-${id}-${week}`);
   let { realm } = campaign;
-  let next = kingdom.heir;
+  // Un gouverneur local tient le trône d'une union : sa mort ne rouvre pas la succession.
+  const isViceroy = campaign.lineage.unions.some((union) => union.kingdomId === id && union.kind === "personal" && union.ended === null);
+  const relative = kingdom.heir ? null : nextInLine(campaign.lineage.courts[id], week);
+  let next = kingdom.heir ?? (relative && { ...relative, spouse: null });
   const isReady = next !== null && ageAt(next, week) >= ADULT_AGE;
   if (!next) [next, realm] = createSovereign(realm, random, week, kingdom, { age: random.int(24, 48) });
   const [heir, counted] = createSovereign(realm, random, week, kingdom, { age: random.int(12, 24), parent: next });
-  const isShaken = !isReady || random.chance(0.35);
+  const isShaken = !isViceroy && (!isReady || random.chance(0.35));
   const { succession } = GOVERNMENTS[kingdom.government];
   realm = editKingdom(counted, id, {
     ruler: next, heir: random.chance(0.8) ? heir : null, ...temperamentFor(next, random), reignStart: week, reigns: kingdom.reigns + 1,
@@ -74,7 +80,9 @@ export function succeed(campaign: Campaign, id: KingdomId): Campaign {
   });
   realm = report(realm, week, isShaken ? "successionCrisis" : "newRuler", "politics", { weight: isShaken ? 2 : 1, kingdoms: [id], detail: next.name });
   realm = decideIn(realm, week, id, "newRuler", isShaken ? "unrest" : "temper", null, next.name);
-  return unsettleThrone(withRealm(campaign, realm), id, isShaken);
+  const settled = unsettleThrone(withRealm(campaign, realm), id, isShaken);
+  const court = relative && settled.lineage.courts[id];
+  return court ? { ...settled, lineage: { ...settled.lineage, courts: { ...settled.lineage.courts, [id]: removeRoyal(court, relative.id) } } } : settled;
 }
 
 /** Anniversaires des cours étrangères : les mêmes règles de santé que dans la dynastie du joueur. */
@@ -84,7 +92,7 @@ export function ageSovereigns(campaign: Campaign): Campaign {
   for (const { id } of foreignKingdoms(campaign.realm)) {
     const { ruler, heir, officers, crisisUntil } = next.realm.kingdoms[id]!;
     const grow = (person: Character): Character =>
-      isBirthday(person, week) ? { ...person, health: ageHealth(person, ageAt(person, week), realmRandom(campaign.worldSeed, `health-${week}-${person.id}`)) } : person;
+      campaign.dynasty.characters[person.id] ?? (isBirthday(person, week) ? { ...person, health: ageHealth(person, ageAt(person, week), realmRandom(campaign.worldSeed, `health-${week}-${person.id}`)) } : person);
     let realm = editKingdom(next.realm, id, { ruler: ruler && grow(ruler), heir: heir && grow(heir), officers: officers.map(grow) });
     const { officers: grown, ruler: aged } = realm.kingdoms[id]!;
     if (grown.some(({ health }) => health <= 0)) {

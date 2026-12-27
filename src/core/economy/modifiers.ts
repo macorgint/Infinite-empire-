@@ -47,6 +47,20 @@ export const MODIFIERS: Readonly<Record<ModifierId, ModifierEffects>> = {
   regencyCouncil: { percent: { gold: -15 }, satisfaction: -3 },
   contestedThrone: { percent: { gold: -20, stone: -10 }, satisfaction: -7 },
   goodVenture: { flat: { gold: 13 } },
+  // Traces laissées par les récits.
+  crystalGuild: { flat: { gold: 14 }, satisfaction: -3 },
+  cleanLedgers: { percent: { gold: 8 }, upkeep: -5 },
+  openRoads: { percent: { gold: 14 } },
+  tariffWall: { percent: { gold: -14 } },
+  greatEngine: { percent: { stone: 10 }, flat: { water: -4 } },
+  greenCanals: { percent: { food: 8 } },
+  newQuarter: { satisfaction: 3, flat: { food: -5 } },
+  closedGates: { satisfaction: 2 },
+  dividedHouse: { satisfaction: -3, flat: { influence: -0.5 } },
+  ironWill: { satisfaction: -4, upkeep: -6 },
+  summatStain: { percent: { gold: -7 } },
+  burntHall: { satisfaction: -2, upkeep: 6 },
+  watchedCourt: { flat: { gold: -5 }, satisfaction: -1 },
 };
 
 export const activeModifiers = ({ economy }: Campaign): readonly { id: ModifierId; effects: ModifierEffects }[] =>

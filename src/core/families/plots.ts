@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { WEEKS_PER_SEASON, weekOf } from "@/core/calendar";
 import { clamp } from "@/core/dynasty/attributes";
 import { dynastyRandom } from "@/core/dynasty/generation";
@@ -8,6 +9,7 @@ import { missingFor, spend } from "@/core/economy/inventory";
 import { note } from "@/core/journal";
 import type { Campaign, Character, CharacterId, House, HouseId, Plot, PlotKind, ResourceAmounts } from "@/core/types";
 import { rememberBond } from "./bonds";
+import { remembers } from "@/core/story/legacies";
 import { rivalsOf } from "./claims";
 import { changeStance, editHouse, greatHouses, livingMembers, recordHouse } from "./houses";
 
@@ -21,10 +23,11 @@ export const PUNISH_LEGITIMACY = 45;
 export const WHISPERS = 35;
 
 /** Avancée d'une intrigue chaque semaine : l'influence de la maison et le talent de son chef. */
-export function plotPace({ dynasty }: Campaign, plot: Plot, house: House): number {
+export function plotPace(campaign: Campaign, plot: Plot, house: House): number {
+  const { dynasty } = campaign;
   const person = dynasty.characters[plot.instigatorId];
   const skill = person ? (person.attributes.diplomacy + person.attributes.charisma) / 2 + (person.traits.includes("manipulative") ? 2 : 0) + (person.traits.includes("ambitious") ? 1 : 0) - (person.traits.includes("honourable") ? 2 : 0) : 3;
-  return Math.max(1, Math.round((1 + house.influence / 22 + skill * 0.35) * 10) / 10);
+  return Math.max(1, Math.round((1 + house.influence / 22 + skill * 0.35) * rulesOf(campaign).politics.intrigue * 10) / 10);
 }
 
 /** Chance qu'une enquête réussisse, et pourquoi. */
@@ -131,7 +134,7 @@ function beginPlot(campaign: Campaign, week: number): Campaign {
     const head: Character | undefined = dynasty.characters[house.headId];
     const boldness = 0.05 + Math.max(0, -house.stance) / 160 + (head?.traits.some((trait) => trait === "ambitious" || trait === "manipulative") ? 0.12 : 0) - (head?.traits.some((trait) => trait === "loyal" || trait === "honourable") ? 0.12 : 0);
     const options = motives(campaign, house);
-    if (options.length === 0 || !random.chance(boldness)) continue;
+    if (options.length === 0 || !random.chance(boldness * rulesOf(campaign).politics.intrigue * (remembers(campaign, "watchedCourt") ? 0.6 : 1) * (remembers(campaign, "dividedHouse") ? 1.3 : 1))) continue;
     const { kind, targetId } = random.pick(options);
     const plot: Plot = { id: `plot-${families.nextId}`, kind, houseId: house.id, instigatorId: house.headId, targetId, start: week, progress: 0, known: false, searched: null };
     const next = recordHouse({ ...families, nextId: families.nextId + 1, plots: [...families.plots, plot] }, house.id, { week, kind: "plot", who: null, detail: kind });

@@ -151,6 +151,13 @@ export class PlanOverlay {
       }
       return;
     }
+    if (kind === "monument") {
+      // Un obélisque doré sur son socle.
+      const ink = COLORS.navy;
+      signs.fillStyle(ink, 0.92).fillCircle(x, top, 11 * unit).lineStyle(1.6 * unit, COLORS.goldBright).strokeCircle(x, top, 11 * unit);
+      signs.fillStyle(COLORS.goldBright).fillTriangle(x, top - 8 * unit, x - 2.6 * unit, top - 4 * unit, x + 2.6 * unit, top - 4 * unit).fillRect(x - 2.2 * unit, top - 4 * unit, 4.4 * unit, 8 * unit).fillRect(x - 5 * unit, top + 4 * unit, 10 * unit, 2.4 * unit);
+      return;
+    }
     const isRevolt = kind === "revolt";
     signs.fillStyle(isRevolt ? 0x7a1420 : COLORS.navy, 0.95).fillCircle(x, top, 13 * unit).lineStyle(2 * unit, isRevolt ? 0xffb27a : 0xe06a55).strokeCircle(x, top, 13 * unit);
     if (isRevolt) {

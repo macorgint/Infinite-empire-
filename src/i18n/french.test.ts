@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatNumber, t } from ".";
+import { ageTexts } from "./ageTexts";
+import { lineageTexts } from "./lineageTexts";
 import { aimTexts } from "./aimTexts";
+import { annalTexts } from "./annalTexts";
 import { cityViewTexts } from "./cityViewTexts";
+import { counselTexts } from "./counselTexts";
 import { courtTexts } from "./courtTexts";
 import { covertTexts } from "./covertTexts";
 import { decisionTexts } from "./decisionTexts";
+import { difficultyTexts } from "./difficultyTexts";
 import { grandTexts } from "./grandTexts";
 import { intelligenceTexts } from "./intelligenceTexts";
 import { elide, languageNow, live, recallLanguage, setLanguage, subscribeLanguage } from "./language";
@@ -12,17 +17,18 @@ import { mentorTexts } from "./mentorTexts";
 import { settingsTexts } from "./settingsTexts";
 import { stageTexts } from "./stageTexts";
 import { statecraftTexts } from "./statecraftTexts";
+import { storyTexts } from "./storyTexts";
 import { summatTexts } from "./summatTexts";
 import { workforceTexts } from "./workforceTexts";
 
-const BOOKS = { t, aimTexts, cityViewTexts, courtTexts, covertTexts, decisionTexts, grandTexts, intelligenceTexts, mentorTexts, settingsTexts, stageTexts, statecraftTexts, summatTexts, workforceTexts };
+const BOOKS = { t, ageTexts, lineageTexts, aimTexts, annalTexts, counselTexts, difficultyTexts, storyTexts, cityViewTexts, courtTexts, covertTexts, decisionTexts, grandTexts, intelligenceTexts, mentorTexts, settingsTexts, stageTexts, statecraftTexts, summatTexts, workforceTexts };
 
 /** Toutes les phrases d'un livre, avec leur chemin. */
 function phrases(book: object, path: string, found = new Map<string, string>()): Map<string, string> {
   for (const key of Object.keys(book)) {
     const value: unknown = (book as Record<string, unknown>)[key];
     if (typeof value === "string") found.set(`${path}.${key}`, value);
-    else if (typeof value === "object" && value !== null && !Array.isArray(value)) phrases(value, `${path}.${key}`, found);
+    else if (typeof value === "object" && value !== null) phrases(value, `${path}.${key}`, found);
   }
   return found;
 }
@@ -58,7 +64,7 @@ describe("les textes français", () => {
   it("emploient les termes attendus", () => {
     const { views } = inFrench(() => ({ views: { city: t.views.capital.title, tree: t.views.technology.title, routes: t.views.trade.title } }));
     expect(views).toEqual({ city: "Gestion de la ville", tree: "Arbre technologique", routes: "Routes commerciales" });
-    expect(inFrench(() => mentorTexts.development.title)).toBe("Développement de l'empire");
+    expect(inFrench(() => counselTexts.title)).toBe("Conseil impérial");
   });
 
   it("élident devant une voyelle et suivent les nombres français", () => {

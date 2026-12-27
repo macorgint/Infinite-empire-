@@ -51,7 +51,7 @@ Dans la page, vérifiez que :
 14. deux appuis très rapides sur « Finish week » ne closent qu'une semaine ;
 15. « Economy » : les sept onglets s'ouvrent, et un achat ou une vente change aussitôt les réserves ;
 16. la carte redevient nette une à deux secondes après chaque changement de zoom ;
-17. « Dynasty » : les six onglets s'ouvrent, et un appui sur une personne de l'arbre ouvre sa fiche ;
+17. « Dynasty » : tous les onglets s'ouvrent, et un appui sur une personne de l'arbre ouvre sa fiche ;
 18. « Family », puis « Call the matchmakers » : trois prétendants arrivent, et le mariage choisi change l'arbre ;
 19. « Royal court » : nommer ou renvoyer un ministre change les gains affichés en haut de l'écran ;
 20. une décision royale arrive dans les premières semaines ; elle arrête le temps jusqu'à la réponse ;
@@ -88,7 +88,17 @@ Dans la page, vérifiez que :
 51. « Workforce » : encourager un métier ou donner la priorité à un bâtiment change les postes pourvus ;
 52. « Diplomacy » : blocs, accords sur le Summat, agents et missions, avec les chances et leurs raisons ;
 53. les plans « Influence » et « Intelligence » colorent la carte et proposent leurs actions ;
-54. la roue dentée ouvre les paramètres : passer en français change tout l'écran aussitôt, et le choix reste après un rechargement.
+54. la roue dentée ouvre les paramètres : passer en français change tout l'écran aussitôt, et le choix reste après un rechargement ;
+55. une nouvelle partie demande sa difficulté : Noble, Prince ou Pharaon ; les paramètres la montrent et permettent d'en changer ;
+56. le Conseil impérial, à droite de la carte : un appui sur un conseil mène à l'écran où agir, la croix l'écarte ;
+57. le rouleau de la barre du haut ouvre le Conseil : désaccords, événements récents, conseils passés et réglages ;
+58. un récit s'ouvre quand la situation s'y prête : chaque réponse annonce son prix, son risque et ce qu'elle laisse ;
+59. « Chronicle » : l'histoire de l'empire avec ses filtres, le bilan de chaque règne et les nouvelles du moment ;
+60. l'emblème sous le souverain ouvre « Ages of Nephar » : âge présent, besoins remplis ou non, institutions, développement des autres cours ;
+61. « Dynasty », puis « Marriages » : le registre se filtre, et « Negotiate » montre la dot, les promesses et chaque raison de la réponse ;
+62. « Household » : les mesures disent leur effet sur les naissances, sans promettre d'enfant ; « A private matter » se cache, s'avoue ou se découvre ;
+63. « Foreign crowns » : d'où vient chaque droit, quels trônes sont ouverts, et ce que chaque union pense de vous ;
+64. le plan « Diplomatic » a trois filtres de plus : liens de famille, terres des maisons et monuments.
 
 ## La capitale
 
@@ -340,6 +350,67 @@ La langue vit dans le navigateur, hors des sauvegardes.
 **Anciennes parties** : une sauvegarde de la version 11 garde tout, et une copie reste à côté. Ses habitants reçoivent les métiers que demandent ses bâtiments.
 Les blocs, accords et agents partent de rien. L'accueil ne s'impose pas à une partie déjà commencée.
 
+## L'Empire vivant
+
+La version 13 fait parler ce que le jeu savait déjà : un Conseil, des récits, une chronique et trois niveaux de difficulté.
+
+| Réglage | Fichier |
+| --- | --- |
+| Chiffres des trois difficultés | `src/core/difficulty/levels.ts`, le seul tableau |
+| Origine et priorité des conseils | `src/core/advisor/sources.ts` |
+| Désaccords, rythme et mémoire du Conseil | `src/core/advisor/debates.ts`, `counsel.ts` |
+| Récits, étapes, réponses | `src/core/story/tales.ts`, textes dans `src/i18n/storyTexts.ts` |
+| Traces laissées par les décisions | `src/core/story/legacies.ts`, `echoes.ts` |
+| Événements des autres cours | `src/core/story/abroad.ts` |
+| Ce que l'historien garde, seuils | `src/core/annals/keep.ts` |
+| Catégories et bilans de règne | `src/core/annals/reigns.ts` |
+| Nom de la capitale | `src/core/world/capital.ts` |
+| Passage des anciennes parties | `src/core/campaign/migrations/v13.ts` |
+
+**Conseil** : un conseil naît d'une alerte, d'une menace, d'une affaire de famille ou d'une occasion réelle, et n'est donné que si l'action est possible.
+Une alerte reste tant que son motif dure. Une idée se retire d'elle-même. Un conseil écarté ne revient que si la situation change.
+
+**Ajouter un récit** : une entrée dans `tales.ts`, ses textes en anglais et en français. `living.test.ts` refuse une étape ou une réponse sans texte,
+et `story.test.ts` une étape sans issue, une réponse gratuite et sans revers, ou une question à laquelle un trésor vide ne pourrait pas répondre.
+
+**Difficulté** : Prince vaut les chiffres d'avant la version 13. Pharaon ne donne rien aux rivaux : le premier jour, leur monde est le même à tous les niveaux.
+Les règles se lisent au moment du calcul, donc un changement ne touche jamais au passé.
+
+**Anciennes parties** : une sauvegarde de la version 12 continue en Prince et une copie reste à côté. L'historien commence le jour du chargement, sans inventer d'hier.
+
+## Les Âges et les lignées
+
+La version 15 ajoute une histoire longue, les Âges de Nephar, et donne à chaque personne une vie : un nom de famille, une réputation, un but, des amis, des secrets.
+
+| Réglage | Fichier |
+| --- | --- |
+| Besoins, prix, institutions et ouvrages de chaque âge | `src/core/ages/definitions.ts`, le seul tableau |
+| Passage à l'âge suivant, monuments classés, réactions | `src/core/ages/proclaim.ts` |
+| Rythme des autres cours | `src/core/ages/courts.ts` |
+| Identité d'une époque, tirée des faits | `src/core/ages/identity.ts` |
+| Buts, réputation, titres | `src/core/lineage/life.ts` |
+| Amis, rivaux, alliés, maîtres | `src/core/lineage/ties.ts` |
+| Foyer, coutumes, chances de naissance | `src/core/lineage/household.ts` |
+| Liaisons, enfants cachés, légitimation | `src/core/lineage/secrets.ts` |
+| Registre, promesses de mariage | `src/core/lineage/registry.ts`, `terms.ts` |
+| Terres, essor et déclin des maisons | `src/core/lineage/nobility.ts` |
+| Familles royales étrangères | `src/core/lineage/courts.ts` |
+| Trônes ouverts, unions, intégration | `src/core/lineage/unions.ts` |
+| Les cinq mesures d'un prétendant, et leur poids au premier jour d'un règne | `src/core/lineage/succession.ts` |
+| Conseils sur ces sujets | `src/core/advisor/lineage.ts` |
+| Passage des anciennes parties | `src/core/campaign/migrations/v15.ts` |
+
+**Âges** : un âge ne s'achète pas. Il demande un socle (temps, techniques, habitants, ouvrages…) et quelques voies au choix, puis une institution.
+Aucun bâtiment n'est remplacé : les ouvrages dépassés produisent un peu moins, et un vieux monument devient un symbole.
+
+**Mariages étrangers** : un mariage n'annexe jamais. Il donne un droit aux enfants, et ce droit ne se plaide que devant un trône ébranlé.
+Chaque cour ne garde que quelques membres à marier : la rareté vient de là.
+
+**Secrets** : une liaison ne concerne que des adultes de vingt ans et plus, jamais de proches parents. Un enfant né hors mariage n'hérite pas, sauf légitimation.
+
+**Anciennes parties** : une sauvegarde de la version 13 garde ses maisons et ses mariages. Son âge se déduit de ce que l'empire est déjà, et les familles royales étrangères arrivent le jour du chargement.
+Pour rester légère, une sauvegarde n'écrit que ce qui sort de l'ordinaire chez une personne (`packPeople` dans `src/core/lineage/state.ts`).
+
 ## Le monde généré
 
 Chaque monde naît d'une **graine**, un court texte comme `KARU` ou `7QK2-M9XD`.
@@ -357,7 +428,7 @@ puis « Preview » et « Begin in this world ». Le monde choisi remplace celui 
 Deux empreintes identiques veulent dire deux mondes identiques.
 
 **Sauvegarde** : le monde entier, et pas seulement sa graine, est gardé dans le stockage local du navigateur (environ 150 Ko).
-Il ne change donc pas si le générateur évolue. Seule exception : un monde créé avant Memses garde ses terres,
+Il ne change donc pas si le générateur évolue. Seule exception : un monde créé avant que la capitale existe garde ses terres,
 mais ses puissances sont redistribuées au premier chargement. Effacer les données du navigateur l'efface aussi.
 C'est un document JSON, prêt à aller dans une colonne `jsonb` de Supabase.
 
@@ -396,6 +467,7 @@ src/
     diplomacy/        Blocs, accords sur le Summat, renseignement
     mentor/           Accueil, leçons, conseils et paramètres
     aims/, covert/, exploration/, journal/, technology/, trade/   Écrans de la civilisation vivante
+    ages/, lineage/   Âges de Nephar ; foyer, registre, négociation et couronnes étrangères
     capital/          Écran de la capitale : ville, chantiers, croissance
     dynasty/          Souverain, arbre, succession, cour, chronique, portraits et fenêtres royales
     economy/          Tableau de bord : réserves, trésor, marché, conseil, bilan
@@ -411,6 +483,8 @@ src/
     world/            Générateur de mondes
     capital/          Bâtiments, niveaux et ordres de construction
     economy/          Production, consommation, population, trésor, marché, événements, objectifs
+    ages/             Âges de Nephar : besoins, passages, cours étrangères
+    lineage/          Vies, foyers, secrets, maisons, registre et unions
     dynasty/          Personnages, famille, succession, cour, décisions, chronique
     realm/            Royaumes, diplomatie, armées, guerres, occupation, factions
     cities/, roads/   Villes et routes posées sur la carte

@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { weekOf } from "@/core/calendar";
 import { withModifier } from "@/core/economy/modifiers";
 import type {
@@ -14,12 +15,13 @@ import {
 import { ageAt, isAdult } from "./time";
 import { settledOpinion } from "./relationships";
 import { gainPrestige } from "./progression";
+import { backingOf } from "@/core/lineage/succession";
 import { housePrestige } from "./standing";
 
 /* ---------- Qui peut hériter, et dans quel ordre ---------- */
 
-/** Peut porter la couronne : vivant, de sang royal ou adopté, et n'a jamais régné. */
-export const canInherit = (dynasty: Dynasty, person: Character): boolean => person.royal && isAlive(person) && !hasReigned(dynasty, person.id);
+/** Peut porter la couronne : vivant, de sang royal ou adopté, et n'a jamais régné. Une naissance hors mariage, une fois connue, ferme ce droit jusqu'à ce que le trône le rende. */
+export const canInherit = (dynasty: Dynasty, person: Character): boolean => person.royal && person.life?.birth !== "natural" && isAlive(person) && !hasReigned(dynasty, person.id);
 
 /** Lignée d'une personne, branche par branche : l'aîné, ses enfants, puis le cadet. */
 const branchOf = (dynasty: Dynasty, person: Character): readonly Character[] =>
@@ -61,7 +63,7 @@ export function heirOf(dynasty: Dynasty): Character | null {
 
 const CLAIMS = { child: 62, grandchild: 50, sibling: 42, niece: 34 } as const;
 
-export type ClaimReason = "kinship" | "firstLine" | "designated" | "charisma" | "adopted" | "minor" | "prestige";
+export type ClaimReason = "kinship" | "firstLine" | "designated" | "charisma" | "adopted" | "minor" | "prestige" | "title" | "legitimised";
 
 /** Ce qui fait le droit d'une personne à régner, raison par raison. */
 export function claimFactors(dynasty: Dynasty, person: Character, week: number): readonly { id: ClaimReason; points: number }[] {
@@ -72,6 +74,7 @@ export function claimFactors(dynasty: Dynasty, person: Character, week: number):
     { id: "designated" as const, points: dynasty.heirId === person.id ? 10 : 0 },
     { id: "charisma" as const, points: (person.attributes.charisma - 4) * 1.5 },
     { id: "adopted" as const, points: person.adopted ? -12 : 0 },
+    { id: "title" as const, points: person.life?.title?.id === "crownHeir" ? 6 : 0 }, { id: "legitimised" as const, points: person.life?.birth === "legitimised" ? -14 : 0 },
     { id: "minor" as const, points: isAdult(person, week) ? 0 : -14 },
     { id: "prestige" as const, points: Math.min(8, housePrestige(dynasty) / 40) },
   ].filter(({ points }) => points !== 0);
@@ -196,9 +199,13 @@ export const PATH_STANDING: Readonly<Record<SuccessionPath, { legitimacy: number
   contest: { legitimacy: -8, reputation: -10, accession: "contest" },
 };
 
-/** Légitimité du premier jour, telle que l'écran de succession l'annonce. */
-export function openingLegitimacy(dynasty: Dynasty, { path, characterId }: SuccessionOption, week: number): number {
-  return clamp(Math.round(claimOf(dynasty, characterOf(dynasty, characterId), week) * 0.8 + 8 + PATH_STANDING[path].legitimacy + reignOf(dynasty).legitimacy * 0.12), 15, 90);
+/** Légitimité du premier jour, telle que l'écran de succession l'annonce. La difficulté et les appuis de la personne y pèsent aussi. */
+export function openingLegitimacy(campaign: Campaign, { path, characterId }: SuccessionOption, week: number): number {
+  const { dynasty } = campaign;
+  const tension = rulesOf(campaign).politics.succession;
+  const byRight = clamp(Math.round(claimOf(dynasty, characterOf(dynasty, characterId), week) * 0.8 + 8 + PATH_STANDING[path].legitimacy + reignOf(dynasty).legitimacy * 0.12 + tension), 15, 90);
+  // Même un droit parfait perd de son éclat devant une cour froide.
+  return clamp(byRight + backingOf(campaign, characterId), 15, 90);
 }
 
 export const EMPTY_DEEDS: Reign["deeds"] = {
@@ -214,7 +221,7 @@ export function resolveSuccession(campaign: Campaign, characterId: CharacterId):
   const past = reignOf(dynasty);
   const { cause, options } = dynasty.succession!;
   const opening = { population: capital.population, capitalLevel: capital.level };
-  const legitimacy = openingLegitimacy(dynasty, option, week);
+  const legitimacy = openingLegitimacy(campaign, option, week);
   const { reputation, accession } = PATH_STANDING[option.path];
 
   // Le bilan du règne passé.

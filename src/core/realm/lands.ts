@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { effectSum, ownerOfCity } from "@/core/cities/state";
 import { devotionOf } from "@/core/dynasty/effects";
 import { loyaltyOf } from "@/core/dynasty/relationships";
@@ -123,7 +124,7 @@ export function costOf(campaign: Campaign, land: Land): number {
   const distance = distanceToSeat(campaign.realm, land, land.ownerId);
   const roads = 1 - land.infrastructure / 200;
   const base = 1 + land.development * 0.8 + distance * 0.7 * roads + land.fort * 0.8;
-  return Math.max(0.5, Math.round((base + POLICIES[land.policy].cost + approachOf(land).cost + (land.governorId ? GOVERNOR_SALARY : 0)) * 100) / 100);
+  return Math.max(0.5, Math.round((base + POLICIES[land.policy].cost + approachOf(land).cost + (land.governorId ? GOVERNOR_SALARY : 0)) * rulesOf(campaign).economy.provinces * 100) / 100);
 }
 
 /* ---------- Défenses et hommes ---------- */

@@ -1,3 +1,6 @@
+import { rankOf } from "@/core/ages/definitions";
+import { ageRank } from "@/core/ages/state";
+import { rulesOf } from "@/core/difficulty";
 import { completeTech } from "@/core/research/research";
 import { TECHNOLOGIES, costOfTech, technology } from "@/core/research/technologies";
 import type { Campaign, Kingdom, KingdomId, TechBranch, TechId } from "@/core/types";
@@ -20,7 +23,7 @@ const BY_AMBITION: Readonly<Record<Kingdom["ambition"], Leaning>> = {
   expandBorders: { military: 2, transport: 1 }, controlTrade: { transport: 4, materials: 1 }, secureWater: { agriculture: 5 }, raiseArmies: { arms: 3, armoured: 3 }, keepPeace: { medicine: 2, computing: 2, architecture: 1 }, restoreClaims: { military: 3, archaeology: 1 },
 };
 const BY_GOVERNMENT: Readonly<Record<Kingdom["government"], Leaning>> = {
-  absoluteMonarchy: { architecture: 2, computing: 1 }, nobleMonarchy: { armoured: 2, agriculture: 1 }, theocracy: { archaeology: 3, medicine: 2 }, militaryKingdom: { arms: 3, armoured: 2, military: 2 },
+  absoluteMonarchy: { architecture: 2, computing: 1 }, nobleMonarchy: { armoured: 2, agriculture: 1 }, theocracy: { archaeology: 3, medicine: 2, heritage: 2 }, militaryKingdom: { arms: 3, armoured: 2, military: 2 },
   merchantRepublic: { transport: 3, computing: 2, materials: 1 }, tribalConfederation: { agriculture: 2, medicine: 1, space: 1 },
 };
 
@@ -38,13 +41,13 @@ export function learningOf(campaign: Campaign, id: KingdomId): { weekly: number;
   return { weekly: Math.max(2, Math.round(sum(parts.map(({ points }) => points)) * 10) / 10), parts };
 }
 
-const open = (techs: readonly TechId[]) => TECHNOLOGIES.filter(({ id, requires, mystery }) => !techs.includes(id) && mystery === null && requires.every((other) => techs.includes(other)));
+const open = (techs: readonly TechId[], rank: number) => TECHNOLOGIES.filter(({ id, requires, mystery, age }) => (!age || rankOf(age) <= rank) && !techs.includes(id) && mystery === null && requires.every((other) => techs.includes(other)));
 
 /** Recherche qu'une cour choisirait : ses besoins d'abord, le hasard ne fait que départager. */
-export function chooseStudy(kingdom: Pick<Kingdom, "priority" | "ambition" | "government" | "techs">, random: Random): TechId | null {
+export function chooseStudy(kingdom: Pick<Kingdom, "priority" | "ambition" | "government" | "techs">, random: Random, rank = 1): TechId | null {
   const { priority, ambition, government, techs } = kingdom;
   const worth = (branch: TechBranch) => (BY_PRIORITY[priority][branch] ?? 0) + (BY_AMBITION[ambition][branch] ?? 0) + (BY_GOVERNMENT[government][branch] ?? 0);
-  return open(techs).map(({ id, branch, tier }) => ({ id, score: worth(branch) * 2 + random.next() * 3 - tier * 1.6 })).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))[0]?.id ?? null;
+  return open(techs, rank).map(({ id, branch, tier }) => ({ id, score: worth(branch) * 2 + random.next() * 3 - tier * 1.6 })).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))[0]?.id ?? null;
 }
 
 /** Savoir d'un royaume au premier jour, ou à la semaine où une ancienne partie apprend à le compter. */
@@ -71,9 +74,9 @@ export function advanceLearning(campaign: Campaign): Campaign {
   let next = campaign;
   for (const { id } of foreignKingdoms(campaign.realm)) {
     const kingdom = kingdomOf(next.realm, id);
-    const current = kingdom.study ?? (() => { const chosen = chooseStudy(kingdom, realmRandom(campaign.worldSeed, `study-${id}-${kingdom.techs.length}`)); return chosen && { id: chosen, points: 0 }; })();
+    const current = kingdom.study ?? (() => { const chosen = chooseStudy(kingdom, realmRandom(campaign.worldSeed, `study-${id}-${kingdom.techs.length}`), ageRank(campaign, id)); return chosen && { id: chosen, points: 0 }; })();
     if (!current) continue;
-    const points = Math.round((current.points + learningOf(next, id).weekly) * 10) / 10;
+    const points = Math.round((current.points + learningOf(next, id).weekly * rulesOf(campaign).research.pace) * 10) / 10;
     if (points < costOfTech(current.id)) {
       next = withRealm(next, editKingdom(next.realm, id, { study: { id: current.id, points } }));
       if (!kingdom.study && week > 0) next = decide(next, id, "study", BY_AMBITION[kingdom.ambition][technology(current.id).branch] ? "ambition" : "need", null, current.id);

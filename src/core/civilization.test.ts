@@ -1,3 +1,4 @@
+import { renameCapital } from "@/core/world/capital";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
@@ -443,10 +444,14 @@ describe("sauvegardes de la version 10", () => {
   for (const name of ["v10-commercial", "v10-scientific"]) {
     it(`${name} garde tout, reçoit routes, caravanes et villes, et continue`, () => {
       const text = gunzipSync(readFileSync(new URL(`./campaign/saves/${name}.json.gz`, import.meta.url))).toString("utf8");
-      const old = JSON.parse(text) as Campaign;
+      const old = JSON.parse(renameCapital(text)) as Campaign;
       const { campaign, isCivilized, isEnlarged, isMended } = decodeCampaign(text, world);
       expect([isCivilized, isEnlarged, isMended]).toEqual([true, false, false]);
-      for (const key of ["day", "stocks", "capital", "economy", "dynasty", "families", "research", "covert", "aims", "journal", "exploration", "realm", "worldSeed", "nextId"] as const) expect(campaign[key]).toEqual(old[key]);
+      for (const key of ["day", "stocks", "capital", "economy", "research", "covert", "aims", "journal", "exploration", "realm", "worldSeed", "nextId"] as const) expect(campaign[key]).toEqual(old[key]);
+      // Les gens et les maisons d'hier restent mot pour mot ; la version 15 leur ajoute les maisons qui manquaient.
+      expect(campaign.dynasty.characters).toMatchObject(old.dynasty.characters);
+      for (const key of ["house", "reigns", "court", "heirId", "chronicle"] as const) expect(campaign.dynasty[key], key).toEqual(old.dynasty[key]);
+      expect(campaign.families.houses).toMatchObject(old.families.houses);
       expect(campaign.trade).toMatchObject(old.trade as object);
       for (const route of campaign.trade.routes) {
         expect(convoyOf(campaign, route.id)).toHaveLength(1);

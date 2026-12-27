@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { editLand, withRealm } from "@/core/realm/edit";
 import { clamp, landOf, landsOf } from "@/core/realm/query";
 import type { Campaign, City } from "@/core/types";
@@ -12,6 +13,7 @@ export function moodFactors(campaign: Campaign, city: City, report: CityReport):
   const land = landOf(campaign.realm, city.landId);
   const isOwn = ownerOfCity(campaign, city) === campaign.realm.playerId;
   const { streaks } = campaign.economy;
+  const { hardship } = rulesOf(campaign).population;
   const crowd = report.population / Math.max(1, report.housing);
   const care = report.services.given / Math.max(1, report.services.needed);
   return ([
@@ -24,7 +26,7 @@ export function moodFactors(campaign: Campaign, city: City, report: CityReport):
     { id: "order", points: Math.min(12, effectSum(worksOf(campaign, city.id), "order") * 0.6) },
     { id: "province", points: (land.stability - 50) * 0.18 - land.damage * 0.12 - (land.revoltSince !== null ? 15 : 0) },
     { id: "prosperity", points: (city.prosperity - 50) * 0.16 },
-  ] satisfies { id: MoodFactorId; points: number }[]).map(({ id, points }) => ({ id, points: Math.round(points) })).filter(({ points }) => points !== 0);
+  ] satisfies { id: MoodFactorId; points: number }[]).map(({ id, points }) => ({ id, points: Math.round(points < 0 ? points * hardship : points) })).filter(({ points }) => points !== 0);
 }
 
 /** Envie de venir s'installer, de 0 à 1. */

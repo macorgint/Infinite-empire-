@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { legitimacyMood, reputationMood } from "@/core/dynasty/effects";
 import { reignOf } from "@/core/dynasty/query";
 import { factionWeight } from "@/core/realm/factions";
@@ -6,8 +7,6 @@ import type { Campaign, Factor, GrowthFactorId, PopulationPlan, ResourceFlow, Sa
 import type { EconomyContext } from "./context";
 import { TAXES } from "./treasury";
 
-/** Semaines de pénurie d'affilée avant que des habitants ne partent. */
-export const PATIENCE = 3;
 /** Une crise vide des quartiers, jamais la ville. */
 export const LAST_RESIDENTS = 4_000;
 
@@ -56,8 +55,9 @@ function planSatisfaction(context: EconomyContext, shortages: Shortages, food: R
   const factors = all.map(({ id, points }) => ({ id, points: Math.round(points) })).filter(({ points }) => points !== 0);
   const target = clamp(sumOf(factors), 0, 100);
   // L'humeur suit sa cible peu à peu : une mauvaise semaine ne suffit pas à tout perdre.
+  const { calmStep, angerStep } = rulesOf(campaign).population;
   const gap = target - economy.satisfaction;
-  const step = gap === 0 ? 0 : Math.sign(gap) * clamp(Math.round(Math.abs(gap) / 4), 1, 6);
+  const step = gap === 0 ? 0 : Math.sign(gap) * clamp(Math.round(Math.abs(gap) / 4), 1, gap > 0 ? calmStep : angerStep);
   return { before: economy.satisfaction, after: economy.satisfaction + step, target, factors };
 }
 
@@ -69,7 +69,7 @@ function planGrowth(context: EconomyContext, shortages: Shortages): { factors: F
   const longest = Math.max(nextStreak(streaks.food, shortages.food), nextStreak(streaks.water, shortages.water));
   const isShort = shortages.food > 0 || shortages.water > 0;
   const all: Factor<GrowthFactorId>[] = [
-    { id: "births", points: 0.22 },
+    { id: "births", points: rulesOf(campaign).population.births },
     { id: "prosperity", points: (report.prosperity - 30) * 0.004 },
     { id: "satisfaction", points: (satisfaction - 50) * 0.006 },
     { id: "stability", points: (report.stability - 50) * 0.002 },
@@ -79,7 +79,7 @@ function planGrowth(context: EconomyContext, shortages: Shortages): { factors: F
   ];
   const factors = all.map(({ id, points }) => ({ id, points: round2(points) })).filter(({ points }) => points !== 0);
   // Une pénurie arrête d'abord la croissance ; il faut qu'elle dure pour que des habitants partent.
-  const lowest = isShort && longest >= PATIENCE ? SLOWEST : satisfaction < UNREST ? -0.2 : 0;
+  const lowest = isShort && longest >= rulesOf(campaign).population.patience ? SLOWEST : satisfaction < UNREST ? -0.2 : 0;
   const wanted = round2(sumOf(factors));
   const rate = clamp(wanted, lowest, isShort ? 0 : FASTEST);
   if (rate !== wanted) factors.push({ id: "limit", points: round2(rate - wanted) });

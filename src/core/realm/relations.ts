@@ -1,3 +1,4 @@
+import type { DifficultyRules } from "@/core/types";
 import { affinity } from "@/core/dynasty/traits";
 import { reignOf } from "@/core/dynasty/query";
 import { dependencyOf } from "@/core/statecraft/dependency";
@@ -55,9 +56,9 @@ function settleTrust(realm: Realm, key: string, trust: number): number {
 }
 
 /** Les torts s'oublient moins vite que les politesses. */
-export function fadeRelations(realm: Realm): Realm {
+export function fadeRelations(realm: Realm, { forgive, forget }: Pick<DifficultyRules["diplomacy"], "forgive" | "forget"> = { forgive: 1, forget: 1 }): Realm {
   const relations = Object.fromEntries(
-    Object.entries(realm.relations).map(([key, { marks, trust, grievances }]) => [key, { trust: settleTrust(realm, key, trust), grievances: grievances.filter(({ week }) => realm.week - week <= GRIEVANCE_WEEKS), marks: [...fadeMarks(marks.filter(({ amount }) => amount > 0), 0.3), ...fadeMarks(marks.filter(({ amount }) => amount < 0), 0.25)] }] as const)
+    Object.entries(realm.relations).map(([key, { marks, trust, grievances }]) => [key, { trust: settleTrust(realm, key, trust), grievances: grievances.filter(({ week }) => realm.week - week <= GRIEVANCE_WEEKS), marks: [...fadeMarks(marks.filter(({ amount }) => amount > 0), 0.3 * forget), ...fadeMarks(marks.filter(({ amount }) => amount < 0), 0.25 * forgive)] }] as const)
       .filter(([, { marks, trust, grievances }]) => marks.length > 0 || trust !== PLAIN_TRUST || grievances.length > 0),
   );
   return { ...realm, relations };

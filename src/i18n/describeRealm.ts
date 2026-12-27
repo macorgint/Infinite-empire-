@@ -1,3 +1,4 @@
+import { tellLineageNews } from "./describeLineage";
 import {
   kingdomOf, landOf, otherParty, reportsOn, rulerOfKingdom, unitDefinition, unitsOf, type Advice, type DiplomaticRefusal, type RealmChoice, type RecruitRefusal, type SiegeOutcome,
 } from "@/core/realm";
@@ -133,6 +134,7 @@ export function describeNews({ realm }: Campaign, { kind, kingdoms, landId, deta
     k: nameOf(first), o: nameOf(second), other: nameOf(kingdoms.find((id) => id !== realm.playerId)), l: landId ? landName(realm, landId) : "", d: detail ?? "",
   };
   if (kind === "treatySigned" || kind === "treatyAbroad" || kind === "treatyEnded") values.treaty = t.realm.treaties[detail as TreatyKind].name;
+  if (kind === "newAge" || kind === "ageReaction" || kind === "throneContested" || kind === "crownsUnited" || kind === "unionEnded") values.told = tellLineageNews(kind, detail!, values);
   if (kind.startsWith("faction")) values.f = factionName(detail!);
   if (kind === "troopsReady") {
     const [unit, men] = detail!.split("|") as [UnitId, string];

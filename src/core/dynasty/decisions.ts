@@ -1,3 +1,5 @@
+import { echo } from "@/core/story/echoes";
+import { rulesOf } from "@/core/difficulty";
 import { weekOf } from "@/core/calendar";
 import { missingFor, receive, spend } from "@/core/economy/inventory";
 import { withModifier } from "@/core/economy/modifiers";
@@ -57,7 +59,7 @@ export function drawDecision(campaign: Campaign): PendingDecision | null {
   const last = dynasty.decisionLog.at(-1);
   if (last && week - last.week < DECISION_GAP) return null;
   const random = dynastyRandom(campaign.worldSeed, `decision-${week}`);
-  if (!random.chance(CHANCE)) return null;
+  if (!random.chance(CHANCE * rulesOf(campaign).events.frequency)) return null;
   const ready = DECISIONS.filter((rule) => rule.weight > 0 && isReady(rule, context)).flatMap((rule) => {
     const cast = rule.cast(context);
     const pull = ruler.traits.reduce((product, trait) => product * (rule.drawnBy?.[trait] ?? 1), 1);
@@ -225,6 +227,6 @@ export function answerDecision(campaign: Campaign, id: DecisionId, choiceId: str
     decisionLog: dynasty.decisionLog.map((entry, index, log) => (index === log.length - 1 ? { ...entry, choice: choiceId } : entry)),
   };
   dynasty = record(dynasty, week, "decision", 2, Object.values(pending.cast).filter((person) => dynasty.characters[person]), [id, choiceId, ...(luck ? [luck] : [])].join("/"));
-  return { ok: true, campaign: withDynasty(next, dynasty), luck };
+  return { ok: true, campaign: echo(withDynasty(next, dynasty), id, choiceId), luck };
 }
 

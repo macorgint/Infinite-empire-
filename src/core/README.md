@@ -20,4 +20,8 @@ restent testables seules et réutilisables côté serveur.
 - `families/` : grandes maisons, éducation, liens, intrigues et prétentions, à partir des personnes de `dynasty/`.
 - `research/` : techniques, équipe de savants et savoir rapporté du terrain.
 - `trade/`, `covert/` : marchandises, ateliers, routes et contrats ; lois étrangères, contrebande et incidents.
+- `difficulty/` : le tableau des trois niveaux et la lecture de ses règles.
+- `story/` : récits à étapes, traces durables, événements des autres cours.
+- `annals/` : l'historien, les catégories de la chronique et les bilans de règne.
+- `advisor/` : le Conseil impérial. Il lit les alertes et les conseils des autres modules, sans rien juger deux fois.
 - `aims/`, `journal/`, `empire/` : desseins du règne, nouvelles, effets durables réunis.

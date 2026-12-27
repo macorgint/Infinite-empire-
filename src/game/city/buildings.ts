@@ -213,5 +213,6 @@ export const BUILDING_ART: Readonly<Record<WorkId | BuildingType, Draw>> = {
   governorResidence: domes("#2c9a95"), administrativeComplex: terraces("gold"), provincialArchive: hall(GOLD), taxationOffice: hall("#7d5c22"), regionalCenter: spire(null, GOLD), governmentAcademy: school("#e2ac3c"),
   summField: field(SUMM, "#5a3b4c"), summEstate: field(SUMM, "#523346", farmhouse), protectedSummEstate: field(SUMM, "#523346", (kit, { u, v, s }) => { kit.context.save(); kit.context.globalAlpha = 0.34; kit.dome(u, v, 0, s * 0.42, s * 0.42, "#bff7ee"); kit.context.restore(); }),
   summIrrigation: basin, summStorage: silos(SUMM[0]), summResearch: school(SUMM[0]),
+  hallOfLineages: school(GOLD, NAVY), dynasticMonument: monument, hallOfMeasures: terraces("teal", 2), houseOfDiscovery: domes(GLOW, 4), harmonicDistrict: houses(2.1, GLASS), crystalSpire: spire(NAVY, "#7ff0e2", 1.6),
   summatFacility: still(1), summatRefinery: still(1.35), summatAuthority: terraces("gold", 2), summatStorage: silos("#3b2a5e"), summatLaboratory: domes(SUMM[0], 4),
 };

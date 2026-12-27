@@ -12,6 +12,7 @@ const seasons = (count: number) => `${count} ${count === 1 ? "season" : "seasons
 const years = (count: number) => `${count} ${count === 1 ? "year" : "years"}`;
 
 const tabs: Record<DynastyTab, string> = {
+  registry: "Marriages", household: "Household", unions: "Foreign crowns",
   ruler: "Ruler", family: "Family", houses: "Great houses", succession: "Succession", court: "Royal court", chronicle: "Chronicle", goals: "Goals",
 };
 
@@ -50,6 +51,10 @@ const traits: Record<TraitId, { name: string; text: string; tradeOff: string }> 
   manipulative: { name: "Manipulative", text: "Always holds a favour someone owes.", tradeOff: "Nobody trusts a smile for long." },
   honourable: { name: "Honourable", text: "A given word is kept, and people know it.", tradeOff: "Refuses the small bargains that build influence." },
   vengeful: { name: "Vengeful", text: "Few people dare to waste the treasury.", tradeOff: "Old wrongs last twice as long." },
+  courageous: { name: "Courageous", text: "Troops follow a ruler who does not step back.", tradeOff: "Neither do the bills of war." }, scholarly: { name: "Scholarly", text: "Research moves faster with a reader on the throne.", tradeOff: "Audiences start late." },
+  sociable: { name: "Sociable", text: "Everyone leaves the palace in a good mood.", tradeOff: "They leave with full plates." }, reserved: { name: "Reserved", text: "Few words, few mistakes.", tradeOff: "Few friends in the crowd." },
+  romantic: { name: "Romantic", text: "Affection comes easily, and poems with it.", tradeOff: "So do rumours." }, stubborn: { name: "Stubborn", text: "Decisions stay decided.", tradeOff: "So do mistakes." },
+  calm: { name: "Calm", text: "Panic stops at the palace door.", tradeOff: "Urgency sometimes does too." }, proud: { name: "Proud", text: "The name of the house is carried high.", tradeOff: "Apologies are carried nowhere." },
 };
 
 const bonuses: Record<keyof RealmBonus, (amount: string) => string> = {

@@ -8,15 +8,17 @@ import { enlarge } from "@/core/campaign/migrations/v10";
 import type { Campaign } from "@/core/types";
 import { loadWorld, saveWorld } from "@/services/worldStorage";
 import { NO_PROVINCE, UNBUILDABLE, WORLD_FORMAT, createWorldIndex, decodeWorld, encodeWorld, fingerprintWorld, generateWorld, type LegacyWorldDocument } from ".";
+import { renameCapital } from "./capital";
 import { components } from "./graph";
 import { centerOf, tileAt, tileIndex } from "./hex";
 
 /** Vraie partie de la phase 7, jouée plusieurs années dans le monde KARU, telle que le navigateur l'avait gardée. */
 const played = JSON.parse(brotliDecompressSync(readFileSync(new URL("./fixtures/phase7-karu.json.br", import.meta.url))).toString()) as { world: string; campaign: string };
-const old = JSON.parse(played.world) as LegacyWorldDocument;
+// La capitale a changé de nom depuis : tout le reste doit se retrouver mot pour mot.
+const old = JSON.parse(renameCapital(played.world)) as LegacyWorldDocument;
 const world = decodeWorld(old);
 const index = createWorldIndex(world);
-const before = JSON.parse(played.campaign) as Campaign;
+const before = JSON.parse(renameCapital(played.campaign)) as Campaign;
 
 describe("monde d'avant les cases", () => {
   it("garde ses provinces, ses royaumes, ses villes et ses régions", () => {
@@ -71,6 +73,14 @@ describe("monde d'avant les cases", () => {
   it("se convertit toujours de la même façon, puis se relit à l'identique", () => {
     expect(fingerprintWorld(decodeWorld(old))).toBe(fingerprintWorld(world));
     expect(decodeWorld(JSON.parse(JSON.stringify(encodeWorld(world))))).toEqual(world);
+  });
+
+  it("donne à la capitale son nom d'aujourd'hui", () => {
+    // Une partie de la version 13 s'appelait Memphis : elle retrouve Memses à la lecture.
+    const renamed = played.world.replaceAll("Memses", "Memphis");
+    const told = JSON.stringify(encodeWorld(decodeWorld(JSON.parse(renamed))));
+    expect(told).toContain("Memses");
+    expect(told).not.toContain("Memphis");
   });
 
   it("refuse un ancien document abîmé", () => {

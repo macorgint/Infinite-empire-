@@ -1,3 +1,4 @@
+import { CAPITAL_NAME } from "@/core/world/capital";
 import type { Messages } from "../en";
 import type { Full } from "../language";
 
@@ -18,7 +19,7 @@ export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" |
     water: { name: "Eau", description: "Chaque habitant et chaque champ en boit. Rien ne pousse sans elle." },
     stone: { name: "Pierre", description: "Taillée dans les montagnes pour les bâtiments, les murs et les monuments." },
     influence: { name: "Influence", description: "Le poids du trône. Elle paie les décrets et les grands travaux." },
-    crystals: { name: "Cristaux", description: "Rares cristaux turquoise. Les grands travaux en demandent, et les marchands les paient bien." },
+    crystals: { name: "Crystal", description: "Rare crystal turquoise. Les grands travaux en demandent, et les marchands le paient bien." },
   },
   views: {
     map: { label: "Carte du monde", title: "Carte du monde", subtitle: "Les terres de Nephar" },
@@ -33,6 +34,7 @@ export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" |
     war: { label: "Guerre", title: "Salle de guerre", subtitle: "Guerres, sièges et conditions de paix" },
     diplomacy: { label: "Diplomatie", title: "Cours étrangères", subtitle: "Serments, rivaux et partenaires commerciaux" },
     government: { label: "Gouvernement", title: "Gouvernement", subtitle: "Factions, conseil et gouverneurs" },
+    ages: { label: "Âges de Nephar", title: "Âges de Nephar", subtitle: "Où en est la civilisation dans sa propre histoire" },
     chronicle: { label: "Chronique impériale", title: "Chronique impériale", subtitle: "Ce que chaque règne laisse derrière lui" },
   },
   regions: {
@@ -57,7 +59,7 @@ export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" |
     reservoir: { name: "Réservoir artificiel", description: "Elle vit de son réservoir et du conduit qui le remplit." },
     none: { name: "Aucune source sûre", description: "Aucune eau sûre n'y est connue." },
   },
-  minerals: { sandstone: "Grès", gold: "Cobalt", crystals: "Cristaux", obsidian: "Obsidienne", salt: "Sel minéral" },
+  minerals: { sandstone: "Grès", gold: "Cobalt", crystals: "Crystal", obsidian: "Obsidienne", salt: "Sel minéral" },
   strategicTraits: {
     waterStronghold: "Eau abondante", breadbasket: "Riches terres agricoles", naturalFortress: "Forteresse naturelle", crossroads: "Carrefour", frontier: "Frontière disputée", richVeins: "Riches gisements", ancientRuins: "Ruines anciennes", mountainPass: "Col de montagne", seaAccess: "Accès à la mer",
   },
@@ -72,7 +74,7 @@ export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" |
     spring: { type: "Source naturelle", name: (proper) => `Sources de ${proper}`, description: "Une eau claire jaillit ici au pied des montagnes." },
     reservoir: { type: "Réservoir artificiel", name: (proper) => `Réservoir de ${proper}`, description: "Un bassin de pierre alimenté par un conduit venu de loin." },
     ruins: { type: "Ruines anciennes", name: (proper) => `Ruines de ${proper}`, description: "Des pylônes brisés, plus vieux que toute dynastie. Quelque chose luit encore dessous." },
-    crystalField: { type: "Champ de cristaux", name: (proper) => `Cristaux de ${proper}`, description: "Des cristaux turquoise percent le sol et vibrent avant l'orage." },
+    crystalField: { type: "Champ de crystal", name: (proper) => `Crystal de ${proper}`, description: "Du crystal turquoise perce le sol et vibre avant l'orage." },
     monolith: { type: "Monolithe", name: (proper) => `Monolithe de ${proper}`, description: "Une dalle noire qui projette de la lumière au lieu d'ombre. Nul ne sait qui l'a dressée." },
     crater: { type: "Cratère d'impact", name: (proper) => `Cratère de ${proper}`, description: "Un anneau de roche soulevée autour d'un creux. Quelque chose est tombé ici bien avant la première dynastie." },
     mesa: { type: "Grand plateau", name: (proper) => `Plateau de ${proper}`, description: "Des terrasses de grès rouge empilées, bordées de falaises de tous côtés." },
@@ -105,8 +107,8 @@ export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" |
     granary: { name: "Grenier", epithet: "La Maison des Jarres pleines", description: "Des tours scellées qui gardent le grain au sec entre deux tempêtes." },
     quarry: { name: "Carrière de pierre", epithet: "L'Entaille chantante", description: "Des terrasses taillées dans le grès. Tout bâtiment commence ici." },
     market: { name: "Marché royal", epithet: "La Cour des Lanternes", description: "Les caravanes paient la couronne pour une place sous ses lampes." },
-    workshop: { name: "Atelier de ressources", epithet: "La Salle des Ciseaux", description: "Maçons et tailleurs de cristal changent la pierre brute en objets qui valent le voyage." },
-    warehouse: { name: "Entrepôt royal", epithet: "La Maison des Sceaux", description: "Des salles gardées pour la monnaie, la pierre et les cristaux." },
+    workshop: { name: "Atelier de ressources", epithet: "La Salle des Ciseaux", description: "Maçons et tailleurs de crystal changent la pierre brute en objets qui valent le voyage." },
+    warehouse: { name: "Entrepôt royal", epithet: "La Maison des Sceaux", description: "Des salles gardées pour la monnaie, la pierre et le crystal." },
     wells: { name: "Champ de puits", epithet: "Les Voix profondes", description: "Des puits qui atteignent l'eau sous la ville." },
     irrigation: { name: "Réseau d'irrigation", epithet: "Les Veines de Nephar", description: "Des canaux enterrés portent l'eau aux racines et en perdent peu au soleil." },
     roads: { name: "Réseau routier", epithet: "Les Rayons pavés", description: "Des routes surélevées que les chars à voile suivent en toute saison." },
@@ -129,9 +131,9 @@ export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" |
     5: { name: "Ville éternelle", description: "Le cœur de Nephar, tel que la première dynastie l'avait imaginé." },
   },
   effects: {
-    gold: (amount) => `${amount} cobalt par semaine`, food: (amount) => `${amount} nourriture par semaine`, water: (amount) => `${amount} eau par semaine`, stone: (amount) => `${amount} pierre par semaine`, influence: (amount) => `${amount} influence par semaine`, crystals: (amount) => `${amount} cristaux par semaine`,
-    farming: (amount) => `${amount} % de production de nourriture`, refining: (amount) => `${amount} % de production de pierre et de cristaux`, trade: (amount) => `${amount} % de revenus du marché et du commerce`,
-    foodStorage: (amount) => `${amount} de stockage de nourriture`, waterStorage: (amount) => `${amount} de stockage d'eau`, goldStorage: (amount) => `${amount} de stockage de cobalt`, stoneStorage: (amount) => `${amount} de stockage de pierre`, crystalStorage: (amount) => `${amount} de stockage de cristaux`,
+    gold: (amount) => `${amount} cobalt par semaine`, food: (amount) => `${amount} nourriture par semaine`, water: (amount) => `${amount} eau par semaine`, stone: (amount) => `${amount} pierre par semaine`, influence: (amount) => `${amount} influence par semaine`, crystals: (amount) => `${amount} crystal par semaine`,
+    farming: (amount) => `${amount} % de production de nourriture`, refining: (amount) => `${amount} % de production de pierre et de crystal`, trade: (amount) => `${amount} % de revenus du marché et du commerce`,
+    foodStorage: (amount) => `${amount} de stockage de nourriture`, waterStorage: (amount) => `${amount} de stockage d'eau`, goldStorage: (amount) => `${amount} de stockage de cobalt`, stoneStorage: (amount) => `${amount} de stockage de pierre`, crystalStorage: (amount) => `${amount} de stockage de crystal`,
     preservation: (amount) => `${plus(amount)} % de grain gâté en moins`, housing: (amount) => `${amount} logements`, waterEfficiency: (amount) => `${plus(amount)} % d'eau en moins pour les fermes`,
     connectivity: (amount) => `${amount} connexion`, administration: (amount) => `${amount} administration`, culture: (amount) => `${amount} culture`, readiness: (amount) => `${amount} préparation militaire`, security: (amount) => `${amount} sécurité`, prosperity: (amount) => `${amount} prospérité`, stability: (amount) => `${amount} stabilité`,
     research: (amount) => `${amount} % de vitesse de recherche`, health: (amount) => `Vieillissement de la maison royale ralenti de ${plus(amount)} %`,
@@ -184,22 +186,22 @@ export const fr: Full<Omit<Messages, "economy" | "dynasty" | "realm" | "atlas" |
     weeksLeft: (weeks) => (weeks === 1 ? "Fini la semaine prochaine" : `Encore ${weeks} semaines`), duration: (weeks) => (weeks === 1 ? "1 semaine" : `${weeks} semaines`), cost: "Coût", free: "Aucun", buildingLevel: (level, max) => `Niveau ${level} sur ${max}`,
     build: "Construire", buildNamed: (name) => `Construire : ${name}`, upgrade: (level) => `Améliorer au niveau ${level}`, upgradeNamed: (name, level) => `Améliorer au niveau ${level} : ${name}`, perLevel: (max) => `Par niveau, jusqu'à ${max}`, upkeep: (amount) => `Entretien : ${amount} cobalt par semaine`,
     waterUse: (amount) => `Utilise ${amount} d'eau par semaine`, owned: (count) => `${count} dans la ville`, unique: "Un seul par ville", category: "Catégorie", allCategories: "Toutes", growth: "Croissance de la capitale", reached: "Atteint", current: "Niveau actuel", expand: (level) => `Développer au niveau ${level}`, requires: "Demande :",
-    opensSlots: (count) => `${count} emplacements`, houses: (count) => `Des logements pour ${count}`, topLevel: "Memses a atteint son plus haut niveau.", monument: "Monument royal", monumentName: "Porte de la première Lumière",
+    opensSlots: (count) => `${count} emplacements`, houses: (count) => `Des logements pour ${count}`, topLevel: `${CAPITAL_NAME} a atteint son plus haut niveau.`, monument: "Monument royal", monumentName: "Porte de la première Lumière",
     monumentStates: { none: "Aucun règne ne l'a encore bâtie. Un architecte apportera les plans quand la ville aura de la pierre en trop.", building: (weeks) => `Les maçons sont à l'œuvre. La porte devrait se dresser dans environ ${weeks}.`, raised: (name) => `Élevée par ${name}. À l'aube, la lumière traverse la porte et atteint les marches du palais.` },
-    illustration: "Illustration de Memses avec ses bâtiments d'aujourd'hui",
+    illustration: `Illustration de ${CAPITAL_NAME} avec ses bâtiments d'aujourd'hui`,
   },
   refusals: {
-    notControlled: "Vous ne pouvez construire qu'à Memses.", duplicate: "La ville en possède déjà un.", maxLevel: "Plus haut niveau atteint", busy: "Un chantier est déjà en cours ici.", slots: "Aucun emplacement libre. Développez la capitale pour en ouvrir.", crews: "Toutes les équipes sont occupées. Attendez que l'une finisse.",
+    notControlled: `Vous ne pouvez construire qu'à ${CAPITAL_NAME}.`, duplicate: "La ville en possède déjà un.", maxLevel: "Plus haut niveau atteint", busy: "Un chantier est déjà en cours ici.", slots: "Aucun emplacement libre. Développez la capitale pour en ouvrir.", crews: "Toutes les équipes sont occupées. Attendez que l'une finisse.",
     missing: (list) => `Il vous manque encore ${list}.`,
   },
   requirements: { capitalLevel: (level) => `Capitale de niveau ${level}`, building: (name, level) => `${name}, niveau ${level}`, buildingCount: (count) => `${count} bâtiments terminés` },
   notices: {
-    label: "Messages", dismiss: "Fermer le message", started: (name, duration) => `Construction commencée : ${name}. Durée : ${duration}.`, upgrading: (name, level, duration) => `Amélioration au niveau ${level} commencée : ${name}. Durée : ${duration}.`, expanding: (duration) => `Memses s'agrandit. Durée : ${duration}.`,
-    built: (name) => `Construction terminée : ${name}. Ses effets s'appliquent.`, upgraded: (name, level) => `${name} : niveau ${level} atteint.`, expanded: (level, slots) => `Memses a atteint le niveau ${level}. ${slots} emplacements sont ouverts.`, refused: (name, reason) => `${name} : ${reason}`,
-    migrated: (seed) => `Votre monde ${seed} a gardé ses terres. Ses royaumes ont été redessinés pour ce nouveau départ : Memses est maintenant votre seule province.`,
+    label: "Messages", dismiss: "Fermer le message", started: (name, duration) => `Construction commencée : ${name}. Durée : ${duration}.`, upgrading: (name, level, duration) => `Amélioration au niveau ${level} commencée : ${name}. Durée : ${duration}.`, expanding: (duration) => `${CAPITAL_NAME} s'agrandit. Durée : ${duration}.`,
+    built: (name) => `Construction terminée : ${name}. Ses effets s'appliquent.`, upgraded: (name, level) => `${name} : niveau ${level} atteint.`, expanded: (level, slots) => `${CAPITAL_NAME} a atteint le niveau ${level}. ${slots} emplacements sont ouverts.`, refused: (name, reason) => `${name} : ${reason}`,
+    migrated: (seed) => `Votre monde ${seed} a gardé ses terres. Ses royaumes ont été redessinés pour ce nouveau départ : ${CAPITAL_NAME} est maintenant votre seule province.`,
     converted: (seed) => `Votre monde ${seed} est maintenant divisé en cases hexagonales. Ses terres, ses provinces, ses royaumes et votre progression n'ont pas changé. Une copie de l'ancienne sauvegarde reste dans ce navigateur.`,
     convertedUnsaved: (seed) => `Votre monde ${seed} s'affiche maintenant en cases hexagonales. Ce navigateur n'a pas la place d'une copie de sécurité : votre ancienne sauvegarde est restée telle quelle.`,
-    renewed: "Votre partie a grandi : des royaumes vivants, des armées et des factions agissent autour de vous. Memses, ses bâtiments, votre famille et vos réserves sont comme vous les aviez laissés.",
+    renewed: `Votre partie a grandi : des royaumes vivants, des armées et des factions agissent autour de vous. ${CAPITAL_NAME}, ses bâtiments, votre famille et vos réserves sont comme vous les aviez laissés.`,
     week: (weeks, balance, people) => `${weeks === 1 ? "La semaine est finie" : `${weeks} semaines ont passé`} : ${balance} cobalt, ${people} habitants.`, objective: (title, reward) => `Objectif atteint : ${title}. Vous recevez ${reward}.`,
     bought: (quantity, name, total) => `Achat : ${quantity} ${name} pour ${total} cobalt.`, sold: (quantity, name, total) => `Vente : ${quantity} ${name} pour ${total} cobalt.`, decreed: (name, duration) => `Décret en vigueur : ${name}, pour ${duration}.`, answered: (title, effects) => `${title} : ${effects}.`,
     awakened: "Le temps s'écoule désormais jour après jour. Appuyez sur lecture dans la barre du haut pour commencer, et mettez en pause quand vous voulez. Votre ville, votre famille, votre royaume et vos réserves sont comme vous les aviez laissés.",

@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect } from "react";
+import { AgeAnnouncement } from "@/components/ages/AgeAnnouncement";
 import { BriefingDialog } from "@/components/dynasty/BriefingDialog";
 import { DecisionDialog } from "@/components/dynasty/DecisionDialog";
 import { PersonDialog } from "@/components/dynasty/PersonDialog";
@@ -11,7 +12,8 @@ import { BattlePlanDialog } from "@/components/realm/BattlePlan";
 import { BattleDialog } from "@/components/realm/Battles";
 import { DeclareWarDialog } from "@/components/realm/DeclareWarDialog";
 import { RealmEventDialog } from "@/components/realm/RealmEventDialog";
-import { DevelopmentDialog } from "@/components/mentor/DevelopmentPanel";
+import { AdvisorDialog } from "@/components/advisor/AdvisorDialog";
+import { StoryDialog } from "@/components/story/StoryDialog";
 import { SettingsDialog } from "@/components/mentor/SettingsDialog";
 import { WelcomeDialog } from "@/components/mentor/WelcomeDialog";
 import { WorldDialog } from "@/components/world/WorldDialog";
@@ -59,12 +61,14 @@ function Shell() {
         <SuccessionDialog />
         <DecisionDialog />
         <RealmEventDialog />
+        <StoryDialog />
         <DeclareWarDialog />
         <BattlePlanDialog />
         <BattleDialog />
         <PersonDialog />
         <BriefingDialog />
-        <DevelopmentDialog />
+        <AdvisorDialog />
+        <AgeAnnouncement />
         </Fragment>
         <WelcomeDialog />
         <SettingsDialog />

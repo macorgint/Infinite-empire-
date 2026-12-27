@@ -30,7 +30,7 @@ const english = {
 
 const french: typeof english = {
   groups: {
-    workers: { one: "ouvrier", many: "ouvriers", role: "Des bras pour tous les ateliers et tous les chantiers." }, farmers: { one: "agriculteur", many: "agriculteurs", role: "Champs, serres et domaines de Summ." }, artisans: { one: "artisan", many: "artisans", role: "Industrie qualifiée, cristaux et Summat." },
+    workers: { one: "ouvrier", many: "ouvriers", role: "Des bras pour tous les ateliers et tous les chantiers." }, farmers: { one: "agriculteur", many: "agriculteurs", role: "Champs, serres et domaines de Summ." }, artisans: { one: "artisan", many: "artisans", role: "Industrie qualifiée, crystal et Summat." },
     merchants: { one: "marchand", many: "marchands", role: "Marchés, caravanes et douanes." }, scholars: { one: "savant", many: "savants", role: "Recherche, médecine et laboratoires." }, administrators: { one: "administrateur", many: "administrateurs", role: "Impôts, archives et gouvernement." },
     soldiers: { one: "soldat", many: "soldats", role: "Garnisons, casernes et remparts." }, nobles: { one: "noble", many: "nobles", role: "Cour, mécénat et influence." }, clergy: { one: "prêtre", many: "prêtres", role: "Temples, cérémonies et réconfort." },
   },

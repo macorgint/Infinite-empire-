@@ -1,10 +1,12 @@
+import { describeLineageRefusal } from "./describeLineage";
+import { ageTexts } from "./ageTexts";
 import { dateOf } from "@/core/calendar";
 import type { Upcoming } from "@/core/simulation";
 import type { BuildingType, Campaign, GoodId, JournalEntry, TechId } from "@/core/types";
 import { t } from ".";
 import { describeCivic } from "./describeCivic";
 import { describeStrategy } from "./describeStrategy";
-import { describeEntry } from "./describeDynasty";
+import { describeEntry } from "./describeAnnals";
 import type { LivingRefusal } from "@/state/livingActs";
 import { describeAmounts, list } from "./capitalTexts";
 import { describeNews, landName } from "./describeRealm";
@@ -22,8 +24,10 @@ export const describeLivingRefusal = (refusal: LivingRefusal): string => {
     case "resources": return t.refusals.missing(describeAmounts(refusal.missing));
     case "techs": return text.technology.refusals.techs(techNames(refusal.missing));
     case "civic": return describeCivic(refusal, describeLivingRefusal);
+    case "lineage": return describeLineageRefusal(refusal);
     case "strategy": return describeStrategy(refusal, describeLivingRefusal);
     case "mystery": return text.technology.refusals.mystery(text.exploration.mysteries[refusal.mystery].name);
+    case "age": return text.technology.refusals.age(ageTexts.ages[refusal.age].name);
     default: return text.refusals[refusal.reason];
   }
 };
@@ -33,7 +37,7 @@ export function describeNote(campaign: Campaign, entry: JournalEntry): string | 
   if (entry.kind === "chronicle") {
     const told = campaign.dynasty.chronicle.find(({ id }) => id === entry.ref);
     if (!told) return null;
-    const { title, text: story } = describeEntry(campaign.dynasty, told);
+    const { title, text: story } = describeEntry(campaign, told);
     return `${title}. ${story}`;
   }
   if (entry.kind === "news") {

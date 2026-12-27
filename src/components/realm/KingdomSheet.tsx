@@ -18,10 +18,13 @@ import {
   rulerOfKingdom, scoreBetween, strengthOf, sum, vassalsOf, verdictFor,
 } from "@/core/realm";
 import { blocsOf, standingOf } from "@/core/statecraft";
-import type { DiplomaticActionId, Kingdom, ProvinceId } from "@/core/types";
+import { claimantsTo, unionWith } from "@/core/lineage";
+import type { DiplomaticActionId, Kingdom, KingdomId, ProvinceId } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
 import { describeSeason } from "@/i18n/describeDynasty";
 import { compareStrength, describeDiplomaticRefusal, describeMen, describeNews, describeTreaty, kingdomName, landName, sovereignTitle, weeksText } from "@/i18n/describeRealm";
+import { ageTexts } from "@/i18n/ageTexts";
+import { lineageTexts } from "@/i18n/lineageTexts";
 import { statecraftTexts } from "@/i18n/statecraftTexts";
 import { useGameUi } from "@/state/GameUiProvider";
 import { CourtDecisions, CourtMood } from "./CourtMood";
@@ -93,6 +96,7 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
             { label: text.ambition, value: t.realm.ambitions[ambition] },
             { label: text.priority, value: t.realm.priorities[priority] },
             { label: text.heir, value: heir ? <>{heir.name}<small>{t.dynasty.gender(heir.gender)}, {t.dynasty.years(ageAt(heir, week))}</small></> : text.noHeir },
+            ...(campaign.ages.courts[id] ? [{ label: ageTexts.title, value: ageTexts.ages[campaign.ages.courts[id]!.id].name }] : []),
             { label: text.culture, value: t.cultures[culture].name },
             { label: text.population, value: formatNumber(sum(lands.map((land) => populationOfLand(campaign, land)))) },
             { label: text.profile, value: [...new Set(wealth)].join(", ") },
@@ -105,6 +109,7 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
           ]}
         />
         <p className="note">{isKnown ? (knownUntil > week ? text.known(weeksText(knownUntil - week)) : null) : text.unknown}</p>
+        <FamilyTies id={id} />
         <h4>{text.lands}</h4>
         <ul className="link-list">
           {lands.map((land) => (
@@ -115,6 +120,30 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
         </ul>
       </div>
     </div>
+  );
+}
+
+/** Ce qui lie la famille du joueur à cette cour : mariages, droits du sang et couronnes unies. */
+function FamilyTies({ id }: { id: KingdomId }) {
+  const { campaign, realm } = useRealm();
+  const { openDynasty, openPerson } = useGameUi();
+  const { unions: words, profile, unionKinds } = lineageTexts;
+  const { characters } = campaign.dynasty;
+  const claims = claimantsTo(campaign, id);
+  const union = unionWith(campaign, id);
+  const marriages = campaign.lineage.marriages.filter(({ kingdomId }) => kingdomId === id);
+  if (claims.length === 0 && !union && marriages.length === 0) return null;
+  return (
+    <section>
+      <h4>{words.title}</h4>
+      {union && <p><strong>{unionKinds[union.kind].name}.</strong> {unionKinds[union.kind].text} {words.acceptance} {Math.round(union.acceptance)}{t.percent}.</p>}
+      <ul className="plain-list">
+        {marriages.map(({ id: marriage, personId, partnerId, week }) => characters[personId] && characters[partnerId] && <li key={marriage}>{words.marriage(characters[personId]!.name, characters[partnerId]!.name, kingdomName(realm, id))}, {describeSeason(week)}</li>)}
+        {claims.map(({ person, claim }) => <li key={person.id}><button type="button" className="text-button" onClick={() => openPerson(person.id)}>{person.name}</button>{t.colon}{profile.degrees[claim.degree]}</li>)}
+      </ul>
+      {claims.length > 0 && <p className="note">{profile.why}</p>}
+      <button type="button" className="text-button" onClick={() => openDynasty("unions")}>{words.conditions}</button>
+    </section>
   );
 }
 

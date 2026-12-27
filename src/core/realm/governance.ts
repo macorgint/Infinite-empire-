@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { reportCapital } from "@/core/capital/effects";
 import { record, withDynasty } from "@/core/dynasty/edit";
 import { governorOf, reignOf } from "@/core/dynasty/query";
@@ -177,6 +178,7 @@ const SETTLED: readonly number[] = [0.03, 0.2, 0.36, 0.6, 0.8, 1];
 export function advanceLands(campaign: Campaign): Campaign {
   const week = thisWeek(campaign);
   let next = campaign;
+  const { repair } = rulesOf(campaign).recovery;
   const lands = { ...campaign.realm.lands };
   for (const land of Object.values(campaign.realm.lands)) {
     const effects = approachOf(land);
@@ -191,7 +193,7 @@ export function advanceLands(campaign: Campaign): Campaign {
       ...land,
       stability: Math.round((land.stability + step) * 10) / 10,
       integration: land.ownerId ? Math.min(100, Math.round((land.integration + (land.integration < 100 ? integrationPace(campaign, land) : 0)) * 100) / 100) : 0,
-      damage: isBesieged || land.occupierId ? land.damage : Math.max(0, Math.round((land.damage - 1.1 * recovery) * 10) / 10),
+      damage: isBesieged || land.occupierId ? land.damage : Math.max(0, Math.round((land.damage - 1.1 * recovery * repair) * 10) / 10),
       infrastructure: clamp(Math.round((land.infrastructure + (land.ownerId && !land.occupierId ? 0.04 * land.development : 0) - (land.damage > 40 ? 0.3 : 0)) * 100) / 100, 0, 100),
       garrison: isBesieged || land.occupierId ? land.garrison : Math.round(land.garrison + clamp(target - land.garrison, -20, 14 + target * 0.02)),
       population: Math.round(grown),

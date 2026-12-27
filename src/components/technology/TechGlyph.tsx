@@ -14,6 +14,7 @@ const SIGNS: Record<TechBranch, ReactNode> = {
   computing: <><circle cx="12" cy="12" r="2.500" /><circle cx="5" cy="6" r="1.700" /><circle cx="19" cy="6" r="1.700" /><circle cx="5" cy="18" r="1.700" /><circle cx="19" cy="18" r="1.700" /><path d="m6.400 7.200 3.600 3M17.600 7.200l-3.600 3M6.400 16.800l3.600-3M17.600 16.800l-3.600-3" /></>,
   archaeology: <><path d="M4 20h16M6 20v-9h12v9M4.500 11 12 5l7.500 6Z" /><path d="M10 20v-5h4v5" /></>,
   architecture: <><path d="M4 20 9 7h6l5 13ZM7 14h10M9 7l3-4 3 4" /></>,
+  heritage: <><path d="M6 3h12M6 21h12M7.500 3c0 5 3.500 6 4.500 9-1 3-4.500 4-4.500 9M16.500 3c0 5-3.500 6-4.500 9 1 3 4.500 4 4.500 9" /><path d="M10 18.500h4" /></>,
   space: <><circle cx="12" cy="12" r="4.500" /><ellipse cx="12" cy="12" rx="10" ry="3.500" transform="rotate(-24 12 12)" /><circle cx="19.500" cy="5" r="1" /></>,
 };
 

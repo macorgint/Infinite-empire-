@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
+import { Ambitions, ForeignClaims, Influence, LifeFacts, Marriages, Parentage, Ties, TitleGrant } from "@/components/lineage/PersonSections";
 import { Icon } from "@/components/ui/Icon";
+import { Tabs } from "@/components/ui/Tabs";
 import { CareerCard } from "@/components/realm/Commanders";
 import { Why } from "@/components/realm/parts";
 import { Meter } from "@/components/ui/Meter";
@@ -8,13 +11,14 @@ import {
   FAVOUR_COST, ageAt, canInherit, characterOf, checkDesignation, checkFavour, childrenOf, claimFactors, claimOf, courtiersOf, favourGain, healthStateOf, isAdult,
   isRelative, kinshipOf, loyaltyOf, opinionFactors, relationshipFor, roleOf, settledOpinion, successionOrder,
 } from "@/core/dynasty";
-import { backersOf, foreignClaims } from "@/core/families";
+import { backersOf } from "@/core/families";
 import { careerOf } from "@/core/realm";
 import type { Character, CharacterId } from "@/core/types";
 import { formatSigned, t } from "@/i18n";
 import { describeAmounts } from "@/i18n/capitalTexts";
-import { describeEntry, describeOrigin, describeSeason, nameOf } from "@/i18n/describeDynasty";
-import { kingdomName } from "@/i18n/describeRealm";
+import { describeEntry } from "@/i18n/describeAnnals";
+import { describeOrigin, describeSeason, nameOf } from "@/i18n/describeDynasty";
+import { lineageTexts } from "@/i18n/lineageTexts";
 import { stageTexts } from "@/i18n/stageTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
@@ -24,9 +28,11 @@ import { GenderTag } from "./GenderTag";
 import { Dialog } from "./Dialog";
 import { Explain } from "./Explain";
 import { TraitList } from "./TraitList";
-import { Bonds, Matchmaking, PersonHouse, Relatives, Schooling } from "./PersonFamily";
+import { Bonds, PersonHouse, Relatives, Schooling } from "./PersonFamily";
 import { useDynasty } from "./useDynasty";
 
+type Section = keyof typeof lineageTexts.profile.sections;
+const SECTIONS: readonly Section[] = ["overview", "personality", "family", "bonds", "education", "ambitions", "influence", "titles", "marriages", "claims", "chronicle"];
 const { person: text } = t.dynasty;
 const { family } = t.living;
 
@@ -47,6 +53,7 @@ export function PersonDialog() {
 function Record({ person, onClose }: { person: Character; onClose: () => void }) {
   const { dynasty, week, ruler } = useDynasty();
   const { campaign } = useCampaign();
+  const [tab, setTab] = useState<Section>("overview");
   const { id, traits, attributes, aptitudes, deathWeek } = person;
   const name = nameOf(dynasty, person);
   const age = ageAt(person, week);
@@ -59,7 +66,19 @@ function Record({ person, onClose }: { person: Character; onClose: () => void })
   const spouse = person.spouse ?? Object.values(dynasty.characters).find((other) => other.spouse === id)?.id ?? null;
   // Une carrière se lit chez qui commande, a combattu ou a été formé à la guerre.
   const isOfficer = Object.values(campaign.realm.armies).some(({ commanderId }) => commanderId === id) || careerOf(person).battles > 0 || (!isStranger && attributes.military >= 5);
-  const moments = dynasty.chronicle.filter(({ who, weight }) => who.includes(id) && weight >= 2);
+  const moments = dynasty.chronicle.filter(({ who }) => who.includes(id));
+  const { profile } = lineageTexts;
+  // Une fiche ne montre que les rubriques qui ont un sens pour cette personne.
+  const closed: ReadonlySet<Section> = new Set<Section>([...(isLiving ? [] : ["titles", "claims", "influence"] as const), ...(isStranger ? ["claims", "bonds"] as const : []), ...(adult ? [] : ["titles"] as const), ...(age < 14 ? ["marriages"] as const : [])]);
+  const tabs = SECTIONS.filter((section) => !closed.has(section));
+  const shown = tabs.includes(tab) ? tab : "overview";
+  const kin = (
+    <dl className="kin">
+      <Kin label={text.parents} ids={person.parents} />
+      <Kin label={text.spouse} ids={spouse ? [spouse] : []} />
+      <Kin label={text.childrenLabel} ids={children.map((child) => child.id)} />
+    </dl>
+  );
   return (
     <div className="event-body">
       <header className="person-head">
@@ -77,44 +96,48 @@ function Record({ person, onClose }: { person: Character; onClose: () => void })
         </div>
         <button type="button" className="round-button" aria-label={t.dynasty.close} onClick={onClose}><Icon name="close" size={20} /></button>
       </header>
-      <PersonHouse person={person} />
-      <p className="lore">{describeOrigin(dynasty, person)}</p>
-
-      <dl className="kin">
-        <Kin label={text.parents} ids={person.parents} />
-        <Kin label={text.spouse} ids={spouse ? [spouse] : []} />
-        <Kin label={text.childrenLabel} ids={children.map((child) => child.id)} />
-      </dl>
-      <Relatives person={person} />
-
-      {isLiving && id !== ruler.id && !isStranger && <Bond person={person} />}
-      {isLiving && id !== ruler.id && isRelative(dynasty, person) && <Claim person={person} />}
-      {isLiving && adult && person.royal && <Matchmaking person={person} />}
-      {isLiving && <Bonds person={person} />}
-
-      <section>
-        <h3>{t.dynasty.ruler.attributes} {!adult && isLiving && <Explain name={text.aptitude}>{text.aptitudeHelp}</Explain>}</h3>
-        <AttributeList attributes={attributes} promise={adult ? undefined : aptitudes} />
-      </section>
-      {isLiving && !adult && person.royal && <Schooling person={person} />}
-      <section>
-        <h3>{t.dynasty.ruler.traits}</h3>
-        {traits.length > 0 ? <TraitList traits={traits} /> : <p className="note">{text.childTraits}</p>}
-      </section>
-      {isLiving && adult && isOfficer && <section><h3>{stageTexts.commanders.title}</h3><CareerCard person={person} /></section>}
-      {moments.length > 0 && (
-        <section>
-          <h3>{text.timeline}</h3>
+      <Tabs name="person" label={profile.sectionLabel} tabs={tabs} labels={profile.sections} current={shown} onChange={setTab}>
+        {shown === "overview" && (
+          <>
+            <PersonHouse person={person} />
+            <p className="lore">{describeOrigin(dynasty, person)}</p>
+            <LifeFacts person={person} />
+            {kin}
+            <Parentage person={person} />
+          </>
+        )}
+        {shown === "personality" && (
+          <>
+            <section>
+              <h3>{t.dynasty.ruler.traits}</h3>
+              {traits.length > 0 ? <TraitList traits={traits} /> : <p className="note">{text.childTraits}</p>}
+            </section>
+            <section>
+              <h3>{t.dynasty.ruler.attributes} {!adult && isLiving && <Explain name={text.aptitude}>{text.aptitudeHelp}</Explain>}</h3>
+              <AttributeList attributes={attributes} promise={adult ? undefined : aptitudes} />
+            </section>
+          </>
+        )}
+        {shown === "family" && <>{kin}<Relatives person={person} /><Parentage person={person} /></>}
+        {shown === "bonds" && <>{id !== ruler.id && isLiving && !isStranger && <Bond person={person} />}<Ties person={person} /><Bonds person={person} /></>}
+        {shown === "education" && (!adult && isLiving && person.royal ? <Schooling person={person} /> : <PersonHouse person={person} />)}
+        {shown === "ambitions" && <Ambitions person={person} />}
+        {shown === "influence" && <Influence person={person} />}
+        {shown === "titles" && <>{role && <p><strong>{t.dynasty.roles[role].name}</strong></p>}<TitleGrant person={person} />{adult && isOfficer && <section><h3>{stageTexts.commanders.title}</h3><CareerCard person={person} /></section>}</>}
+        {shown === "marriages" && <Marriages person={person} />}
+        {shown === "claims" && <>{id !== ruler.id && isRelative(dynasty, person) && <Claim person={person} />}<ForeignClaims person={person} /></>}
+        {shown === "chronicle" && (moments.length === 0 ? <p className="note">{profile.noRecord}</p> : (
           <ol className="moments">
-            {moments.toReversed().slice(0, 12).map((entry) => (
+            {moments.toReversed().slice(0, 40).map((entry) => (
               <li key={entry.id}>
                 <small>{describeSeason(entry.week)}</small>
-                <strong>{describeEntry(dynasty, entry).title}</strong>
+                <strong>{describeEntry(campaign, entry).title}</strong>
+                <span>{describeEntry(campaign, entry).text}</span>
               </li>
             ))}
           </ol>
-        </section>
-      )}
+        ))}
+      </Tabs>
     </div>
   );
 }
@@ -173,14 +196,12 @@ function Claim({ person }: { person: Character }) {
   const rank = successionOrder(dynasty).findIndex(({ id }) => id === person.id) + 1;
   const refusal = checkDesignation(dynasty, person.id, week);
   const backers = backersOf(campaign, person.id);
-  const abroad = foreignClaims(campaign, person);
   return (
     <section>
       <h3>{text.claim}</h3>
       <p>{text.claimValue(claimOf(dynasty, person, week), rank || null)}</p>
       <Why label={family.person.claimWhy} items={claimFactors(dynasty, person, week).map(({ id, points }) => ({ id, label: family.claims[id], points }))} />
       <p className="note">{backers.length > 0 ? `${family.person.supporters} ${backers.map(({ name }) => family.house(name)).join(", ")}.` : family.person.noSupporters}</p>
-      {abroad.length > 0 && <p>{family.person.foreignClaim(abroad.map((id) => kingdomName(campaign.realm, id)).join(", "))}.</p>}
       <div className="order">
         <button type="button" className="action" aria-disabled={refusal !== null} disabled={refusal !== null} onClick={() => command({ kind: "designate", id: person.id })}>{text.designate}</button>
         {refusal && <p className="note">{t.dynasty.succession.refusals[refusal]}</p>}

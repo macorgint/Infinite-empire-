@@ -7,6 +7,7 @@ import { changeStanding } from "@/core/dynasty/standing";
 import { isAdult } from "@/core/dynasty/time";
 import { note } from "@/core/journal";
 import type { Campaign, Character, CharacterId, House, HouseKind, KingdomId, ResourceAmounts, SuccessionLaw } from "@/core/types";
+import { bloodOf } from "@/core/lineage/life";
 import { bondBetween } from "./bonds";
 import { changeStance, greatHouses, houseOfPerson } from "./houses";
 
@@ -21,8 +22,8 @@ export function backersOf(campaign: Campaign, id: CharacterId): readonly House[]
 
 /** Royaumes étrangers sur lesquels le sang d'une personne lui donne une prétention. */
 export function foreignClaims({ dynasty, realm }: Campaign, person: Character): readonly KingdomId[] {
-  const lineage = [person, ...person.parents.flatMap((id) => dynasty.characters[id] ?? [])];
-  return [...new Set(lineage.flatMap(({ homeland, origin }) => (homeland && origin === "royalBirth" && realm.kingdoms[homeland]?.fallenWeek === null ? [homeland] : [])))];
+  const blood = bloodOf(dynasty, person);
+  return blood && !blood.renounced && realm.kingdoms[blood.kingdomId]?.fallenWeek === null ? [blood.kingdomId] : [];
 }
 
 /** Adultes qui pourraient disputer le trône : un droit sérieux, et un caractère ou des appuis pour le défendre. */
@@ -42,8 +43,8 @@ export const LAW_LEGITIMACY = 50;
 const LAW_REST = 36;
 /** Ce que chaque sorte de maison pense de chaque loi. */
 export const LAW_TASTES: Readonly<Record<SuccessionLaw, Readonly<Record<Exclude<HouseKind, "royal">, number>>>> = {
-  eldestChild: { noble: 8, political: 0, merchant: 0, military: 0, religious: 8 }, chosenHeir: { noble: -10, political: 6, merchant: 6, military: 4, religious: -6 },
-  seniority: { noble: 6, political: -4, merchant: -6, military: 2, religious: 4 }, designation: { noble: -8, political: 8, merchant: 2, military: -2, religious: -8 },
+  eldestChild: { noble: 8, political: 0, merchant: 0, military: 0, religious: 8, provincial: 6, scholarly: 0, rising: -2 }, chosenHeir: { noble: -10, political: 6, merchant: 6, military: 4, religious: -6, provincial: -4, scholarly: 8, rising: 8 },
+  seniority: { noble: 6, political: -4, merchant: -6, military: 2, religious: 4, provincial: 5, scholarly: -4, rising: -6 }, designation: { noble: -8, political: 8, merchant: 2, military: -2, religious: -8, provincial: -6, scholarly: 4, rising: 6 },
 };
 
 export type LawRefusal = { reason: "sameLaw" } | { reason: "legitimacy" } | { reason: "lawRest" } | { reason: "resources"; missing: ResourceAmounts };

@@ -57,7 +57,9 @@ export type WorkId =
   | "summField" | "summEstate" | "summIrrigation" | "summStorage" | "summResearch" | "protectedSummEstate"
   | "industrialHousing" | "artisanQuarter" | "technicalCenter" | "manufacturingSchool" | "agriculturalSettlement" | "agriculturalTraining" | "merchantGuild" | "tradeAcademy"
   | "university" | "governmentAcademy" | "militaryAcademy"
-  | "summatFacility" | "summatRefinery" | "summatAuthority" | "summatStorage" | "summatLaboratory";
+  | "summatFacility" | "summatRefinery" | "summatAuthority" | "summatStorage" | "summatLaboratory"
+  // Ouvrages nés d'un âge de Nephar.
+  | "hallOfLineages" | "dynasticMonument" | "hallOfMeasures" | "houseOfDiscovery" | "harmonicDistrict" | "crystalSpire";
 
 export type WorkCategory = "residential" | "commercial" | "industrial" | "agricultural" | "water" | "military" | "scientific" | "religious" | "administrative" | "summ" | "summat";
 

@@ -13,7 +13,7 @@ export const aimTextsFr: AimTexts = {
   kinds: {
     chartLands: { title: "Cartographier de nouvelles provinces", text: "Envoyer des expéditions jusqu'à ce que quatre provinces de plus soient entièrement connues." },
     solveMystery: { title: "Résoudre un mystère", text: "Localiser le lieu, l'étudier, rapporter ce qu'il garde, puis décider de son sort." },
-    findDeposit: { title: "Trouver un gisement rare", text: "Obsidienne, cristaux, or ou sanctuaire. Les expéditions de prospection les voient le mieux." },
+    findDeposit: { title: "Trouver un gisement rare", text: "Obsidienne, crystal, or ou sanctuaire. Les expéditions de prospection les voient le mieux." },
     openDeposits: { title: "Ouvrir un gisement", text: "Exploiter un gisement connu dans vos provinces. Certains donnent aussi des minéraux rares à exporter." },
     trainExplorers: { title: "Former un corps d'explorateurs", text: "Deux personnes de plus avec au moins deux voyages derrière elles." },
     raiseChildren: { title: "Élever une relève capable", text: "Un enfant de la maison termine son éducation avec de bons ou de brillants résultats." },

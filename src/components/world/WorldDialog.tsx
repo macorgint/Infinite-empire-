@@ -8,6 +8,7 @@ import { t } from "@/i18n";
 import { requestWorld } from "@/services/worldGenerator";
 import { useGameUi } from "@/state/GameUiProvider";
 import { useWorld } from "@/state/WorldProvider";
+import { NewGameDialog } from "@/components/difficulty/DifficultyDialog";
 import { WorldThumbnail } from "./WorldThumbnail";
 
 /** Fenêtre du monde, ouverte depuis les paramètres : graine, aperçu et choix d'un nouveau monde. */
@@ -29,6 +30,7 @@ function WorldForm({ onClose }: { onClose: () => void }) {
   const [seed, setSeed] = useState(createSeed);
   const [preview, setPreview] = useState<Preview>({ status: "none" });
   const requestRef = useRef(0);
+  const [founding, setFounding] = useState<World | null>(null);
   const [fingerprint] = useState(() => fingerprintWorld(world));
 
   const editSeed = (value: string) => {
@@ -103,14 +105,12 @@ function WorldForm({ onClose }: { onClose: () => void }) {
               world={preview.world}
               currentSeed={world.seed}
               currentFingerprint={fingerprint}
-              onBegin={() => {
-                onClose();
-                begin(preview.world);
-              }}
+              onBegin={() => setFounding(preview.world)}
             />
           )}
         </section>
       </div>
+      {founding && <NewGameDialog back={t.world.close} onBack={() => setFounding(null)} onBegin={(level) => { onClose(); begin(founding, level); }} />}
     </>
   );
 }

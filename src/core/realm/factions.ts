@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { reportCapital } from "@/core/capital/effects";
 import { record, withDynasty } from "@/core/dynasty/edit";
 import { governorOf, reignOf } from "@/core/dynasty/query";
@@ -190,16 +191,14 @@ export function decree(campaign: Campaign, id: CouncilActId): { ok: true; campai
 /* ---------- Une semaine de politique ---------- */
 
 const DEMAND_OF: Readonly<Record<FactionId, FactionDemandId>> = { nobility: "privileges", priesthood: "faith", army: "funding", merchants: "contracts", people: "relief" };
-const DEMAND_BELOW = 42;
 const DEMAND_WEEKS = 9;
 const DEMAND_GAP = 24;
 export const WARNING_BELOW = 30;
-/** Semaines d'avertissement avant qu'une colère ne devienne une crise. */
-export const CRISIS_AFTER = 5;
 const CALM_ABOVE = 42;
 
 export function advanceFactions(campaign: Campaign): Campaign {
   const week = thisWeek(campaign);
+  const { demandBelow, crisisAfter } = rulesOf(campaign).politics;
   let next = campaign;
   for (const id of FACTION_IDS) {
     const before = next.realm.factions[id];
@@ -216,7 +215,7 @@ export function advanceFactions(campaign: Campaign): Campaign {
     };
     if (faction.demand && week >= faction.demand.until) {
       faction = { ...faction, demand: null, marks: addMark(faction.marks, "neglect", -9, 35), history: note(faction, week, "refused") };
-    } else if (!faction.demand && faction.crisisSince === null && faction.satisfaction < DEMAND_BELOW && week > 6 && week - (faction.history.findLast(({ kind }) => kind === "demand")?.week ?? -99) >= DEMAND_GAP) {
+    } else if (!faction.demand && faction.crisisSince === null && faction.satisfaction < demandBelow && week > 6 && week - (faction.history.findLast(({ kind }) => kind === "demand")?.week ?? -99) >= DEMAND_GAP) {
       faction = { ...faction, demand: { id: DEMAND_OF[id], until: week + DEMAND_WEEKS } };
       news("factionDemand", 2, "plain", "demand");
     }
@@ -230,7 +229,7 @@ export function advanceFactions(campaign: Campaign): Campaign {
       if (faction.warnedSince === null) {
         faction = { ...faction, warnedSince: week };
         news("factionWarning", 2, "bad", "warning");
-      } else if (week - faction.warnedSince >= CRISIS_AFTER) {
+      } else if (week - faction.warnedSince >= crisisAfter) {
         faction = { ...faction, crisisSince: week };
         news("factionCrisis", 3, "bad", "crisis");
         next = withDynasty(next, record(next.dynasty, week, "factionCrisis", 3, [], id));

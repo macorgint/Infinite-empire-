@@ -1,3 +1,4 @@
+import { rulesOf } from "@/core/difficulty";
 import { weekOf } from "@/core/calendar";
 import { reportCapital } from "@/core/capital/effects";
 import type { Campaign, EconomicEventId, ResourceAmounts } from "@/core/types";
@@ -25,10 +26,11 @@ const isStruggling = ({ economy, stocks }: Campaign) =>
 export function drawEvent(campaign: Campaign): EconomicEventId | null {
   const { economy, worldSeed, day } = campaign;
   const week = weekOf(day);
+  const { events } = rulesOf(campaign);
   const last = economy.eventLog.at(-1);
   if (economy.event || week < FIRST_WEEK || (last && week - last.week < MIN_GAP)) return null;
   const random = randomFor(worldSeed, `economy-event-${week}`);
-  if (!random.chance(CHANCE)) return null;
+  if (!random.chance(CHANCE * events.frequency)) return null;
   const struggling = isStruggling(campaign);
   const candidates = EVENTS.filter(({ id, once, tone, when }) => {
     const seen = economy.eventLog.findLast((entry) => entry.id === id);
@@ -36,8 +38,10 @@ export function drawEvent(campaign: Campaign): EconomicEventId | null {
     if (tone === "bad" && struggling) return false;
     return when?.(campaign) ?? true;
   });
-  let ticket = random.next() * candidates.reduce((total, { weight }) => total + weight, 0);
-  return candidates.find(({ weight }) => (ticket -= weight) < 0)?.id ?? null;
+  // Un niveau exigeant penche vers les épreuves ; un niveau clément, vers les bonnes nouvelles.
+  const pull = ({ weight, tone }: (typeof candidates)[number]) => weight * (tone === "bad" ? events.adversity : 1);
+  let ticket = random.next() * candidates.reduce((total, event) => total + pull(event), 0);
+  return candidates.find((event) => (ticket -= pull(event)) < 0)?.id ?? null;
 }
 
 export type ChoiceResult = { ok: true; campaign: Campaign } | { ok: false; missing: ResourceAmounts };

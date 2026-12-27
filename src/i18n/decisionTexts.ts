@@ -1,3 +1,4 @@
+import { CAPITAL_NAME } from "@/core/world/capital";
 import { decisionTextsFr } from "./fr/decisionTexts";
 import { live, type Full } from "./language";
 import type { DecisionId } from "@/core/types";
@@ -164,7 +165,7 @@ const englishDecisionTexts: Record<DecisionId, DecisionText> = {
     title: "A school beside the wells",
     text: "{scholar} wants a school where children of masons and children of lords learn from the same tablets. The temples ask who will choose the lessons.",
     choices: {
-      found: { label: "Found the School of the Wells", past: "{ruler} founded the School of the Wells, open to every child of Memses." },
+      found: { label: "Found the School of the Wells", past: `{ruler} founded the School of the Wells, open to every child of ${CAPITAL_NAME}.` },
       temple: { label: "Let the temples teach", past: "{ruler} gave the new school to the temples." },
       refuse: { label: "Children have work to do", past: "{ruler} refused {scholar} a school." },
     },
@@ -221,7 +222,7 @@ const englishDecisionTexts: Record<DecisionId, DecisionText> = {
       scholars: { label: "Send {child} to the scholars", past: "{child} was sent to learn among the scholars." },
       barracks: { label: "Send {child} to the training yard", past: "{child} was sent to learn among the soldiers." },
       council: { label: "Let {child} sit behind the council", past: "{child} learned the business of the realm from a stool behind the council." },
-      streets: { label: "Let {child} walk the city", past: "{child} was allowed to grow up in the streets of Memses." },
+      streets: { label: "Let {child} walk the city", past: `{child} was allowed to grow up in the streets of ${CAPITAL_NAME}.` },
     },
   },
   familyQuarrel: {

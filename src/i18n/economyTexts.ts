@@ -43,6 +43,7 @@ const modifiers: Record<ModifierId, string> = {
   regencyCouncil: "Council of a new reign",
   contestedThrone: "Contested throne",
   goodVenture: "Share in the caravans",
+  crystalGuild: "Crystal ring", cleanLedgers: "Clean ledgers", openRoads: "New trade roads", tariffWall: "Tariff war", greatEngine: "Great engine", greenCanals: "Green canals", newQuarter: "New quarter", closedGates: "Closed gates", dividedHouse: "Divided house", ironWill: "Rule of iron", summatStain: "Summat scandal", burntHall: "Burnt hall of learning", watchedCourt: "Watched court",
 };
 
 /** Origines des lignes de compte qui ne sont pas des bâtiments. */
@@ -53,7 +54,7 @@ const sources: Record<BaseSource, string> = {
   cityNeeds: "Needs of your cities",
   cityUpkeep: "Works of your cities",
   roadCare: "Trade roads",
-  summatWorks: "Summat facilities", understaffed: "Posts without workers",
+  summatWorks: "Summat facilities", difficulty: "Difficulty of the game", understaffed: "Posts without workers",
   cityWells: "Old city wells",
   oldQuarry: "Old quarry",
   veins: "Surface veins",
@@ -362,7 +363,7 @@ const englishEconomyTexts = {
     skipHelp: "Passes up to six weeks at once and stops as soon as something needs you.",
     answer: "Answer the dispatch",
     decide: "Answer the court",
-    counsel: "Answer the council",
+    counsel: "Answer the council", story: "Continue the story",
     succeed: "Choose a successor",
     forecast: "Forecast",
     forecastTitle: "What next week brings",

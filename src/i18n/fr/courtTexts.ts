@@ -1,3 +1,4 @@
+import { CAPITAL_NAME } from "@/core/world/capital";
 import type { CourtTexts } from "../courtTexts";
 import { nb, semaines } from "./words";
 
@@ -6,7 +7,7 @@ export const courtTextsFr: CourtTexts = {
   sections: "Rubriques de la diplomatie",
   mood: {
     title: "Ce qu'ils pensent", trust: "Confiance en votre parole", trustOf: (value) => (value >= 70 ? "Forte" : value >= 50 ? "Correcte" : value >= 30 ? "Fragile" : "Brisée"), grievances: "Griefs contre vous", ours: "Vos griefs contre eux", none: "Aucun", rivals: "Rivaux", interests: "Intérêts", decisions: "Décisions récentes",
-    embassies: "Ambassades", ourEmbassy: "Votre ambassade dans leur capitale", ourAmbassador: "Votre ambassadeur", theirEmbassy: "Leur ambassade à Memses", noEmbassy: "Aucune mission permanente", noContact: "Pas encore de relations officielles", contact: "Relations officielles établies", fades: (left) => `oublié dans ${semaines(left)}`,
+    embassies: "Ambassades", ourEmbassy: "Votre ambassade dans leur capitale", ourAmbassador: "Votre ambassadeur", theirEmbassy: `Leur ambassade à ${CAPITAL_NAME}`, noEmbassy: "Aucune mission permanente", noContact: "Pas encore de relations officielles", contact: "Relations officielles établies", fades: (left) => `oublié dans ${semaines(left)}`,
     complain: "Déposer une plainte", complainText: "Demander au Conseil des Trônes de juger ce qu'ils ont fait.", measure: "Ce que vous demandez", file: "Déposer la plainte", expected: "Si le vote avait lieu aujourd'hui",
   },
   council: {
@@ -16,7 +17,7 @@ export const courtTextsFr: CourtTexts = {
     reading: "Vers où penchent les trônes aujourd'hui", result: { adopted: "La mesure passerait", rejected: "La plainte échouerait" }, weight: (value) => `poids ${value}`, yourVoice: "Votre voix", lobby: "Parler à une cour", lobbyWith: "Cour", convince: { for: "La gagner à la plainte", against: "La tourner contre la plainte" }, swing: (points) => `Effet attendu : ${points} points d'opinion.`,
     lobbyNote: "Plus vos relations sont chaleureuses, plus vos mots comptent.", answer: "On vous accuse. Que répondez-vous ?", answered: (reply) => `Votre réponse : ${reply}.`, target: (names) => `Appliquée par ${names}.`, until: (left) => `Prend fin dans ${semaines(left)}.`, votes: "Toutes les voix", you: "Votre empire", youAccused: "votre empire",
     complaint: "Déposer une plainte", complaintText: "Vous ne pouvez accuser qu'un trône qui vous a fait du tort ou a rompu la paix.", accused: "Accusé", noTarget: "Aucun trône ne vous a donné de raison de vous plaindre.",
-    summit: "Convoquer un sommet", summitText: "Invitez les trônes à Memses. Seules viendront les cours qui ne vous détestent pas.", guests: (count) => (count === 0 ? "Personne ne viendrait aujourd'hui." : count === 1 ? "1 souverain viendrait." : `${count} souverains viendraient.`), topic: "Sujet", call: "Envoyer les invitations", held: (host, topic, left) => `${host} accueille un sommet sur ${topic}. Il s'ouvre dans ${semaines(left)}.`,
+    summit: "Convoquer un sommet", summitText: `Invitez les trônes à ${CAPITAL_NAME}. Seules viendront les cours qui ne vous détestent pas.`, guests: (count) => (count === 0 ? "Personne ne viendrait aujourd'hui." : count === 1 ? "1 souverain viendrait." : `${count} souverains viendraient.`), topic: "Sujet", call: "Envoyer les invitations", held: (host, topic, left) => `${host} accueille un sommet sur ${topic}. Il s'ouvre dans ${semaines(left)}.`,
   },
   world: { intro: "Les cours étrangères poursuivent leurs propres buts. Voici leurs dernières décisions, avec la raison de chacune.", empty: "Les cours n'ont encore pris aucune décision notable.", lanes: "Commerce entre les autres royaumes", filter: "Montrer", all: "Tous les royaumes", more: "Voir les décisions plus anciennes" },
   digest: { title: (count) => nb(count, "nouvelle mineure", "nouvelles mineures"), open: "Lire", close: "Masquer", clear: "Effacer les nouvelles" },
@@ -32,7 +33,7 @@ export const courtTextsFr: CourtTexts = {
       foundCity: { title: "Fonder une ville", text: "Une province que vous contrôlez peut accueillir de nouvelles villes. Choisissez une case : sa couleur et ses raisons disent si l'on y vivrait bien.", show: "Choisir un lieu" },
       cityWork: { title: "Bâtir dans votre ville", text: "Logements, eau, nourriture et temples viennent d'abord. Une ville qui ne manque de rien grandit d'elle-même et change de forme sur la carte.", show: "Ouvrir la gestion de la ville" },
       summField: { title: "La plante rare", text: "Le Summ pousse sur peu de cases. La carte montre où, et chaque case explique pourquoi. Un champ ne donne que du Summ brut.", show: "Voir où pousse le Summ" },
-      summatPlant: { title: "Du Summ au Summat", text: "Seule une usine de transformation unit le Summ et les cristaux en Summat. Beaucoup de royaumes l'interdisent : vérifiez leur loi avant de vendre.", show: "Ouvrir l'industrie du Summat" },
+      summatPlant: { title: "Du Summ au Summat", text: "Seule une usine de transformation unit le Summ et le crystal en Summat. Beaucoup de royaumes l'interdisent : vérifiez leur loi avant de vendre.", show: "Ouvrir l'industrie du Summat" },
       recruits: { title: "Lever des soldats", text: "Les recrues prennent du temps à former, puis coûtent une solde et du pain chaque semaine. Le prix est affiché avant de confirmer.", show: "Ouvrir le recrutement" },
       army: { title: "Façonner une armée", text: "Les soldats se rassemblent en armée. Vous pouvez la nommer, la diviser, ou réunir deux armées dans la même province.", show: "Voir les armées" },
       commander: { title: "Choisir un commandant", text: "Le commandement change la façon dont une armée se bat, en mieux ou en pire. Le succès donne aussi de l'influence à qui commande.", show: "Voir les commandants" },

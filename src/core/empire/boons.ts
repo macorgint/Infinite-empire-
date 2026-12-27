@@ -1,8 +1,10 @@
+import { ageBoons } from "@/core/ages/state";
 import { empireEffect } from "@/core/cities/report";
 import { effectSum, memsesId, worksOf } from "@/core/cities/state";
 import { mysteryDefinition } from "@/core/exploration/mysteries";
 import { siteValue } from "@/core/exploration/sites";
 import { supportOf } from "@/core/families/houses";
+import { unionBoons } from "@/core/lineage/unions";
 import { techBoons } from "@/core/research/effects";
 import { blocBenefits } from "@/core/statecraft/state";
 import type { Boons, Campaign, EmpireEffectId, WorkEffectId } from "@/core/types";
@@ -30,6 +32,8 @@ export function collectBoons(campaign: Campaign): Boons {
   for (const { siteId, studied } of exploration.discoveries) if (studied !== null) add(siteValue(atlas.sites[siteId]!).studied?.boons ?? {});
   for (const { id, choice } of exploration.mysteries) if (choice) add(mysteryDefinition(id).choices[choice].boons);
   add(techBoons(campaign.research));
+  for (const boons of ageBoons(campaign)) add(boons);
+  for (const boons of unionBoons(campaign)) add(boons);
   for (const house of Object.values(campaign.families.houses)) add(supportOf(house));
   add(cityBoons(campaign));
   // Ce que les blocs et les partenariats d'État rapportent à l'empire.

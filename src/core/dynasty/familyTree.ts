@@ -42,6 +42,13 @@ export function ancestorsTree(dynasty: Dynasty, person: Character, closed: Reado
   };
 }
 
+/** Ne garde que les personnes voulues et les ascendants qui mènent à elles. Nul quand la branche n'en compte aucune. */
+export function pruneTree(node: TreeNode, isWanted: (person: Character) => boolean): TreeNode | null {
+  const children = node.children.flatMap((child) => pruneTree(child, isWanted) ?? []);
+  const isKept = children.length > 0 || isWanted(node.person) || node.partners.some(isWanted);
+  return isKept ? { ...node, children } : null;
+}
+
 const royalParent = (dynasty: Dynasty, { parents }: Character): Character | undefined => {
   const people = parents.map((id) => characterOf(dynasty, id));
   return people.find(({ royal }) => royal) ?? people[0];
@@ -55,6 +62,13 @@ export function familyTree(dynasty: Dynasty, scope: "near" | "whole", closed: Re
   let root = rulerOf(dynasty);
   for (let parent = royalParent(dynasty, root); parent; parent = scope === "whole" ? royalParent(dynasty, parent) : undefined) root = parent;
   return descendantsTree(dynasty, root, scope === "whole" ? Infinity : 3, closed);
+}
+
+/** Rang d'une génération dans la maison : le souverain, ses frères, ses sœurs et leurs cousins ont le même. */
+export function generationOf(dynasty: Dynasty, person: Character): number {
+  let rank = 0;
+  for (let parent = royalParent(dynasty, person); parent; parent = royalParent(dynasty, parent)) rank++;
+  return rank;
 }
 
 /** Place de chaque personne et liens à tracer, en unités de fiche : le dessin choisit leur taille. */
