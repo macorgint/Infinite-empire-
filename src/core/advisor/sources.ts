@@ -8,6 +8,7 @@ import { listDevelopments, type AdvicePath, type Development } from "@/core/ment
 import { eligibleOfficers, foreignKingdoms, haveContact, isPlayerSeat, landsOf, listAdvice, nearKingdoms, openWars, scoreBetween, treatyBetween, type Advice, type AdviceTarget } from "@/core/realm";
 import { availableTechs, technology } from "@/core/research";
 import { legaciesOf } from "@/core/story/legacies";
+import { listLineageCounsel, type LineageCounselId } from "./lineage";
 import { isForbidden, lawOf, openAffairs, planPlants, summatPlants } from "@/core/summat";
 import type { AdvisorId, Boons, BuildingType, Campaign, CityId, CounselSeverity, TechBranch, TechId, WeekPlan, WorkId } from "@/core/types";
 
@@ -26,10 +27,11 @@ export type CounselSource =
   | { from: "realm"; advice: Advice }
   | { from: "dynasty"; matter: DynastyMatter }
   | { from: "growth"; development: Development }
+  | { from: "lineage"; id: LineageCounselId; params: Readonly<Record<string, string | number>> }
   | { from: "state"; id: StateMatterId; params: Readonly<Record<string, string | number>> };
 
 export type CounselPath =
-  | AdvicePath | { to: "remedy"; remedy: Remedy } | { to: "target"; target: AdviceTarget } | { to: "dynasty"; tab: DynastyMatter["tab"] } | { to: "tech"; tech: TechId } | { to: "routes" } | { to: "covert" };
+  | AdvicePath | { to: "remedy"; remedy: Remedy } | { to: "target"; target: AdviceTarget } | { to: "dynasty"; tab: DynastyMatter["tab"] } | { to: "tech"; tech: TechId } | { to: "routes" } | { to: "covert" } | { to: "ages" } | { to: "person"; id: string };
 
 export interface Counsel {
   key: string;
@@ -198,6 +200,7 @@ export function listCounsel(campaign: Campaign, plan: WeekPlan): readonly Counse
     if (kind === "frontierWound" && cast.landId && realm.lands[cast.landId]!.ownerId === playerId && !isPlayerSeat(campaign, cast.landId)) state("oldWound", "royal", "warning", 57, { to: "target", target: { kind: "land", id: cast.landId } }, { legacy: kind, landId: cast.landId }, id);
     if (kind === "namedRival" && cast.kingdomId && realm.kingdoms[cast.kingdomId]!.fallenWeek === null) state("oldWound", "diplomatic", "warning", 55, { to: "kingdom", id: cast.kingdomId }, { legacy: kind, kingdomId: cast.kingdomId }, id);
   }
+  for (const { id, params, key, signature, advisor, severity, weight, path } of listLineageCounsel(campaign)) add({ key, signature, advisor, severity, weight, path, source: { from: "lineage", id, params } });
   return found.toSorted((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || b.weight - a.weight || a.key.localeCompare(b.key));
 }
 

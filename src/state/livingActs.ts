@@ -14,19 +14,21 @@ import {
 } from "@/core/trade";
 import type { AdvancedGood, CustomsPolicy, IncidentAnswer, KingdomId, SettlementId } from "@/core/types";
 import { isCivic, performCivic, type CivicAct, type CivicRefusal } from "./civicActs";
+import { isLineage, performLineage, type LineageAct, type LineageRefusal } from "./lineageActs";
 import { isStrategy, performStrategy, type StrategyAct, type StrategyRefusal } from "./strategyActs";
-import type { Campaign, CharacterId, DepositId, EducationPath, Funding, HouseId, MysteryChoice, MysteryId, OfferId, Playstyle, SuccessionLaw, TechId } from "@/core/types";
+import type { Campaign, CharacterId, DepositId, EducationPath, Funding, HouseId, MysteryChoice, MysteryId, OfferId, Playstyle, SuccessionLaw, TechId, TermId } from "@/core/types";
 
 /** Tout ce que le joueur ordonne aux systèmes vivants : exploration, recherche, commerce et familles. */
 export type LivingAct =
   | CivicAct
   | StrategyAct
+  | LineageAct
   | { kind: "launch"; order: ExpeditionOrder }
   | { kind: "recall"; id: string }
   | { kind: "settleMystery"; id: MysteryId; choice: MysteryChoice }
   | { kind: "openMine"; id: DepositId }
   | { kind: "educate"; id: CharacterId; path: EducationPath; mentorId: CharacterId | null }
-  | { kind: "propose"; personId: CharacterId; partnerId: CharacterId; offer: OfferId }
+  | { kind: "propose"; personId: CharacterId; partnerId: CharacterId; offer: OfferId; terms?: readonly TermId[] }
   | { kind: "answerMarriage"; id: string; answer: "accept" | "refuse" | "negotiate" }
   | { kind: "honour"; id: HouseId }
   | { kind: "investigate"; id: HouseId }
@@ -62,7 +64,7 @@ export type LivingAct =
   | { kind: "answerIncident"; id: string; answer: IncidentAnswer };
 type Carrier = Pick<RouteOrder, "transport" | "guard" | "merchantId">;
 
-export type LivingRefusal = CivicRefusal | StrategyRefusal | ExpeditionRefusal | MineRefusal | EducationRefusal | HonourRefusal | LawRefusal | MatchRefusal | MatterRefusal | PlotRefusal | TechRefusal | TeamRefusal | RouteRefusal | ContractRefusal | PostRefusal | LeverageRefusal | SaleRefusal | CovertRefusal | AnswerRefusal;
+export type LivingRefusal = CivicRefusal | StrategyRefusal | LineageRefusal | ExpeditionRefusal | MineRefusal | EducationRefusal | HonourRefusal | LawRefusal | MatchRefusal | MatterRefusal | PlotRefusal | TechRefusal | TeamRefusal | RouteRefusal | ContractRefusal | PostRefusal | LeverageRefusal | SaleRefusal | CovertRefusal | AnswerRefusal;
 type LivingResult = { ok: true; campaign: Campaign } | { ok: false; refusal: LivingRefusal };
 
 /** Exécute un ordre. Un ordre devenu sans objet rend la partie telle quelle ; ses effets durables valent aussitôt. */
@@ -75,6 +77,7 @@ function perform(campaign: Campaign, act: LivingAct): LivingResult {
   const done = (next: Campaign): LivingResult => ({ ok: true, campaign: next });
   if (isCivic(act)) return performCivic(campaign, act);
   if (isStrategy(act)) return performStrategy(campaign, act);
+  if (isLineage(act)) return performLineage(campaign, act);
   switch (act.kind) {
     case "launch":
       return launchExpedition(campaign, act.order);
@@ -87,7 +90,7 @@ function perform(campaign: Campaign, act: LivingAct): LivingResult {
     case "educate":
       return educate(campaign, act.id, act.path, act.mentorId);
     case "propose":
-      return proposeMarriage(campaign, act.personId, act.partnerId, act.offer);
+      return proposeMarriage(campaign, act.personId, act.partnerId, act.offer, act.terms);
     case "answerMarriage":
       return answerMarriage(campaign, act.id, act.answer);
     case "honour":

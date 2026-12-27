@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect } from "react";
+import { AgeAnnouncement } from "@/components/ages/AgeAnnouncement";
 import { BriefingDialog } from "@/components/dynasty/BriefingDialog";
 import { DecisionDialog } from "@/components/dynasty/DecisionDialog";
 import { PersonDialog } from "@/components/dynasty/PersonDialog";
@@ -67,6 +68,7 @@ function Shell() {
         <PersonDialog />
         <BriefingDialog />
         <AdvisorDialog />
+        <AgeAnnouncement />
         </Fragment>
         <WelcomeDialog />
         <SettingsDialog />

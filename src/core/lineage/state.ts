@@ -1,4 +1,4 @@
-import type { Campaign, InheritanceId, Lineage, MeasureId, NoticeTopic, TermId, TieKind, TraditionId } from "@/core/types";
+import type { Campaign, Character, InheritanceId, Lineage, MeasureId, NoticeTopic, TermId, TieKind, TraditionId } from "@/core/types";
 
 export const NO_LINEAGE: Lineage = {
   nextId: 1, ties: [], household: { measures: {}, tradition: null, inheritance: { id: "undivided", week: 0 } }, wills: {}, affairs: [], hidden: [], courts: {}, marriages: [], vows: [], openings: [], unions: [],
@@ -35,4 +35,23 @@ export function isSoundLineage(lineage: Lineage | undefined, { dynasty, realm, f
     openings.every(({ kingdomId, claimants, until }) => kingdom(kingdomId) && claimants.every(person) && isNumber(until)) &&
     unions.every(({ kingdomId, holderId, acceptance }) => kingdom(kingdomId) && person(holderId) && isNumber(acceptance)) && Object.values(refusals).every(isNumber) && Object.values(thrones).every(isNumber)
   );
+}
+
+/* ---------- Sauvegarde ---------- */
+
+/** Ce que presque chaque personne d'une cour étrangère a de commun : la sauvegarde ne l'écrit pas. */
+const PLAIN = { deathWeek: null, opinion: 0, parents: [], spouse: null, royal: false, adopted: false, study: null } as const;
+const PLAIN_LIFE = { renown: 0, goal: null, title: null, birth: "lawful", marks: [] } as const;
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const slim = (value: object, plain: Readonly<Record<string, unknown>>) => Object.fromEntries(Object.entries(value).filter(([key, one]) => !(key in plain && same(one, plain[key]))));
+const packPerson = (person: Character): Character =>
+  slim({ ...person, ...(person.life && { life: slim(person.life, PLAIN_LIFE) }) }, { ...PLAIN, aptitudes: person.attributes }) as unknown as Character;
+const unpackPerson = (person: Character): Character => ({ ...PLAIN, aptitudes: person.attributes, ...person, ...(person.life && { life: { ...PLAIN_LIFE, ...person.life } }) });
+const mapCourts = (lineage: Lineage, change: (person: Character) => Character): Lineage => ({
+  ...lineage, courts: Object.fromEntries(Object.entries(lineage.courts).map(([id, court]) => [id, { ...court, royals: court.royals.map(change), nobles: court.nobles.map(change) }])),
+});
+export const packCourts = (lineage: Lineage): Lineage => mapCourts(lineage, packPerson);
+/** Rend aux cours ce que la sauvegarde sous-entend. Une section abîmée passe telle quelle : elle sera refaite plus loin. */
+export function unpackCourts(lineage: Lineage): Lineage {
+  try { return mapCourts(lineage, unpackPerson); } catch { return lineage; }
 }

@@ -195,6 +195,8 @@ function considerWar(campaign: Campaign, id: KingdomId, outlook: Outlook, random
     const rival = kingdomOf(realm, other);
     if (treatyBetween(realm, id, other, "truce", "alliance", "vassalage") || isDeterred(realm, id, other, week)) return [];
     if (other === playerId && (week < grace || landsOf(realm, playerId).length < 2 || realm.wars.some((war) => war.end === null && sideOf(war, playerId)))) return [];
+    // On ne part pas en guerre contre la couronne que l'on partage : une union se brise d'abord.
+    if (other === playerId && campaign.lineage.unions.some(({ kingdomId, ended }) => kingdomId === id && ended === null)) return [];
     const relation = scoreBetween(campaign, id, other);
     const claimed = landsOf(realm, other).find(({ claims, id: landId }) => claims.includes(id) && !isPlayerSeat(campaign, landId));
     const isWeak = rival.crisisUntil !== null || enemiesOf(realm, other).length > 0;

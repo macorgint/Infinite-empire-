@@ -45,6 +45,8 @@ export function useCounselPath(): (path: CounselPath) => void {
       case "remedy": return ui.followRemedy(path.remedy);
       case "target": return ui.follow(path.target);
       case "dynasty": return ui.openDynasty(path.tab);
+      case "ages": return ui.navigate("ages");
+      case "person": return ui.openPerson(path.id);
       case "tech": return ui.openTech(path.tech);
     }
   };

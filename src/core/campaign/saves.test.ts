@@ -114,6 +114,36 @@ describe("vraies sauvegardes de la version 12", () => {
   }
 });
 
+describe("vraies sauvegardes de la version 13", () => {
+  for (const [name, difficulty] of [["v13-scientific", "prince"], ["v13-expansionist", "noble"]] as const) {
+    it(`${name} garde tout et reçoit ses Âges, ses vies et ses cours`, () => {
+      const text = read(name);
+      const old = JSON.parse(renameCapital(text)) as Campaign;
+      const { campaign, isDeepened, isEnlivened, isMended } = decodeCampaign(text, world);
+      expect([isDeepened, isEnlivened, isMended]).toEqual([true, false, false]);
+      const { dynasty, families, cities, ...untouched } = Object.fromEntries(Object.entries(old).filter(([key]) => key !== "format")) as unknown as Campaign;
+      for (const [key, value] of Object.entries(untouched)) expect(campaign[key as keyof Campaign], key).toEqual(value);
+      expect(campaign.dynasty.characters).toMatchObject(dynasty.characters);
+      for (const key of ["house", "reigns", "court", "heirId", "law"] as const) expect(campaign.dynasty[key], key).toEqual(dynasty[key]);
+      // La chronique et les ouvrages s'écrivent sans leurs valeurs ordinaires.
+      expect(campaign.dynasty.chronicle).toMatchObject(dynasty.chronicle);
+      expect(campaign.families.houses).toMatchObject(families.houses);
+      expect(campaign.cities).toMatchObject(cities);
+      expect(campaign.difficulty.id).toBe(difficulty);
+      // Les âges passés se lisent dans ce que l'empire est devenu ; chaque trône étranger a sa famille.
+      expect(campaign.ages.log.length).toBeGreaterThanOrEqual(1);
+      for (const { id, fallenWeek } of Object.values(campaign.realm.kingdoms)) if (id !== campaign.realm.playerId && fallenWeek === null) expect(campaign.lineage.courts[id]!.royals.length, id).toBeGreaterThan(0);
+      const again = decodeCampaign(encodeCampaign(campaign), world);
+      expect(again.isDeepened).toBe(false);
+      expect(again.campaign).toEqual(campaign);
+      let next = campaign;
+      for (let week = 0; week < 12; week++) next = playWeek(next, STRATEGIES[4]!, "home").campaign;
+      expect(next.dynasty.chronicle.slice(0, old.dynasty.chronicle.length)).toEqual(campaign.dynasty.chronicle);
+      expect(decodeCampaign(encodeCampaign(next), world).campaign).toEqual(next);
+    });
+  }
+});
+
 describe("premier jour d'une partie", () => {
   it.each(SEEDS)("n'a aucune route de commerce, à Memses ni ailleurs (%s)", (seed) => {
     const campaign = startCampaign(worlds.get(seed)!);

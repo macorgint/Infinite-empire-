@@ -78,6 +78,9 @@ const modes: Record<MapMode, { name: string; help: string }> = {
 const filters: Record<MapFilter, { name: string; help: string }> = {
   powers: { name: "Kingdoms", help: "Every kingdom in its own colour." },
   claims: { name: "Claims", help: "Provinces that more than one throne calls its own. A claim gives a reason for war, or something to settle." },
+  houses: { name: "Houses", help: "Provinces entrusted to great houses. An obelisk marks a historic monument." },
+  dynastic: { name: "Family ties", help: "Courts tied to yours by marriage, blood or a shared crown." },
+  ages: { name: "Ages", help: "The age each known realm has reached." },
   relations: { name: "Position", help: "Where each kingdom stands towards you." },
   blocs: { name: "Blocs", help: "Kingdoms bound together by a shared interest." },
   leading: { name: "Leading power", help: "The colour of the power that weighs most. The stronger the colour, the stronger its hold." },

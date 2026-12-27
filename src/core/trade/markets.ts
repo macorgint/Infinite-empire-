@@ -1,3 +1,4 @@
+import { ageRank } from "@/core/ages/state";
 import { WEEKS_PER_SEASON, dateOf, weekOf } from "@/core/calendar";
 import { hasMet, isKnownPlace } from "@/core/exploration/fog";
 import { clamp, holderOf, kingdomOf } from "@/core/realm/query";
@@ -57,7 +58,7 @@ export function tollOf(campaign: Campaign, kingdomId: KingdomId | null): number 
 
 /* ---------- Prix ---------- */
 
-export type GoodPriceFactor = "local" | "land" | "craft" | "demand" | "season" | "volume" | "relation" | "agreement" | "war" | "distance" | "road" | "post" | "merchant";
+export type GoodPriceFactor = "local" | "land" | "craft" | "demand" | "season" | "volume" | "relation" | "agreement" | "war" | "distance" | "road" | "post" | "merchant" | "age";
 export interface GoodPrice {
   /** Prix d'une unité sur place. */
   price: number;
@@ -117,6 +118,8 @@ export function priceAt(campaign: Campaign, siteId: SettlementId, good: GoodId, 
     // Une ville mal desservie paie plus cher ce qui lui parvient.
     road: side === "sell" ? Math.round(road * 0.25) : 0,
     post: trade.posts.some((post) => post.siteId === siteId) ? sign * 8 : 0,
+    // Une cour plus avancée paie mieux, et ses ateliers vendent moins cher.
+    age: isForeign ? sign * Math.min(8, (ageRank(campaign, owner) - 1) * 2) : 0,
     merchant: sign * Math.round(skill * 1.2),
   };
   const factors = (Object.entries(points) as [GoodPriceFactor, number][]).map(([id, amount]) => ({ id, points: amount })).filter((factor) => factor.points !== 0);

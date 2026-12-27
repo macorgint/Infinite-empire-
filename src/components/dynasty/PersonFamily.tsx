@@ -1,26 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { Choices, Order, Pick, Why } from "@/components/realm/parts";
+import { Choices, Pick, Why } from "@/components/realm/parts";
 import { Meter } from "@/components/ui/Meter";
 import { ageAt } from "@/core/dynasty";
-import {
-  EDUCATION_PATHS, OFFERS, PATHS, SCHOOL_AGE, availableMentors, dowryOf, houseOfPerson, isMarriageable, lessonFactors, lifeStageOf, matchFactors, matchOdds, matchPromises, matchScore, matchesFor, relativesOf, strongestBonds,
-} from "@/core/families";
-import { missingFor } from "@/core/economy";
-import type { Character, EducationPath, OfferId } from "@/core/types";
+import { EDUCATION_PATHS, PATHS, SCHOOL_AGE, availableMentors, houseOfPerson, lessonFactors, lifeStageOf, relativesOf, strongestBonds } from "@/core/families";
+import type { Character, EducationPath } from "@/core/types";
 import { formatSigned, t } from "@/i18n";
-import { describeAmounts } from "@/i18n/capitalTexts";
-import { describeDowry, matchHouse } from "@/i18n/describeFamily";
-import { kingdomName } from "@/i18n/describeRealm";
 import { nameOf } from "@/i18n/describeDynasty";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
-import { AttributeList } from "./AttributeList";
-import { CharacterPortrait } from "./CharacterPortrait";
-import { GenderTag } from "./GenderTag";
 import { Explain } from "./Explain";
-import { TraitList } from "./TraitList";
 import { useDynasty } from "./useDynasty";
 
 const text = t.living.family;
@@ -117,54 +106,5 @@ export function Schooling({ person }: { person: Character }) {
         </>
       )}
     </section>
-  );
-}
-
-/** Choix d'un parti et d'une dot pour un célibataire de la maison. */
-export function Matchmaking({ person }: { person: Character }) {
-  const { campaign, dynasty, week } = useDynasty();
-  const { act } = useCampaign();
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [offer, setOffer] = useState<OfferId>("fair");
-  const words = text.marriage;
-  const pending = campaign.families.proposals.find(({ personId }) => personId === person.id);
-  if (pending) return <section><h3>{words.title}</h3><p>{words.asked(pending.partner.name)}, {words.days(Math.max(0, pending.answerDay - campaign.day))}.</p></section>;
-  if (!isMarriageable(campaign, person)) return null;
-  const ranked = matchesFor(campaign, person.id).map((match) => ({ match, score: matchScore(campaign, person, match, offer) })).toSorted((a, b) => b.score - a.score);
-  const picked = ranked.find(({ match }) => match.partner.id === chosen) ?? ranked[0];
-  const missing = picked ? missingFor(campaign.stocks, dowryOf(offer, picked.match.kingdomId !== null)) : null;
-  const promises = picked && matchPromises(campaign, person, picked.match);
-  return (
-    <details className="disclosure matchmaking">
-      <summary>{words.title}</summary>
-      <p className="note">{words.help}</p>
-      {!picked || !promises ? <p>{words.none}</p> : (
-        <>
-          <ul className="matches" role="group" aria-label={words.title}>
-            {ranked.map(({ match, score }) => (
-              <li key={match.partner.id}>
-                <button type="button" aria-pressed={match.partner.id === picked.match.partner.id} onClick={() => setChosen(match.partner.id)}>
-                  <span className="person-portrait"><CharacterPortrait dynasty={dynasty} person={match.partner} week={week} /></span>
-                  <span className="person-text"><strong>{match.partner.name}, {ageAt(match.partner, week)}</strong><GenderTag person={match.partner} /><span>{matchHouse(campaign, match)}</span><small data-odds={matchOdds(score)}>{text.odds[matchOdds(score)]}</small></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="filters" role="group" aria-label={words.offer}>
-            {OFFERS.map((id) => <button key={id} type="button" aria-pressed={id === offer} onClick={() => setOffer(id)}>{text.offers[id]}{t.colon}{describeDowry(id, picked.match.kingdomId !== null)}</button>)}
-          </div>
-          <Why label={words.why} items={matchFactors(campaign, person, picked.match, offer).map(({ id, points }) => ({ id, label: text.matchReasons[id], points }))} />
-          <p><strong>{words.promises}{t.colon}</strong>{[
-            promises.heirs ? words.heirs : words.noHeirs,
-            ...(promises.claim ? [words.claim(kingdomName(campaign.realm, promises.claim)), words.relation(kingdomName(campaign.realm, promises.claim), formatSigned(promises.relation))] : []),
-            ...(picked.match.houseId ? [words.stance(campaign.families.houses[picked.match.houseId]!.name, formatSigned(promises.stance))] : []),
-            ...(promises.rivals.length > 0 ? [words.rivals(promises.rivals.map((id) => text.house(campaign.families.houses[id]!.name)).join(", "))] : []),
-          ].join(" ")}</p>
-          <TraitList traits={picked.match.partner.traits} />
-          <AttributeList attributes={picked.match.partner.attributes} />
-          <Order label={words.propose} refusal={missing && t.refusals.missing(describeAmounts(missing))} onOrder={() => act({ kind: "propose", personId: person.id, partnerId: picked.match.partner.id, offer })} />
-        </>
-      )}
-    </details>
   );
 }

@@ -19,8 +19,8 @@ import { housePrestige } from "./standing";
 
 /* ---------- Qui peut hériter, et dans quel ordre ---------- */
 
-/** Peut porter la couronne : vivant, de sang royal ou adopté, et n'a jamais régné. */
-export const canInherit = (dynasty: Dynasty, person: Character): boolean => person.royal && isAlive(person) && !hasReigned(dynasty, person.id);
+/** Peut porter la couronne : vivant, de sang royal ou adopté, et n'a jamais régné. Une naissance hors mariage, une fois connue, ferme ce droit jusqu'à ce que le trône le rende. */
+export const canInherit = (dynasty: Dynasty, person: Character): boolean => person.royal && person.life?.birth !== "natural" && isAlive(person) && !hasReigned(dynasty, person.id);
 
 /** Lignée d'une personne, branche par branche : l'aîné, ses enfants, puis le cadet. */
 const branchOf = (dynasty: Dynasty, person: Character): readonly Character[] =>

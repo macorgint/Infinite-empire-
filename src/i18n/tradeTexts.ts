@@ -24,7 +24,7 @@ const conditions: Record<ContractCondition, { name: string; text: string }> = {
 };
 const factors: Record<GoodPriceFactor, string> = {
   local: "Local supply", land: "Needs of the land", craft: "Wealth and workshops of the town", demand: "Demand this season", season: "Harvest and storms", volume: "Your recent trade here", relation: "Political relations", agreement: "Trade treaty",
-  war: "War", distance: "Goods from far away", road: "Dangerous roads", post: "Your trading post", merchant: "Skill of the merchant",
+  war: "War", distance: "Goods from far away", road: "Dangerous roads", post: "Your trading post", age: "Age of the kingdom", merchant: "Skill of the merchant",
 };
 const risks: Record<RiskPart["id"], string> = {
   roadworks: "State of the road", terrain: "Terrain along the way", distance: "Length of the journey", politics: "Unfriendly lands", war: "War and revolt", guard: "Guards", merchant: "Experience of the merchant", transport: "Transport", techniques: "Techniques and discoveries", post: "Trading post",

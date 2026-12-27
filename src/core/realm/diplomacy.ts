@@ -7,6 +7,7 @@ import { earn, missingOf, pay } from "./accounts";
 import { strengthOf } from "./combat";
 import { transferLand } from "./conquest";
 import { editKingdom, editLand, report, setCooldown, takeRealmId, withRealm } from "./edit";
+import { ageRank } from "@/core/ages/state";
 import { dreadOf } from "./dread";
 import { TEMPERS } from "./governments";
 import {
@@ -79,7 +80,7 @@ export const treatyOfAction = (action: DiplomaticActionId): TreatyKind | undefin
 /* ---------- Le jugement de l'autre ---------- */
 
 export interface VerdictFactor {
-  id: "relation" | "temper" | "strength" | "danger" | "distance" | "bonds" | "ruler" | "price" | "need" | "demand" | "prestige" | "claims" | "pride" | "commitments" | "rivals" | "trust" | "embassy" | "grievance" | "feud" | "council" | "exchange" | "dependence" | "goodwill" | "dread";
+  id: "relation" | "temper" | "ages" | "strength" | "danger" | "distance" | "bonds" | "ruler" | "price" | "need" | "demand" | "prestige" | "claims" | "pride" | "commitments" | "rivals" | "trust" | "embassy" | "grievance" | "feud" | "council" | "exchange" | "dependence" | "goodwill" | "dread";
   points: number;
 }
 
@@ -131,6 +132,7 @@ export function judgeTreaty(campaign: Campaign, from: KingdomId, judge: KingdomI
     { id: "goodwill", points: from === realm.playerId ? rulesOf(campaign).diplomacy.goodwill : 0 }, { id: "dread", points: from === realm.playerId ? -dreadOf(campaign, judge) : 0 },
     { id: "commitments", points: commitments }, { id: "rivals", points: servesFoe ? -35 : 0 },
     { id: "relation", points: relation }, { id: "demand", points: -(DEMANDS[treaty] ?? 0) }, { id: "ruler", points: (diplomat - 5) * 2 }, { id: "prestige", points: prestige },
+    { id: "ages", points: clamp((ageRank(campaign, from) - ageRank(campaign, judge)) * 3, -7, 7) },
     { id: "temper", points: (temper.trust - 1) * 14 }, ...standingFactors(campaign, from, judge),
   ];
   switch (treaty) {

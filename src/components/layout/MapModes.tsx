@@ -5,6 +5,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { useRealm } from "@/components/realm/useRealm";
 import { DepositIcon } from "@/components/ui/DepositIcon";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { AGE_IDS, heldMonuments } from "@/core/ages";
+import type { DynastyTab } from "@/core/dynasty";
+import { greatHouses } from "@/core/families";
 import { surveyShare } from "@/core/exploration";
 import { foreignKingdoms } from "@/core/realm";
 import { reachAbroad } from "@/core/statecraft";
@@ -12,12 +15,14 @@ import type { BiomeId, DepositKind, Rarity } from "@/core/types";
 import { OWNERSHIP_COLORS } from "@/game/config/allegiance";
 import { BIOME_COLORS } from "@/game/map/ground/palette";
 import {
-  ACCESS_COLORS, CLAIM_COLORS, HIDDEN_COLOR, KNOWLEDGE_COLORS, LAW_COLORS, LENS_COLORS, MAP_FILTERS, MAP_MODES, MILITARY_COLORS, BLOC_COLORS, CONTEST_COLORS, SPY_COLORS, STANDING_COLORS, SCALE_COLORS, STABILITY_COLORS, TREATY_COLORS, type EconomicLens, type MapFilter, type MapMode,
+  ACCESS_COLORS, AGE_COLORS, CLAIM_COLORS, DYNASTIC_COLORS, HOUSE_COLORS, HIDDEN_COLOR, KNOWLEDGE_COLORS, LAW_COLORS, LENS_COLORS, MAP_FILTERS, MAP_MODES, MILITARY_COLORS, BLOC_COLORS, CONTEST_COLORS, SPY_COLORS, STANDING_COLORS, SCALE_COLORS, STABILITY_COLORS, TREATY_COLORS, type EconomicLens, type MapFilter, type MapMode,
 } from "@/game/map/mapPlan";
 import { SUMM_COLORS } from "@/game/map/civicPlan";
 import { RARITY_COLORS } from "@/game/map/resourceIcons";
 import { ROUTE_COLORS, knownLanes } from "@/game/map/routePlan";
 import { t } from "@/i18n";
+import { ageTexts } from "@/i18n/ageTexts";
+import { lineageTexts } from "@/i18n/lineageTexts";
 import { kingdomName } from "@/i18n/describeRealm";
 import { intelligenceTexts } from "@/i18n/intelligenceTexts";
 import { statecraftTexts } from "@/i18n/statecraftTexts";
@@ -126,6 +131,22 @@ function BlocsLegend() {
   const kinds = [...new Set(blocs.map(({ kind }) => kind))];
   return <>{kinds.length === 0 ? <p>{statecraftTexts.blocs.none}</p> : <Samples items={kinds.map((kind) => ({ color: BLOC_COLORS[kind], label: `${statecraftTexts.blocs.kinds[kind].name}: ${blocs.filter((bloc) => bloc.kind === kind).map(({ name }) => name).join(", ")}` }))} />}<button type="button" className="legend-action" onClick={() => openDiplomacy("blocs")}><Icon name="diplomacy" size={16} />{statecraftTexts.blocs.title}</button></>;
 }
+/** Maisons qui tiennent des provinces, et monuments de l'empire. */
+function HousesLegend() {
+  const { campaign } = useRealm();
+  const holders = greatHouses(campaign.families).filter(({ holdings }) => (holdings?.length ?? 0) > 0);
+  return (
+    <>
+      {holders.length === 0 ? <p>{legend.noHolders}</p> : <Samples items={holders.map(({ kind, name }) => ({ color: HOUSE_COLORS[kind as keyof typeof HOUSE_COLORS], label: t.living.family.house(name) }))} />}
+      <p>{legend.monuments(heldMonuments(campaign).length)}</p>
+      <DynastyLink tab="houses" label={t.dynasty.tabs.houses} />
+    </>
+  );
+}
+function DynastyLink({ tab, label }: { tab: DynastyTab; label: string }) {
+  const { openDynasty } = useGameUi();
+  return <button type="button" className="legend-action" onClick={() => openDynasty(tab)}><Icon name="dynasty" size={16} />{label}</button>;
+}
 function InfluenceNote() {
   const { campaign, playerId } = useRealm();
   const { lands, leading, contested } = reachAbroad(campaign, playerId);
@@ -142,6 +163,9 @@ function Details({ filter }: { filter: MapFilter }): ReactNode {
   switch (filter) {
     case "powers": return <PowersLegend />;
     case "claims": return <Samples items={samplesOf(CLAIM_COLORS, legend.claims)} />;
+    case "houses": return <HousesLegend />;
+    case "dynastic": return <><Samples items={[{ color: MILITARY_COLORS.own, label: scale.yours }, ...samplesOf(DYNASTIC_COLORS, legend.dynastic)]} /><DynastyLink tab="unions" label={lineageTexts.unions.title} /></>;
+    case "ages": return <><Samples items={AGE_IDS.map((id, index) => ({ color: AGE_COLORS[index]!, label: ageTexts.ages[id].name }))} /><Samples items={[{ color: HIDDEN_COLOR, label: legend.noScience }]} /></>;
     case "relations": return <Samples items={[{ color: MILITARY_COLORS.own, label: scale.yours }, ...samplesOf(STANDING_COLORS, nameOf(statecraftTexts.standings))]} />;
     case "blocs": return <BlocsLegend />;
     case "leading": return <PowersLegend />;

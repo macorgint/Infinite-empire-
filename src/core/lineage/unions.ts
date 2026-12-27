@@ -208,7 +208,7 @@ export function confederationNeeds(campaign: Campaign, kingdomId: KingdomId): re
   const { realm } = campaign;
   const union = unionWith(campaign, kingdomId);
   return [
-    need("free", union === null || union.kind === "kinThrone" ? 1 : 0, 1), need("bloodTie", isKinTo(campaign, kingdomId) || union?.kind === "kinThrone" ? 1 : 0, 1), need("alliance", treatyBetween(realm, realm.playerId, kingdomId, "alliance") ? 1 : 0, 1),
+    need("free", (union === null || union.kind === "kinThrone") && !activeUnions(campaign).some(({ kind }) => kind === "confederation") ? 1 : 0, 1), need("bloodTie", isKinTo(campaign, kingdomId) || union?.kind === "kinThrone" ? 1 : 0, 1), need("alliance", treatyBetween(realm, realm.playerId, kingdomId, "alliance") ? 1 : 0, 1),
     need("relation", scoreBetween(campaign, realm.playerId, kingdomId), Math.round(45 + 10 * (rulesOf(campaign).lineage.resistance - 1))), need("age", ageRank(campaign, campaign.realm.playerId), CONFEDERATION_AGE), need("peace", areAtWar(realm, realm.playerId, kingdomId) ? 0 : 1, 1),
   ];
 }
@@ -275,7 +275,7 @@ export function acceptanceFactors(campaign: Campaign, { kingdomId, tended, integ
   const { realm, dynasty, day } = campaign;
   const relation = scoreBetween(campaign, realm.playerId, kingdomId);
   return ([
-    { id: "foreignness", points: -Math.round((kind === "personal" ? 4 : 2) * rulesOf(campaign).lineage.resistance) }, { id: "tended", points: tended !== null && weekOf(day) - tended <= 2 * WEEKS_PER_SEASON ? 2 : 0 },
+    { id: "foreignness", points: -Math.round((kind === "personal" ? 5 : 3) * rulesOf(campaign).lineage.resistance) }, { id: "tended", points: tended !== null && weekOf(day) - tended <= 2 * WEEKS_PER_SEASON ? 2 : 0 },
     { id: "relation", points: relation >= 60 ? 3 : relation >= 30 ? 2 : relation < 0 ? -3 : 0 }, { id: "legitimacy", points: reignOf(dynasty).legitimacy >= 60 ? 1 : reignOf(dynasty).legitimacy < 35 ? -2 : 0 },
     { id: "culture", points: kingdomOf(realm, kingdomId).culture === kingdomOf(realm, realm.playerId).culture ? 1 : 0 }, { id: "age", points: ageRank(campaign, campaign.realm.playerId) >= 4 ? 1 : 0 },
     { id: "integrating", points: integration ? -3 : 0 }, { id: "war", points: openWars(realm, realm.playerId).length > 0 ? -1 : 0 },

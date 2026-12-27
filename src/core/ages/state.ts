@@ -1,5 +1,5 @@
 import { ownWorks } from "@/core/cities/state";
-import type { AgeId, AgeRecord, Ages, Boons, Campaign, EmpireEffectId, KingdomId, WorkId } from "@/core/types";
+import type { AgeId, AgeRecord, Ages, Boons, Campaign, EmpireEffectId, KingdomId, ProvinceId, WorkId } from "@/core/types";
 import { AGES, AGE_ARMS, INSTITUTIONS, OUTDATED, OUTDATED_SHARE, ageDefinition, isAgeId, isInstitutionId, rankOf } from "./definitions";
 
 const opening = (week: number): AgeRecord => ({ id: "firstCrowns", week, institution: null, path: null, inferred: false, ruler: null });
@@ -17,6 +17,17 @@ export function heldMonuments(campaign: Pick<Campaign, "ages" | "cities" | "real
   if (campaign.ages.monuments.length === 0) return campaign.ages.monuments;
   const standing = new Set([...ownWorks(campaign).map(({ id }) => id), ...campaign.capital.buildings.map(({ id }) => id)]);
   return campaign.ages.monuments.filter(({ ref }) => standing.has(ref));
+}
+
+/** Provinces où se dresse un monument historique, pour la carte. */
+export function monumentLands(campaign: Pick<Campaign, "ages" | "cities" | "realm" | "capital">): ReadonlyMap<ProvinceId, number> {
+  const found = new Map<ProvinceId, number>();
+  const works = new Map(ownWorks(campaign).map(({ id, cityId }) => [id, cityId]));
+  for (const { ref } of heldMonuments(campaign)) {
+    const land = campaign.cities.list.find(({ id }) => id === works.get(ref))?.landId ?? campaign.capital.provinceId;
+    found.set(land, (found.get(land) ?? 0) + 1);
+  }
+  return found;
 }
 
 /** Tout ce que les âges et leurs institutions donnent à l'empire. */

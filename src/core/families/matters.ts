@@ -10,7 +10,7 @@ import { missingFor, receive, spend } from "@/core/economy/inventory";
 import { note } from "@/core/journal";
 import { addMark, changeRepute } from "@/core/lineage/life";
 import { MIN_HOUSES, endHouse, founderFor, isFailing, raiseHouse } from "@/core/lineage/nobility";
-import { answerParentage, endAffair, exposeAffair, hush, openAffairs } from "@/core/lineage/secrets";
+import { LEGITIMISE_COST, answerParentage, endAffair, exposeAffair, hush, openAffairs } from "@/core/lineage/secrets";
 import { withLineage } from "@/core/lineage/state";
 import { isVowKept } from "@/core/lineage/terms";
 import { bindTie } from "@/core/lineage/ties";
@@ -103,7 +103,7 @@ export const MATTER_CHOICES: Readonly<Record<MatterKind, readonly (MatterOutcome
   ],
   secretChild: [
     { id: "acknowledge", cost: { influence: 8 }, act: "acknowledge", standing: { parent: 6 }, reputation: 2 },
-    { id: "legitimise", cost: { influence: 30, gold: 200 }, act: "legitimise", standing: { parent: 3 }, legitimacy: -3 },
+    { id: "legitimise", cost: LEGITIMISE_COST, act: "legitimise", standing: { parent: 3 }, legitimacy: -3 },
     { id: "deny", act: "deny", standing: { parent: -5 }, stances: [-14], legitimacy: 1 },
     { id: "ignore", act: "silence", opinions: { child: -10 }, reputation: -2 },
   ],

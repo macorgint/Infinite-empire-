@@ -8,6 +8,8 @@ import { Icon } from "@/components/ui/Icon";
 import { Tabs } from "@/components/ui/Tabs";
 import { ADVISORS, PACES, SEVERITIES, listDebates, pastCounsel } from "@/core/advisor";
 import type { AdvisorId, CounselPace } from "@/core/types";
+import { NOTICE_TOPICS } from "@/core/lineage";
+import { lineageTexts } from "@/i18n/lineageTexts";
 import { t } from "@/i18n";
 import { counselTexts as text } from "@/i18n/counselTexts";
 import { describeCounsel, describeDebate } from "@/i18n/describeCounsel";
@@ -175,7 +177,7 @@ function Past() {
 }
 
 function Preferences() {
-  const { campaign: { counsel }, act } = useCampaign();
+  const { campaign: { counsel, lineage }, act } = useCampaign();
   const { aims } = useSettings();
   const { settings: say } = text;
   return (
@@ -189,6 +191,16 @@ function Preferences() {
           </label>
         ))}
         <p className="note">{say.voicesNote}</p>
+      </section>
+      <section>
+        <h3>{lineageTexts.notices.title}</h3>
+        <p className="note">{lineageTexts.notices.help}</p>
+        {NOTICE_TOPICS.map((id) => (
+          <label key={id} className="switch">
+            <input type="checkbox" role="switch" checked={!lineage.quiet.includes(id)} onChange={(event) => act({ kind: "quiet", topic: id, quiet: !event.target.checked })} />
+            <span><strong>{lineageTexts.topics[id].name}</strong><small>{lineageTexts.topics[id].text}</small></span>
+          </label>
+        ))}
       </section>
       <section>
         <h3>{say.pace}</h3>

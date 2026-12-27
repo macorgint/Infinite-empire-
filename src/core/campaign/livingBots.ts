@@ -11,6 +11,7 @@ import { CRAFTED, CATALOGUE, RECIPES, acceptOffer, availableMerchants, bestMarke
 import { isBanned } from "@/core/covert";
 import type { AdvancedGood, Campaign, DepositId, ExpeditionGoal, Playstyle } from "@/core/types";
 import type { WeekReport } from "@/core/types";
+import { ruleLineage } from "./dynastyBots";
 import { STRATEGIES, playWeek, type Strategy } from "./bots";
 import type { RealmStyle } from "./realmBots";
 
@@ -120,5 +121,5 @@ function deal(start: Campaign, smuggles: boolean): Campaign {
 
 /** Une semaine de règne complète : la ville et le royaume comme avant, puis les cinq systèmes vivants. */
 export function liveWeek(start: Campaign, { style, strategy: plan, realm, smuggles = false }: LivingPlayer): { campaign: Campaign; reports: readonly WeekReport[] } {
-  return playWeek(deal(raise(learn(explore(chooseStyle(start, style)))), smuggles), plan, realm);
+  return playWeek(ruleLineage(deal(raise(learn(explore(chooseStyle(start, style)))), smuggles)), plan, realm);
 }

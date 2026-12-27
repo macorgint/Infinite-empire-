@@ -116,7 +116,7 @@ export function setWill(campaign: Campaign, id: CharacterId, will: MarriageWill)
   const person = campaign.dynasty.characters[id];
   if (!person || willOf(campaign, id) === will) return campaign;
   const points = will === "free" ? 14 : will === "delayed" ? -10 : will === "encouraged" ? 2 : 0;
-  const { [id]: _past, ...others } = campaign.lineage.wills;
+  const others = Object.fromEntries(Object.entries(campaign.lineage.wills).filter(([one]) => one !== id));
   const next = withLineage(campaign, { wills: will === "court" ? others : { ...others, [id]: will } });
   return withDynasty(next, { ...next.dynasty, characters: { ...next.dynasty.characters, [id]: { ...person, opinion: Math.max(-100, Math.min(100, person.opinion + points)) } } });
 }

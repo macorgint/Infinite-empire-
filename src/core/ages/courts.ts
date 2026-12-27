@@ -14,7 +14,7 @@ import { AGE_IDS, ageAfter, rankOf } from "./definitions";
 export type CourtFactorId = "knowledge" | "lands" | "cities" | "order" | "ties" | "trouble" | "temper";
 /** Points de développement à partir desquels une cour change d'âge. */
 export const COURT_STEPS: Readonly<Record<AgeId, number>> = {
-  firstCrowns: 0, greatDynasties: 24, monumentalExpansion: 38, imperialConsolidation: 55, scientificAwakening: 75, advancedCivilization: 98, crystalRenaissance: 124,
+  firstCrowns: 0, greatDynasties: 30, monumentalExpansion: 52, imperialConsolidation: 76, scientificAwakening: 102, advancedCivilization: 130, crystalRenaissance: 162,
 };
 /** Semaines qu'une cour passe au moins dans un âge. */
 export const COURT_REST = 5 * WEEKS_PER_SEASON;

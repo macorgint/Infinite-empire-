@@ -86,7 +86,7 @@ export const realmTextsFr: RealmTexts = {
   },
   verdicts: {
     relation: "Votre relation", temper: "Caractère de leur souverain", strength: "Rapport de forces", danger: "Leurs guerres en cours", distance: "Distance", bonds: "Liens existants", ruler: "Diplomatie de votre souverain", price: "Compensation",
-    goodwill: "Disposition des cours à cette difficulté", dread: "Crainte d'un empire devenu trop grand", need: "Intérêt pour le commerce", demand: "Poids de la demande", prestige: "Prestige de votre règne", claims: "Votre revendication", pride: "Fierté", commitments: "Promesses déjà faites", rivals: "Vous êtes allié à leur ennemi", trust: "Confiance en votre parole", embassy: "Votre présence à leur cour", grievance: "Griefs non réglés", feud: "Rivalité déclarée", council: "Sanctions du Conseil", exchange: "Ce que chacun apprendrait", dependence: "Leur dépendance envers vous",
+    ages: "Âges des deux royaumes", goodwill: "Disposition des cours à cette difficulté", dread: "Crainte d'un empire devenu trop grand", need: "Intérêt pour le commerce", demand: "Poids de la demande", prestige: "Prestige de votre règne", claims: "Votre revendication", pride: "Fierté", commitments: "Promesses déjà faites", rivals: "Vous êtes allié à leur ennemi", trust: "Confiance en votre parole", embassy: "Votre présence à leur cour", grievance: "Griefs non réglés", feud: "Rivalité déclarée", council: "Sanctions du Conseil", exchange: "Ce que chacun apprendrait", dependence: "Leur dépendance envers vous",
   },
   diplomaticRefusals: {
     atWar: "Vous êtes en guerre. Seule la paix peut être discutée.", already: "Un traité couvre déjà cela.", vassal: "L'un de vous répond déjà à un suzerain.", noTreaty: "Vous n'avez aucun traité à rompre.",

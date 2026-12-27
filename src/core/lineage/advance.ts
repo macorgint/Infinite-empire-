@@ -1,12 +1,12 @@
 import { WEEKS_PER_SEASON, weekOf } from "@/core/calendar";
 import { dynastyRandom } from "@/core/dynasty/generation";
-import { everyone, isAlive } from "@/core/dynasty/query";
+import { isAlive } from "@/core/dynasty/query";
 import { ageAt } from "@/core/dynasty/time";
 import { bondBetween } from "@/core/families/bonds";
 import { isMarriageable, matchesFor, wed } from "@/core/families/matches";
 import type { Campaign } from "@/core/types";
 import { advanceCourts, createCourts } from "./courts";
-import { keepCustoms, willOf } from "./household";
+import { keepCustoms } from "./household";
 import { driftRepute, pursueGoals } from "./life";
 import { tendHouses } from "./nobility";
 import { compatibilityOf } from "./registry";

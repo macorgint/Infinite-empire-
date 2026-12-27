@@ -89,6 +89,9 @@ export function matchesFor(campaign: Campaign, id: CharacterId): readonly Match[
 
 export type MatchReason = "relation" | "stance" | "prestige" | "rank" | "affinity" | "age" | "offer" | "envoys" | "noChildren" | "scandal" | "terms" | "wish" | "bargain" | "standing" | "lastOfLine" | "royalBlood" | "birth" | "refused";
 
+/** Mariages royaux encore vivants. Chaque couronne déjà liée à la maison rend les autres plus méfiantes. */
+const royalTies = ({ lineage, dynasty }: Campaign): number => lineage.marriages.filter(({ isRoyal, personId, partnerId }) => isRoyal && [personId, partnerId].every((id) => dynasty.characters[id]?.deathWeek === null)).length;
+
 /** Ce que pèse une demande aux yeux de l'autre famille. Tout y est connu d'avance, sauf une légère humeur. */
 export function matchFactors(campaign: Campaign, person: Character, { partner, houseId, kingdomId }: Match, offer: OfferId, terms: readonly TermId[] = []): readonly { id: MatchReason; points: number }[] {
   const { dynasty, families, realm, day } = campaign;
@@ -113,7 +116,7 @@ export function matchFactors(campaign: Campaign, person: Character, { partner, h
     { id: "wish" as const, points: house?.wish?.id === "union" ? 8 : 0 }, { id: "bargain" as const, points: rulesOf(campaign).lineage.bargain },
     { id: "standing" as const, points: Math.round((life.standing - 50) * 0.24) },
     { id: "birth" as const, points: life.birth === "natural" ? -16 : life.birth === "legitimised" ? -7 : 0 },
-    { id: "royalBlood" as const, points: kingdomId && partner.origin === "royalBirth" ? -10 : 0 }, { id: "lastOfLine" as const, points: isLastOfLine(campaign, { partner, kingdomId }) ? -30 : 0 },
+    { id: "royalBlood" as const, points: kingdomId && partner.origin === "royalBirth" ? -18 - royalTies(campaign) * 16 : 0 }, { id: "lastOfLine" as const, points: isLastOfLine(campaign, { partner, kingdomId }) ? -30 : 0 },
     { id: "refused" as const, points: week - (campaign.lineage.refusals[bondKey(person.id, partner.id)] ?? -99) < 3 * WEEKS_PER_SEASON ? -12 : 0 },
   ].filter(({ points }) => points !== 0);
 }

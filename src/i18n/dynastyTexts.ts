@@ -12,6 +12,7 @@ const seasons = (count: number) => `${count} ${count === 1 ? "season" : "seasons
 const years = (count: number) => `${count} ${count === 1 ? "year" : "years"}`;
 
 const tabs: Record<DynastyTab, string> = {
+  registry: "Marriages", household: "Household", unions: "Foreign crowns",
   ruler: "Ruler", family: "Family", houses: "Great houses", succession: "Succession", court: "Royal court", chronicle: "Chronicle", goals: "Goals",
 };
 

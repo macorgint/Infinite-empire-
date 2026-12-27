@@ -7,12 +7,14 @@ import { GoodSign } from "@/components/trade/GoodGlyph";
 import { Facts } from "@/components/ui/Facts";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
+import { OUTDATED, hasReachedAge } from "@/core/ages";
 import { cityById, isField, isPlant } from "@/core/cities";
 import { SCALE_IDS, SUMMAT_RECIPE, SCALES, planPlants, summRoom, summatRoom, viewField, type PlantView } from "@/core/summat";
 import { heldOf } from "@/core/trade";
 import type { Work } from "@/core/types";
 import { SUMM_COLORS } from "@/game/map/civicPlan";
 import { formatNumber, formatTenth, t } from "@/i18n";
+import { ageTexts } from "@/i18n/ageTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { WorkArt } from "./Art";
@@ -30,12 +32,16 @@ export function WorkPanel({ work }: { work: Work }) {
   const { type, cityId, landId, level } = work;
   const isOwn = campaign.realm.lands[landId]?.ownerId === campaign.realm.playerId;
   const city = cityById(campaign, cityId)?.name ?? campaign.atlas.sites[cityId]?.name ?? "";
+  const dated = OUTDATED[type];
+  const isMonument = campaign.ages.monuments.some(({ ref }) => ref === work.id);
   const plant = isOwn && isPlant(type) ? planPlants(campaign).find((view) => view.work.id === work.id) : undefined;
   return (
     <>
       <PanelHeading title={words.works[type].name} subtitle={isField(type) ? `${text.field.eyebrow}, ${city}` : isPlant(type) ? `${text.plant.eyebrow}, ${city}` : city} />
       <WorkArt type={type} isBuilding={level === 0} />
       <p className="lead">{words.works[type].text}</p>
+      {isMonument && <p className="historic-mark"><Icon name="ages" size={18} />{ageTexts.historic}</p>}
+      {isOwn && dated && hasReachedAge(campaign, dated.from) && <p className="note">{ageTexts.obsoleteHelp(words.works[dated.by].name)}</p>}
       {isOwn && level > 0 && isField(type) && <Field work={work} />}
       {plant && <Plant view={plant} />}
       {!isField(type) && !isPlant(type) && level > 0 && <><ul className="effects">{describeWorkGains(type, level).map((gain) => <li key={gain}>{gain}</li>)}</ul>{isOwn && <Soil work={work} />}</>}

@@ -1,11 +1,14 @@
+import type { LineageCounselId } from "@/core/advisor";
 import type { CourtReaction } from "@/core/ages";
-import type { AgeId, BuildingType, GoalId, HistoricPath, InheritanceId, InstitutionId, OpeningReason, TermId, TitleId, TraditionId, UnionEnd, UnionKind, WorkId } from "@/core/types";
+import type { LineageRefusal } from "@/state/lineageActs";
+import type { AgeId, AgeMeasure, AttributeId, BuildingType, GoalId, HistoricPath, InheritanceId, InstitutionId, OpeningReason, TermId, TitleId, TraditionId, UnionEnd, UnionKind, WorkId } from "@/core/types";
 import { ageTexts } from "./ageTexts";
 import { cityTexts } from "./cityTexts";
 import { inText } from "./inText";
 import { lineageTexts } from "./lineageTexts";
+import { describeAmounts } from "./capitalTexts";
 import { fillNames } from "./fillNames";
-import { t } from ".";
+import { formatNumber, t } from ".";
 
 type Told = { title: string; text: string };
 const pieces = (detail: string | null) => (detail ?? "").split("|") as [string, string?, string?, string?];
@@ -64,4 +67,22 @@ export function tellLineageNote(params: Readonly<Record<string, string | number>
   if (event === "union") more.kind = unionKinds[params.kind as UnionKind].name;
   if (event === "unionEnd") more.how = unionEnds[params.how as UnionEnd];
   return fillNames(notes[event], { ...params, ...more });
+}
+
+export function describeLineageRefusal({ area, refusal }: LineageRefusal): string {
+  if (refusal.reason === "resources") return t.refusals.missing(describeAmounts(refusal.missing));
+  return area === "age" ? ageTexts.refusals[refusal.reason] : lineageTexts.refusals[refusal.reason];
+}
+
+/** Un conseil sur les âges ou les familles : la situation, la raison et l'action. */
+export function tellLineageCounsel(id: LineageCounselId, params: Readonly<Record<string, string | number>>): { title: string; text: string; why: string; go: string } {
+  const { counsel, terms, openings } = lineageTexts;
+  const more: Record<string, string> = Object.fromEntries(Object.entries(params).map(([key, value]) => [key, typeof value === "number" ? formatNumber(value) : value]));
+  if (params.age) more.age = ageTexts.ages[params.age as AgeId].name;
+  if (params.need) more.need = ageTexts.measures[params.need as AgeMeasure];
+  if (params.term) more.term = inText(terms[params.term as TermId].name);
+  if (params.reason) more.reason = openings[params.reason as OpeningReason];
+  if (params.attribute) more.attribute = t.dynasty.attributes[params.attribute as AttributeId].name.toLowerCase();
+  const { title, text, why, go } = counsel[id];
+  return { title: fillNames(title, more), text: fillNames(text, more), why, go };
 }

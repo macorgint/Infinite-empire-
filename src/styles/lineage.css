@@ -1,0 +1,156 @@
+/* Âges de Nephar, registre des mariages, foyer et couronnes étrangères. */
+
+.drawback { color: var(--carnelian-dark); }
+.plain-list.effect { color: var(--turquoise-dark); }
+.plain-list.drawback { color: var(--carnelian-dark); }
+
+/* Âges */
+.age-disc { fill: var(--navy-800); stroke: var(--gold); stroke-width: 1.6; }
+.age-sign { fill: none; stroke: var(--gold-bright); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.age-emblem { flex: none; display: block; }
+.age-line { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(6.6rem, 1fr); margin-block: 0.6rem 1.4rem; overflow-x: auto; padding-block: 0.4rem 0.6rem; }
+.age-line li { position: relative; display: grid; justify-items: center; align-content: start; gap: 0.45rem; padding-inline: 0.3rem; text-align: center; line-height: 1.15; }
+.age-line li::before { content: ""; position: absolute; top: 1.35rem; left: -50%; width: 100%; height: 4px; background: var(--sand-deep); }
+.age-line li:first-child::before { display: none; }
+.age-line li:not([data-state="ahead"])::before { background: var(--turquoise); }
+.age-line .age-emblem { position: relative; z-index: 1; }
+.age-line [data-state="now"] .age-emblem { box-shadow: 0 0 0 4px var(--gold-bright); border-radius: 50%; }
+.age-line [data-state="now"] span { font-weight: 700; }
+.age-line [data-state="ahead"] .age-disc { fill: #8f8061; stroke: #b7a57f; }
+.age-line [data-state="ahead"] .age-sign { stroke: #e9dcb9; }
+.age-line [data-state="ahead"] span { color: var(--ink-soft); }
+
+.this-age { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.3rem; align-items: start; }
+.this-age h3 { font-size: 2.1rem; line-height: 1.1; }
+.this-age small, .next-age header small { color: var(--ink-soft); font-size: 1rem; }
+.age-traits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 0.7rem 1.6rem; margin-top: 0.7rem; }
+.age-traits dt { font: 400 1.08rem/1.2 var(--display); }
+.age-traits dd { color: var(--ink-soft); }
+
+.next-age { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; margin-top: 1.6rem; padding: 1.3rem 1.4rem 1.5rem; border: 1px solid var(--gold-dark); border-top: 7px solid var(--navy-700); background: rgb(255 248 224 / 0.55); }
+.next-age[data-ready="true"] { border-top-color: var(--turquoise); box-shadow: 0 0 0 3px rgb(43 150 144 / 0.35); }
+.next-age header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1.1rem; }
+.next-age header > div { flex: 1 1 14rem; }
+.next-age header h3 { font-size: 1.7rem; line-height: 1.1; }
+.age-state { padding: 0.3rem 0.9rem; border: 1px solid currentcolor; border-radius: 2rem; color: var(--ink-soft); }
+.next-age[data-ready="true"] .age-state { color: var(--turquoise-dark); font-weight: 700; }
+.next-age h4 { font-size: 1.18rem; }
+.next-age .choices { margin-top: 0; }
+.age-needs, .age-gifts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 1.1rem 2.2rem; }
+.age-needs ul { display: grid; gap: 0.15rem; margin-top: 0.35rem; }
+.age-needs li { position: relative; display: grid; grid-template-columns: 1.1rem minmax(0, 1fr) auto; align-items: center; gap: 0.2rem 0.5rem; padding-block: 0.4rem 0.55rem; border-bottom: 1px solid rgb(125 92 34 / 0.25); }
+.age-needs li b { font-variant-numeric: tabular-nums; }
+.age-needs li > .icon { color: var(--ink-soft); }
+.age-needs li[data-met="true"] > :is(.icon, b) { color: var(--turquoise-dark); }
+.need-bar { position: absolute; left: 0; bottom: -2px; height: 3px; background: var(--gold); }
+[data-met="true"] > .need-bar { background: var(--turquoise); }
+.need-techs { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+.need-techs [data-known="true"] { color: var(--turquoise-dark); }
+.need-techs [data-known="false"] { color: var(--ink-soft); }
+.age-gifts .text-button { margin-right: 0.9rem; }
+
+.age-history { display: grid; gap: 1.1rem; margin-top: 0.7rem; }
+.age-history li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.9rem; }
+.age-history strong { font: 400 1.2rem/1.2 var(--display); }
+.age-history small { display: block; color: var(--ink-soft); font-size: 0.98rem; }
+.court-ages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: 0.9rem 1.6rem; margin-block: 0.7rem; }
+.court-ages li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem; align-items: start; }
+.court-ages li > div { display: grid; justify-items: start; }
+.court-ages .disclosure { width: 100%; margin-top: 0.1rem; }
+
+.age-dialog { width: min(46rem, calc(100vw - 1.5rem)); }
+.age-dialog .event-body { justify-items: center; text-align: center; }
+.age-dialog .age-emblem { margin-inline: auto; animation: age-rise 900ms cubic-bezier(0.16, 1, 0.3, 1); }
+.age-dialog h2 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.05; text-wrap: balance; }
+.age-dialog .age-traits { width: 100%; text-align: left; }
+.age-kicker { color: var(--ink-soft); }
+.age-motto { font: 400 1.25rem/1.3 var(--display); }
+@keyframes age-rise { from { transform: translateY(26px) scale(0.72); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .age-dialog .age-emblem { animation: none; } }
+
+.age-badge { display: grid; justify-items: center; gap: 0.2rem; width: 100%; padding: 0.45rem 0.2rem; color: var(--cream-soft); line-height: 1.1; text-align: center; border-bottom: 1px solid rgb(185 149 80 / 0.5); }
+.age-badge span { font-size: 0.86rem; }
+.age-badge:hover span { color: var(--parchment-light); }
+.age-badge[data-ready="true"] .age-emblem { border-radius: 50%; box-shadow: 0 0 0 3px var(--turquoise-bright); }
+.age-badge[data-ready="true"] span { color: var(--turquoise-bright); }
+.historic-mark { display: flex; align-items: center; gap: 0.45rem; color: var(--gold-dark); font-weight: 700; }
+
+/* Registre des mariages */
+.registry-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.6rem 1.5rem; margin-top: 0.4rem; }
+.registry-head .pick { flex: 0 1 20rem; }
+.registry-waiting { padding: 0.7rem 1rem; border-left: 5px solid var(--turquoise); background: rgb(43 150 144 / 0.12); }
+.registry-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); gap: 0.6rem 0.9rem; margin-block: 0.8rem 1.2rem; }
+.suitor-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 1.1rem; }
+.suitor-cards > li { display: grid; grid-template-rows: auto auto auto 1fr auto auto; align-content: start; gap: 0.6rem; padding: 1rem 1.1rem 1.1rem; border: 1px solid rgb(125 92 34 / 0.5); border-top: 5px solid var(--sand-deep); background: rgb(255 248 224 / 0.62); }
+.suitor-cards > li[data-origin="foreign"] { border-top-color: var(--turquoise); }
+.suitor-cards > li[data-origin="royal"] { border-top-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 6px 18px rgb(125 92 34 / 0.18); }
+.suitor-cards header { display: grid; align-items: start; grid-template-columns: auto minmax(0, 1fr); gap: 0.8rem; }
+.suitor-cards .person-portrait { width: 4.6rem; }
+.suitor-cards h4 { font: 400 1.3rem/1.15 var(--display); }
+.suitor-cards header p { line-height: 1.25; }
+.suitor-kind { color: var(--ink-soft); }
+.registry-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.1rem 1.1rem; }
+.registry-facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.5rem; border-bottom: 1px solid rgb(125 92 34 / 0.22); }
+.registry-facts dt { color: var(--ink-soft); }
+.registry-facts dd { font-weight: 700; }
+.registry-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; grid-row: -2; }
+[data-odds="likely"] { --odds: var(--turquoise-dark); }
+[data-odds="uncertain"] { --odds: #8a5a10; }
+[data-odds="unlikely"] { --odds: var(--carnelian-dark); }
+.registry-foot [data-odds], .likely h3 { color: var(--odds); font-weight: 700; }
+.negotiation { width: min(56rem, calc(100vw - 1.5rem)); }
+.negotiation h3 { margin-top: 0.4rem; }
+.house-line { display: flex; align-items: center; gap: 0.5rem; }
+.house-line .crest { width: 2.2rem; height: 2.2rem; }
+.weigh { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1rem 2rem; }
+.likely { padding: 0.8rem 1.1rem 1rem; border: 1px solid rgb(125 92 34 / 0.45); border-left: 6px solid var(--odds); background: rgb(255 248 224 / 0.7); }
+
+/* Foyer, titres et couronnes étrangères */
+.customs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16.5rem, 100%), 1fr)); gap: 1rem; margin-top: 0.7rem; }
+.customs > li { display: grid; align-content: start; gap: 0.45rem; padding: 0.9rem 1rem 1rem; border-top: 4px solid var(--sand-deep); background: rgb(255 248 224 / 0.6); }
+.customs > li[data-active="true"] { border-top-color: var(--turquoise); background: rgb(43 150 144 / 0.12); }
+.customs h4 { font: 400 1.18rem/1.2 var(--display); }
+.customs .order { margin-top: auto; }
+.couple { display: grid; gap: 0.5rem; margin-top: 0.8rem; padding: 0.9rem 1.1rem; border-left: 5px solid var(--gold); background: rgb(255 248 224 / 0.5); }
+.couple h4 { font: 400 1.25rem/1.2 var(--display); }
+.private-matter { margin-top: 1.6rem; }
+.companions, .claimants { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1rem 1.4rem; margin-top: 0.7rem; }
+.companions > li, .claimants > li { display: grid; align-content: start; gap: 0.4rem; }
+.union { display: grid; gap: 0.65rem; margin-top: 0.8rem; padding: 1.1rem 1.25rem; border: 1px solid var(--gold-dark); border-left: 7px solid var(--gold); background: rgb(255 248 224 / 0.6); }
+.union[data-tone="open"] { border-left-color: var(--carnelian); }
+.union h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font: 400 1.35rem/1.2 var(--display); }
+.union h5, .disclosure h5 { font: 400 1.08rem/1.2 var(--display); }
+[data-prospect="welcomed"] strong { color: var(--turquoise-dark); }
+[data-prospect="contested"] strong { color: #8a5a10; }
+[data-prospect="rejected"] strong { color: var(--carnelian-dark); }
+.need-list { display: grid; gap: 0.1rem; margin-block: 0.4rem 0.7rem; max-width: 34rem; }
+.need-list li { display: grid; grid-template-columns: 1rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; padding-block: 0.25rem; color: var(--ink-soft); }
+.need-list li[data-met="true"] { color: var(--turquoise-dark); }
+.royals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 0.8rem 1.2rem; margin-top: 0.6rem; }
+.royals > li { display: flex; align-items: center; gap: 0.7rem; }
+.claim-measures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 0.8rem 1.6rem; margin-top: 0.5rem; }
+.claim-measures small { color: var(--ink-soft); }
+.holdings { display: grid; gap: 0.2rem; }
+.holdings li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.9rem; }
+.holdings small { color: var(--ink-soft); }
+.house[data-kind="provincial"] { --crest: #5d7a2c; }
+.house[data-kind="scholarly"] { --crest: #3c5a9a; }
+.house[data-kind="rising"] { --crest: #c0612f; }
+.house[data-kind="political"] { --crest: #35507e; }
+
+/* Fiche et arbre */
+.tree-sieve { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.5rem 1.5rem; }
+.tree-sieve .pick { flex: 0 1 15rem; }
+.person-dialog .tabs { margin-inline: 0; }
+.person-dialog .tab-panel { align-content: start; min-height: 17rem; }
+.heir-measures { order: 1; grid-column: 2 / -1; margin: 0; }
+.tree-card[data-muted="true"] { opacity: 0.42; }
+.tree-card[data-natural="true"] { border-top: 4px dotted var(--carnelian); }
+.tree-legend [data-mark="natural"]::before { border-top: 4px dotted var(--carnelian); }
+
+@media (max-width: 720px) {
+  .age-badge { display: none; }
+  .this-age { grid-template-columns: minmax(0, 1fr); }
+  .registry-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .next-age { padding: 1rem; }
+}

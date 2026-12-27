@@ -26,10 +26,12 @@ export const weeksFor = (days: number): number => Math.max(1, Math.ceil(days / D
 
 export function dateOf(elapsedDays: number): GameDate {
   const seasons = FIRST_SEASON + Math.floor(elapsedDays / DAYS_PER_SEASON);
+  // Une vie peut commencer bien avant la partie : le reste doit rester positif.
+  const dayOfSeason = elapsedDays - Math.floor(elapsedDays / DAYS_PER_SEASON) * DAYS_PER_SEASON;
   return {
     year: FIRST_YEAR + Math.floor(seasons / SEASONS.length),
-    season: SEASONS[seasons % SEASONS.length]!,
-    day: (elapsedDays % DAYS_PER_SEASON) + 1,
-    week: Math.floor((elapsedDays % DAYS_PER_SEASON) / DAYS_PER_WEEK) + 1,
+    season: SEASONS[((seasons % SEASONS.length) + SEASONS.length) % SEASONS.length]!,
+    day: dayOfSeason + 1,
+    week: Math.floor(dayOfSeason / DAYS_PER_WEEK) + 1,
   };
 }

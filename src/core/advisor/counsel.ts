@@ -78,7 +78,7 @@ export const setPace = (campaign: Campaign, pace: CounselPace): Campaign => ({ .
 export const pastCounsel = ({ counsel }: Pick<Campaign, "counsel">): readonly (CounselRecord & { source: CounselSource })[] =>
   counsel.records.filter(({ state }) => state !== "open").toSorted((a, b) => b.last - a.last || b.since - a.since) as (CounselRecord & { source: CounselSource })[];
 
-const SOURCES: ReadonlySet<unknown> = new Set<CounselSource["from"]>(["alert", "realm", "dynasty", "growth", "state"]);
+const SOURCES: ReadonlySet<unknown> = new Set<CounselSource["from"]>(["alert", "realm", "dynasty", "growth", "lineage", "state"]);
 export const isSoundCounsel = (counsel: CounselState | undefined): boolean =>
   !!counsel && Array.isArray(counsel.muted) && counsel.muted.every((id) => ADVISORS.includes(id)) && counsel.pace in PACES && Array.isArray(counsel.records) &&
   counsel.records.every(({ key, since, last, source, advisor }) => typeof key === "string" && Number.isFinite(since) && Number.isFinite(last) && ADVISORS.includes(advisor) && SOURCES.has((source as CounselSource | null)?.from));

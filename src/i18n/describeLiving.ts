@@ -1,3 +1,4 @@
+import { describeLineageRefusal } from "./describeLineage";
 import { ageTexts } from "./ageTexts";
 import { dateOf } from "@/core/calendar";
 import type { Upcoming } from "@/core/simulation";
@@ -23,6 +24,7 @@ export const describeLivingRefusal = (refusal: LivingRefusal): string => {
     case "resources": return t.refusals.missing(describeAmounts(refusal.missing));
     case "techs": return text.technology.refusals.techs(techNames(refusal.missing));
     case "civic": return describeCivic(refusal, describeLivingRefusal);
+    case "lineage": return describeLineageRefusal(refusal);
     case "strategy": return describeStrategy(refusal, describeLivingRefusal);
     case "mystery": return text.technology.refusals.mystery(text.exploration.mysteries[refusal.mystery].name);
     case "age": return text.technology.refusals.age(ageTexts.ages[refusal.age].name);

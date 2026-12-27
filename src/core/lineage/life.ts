@@ -133,7 +133,12 @@ export function pursueGoals(campaign: Campaign, week: number): Campaign {
   for (const person of everyone(campaign.dynasty)) {
     if (!isAlive(person) || !isAdult(person, week) || person.id === rulerId || !(person.royal || houseOfPerson(campaign, person.id) || roleOf(campaign.dynasty, person.id))) continue;
     const { goal } = lifeOf(next, person);
-    if (!goal || goal.met !== null) continue;
+    // Une vie commencée avant l'âge adulte, ou dans une autre cour, n'a pas encore de but.
+    if (!goal) {
+      next = editLife(next, person.id, { goal: { id: goalFor(next.worldSeed, person, week), since: week, met: null } });
+      continue;
+    }
+    if (goal.met !== null) continue;
     if (isGoalMet(next, person, goal.id)) {
       next = changeRepute(editLife(next, person.id, { goal: { ...goal, met: week } }), person.id, 4, 8);
       next = withDynasty(next, changeOpinion(next.dynasty, person.id, 10));

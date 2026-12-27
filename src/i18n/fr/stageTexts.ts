@@ -5,6 +5,7 @@ const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 export const stageTextsFr: StageTexts = {
   legend: {
+    dynastic: { union: "Couronnes unies", royal: "Mariage royal", claim: "Droit du sang", noble: "Mariage noble", none: "Aucun lien de famille" }, noHolders: "Aucune maison ne tient encore de province.", monuments: (count: number) => (count === 0 ? "Aucun monument historique pour l'instant." : count === 1 ? "1 monument historique" : `${count} monuments historiques`),
     claims: { yours: "Vous la revendiquez", against: "À vous, revendiquée par d'autres", others: "Disputée par d'autres" },
     treaties: { alliance: "Alliance ou pacte défensif", vassalage: "Lien de vassalité", nonAggression: "Non-agression, accès ou mariage", trade: "Accord commercial", science: "Coopération scientifique", truce: "Trêve", none: "Aucun traité" },
     access: { home: "Vos marchés", open: "Ouvert à vous", limited: "Accès limité", closed: "Fermé pour vous" }, knowledge: { surveyed: "Sondée", glimpsed: "Vue de loin seulement", unknown: "Inconnue" },

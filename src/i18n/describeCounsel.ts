@@ -4,6 +4,7 @@ import type { Campaign, LegacyId, PeopleId, SummatAffairId, TechId, WorkId } fro
 import { CAPITAL_NAME } from "@/core/world/capital";
 import type { StateMatterId, TechNeed } from "@/core/advisor";
 import type { PlantStatus } from "@/core/summat";
+import { tellLineageCounsel } from "./describeLineage";
 import { cityTexts } from "./cityTexts";
 import { counselTexts as text } from "./counselTexts";
 import { describeMatter, fill } from "./describeDynasty";
@@ -69,6 +70,7 @@ export function describeCounsel(campaign: Campaign, source: CounselSource, path?
       const isOut = path?.to === "city" && !path.building && first.to === "city" && first.building !== undefined;
       return { title: told.title(values), text: told.text(values), why: why.growth[id], go: isOut ? go.city : told.go };
     }
+    case "lineage": return tellLineageCounsel(source.id, source.params);
     case "state":
       return { ...describeState(campaign, source.id, source.params), why: why.state[source.id], go: go.state[source.id] };
   }

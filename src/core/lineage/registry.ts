@@ -34,6 +34,8 @@ export interface RegistryEntry extends Match {
   compatibility: number;
   /** De 0 à 100 : ce que l'union pèserait dans l'empire et au-dehors. */
   value: number;
+  /** De 0 à 100 : le prestige de la maison, ou celui de la couronne étrangère, fait de sa force et de sa durée. */
+  prestige: number;
   /** Rang social, de 1 à 5. */
   rank: number;
   score: number;
@@ -81,9 +83,10 @@ function entryFor(campaign: Campaign, person: Character, match: Match): Registry
     ["rivals", house !== null && greatHouses(families).some(({ id, relations }) => id !== houseId && (relations[houseId!] ?? 0) < -10)], ["hostileHouse", (house?.stance ?? 0) < -10], ["tooClose", isGreat && (house?.influence ?? 0) >= 45],
     ["clash", compatibility < 40], ["ageGap", gap > 10], ["poorName", kind === "rising" && isGreat], ["natural", lifeOf(campaign, partner).birth === "natural"], ["costly", kingdomId !== null],
   ] as const).filter(([, isTrue]) => isTrue).map(([id]) => id);
-  const weight = kingdomId ? Math.min(60, strengthOf(campaign, kingdomId) / Math.max(1, strengthOf(campaign, realm.playerId)) * 26) + (isRoyal ? 28 : 6) + relation * 0.15 : scoreOfHouse(house!) * 0.62;
+  const abroad = kingdomId ? strengthOf(campaign, kingdomId) / Math.max(1, strengthOf(campaign, realm.playerId)) : 0;
+  const weight = kingdomId ? Math.min(60, abroad * 26) + (isRoyal ? 28 : 6) + relation * 0.15 : scoreOfHouse(house!) * 0.62;
   return {
-    ...match, kind, age: ageAt(partner, week), compatibility, value: clamp(Math.round(weight), 1, 100), score: matchScore(campaign, person, match, "fair"), benefits, complications,
+    ...match, kind, prestige: clamp(Math.round(house ? house.prestige : (30 + Math.min(45, abroad * 25) + Math.min(20, kingdomOf(realm, kingdomId!).reigns * 3)) * (isRoyal ? 1 : 0.6)), 0, 100), age: ageAt(partner, week), compatibility, value: clamp(Math.round(weight), 1, 100), score: matchScore(campaign, person, match, "fair"), benefits, complications,
     rank: isRoyal ? 5 : kingdomId ? 3 : kind === "imperialBlood" ? 4 : ({ gentle: 1, titled: 2, great: 3, princely: 4 } as const)[rankOfHouse(house!)],
   };
 }

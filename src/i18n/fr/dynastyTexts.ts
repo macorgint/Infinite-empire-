@@ -7,7 +7,7 @@ const ans = (count: number) => nb(count, "an");
 
 export const dynastyTextsFr: DynastyTexts = {
   title: "Pharaon", house: (house) => `Maison ${house}`, fullTitle: "Pharaon de Nephar",
-  tabs: { ruler: "Souverain", family: "Famille", houses: "Grandes maisons", succession: "Succession", court: "Cour royale", chronicle: "Chronique", goals: "Objectifs" },
+  tabs: { registry: "Mariages", household: "Foyer", unions: "Couronnes étrangères", ruler: "Souverain", family: "Famille", houses: "Grandes maisons", succession: "Succession", court: "Cour royale", chronicle: "Chronique", goals: "Objectifs" },
   sections: "Rubriques de la dynastie",
   attributes: {
     administration: { name: "Administration", does: "Impôts, commerce et entretien", help: "Chaque point au-dessus de 5 ajoute 1,5 % aux impôts et au commerce et épargne 1 % de l'entretien des bâtiments. Chaque point en dessous de 5 coûte autant." },

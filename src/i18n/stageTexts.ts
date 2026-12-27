@@ -9,6 +9,7 @@ const coin = CURRENCY_NAME.toLowerCase();
 
 const englishStageTexts = {
   legend: {
+    dynastic: { union: "Crowns united", royal: "Royal marriage", claim: "Claim by blood", noble: "Noble marriage", none: "No family tie" }, noHolders: "No house holds a province yet.", monuments: (count: number) => (count === 0 ? "No historic monument yet." : count === 1 ? "1 historic monument" : `${count} historic monuments`),
     claims: { yours: "You claim it", against: "Yours, claimed by others", others: "Disputed by others" },
     treaties: { alliance: "Alliance or defensive pact", vassalage: "Vassal bond", nonAggression: "Non-aggression, access or marriage", trade: "Trade agreement", science: "Scientific cooperation", truce: "Truce", none: "No treaty" },
     access: { home: "Your markets", open: "Open to you", limited: "Limited access", closed: "Closed to you" },

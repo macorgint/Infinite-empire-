@@ -34,7 +34,7 @@ export function paintCityModel(context: CanvasRenderingContext2D, width: number,
   const hits: HitBox[] = [];
   const items: Item[] = [
     ...plan.houses.map((house): Item => ({ depth: house.u + house.v, draw: () => home(kit, house, plan) })),
-    ...plan.structures.map((structure): Item => ({ depth: structure.u + structure.v, draw: () => { build(kit, structure, structure.id === selected); hits.push(boxOf(kit, structure)); } })),
+    ...plan.structures.map((structure): Item => ({ depth: structure.u + structure.v, draw: () => { build(kit, structure, structure.id === selected); dress(kit, structure, plan.age); hits.push(boxOf(kit, structure)); } })),
     ...trees(plan, zones).map(([u, v, size]): Item => ({ depth: u + v, draw: () => kit.palm(u, v, size) })),
   ];
   if (!plan.structures.some(({ type }) => type === "palace" || type === "governorResidence")) items.push({ depth: 0, draw: () => well(kit, plan) });
@@ -176,6 +176,21 @@ function build(kit: Kit, structure: PlacedStructure, isSelected: boolean): void 
   for (const [a, b] of [[-0.5, 0.5], [0.5, 0.5], [0.5, -0.5]] as const) kit.edge([[u + a * size, v + b * size, 0], [u + a * size, v + b * size, h]], "#7a4b22", 0.06);
   for (const z of [h * 0.4, h * 0.8]) kit.edge([[u - size / 2, v + size / 2, z], [u + size / 2, v + size / 2, z], [u + size / 2, v - size / 2, z]], "#b98342", 0.05);
   kit.edge([[u, v, 0], [u, v, h + 0.8]], DARK[0], 0.08); kit.edge([[u, v, h + 0.8], [u + 0.9, v - 0.2, h + 0.7]], GOLD, 0.07); kit.edge([[u + 0.8, v - 0.18, h + 0.7], [u + 0.8, v - 0.18, h * 0.5]], "#3b2a1c", 0.025);
+}
+/** Ce que l'âge ajoute aux façades. Un ouvrage dépassé garde son allure ; un monument reçoit son socle d'or. */
+function dress(kit: Kit, { u, v, size, level, era, isOutlying }: PlacedStructure, age: number): void {
+  if (level === 0 || era === "dated") return;
+  const half = size * 0.52;
+  if (era === "monument") {
+    for (const [a, b] of [[-half, half], [half, -half]] as const) { kit.taper(u + a, v + b, 0.2, 0.2, 0, 1.15, 0.45, [GOLD, "#a87420", "#f4d684"]); kit.orb(u + a, v + b, 1.24, 0.07, "#fff0bf"); }
+    kit.edge([[u - half, v + half, 0.04], [u + half, v + half, 0.04], [u + half, v - half, 0.04]], GOLD, 0.09);
+    return;
+  }
+  if (isOutlying || size < 1.2 || age < 3) return;
+  const front = [[-half, half], [half, half], [half, -half]] as const;
+  // Bornes sculptées, puis lampes de science, puis lumière de crystal d'une borne à l'autre.
+  for (const [a, b] of front) { kit.taper(u + a, v + b, 0.12, 0.12, 0, 0.5, 0.7); kit.orb(u + a, v + b, 0.58, 0.05, age >= 5 ? GLOW : GOLD); }
+  if (age === 7) kit.beam(front.map(([a, b]): Point => [u + a, v + b, 0.58]), GLOW, 0.03);
 }
 function boxOf(kit: Kit, { id, u, v, size, level }: PlacedStructure): HitBox {
   const [x, y] = kit.at([u, v, 0]);

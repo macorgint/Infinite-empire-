@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { ADULT_AGE, ageAt, checkDesignation, claimOf, heirOf, isAdult, kinshipOf, successionOrder } from "@/core/dynasty";
+import { MEASURES_OF_CLAIM, measuresOf } from "@/core/lineage";
+import { lineageTexts } from "@/i18n/lineageTexts";
 import { formatSigned, t } from "@/i18n";
 import { nameOf } from "@/i18n/describeDynasty";
 import { Explain } from "./Explain";
@@ -19,7 +21,7 @@ const SHOWN = 6;
 
 /** Qui régnerait aujourd'hui, dans quel ordre, et avec quel droit. */
 export function SuccessionSection() {
-  const { dynasty, week, command } = useDynasty();
+  const { campaign, dynasty, week, command } = useDynasty();
   const [all, setAll] = useState(false);
   const order = successionOrder(dynasty);
   const heir = heirOf(dynasty);
@@ -47,6 +49,7 @@ export function SuccessionSection() {
                     <span>{t.dynasty.kinships[kinshipOf(dynasty, person)]}, {t.dynasty.years(ageAt(person, week))}</span>
                   </PersonButton>
                   <span className="heir-claim"><small>{text.claim}</small> <b>{claimOf(dynasty, person, week)}</b></span>
+                  <details className="disclosure heir-measures"><summary>{lineageTexts.profile.measuresTitle}</summary><dl className="lines">{MEASURES_OF_CLAIM.map((id) => <div key={id}><dt>{lineageTexts.claimMeasures[id].name}</dt><dd>{Math.round(measuresOf(campaign, person)[id])}</dd></div>)}</dl></details>
                   {refusal === null ? (
                     <button type="button" className="action" aria-label={`${text.designate}${t.colon}${person.name}`} onClick={() => command({ kind: "designate", id: person.id })}>{text.designate}</button>
                   ) : (

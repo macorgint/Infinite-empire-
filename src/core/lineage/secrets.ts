@@ -166,6 +166,7 @@ export function exposeChild(campaign: Campaign, childId: CharacterId, week: numb
   if (spouse && isAlive(spouse) && spouse.id !== otherId) next = isRuler ? withDynasty(next, changeOpinion(next.dynasty, spouse.id, -38)) : rememberBond(next, parentId, spouse.id, "secret", -44);
   // Un enfant que l'on croyait de deux époux perd, aux yeux du monde, le père qu'il avait.
   next = editLife(next, childId, { birth: "natural" });
+  if (next.dynasty.heirId === childId) next = withDynasty(next, { ...next.dynasty, heirId: null });
   const dynasty = changeStanding(next.dynasty, isRuler ? { reputation: Math.round(-9 * share), legitimacy: Math.round(-5 * share) } : { reputation: -3, legitimacy: -1 });
   next = withDynasty(next, record(dynasty, week, "lineage", isRuler ? 3 : 2, [childId, parentId, otherId], "childKnown"));
   const matter = { id: `matter-${next.families.nextId}`, kind: "secretChild" as const, week, until: week + WEEKS_PER_SEASON, cast: { child: childId, parent: parentId, other: otherId }, houses: [houseOfPerson(next, otherId)?.id ?? ""].filter((id) => id && id !== "house-royal"), kingdomId: null };
@@ -201,6 +202,16 @@ export function answerParentage(campaign: Campaign, childId: CharacterId, answer
   return withDynasty(next, record(next.dynasty, week, "lineage", isLegitimised ? 3 : 2, [childId, parentId, otherId], isLegitimised ? "legitimised" : "acknowledged"));
 }
 
+export const LEGITIMISE_COST: ResourceAmounts = { influence: 30, gold: 200 };
+/** Légitimer depuis la fiche d'une personne coûte autant que devant la cour, et clôt l'affaire si elle attendait. */
+export function legitimise(campaign: Campaign, childId: CharacterId): { ok: true; campaign: Campaign } | { ok: false; refusal: { reason: "resources"; missing: ResourceAmounts } } {
+  const missing = missingFor(campaign.stocks, LEGITIMISE_COST);
+  if (missing) return { ok: false, refusal: { reason: "resources", missing } };
+  const paid = answerParentage(spend(campaign, LEGITIMISE_COST, "fortune"), childId, "legitimised");
+  const families = { ...paid.families, matters: paid.families.matters.filter(({ kind, cast }) => kind !== "secretChild" || cast.child !== childId) };
+  return { ok: true, campaign: withDynasty({ ...paid, families }, changeStanding(paid.dynasty, { legitimacy: -3 })) };
+}
+
 /** Achète le silence : le bruit retombe, mais rien n'est effacé. */
 export const hush = (campaign: Campaign, ids: { affairId?: string; childId?: CharacterId }, points: number): Campaign => withLineage(campaign, {
   affairs: campaign.lineage.affairs.map((entry) => (entry.id === ids.affairId ? { ...entry, rumour: clamp(entry.rumour + points, 0, 99) } : entry)),
@@ -219,7 +230,7 @@ function temptations(campaign: Campaign, week: number): Campaign {
     const partner = person.spouse ? next.dynasty.characters[person.spouse] : undefined;
     const isBound = partner !== undefined && isAlive(partner);
     const has = (trait: Character["traits"][number]) => person.traits.includes(trait);
-    const pull = (isBound ? (bondBetween(next, person.id, partner.id).value < 0 ? 0.05 : 0.008) : 0.03) * (has("romantic") ? 1.8 : 1) * (has("impulsive") ? 1.6 : 1) * (has("honourable") || has("loyal") ? 0.3 : 1) * (has("reserved") ? 0.5 : 1);
+    const pull = (isBound ? (bondBetween(next, person.id, partner.id).value < 0 ? 0.08 : 0.018) : 0.04) * (has("romantic") ? 1.8 : 1) * (has("impulsive") ? 1.6 : 1) * (has("honourable") || has("loyal") ? 0.3 : 1) * (has("reserved") ? 0.5 : 1);
     const random = dynastyRandom(next.worldSeed, `temptation-${person.id}-${week}`);
     if (!random.chance(pull)) continue;
     const [best] = companionsFor(next, person.id).map((other) => ({ other, score: affairScore(next, person, other) })).toSorted((x, y) => y.score - x.score || x.other.id.localeCompare(y.other.id));
