@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { GrowthSection } from "@/components/capital/GrowthSection";
+import { DiagnosisList } from "@/components/help/DiagnosisCard";
+import { diagnoseCity } from "@/core/advisor";
 import { Order, Price, Reasons } from "@/components/realm/parts";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
@@ -13,7 +15,6 @@ import { formatChange, formatNumber, formatSigned, formatTenth, t } from "@/i18n
 import { cityTexts } from "@/i18n/cityTexts";
 import { cityViewTexts } from "@/i18n/cityViewTexts";
 import { describeFounding } from "@/i18n/describeCivic";
-import { workforceTexts } from "@/i18n/workforceTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { useWorld } from "@/state/WorldProvider";
@@ -29,7 +30,7 @@ const CROWN_RATINGS = ["prosperity", "security", "administration", "culture", "c
 
 /** L'essentiel d'une ville sur un écran : ce qu'elle est, ce qui lui manque, ce qui la fait grandir. */
 export function OverviewTab({ cityId }: { cityId: CityId }) {
-  const { campaign, report: capital, stocks } = useCampaign();
+  const { campaign, plan, report: capital, stocks } = useCampaign();
   const { openCity } = useGameUi();
   const city = cityById(campaign, cityId);
   const report = reportCity(campaign, cityId);
@@ -38,7 +39,10 @@ export function OverviewTab({ cityId }: { cityId: CityId }) {
   const happiness = Math.round(city ? city.satisfaction : campaign.economy.satisfaction);
   const stability = Math.round(city ? city.stability : capital.stability);
   const prosperity = Math.round(city ? city.prosperity : capital.prosperity);
-  const room = Math.max(0, report.housing - report.population);
+  const room = Math.max(0, report.lodging.open - report.population);
+  const problems = isRising ? [] : diagnoseCity(campaign, plan, cityId);
+  // Un diagnostic dit déjà tout du logement plein, de la nourriture et de l'eau de l'empire.
+  const warnings = report.warnings.filter((id) => !(id === "housing" && problems.some((one) => one.id === "full" || one.id === "falling")) && !(id === "food" && problems.some((one) => one.id === "foodLow")));
   const yields = (Object.entries(report.yields) as [ResourceId, number][]).filter(([, amount]) => amount >= 0.05);
   const food = stocks.find(({ id }) => id === "food")!;
   const next = development.next === null ? null : { points: development.next - development.score, name: cityViewTexts.stages[Math.min(6, development.stage + 1) as 1].name };
@@ -51,7 +55,7 @@ export function OverviewTab({ cityId }: { cityId: CityId }) {
           <div><dt>{text.population}</dt><dd>{formatNumber(report.population)}</dd><small>{city ? text.perWeek(formatSigned(city.moved)) : cityViewTexts.stages[development.stage].text}</small></div>
           <div><dt>{text.happiness}</dt><dd data-low={happiness < 40}>{happiness}</dd><Meter label={text.happiness} value={happiness} max={100} display={null} tone={happiness < 40 ? "carnelian" : "gold"} /></div>
           <div><dt>{text.stability}</dt><dd data-low={stability < 35}>{stability}</dd><Meter label={text.stability} value={stability} max={100} display={null} tone={stability < 35 ? "carnelian" : "turquoise"} /></div>
-          <div><dt>{text.housing}</dt><dd>{formatNumber(report.housing)}</dd><small>{room > 0 ? text.room(formatNumber(room)) : text.full}</small></div>
+          <div><dt>{text.housing}</dt><dd>{formatNumber(report.housing)}</dd><button type="button" className="text-button" onClick={() => openCity(cityId, "people")}>{room > 0 ? text.room(formatNumber(room)) : text.full}</button></div>
           <div><dt>{text.workforce}</dt><dd>{formatNumber(report.staff.totals.labour)}</dd><small>{text.workforceNote(formatNumber(report.staff.totals.unemployed))}</small></div>
           <div><dt>{text.economy}</dt><dd>{prosperity}</dd><Meter label={text.economy} value={prosperity} max={100} display={null} tone="gold" /></div>
           <div><dt>{text.food}</dt><dd>{formatSigned(Math.round(city ? report.yields.food - report.needs.food : food.income - food.expenses))}</dd><small>{city ? text.empireFood(formatSigned(Math.round(food.income - food.expenses))) : text.perWeek(formatSigned(Math.round(food.income - food.expenses)))}</small></div>
@@ -61,11 +65,13 @@ export function OverviewTab({ cityId }: { cityId: CityId }) {
 
       <section>
         <h3>{text.attention}</h3>
-        {report.warnings.length === 0 && report.staff.totals.openings === 0 ? <p className="note"><Icon name="check" size={17} /> {text.calm}</p> : (
-          <ul className="attention">
-            {report.warnings.map((id) => <li key={id} className="warning"><Icon name="alert" size={18} /><span>{cityTexts.warnings[id]}</span><button type="button" className="text-button" onClick={() => openCity(cityId, "build", REMEDY[id][city ? 1 : 0])}>{text.warningHelp[id]}</button></li>)}
-            {report.staff.totals.openings > 0 && <li className="warning"><Icon name="people" size={18} /><span>{workforceTexts.openings}{t.colon}{formatNumber(report.staff.totals.openings)}</span><button type="button" className="text-button" onClick={() => openCity(cityId, "work")}>{cityViewTexts.build.help.workforce}</button></li>}
-          </ul>
+        {report.warnings.length === 0 && problems.length === 0 ? <p className="note"><Icon name="check" size={17} /> {text.calm}</p> : (
+          <>
+          <DiagnosisList items={problems} />
+          {warnings.length > 0 && <ul className="attention">
+            {warnings.map((id) => <li key={id} className="warning"><Icon name="alert" size={18} /><span>{cityTexts.warnings[id]}</span><button type="button" className="text-button" onClick={() => openCity(cityId, "build", REMEDY[id][city ? 1 : 0])}>{text.warningHelp[id]}</button></li>)}
+          </ul>}
+          </>
         )}
       </section>
 

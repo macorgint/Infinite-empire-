@@ -1,7 +1,9 @@
 "use client";
 
+import { DiagnosisList } from "@/components/help/DiagnosisCard";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
+import { diagnoseTreasury } from "@/core/advisor";
 import { bookBalance, summarizeTreasury, weeksLeft } from "@/core/economy";
 import { formatNumber, formatSigned, t } from "@/i18n";
 import { describeWeek } from "@/i18n/describeEconomy";
@@ -49,6 +51,8 @@ export function TreasurySection() {
           {health.say}
         </p>
       </section>
+
+      <DiagnosisList items={[diagnoseTreasury(campaign, plan)]} openFirst />
 
       <section>
         <h3>{text.regular}</h3>

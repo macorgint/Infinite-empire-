@@ -21,11 +21,12 @@ import { dreadOf } from "./dread";
 import { haveContact, scoreBetween } from "./relations";
 import { assaultRatio, orderAssault, setSiegeTactic, siegeWeeks, wallBonus } from "./sieges";
 import { holdCourt } from "./court";
+import { answerHunger, larderOf, tellFamine } from "./homeland";
 import { decide } from "./decisions";
 import { hasPower } from "./science";
 import { APPROACHES_OF_BATTLE } from "./tactics";
 import { bindingTreaties } from "./treaties";
-import { dependencyOf } from "@/core/statecraft/dependency";
+import { DEPENDENT_FROM, dependencyOf } from "@/core/statecraft/dependency";
 import { influenceOn } from "@/core/statecraft/influence";
 import { blocDefenders, sharedBlocs } from "@/core/statecraft/state";
 import { COMPANY, UNIT_IDS, unitDefinition } from "./units";
@@ -48,13 +49,15 @@ export function collectIncome(campaign: Campaign, id: KingdomId): Campaign {
   const { stocks } = kingdomOf(next.realm, id);
   // Les coffres et les greniers ont une fin, comme à Memses.
   const capped = { gold: Math.min(store * 2, stocks.gold), food: Math.min(store * 2, stocks.food), water: Math.min(store, stocks.water), stone: Math.min(store, stocks.stone), influence: Math.min(200, stocks.influence), crystals: Math.min(80, stocks.crystals) };
-  const target = 62 + (kingdom.crisisUntil !== null ? -20 : 0) - wearinessOf(next.realm, id) * 0.35 + (stocks.gold <= 0 ? -10 : 0);
+  const target = 62 + (kingdom.crisisUntil !== null ? -20 : 0) - wearinessOf(next.realm, id) * 0.35 + (stocks.gold <= 0 ? -10 : 0) + (stocks.food <= 0 && food < 0 ? -14 : 0);
   next = withRealm(next, editKingdom(next.realm, id, { stocks: capped, stability: Math.round((kingdom.stability + clamp((target - kingdom.stability) * 0.1, -2, 2)) * 10) / 10 }));
   if (stocks.gold <= 0 && gold < 0) for (const army of armiesOf(next.realm, id)) next = withRealm(next, editArmy(next.realm, army.id, { morale: Math.max(10, army.morale - 4) }));
-  return next;
+  return tellFamine(campaign, next, id);
 }
 
 export function growManpower(realm: Realm, campaign: Campaign, id: KingdomId): Realm {
+  // Un pays affamé ne lève plus personne : ses bras restent aux champs.
+  if (id !== realm.playerId && larderOf(campaign, id).isHungry) return realm;
   const cap = manpowerCap(campaign, id);
   const { manpower } = kingdomOf(realm, id);
   return editKingdom(realm, id, { manpower: manpower > cap ? Math.max(cap, manpower - cap * 0.02) : Math.min(cap, Math.round((manpower + cap * MANPOWER_GROWTH) * 10) / 10) });
@@ -250,6 +253,13 @@ function considerFreedom(campaign: Campaign, id: KingdomId, outlook: Outlook): C
 /** Semaines entre deux propositions étrangères au joueur : une cour, pas un marché. */
 const OFFER_REST = 5;
 
+/** Une armée bien plus faible que celles d'alentour ne se défend pas seule : elle cherche un protecteur. */
+const OUTMATCHED = 0.6;
+function isOutmatched(campaign: Campaign, id: KingdomId, strength: number): boolean {
+  const near = nearKingdoms(campaign.realm, id);
+  return near.length > 0 && strength < (sum(near.map((other) => strengthOf(campaign, other))) / near.length) * OUTMATCHED;
+}
+
 function negotiateWithOthers(campaign: Campaign, id: KingdomId, outlook: Outlook, random: Random): Campaign {
   const { realm } = campaign;
   const week = thisWeek(campaign);
@@ -257,11 +267,15 @@ function negotiateWithOthers(campaign: Campaign, id: KingdomId, outlook: Outlook
   const { behaviour, stocks, ambition } = kingdomOf(realm, id);
   const seat = kingdomOf(realm, id).capitalId;
   const dread = dreadOf(campaign, id);
+  const isWeak = isOutmatched(campaign, id, outlook.strength);
+  const isBound = dependencyOf(campaign, id).score >= DEPENDENT_FROM;
   const others = random.shuffle(Object.values(realm.kingdoms).filter((other) => other.id !== id && other.fallenWeek === null && (hopsIn(realm, seat).get(other.capitalId) ?? 9) <= 6 && !areAtWar(realm, id, other.id)));
-  for (const { id: other } of others) {
+  // Une cour qui dépend trop de Nephar cherche d'abord d'autres marchés.
+  for (const { id: other } of isBound ? others.toSorted((a, b) => Number(a.id === playerId) - Number(b.id === playerId)) : others) {
     const relation = scoreBetween(campaign, id, other);
     const wants = [
-      ...(outlook.atWar || outlook.threat > 1.2 || (dread > 6 && other !== playerId) ? (["alliance", "defensivePact"] as const) : TEMPERS[behaviour].trust > 1.2 ? (["defensivePact"] as const) : []),
+      ...(isBound && other !== playerId ? (["trade"] as const) : []),
+      ...(outlook.atWar || isWeak || outlook.threat > 1.2 || (dread > 6 && other !== playerId) ? (["alliance", "defensivePact"] as const) : TEMPERS[behaviour].trust > 1.2 ? (["defensivePact"] as const) : []),
       ...(relation > 20 && haveContact(realm, id, other) && other !== playerId ? (["scientificCooperation"] as const) : []),
       ...(relation > 45 && TEMPERS[behaviour].trust >= 0.9 ? (["alliance", "marriage"] as const) : []),
       "trade" as const, ...(areNeighbours(realm, id, other) ? (["nonAggression"] as const) : []),
@@ -279,7 +293,7 @@ function negotiateWithOthers(campaign: Campaign, id: KingdomId, outlook: Outlook
       }
       if (judgeTreaty(campaign, id, other, treaty).total <= 0 || judgeTreaty(campaign, other, id, treaty).total <= -4) continue;
       const result = negotiate(campaign, id, other, kind);
-      if (result.ok) return result.outcome.success ? decide(result.campaign, id, "treaty", kind === "trade" ? "commerce" : enemiesOf(realm, id).some((foe) => enemiesOf(realm, other).includes(foe)) ? "sharedEnemy" : outlook.threat > 1.2 ? "threat" : "friendship", other, treaty) : result.campaign;
+      if (result.ok) return result.outcome.success ? decide(result.campaign, id, "treaty", kind === "trade" ? (isBound ? "dependence" : "commerce") : enemiesOf(realm, id).some((foe) => enemiesOf(realm, other).includes(foe)) ? "sharedEnemy" : outlook.threat > 1.2 ? "threat" : isWeak ? "weakness" : "friendship", other, treaty) : result.campaign;
     }
     if (stocks.influence > 45 && relation > -25 && relation < 40 && (areNeighbours(realm, id, other) || ambition === "keepPeace")) {
       const action = disputesBetween(realm, id, other).length > 0 && TEMPERS[behaviour].trust >= 1 ? "settleClaims" as const : stocks.gold > 500 && random.chance(0.3) ? "gift" as const : "envoy" as const;
@@ -496,6 +510,7 @@ export function govern(campaign: Campaign, id: KingdomId): Campaign {
     if (smallest) next = trim(next, smallest);
   }
   if (isCouncil) {
+    next = answerHunger(next, id);
     if (priority === "military" || priority === "defence") next = raiseTroops(next, id, outlook, random);
     if (priority === "economy" || priority === "stability" || priority === "recovery") next = buildUp(next, id);
     if (priority === "expansion") next = expand(next, id, random);

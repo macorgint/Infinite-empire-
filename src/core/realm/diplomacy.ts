@@ -13,6 +13,7 @@ import { TEMPERS } from "./governments";
 import {
   activeTreaties, alliesOf, areAtWar, areNeighbours, clamp, enemiesOf, hopsIn, involves, kingdomOf, landOf, landsOf, openWars, overlordOf, realmRandom, standingKingdoms, sum, thisWeek, treatyBetween,
 } from "./query";
+import { wedCourts } from "@/core/lineage/courts";
 import { dependencyOf } from "@/core/statecraft/dependency";
 import { sharedBlocs } from "@/core/statecraft/state";
 import { toggleEmbargo } from "@/core/trade/influence";
@@ -351,7 +352,7 @@ export function negotiate(campaign: Campaign, from: KingdomId, to: KingdomId, ac
     if (isWon) next = withRealm(next, openContact(next.realm, from, to, week));
     if (isWon) next = sign(next, treaty, action === "offerVassal" ? [to, from] : [from, to]);
     else mark("refusal", action === "requestVassal" ? -10 : -3);
-    if (isWon && treaty === "marriage") next = celebrate(next, from, to);
+    if (isWon && treaty === "marriage") next = from !== playerId && to !== playerId ? wedCourts(celebrate(next, from, to), from, to, thisWeek(next)) : celebrate(next, from, to);
     return finish();
   }
   switch (action) {

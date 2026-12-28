@@ -14,7 +14,7 @@ import { LandTag } from "@/components/ui/Tags";
 import { WEEKS_PER_SEASON } from "@/core/calendar";
 import { ageAt } from "@/core/dynasty";
 import {
-  ACTION_IDS, DIPLOMATIC_ACTIONS, activeTreaties, alliesOf, areAtWar, breakable, chanceFrom, checkAction, enemiesOf, involves, landsOf, menOf, overlordOf, populationOfLand, relationFactors, reportsOn,
+  ACTION_IDS, DIPLOMATIC_ACTIONS, activeTreaties, alliesOf, areAtWar, breakable, chanceFrom, checkAction, enemiesOf, involves, landsOf, larderOf, menOf, overlordOf, populationOfLand, relationFactors, reportsOn,
   rulerOfKingdom, scoreBetween, strengthOf, sum, vassalsOf, verdictFor,
 } from "@/core/realm";
 import { blocsOf, standingOf } from "@/core/statecraft";
@@ -26,6 +26,7 @@ import { compareStrength, describeDiplomaticRefusal, describeMen, describeNews, 
 import { ageTexts } from "@/i18n/ageTexts";
 import { lineageTexts } from "@/i18n/lineageTexts";
 import { statecraftTexts } from "@/i18n/statecraftTexts";
+import { worldTexts } from "@/i18n/worldTexts";
 import { useGameUi } from "@/state/GameUiProvider";
 import { CourtDecisions, CourtMood } from "./CourtMood";
 import { Balance, Banner, KingdomLinks, Order, Pick, Price, Reasons, Why } from "./parts";
@@ -102,6 +103,7 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
             { label: text.profile, value: [...new Set(wealth)].join(", ") },
             { label: text.strength, value: <>{compareStrength(strengthOf(campaign, playerId), strengthOf(campaign, id))}<small>{t.realm.men(describeMen(campaign, id, menOf(realm, id)))}</small></> },
             ...(isKnown ? [{ label: text.treasury, value: formatNumber(kingdom.stocks.gold) }] : []),
+            { label: worldTexts.larder, value: <Larder id={id} /> },
             { label: text.allies, value: <KingdomLinks ids={alliesOf(realm, id)} /> },
             ...(overlord ? [{ label: t.realm.treaties.vassalage.name, value: text.vassalOf(kingdomName(realm, overlord)) }] : []),
             ...(vassalsOf(realm, id).length > 0 ? [{ label: text.vassals, value: <KingdomLinks ids={vassalsOf(realm, id)} /> }] : []),
@@ -109,6 +111,7 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
           ]}
         />
         <p className="note">{isKnown ? (knownUntil > week ? text.known(weeksText(knownUntil - week)) : null) : text.unknown}</p>
+        <RoyalFamily kingdom={kingdom} />
         <FamilyTies id={id} />
         <h4>{text.lands}</h4>
         <ul className="link-list">
@@ -120,6 +123,32 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
         </ul>
       </div>
     </div>
+  );
+}
+
+/** Où en sont les greniers d'une cour : c'est de là que viennent ses achats, ses routes et ses colères. */
+function Larder({ id }: { id: KingdomId }) {
+  const { campaign } = useRealm();
+  const { weeks, isShort, isHungry } = larderOf(campaign, id);
+  return isHungry ? <span className="warning">{worldTexts.hungry}</span> : <>{weeks === null ? worldTexts.fed : (isShort ? worldTexts.short : worldTexts.steady)(weeksText(weeks))}</>;
+}
+
+/** Les proches du trône : ceux qui héritent, et ceux que l'on épouse. */
+function RoyalFamily({ kingdom }: { kingdom: Kingdom }) {
+  const { campaign, week } = useRealm();
+  const royals = campaign.lineage.courts[kingdom.id]?.royals ?? [];
+  return (
+    <section>
+      <h4>{worldTexts.family}</h4>
+      <p className="note">{worldTexts.familyHelp}</p>
+      {royals.length === 0 ? <p>{worldTexts.noFamily}</p> : (
+        <ul className="plain-list">
+          {royals.map((person) => (
+            <li key={person.id}><strong>{person.name}</strong>{t.colon}{t.dynasty.years(ageAt(person, week))}{person.life?.blood && `, ${lineageTexts.profile.degrees[person.life.blood.degree]}`}{ageAt(person, week) >= 18 && `, ${(person.spouse ? worldTexts.wed : worldTexts.single).toLowerCase()}`}</li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

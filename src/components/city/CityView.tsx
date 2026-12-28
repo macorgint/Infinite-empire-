@@ -13,6 +13,7 @@ import { CityWorks } from "./CityWorks";
 import { ConstructionTab } from "./ConstructionTab";
 import { ModelTab } from "./ModelTab";
 import { OverviewTab } from "./OverviewTab";
+import { PeopleTab } from "./PeopleTab";
 import { WorkforceTab } from "./WorkforceTab";
 
 /** Une ville de l'empire, Memses comprise, réduite à ce que son choix demande. */
@@ -52,6 +53,7 @@ export function CityView() {
           <>
             {capitalTab === "overview" && <OverviewTab key={current.id} cityId={current.id} />}
             {capitalTab === "build" && <ConstructionTab key={`${current.id}-${wantedBuilding}`} cityId={current.id} wanted={wantedBuilding} />}
+            {capitalTab === "people" && <PeopleTab key={current.id} cityId={current.id} />}
             {capitalTab === "work" && <WorkforceTab key={current.id} cityId={current.id} />}
             {capitalTab === "model" && <ModelTab key={current.id} cityId={current.id} />}
           </>

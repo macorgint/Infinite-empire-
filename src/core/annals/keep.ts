@@ -21,7 +21,7 @@ const KEPT_NOTES: ReadonlySet<JournalKind> = new Set<JournalKind>([
   "spyCrisis", "crisisClosed", "foreignPlotDone", "agentLost", "merchantRenowned", "postOpened", "courtTale",
 ]);
 /** Nouvelles du monde. Celles du joueur, ses batailles comprises, ont déjà leur propre ligne, sauf quelques-unes. */
-const KEPT_ABROAD: ReadonlySet<NewsKind> = new Set<NewsKind>(["warDeclared", "peace", "newRuler", "successionCrisis", "kingdomFell", "vassalFreed", "landSeceded", "summit", "councilVerdict", "cityFoundedAbroad", "siegeEnded", "commanderFamed", "newAge", "throneContested"]);
+const KEPT_ABROAD: ReadonlySet<NewsKind> = new Set<NewsKind>(["warDeclared", "peace", "newRuler", "successionCrisis", "kingdomFell", "vassalFreed", "landSeceded", "summit", "councilVerdict", "cityFoundedAbroad", "siegeEnded", "commanderFamed", "newAge", "throneContested", "famineAbroad", "royalUnionAbroad"]);
 const KEPT_HERE: ReadonlySet<NewsKind> = new Set<NewsKind>(["siegeEnded", "commanderFamed", "councilVerdict", "summit", "kingdomFell", "vassalFreed", "landSeceded"]);
 
 export const MILESTONES: Readonly<Record<MilestoneKind, readonly number[]>> = {

@@ -145,6 +145,7 @@ export function describeNews({ realm }: Campaign, { kind, kingdoms, landId, deta
   if (kind === "councilCase" || kind === "councilVerdict") Object.assign(values, councilNews(detail!));
   if (kind === "embassyOpened") values.post = t.realm.posts[detail === "embassy" ? "embassy" : "ambassador"];
   if (kind === "laneOpened") values.good = inText(goodName(detail as GoodId));
+  if (kind === "royalUnionAbroad") [values.one, values.two] = detail!.split("|") as [string, string];
   if (kind === "summit") values.topic = grandTexts.council.topics[detail as SummitTopic].name;
   if (kind === "siegeEnded") values.ending = grandTexts.army.endings[detail as SiegeOutcome];
   if (kind === "reform") values.act = t.realm.acts[detail as CouncilActId].name;

@@ -10,7 +10,7 @@ import { availableTechs, technology } from "@/core/research";
 import { legaciesOf } from "@/core/story/legacies";
 import { listLineageCounsel, type LineageCounselId } from "./lineage";
 import { isForbidden, lawOf, openAffairs, planPlants, summatPlants } from "@/core/summat";
-import type { AdvisorId, Boons, BuildingType, Campaign, CityId, CounselSeverity, TechBranch, TechId, WeekPlan, WorkId } from "@/core/types";
+import type { AdvisorId, Boons, BuildingType, Campaign, CityId, CounselSeverity, ProvinceId, TechBranch, TechId, WeekPlan, WorkId } from "@/core/types";
 
 /*
  * D'où viennent les conseils. Le jeu savait déjà repérer un manque, une menace, une affaire de famille ou une
@@ -31,7 +31,7 @@ export type CounselSource =
   | { from: "state"; id: StateMatterId; params: Readonly<Record<string, string | number>> };
 
 export type CounselPath =
-  | AdvicePath | { to: "remedy"; remedy: Remedy } | { to: "target"; target: AdviceTarget } | { to: "dynasty"; tab: DynastyMatter["tab"] } | { to: "tech"; tech: TechId } | { to: "routes" } | { to: "covert" } | { to: "ages" } | { to: "person"; id: string };
+  | AdvicePath | { to: "remedy"; remedy: Remedy } | { to: "target"; target: AdviceTarget } | { to: "dynasty"; tab: DynastyMatter["tab"] } | { to: "tech"; tech: TechId } | { to: "routes" } | { to: "council" } | { to: "market" } | { to: "armies" } | { to: "province"; id: ProvinceId } | { to: "covert" } | { to: "ages" } | { to: "person"; id: string };
 
 export interface Counsel {
   key: string;

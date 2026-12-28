@@ -18,6 +18,7 @@ export * from "./lands";
 export * from "./lanes";
 export * from "./learning";
 export * from "./ledger";
+export * from "./homeland";
 export * from "./movement";
 export * from "./peace";
 export * from "./people";

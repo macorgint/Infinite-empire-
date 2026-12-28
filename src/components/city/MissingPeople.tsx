@@ -24,8 +24,8 @@ export function MissingPeople({ cityId, missing, onPick }: { cityId: CityId; mis
       <ul>
         {groups.map((id) => (
           <li key={id}>
-            {schoolsFor(id, WORKS).slice(0, 2).map((type) => <button key={type} type="button" className="text-button" onClick={() => pick(type)}>{text.trainAt(cityTexts.works[type].name)}</button>)}
-            {focus !== id && <button type="button" className="text-button" onClick={() => act({ kind: "peopleFocus", cityId, group: id })}>{text.encourage(text.groups[id].many)}</button>}
+            {(id === "nobles" ? (["nobleResidence"] as const) : schoolsFor(id, WORKS).slice(0, 2)).map((type) => <button key={type} type="button" className="text-button" onClick={() => pick(type)}>{text.trainAt(cityTexts.works[type].name)}</button>)}
+            {focus !== id && id !== "nobles" && <button type="button" className="text-button" onClick={() => act({ kind: "peopleFocus", cityId, group: id })}>{text.encourage(text.groups[id].many)}</button>}
           </li>
         ))}
         <li><button type="button" className="text-button" onClick={() => openCity(cityId, "work")}>{cityViewTexts.build.help.workforce}</button></li>

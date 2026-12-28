@@ -68,7 +68,7 @@ function liveHouses(campaign: Campaign, week: number): Campaign {
     const headId = chooseHead(next, house, week);
     if (headId !== house.headId) {
       const [gone, head] = [next.dynasty.characters[house.headId], next.dynasty.characters[headId]!];
-      let families = editHouse(next.families, id, { headId, stance: Math.round(house.stance * 0.6 + head.opinion * 0.2), influence: Math.max(6, Math.round(house.influence - 5)) });
+      let families = editHouse(next.families, id, { headId, stance: Math.round(house.stance * 0.6 + head.opinion * 0.2) + 0, influence: Math.max(6, Math.round(house.influence - 5)) });
       if (gone) families = recordHouse(families, id, { week, kind: "death", who: gone.name, detail: String(ageAt(gone, week)) });
       families = recordHouse(families, id, { week, kind: "head", who: head.name, detail: null });
       next = note({ ...next, families }, "familyHead", { weight: 1, params: { house: house.name, name: head.name, gone: gone?.name ?? "" }, link: { to: "person", id: headId } });

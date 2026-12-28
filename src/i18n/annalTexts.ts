@@ -36,7 +36,7 @@ const noted: Titles<JournalKind> = {
 };
 const worldNews: Titles<NewsKind> = {
   warDeclared: "War between {k} and {o}", peace: "Peace between {k} and {o}", newRuler: "A new ruler in {k}", successionCrisis: "Succession crisis in {k}", kingdomFell: "The fall of {k}", vassalFreed: "{k} is free again", landSeceded: "{l} breaks away", summit: "The Council of Thrones meets",
-  newAge: "{k} changes age", throneContested: "A throne is shaken in {k}", councilVerdict: "The Council of Thrones has judged", cityFoundedAbroad: "A new city abroad", siegeEnded: "End of the siege of {l}", commanderFamed: "A commander of renown", battleWon: "Victory at {l}", battleLost: "Defeat at {l}",
+  famineAbroad: "Famine in {k}", royalUnionAbroad: "A royal wedding between {k} and {o}", newAge: "{k} changes age", throneContested: "A throne is shaken in {k}", councilVerdict: "The Council of Thrones has judged", cityFoundedAbroad: "A new city abroad", siegeEnded: "End of the siege of {l}", commanderFamed: "A commander of renown", battleWon: "Victory at {l}", battleLost: "Defeat at {l}",
 };
 
 export const annalTexts = live({
@@ -80,6 +80,6 @@ export const annalTexts = live({
   },
   worldNews: {
     warDeclared: "Guerre entre {k} et {o}", peace: "Paix entre {k} et {o}", newRuler: "{k} : un nouveau règne", successionCrisis: "{k} : une succession disputée", kingdomFell: "La chute de {k}", vassalFreed: "{k} retrouve sa liberté", landSeceded: "{l} fait sécession", summit: "Le Conseil des Trônes se réunit",
-    newAge: "Un nouvel âge : {k}", throneContested: "Un trône vacille : {k}", councilVerdict: "Le Conseil des Trônes a jugé", cityFoundedAbroad: "Une ville nouvelle à l'étranger", siegeEnded: "{l} : fin du siège", commanderFamed: "Un commandant de renom", battleWon: "Victoire : {l}", battleLost: "Défaite : {l}",
+    famineAbroad: "{k} : la famine", royalUnionAbroad: "Un mariage royal unit {k} et {o}", newAge: "Un nouvel âge : {k}", throneContested: "Un trône vacille : {k}", councilVerdict: "Le Conseil des Trônes a jugé", cityFoundedAbroad: "Une ville nouvelle à l'étranger", siegeEnded: "{l} : fin du siège", commanderFamed: "Un commandant de renom", battleWon: "Victoire : {l}", battleLost: "Défaite : {l}",
   },
 });

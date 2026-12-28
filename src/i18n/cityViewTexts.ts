@@ -13,7 +13,7 @@ const districts: Record<DistrictId, string> = { residential: "Residential", comm
 
 const english = {
   stages, statuses, factors, networks, districts,
-  view: { title: "City Management", subtitle: "Every city of Nephar, managed the same way", choose: "Choose a city", sections: "City sections", tabs: { overview: "Overview", build: "Construction", work: "Workforce", model: "City Builder" } },
+  view: { title: "City Management", subtitle: "Every city of Nephar, managed the same way", choose: "Choose a city", sections: "City sections", tabs: { overview: "Overview", build: "Construction", people: "People and Homes", work: "Workforce", model: "City Builder" } },
   overview: {
     status: "Status", development: "Development", stageOf: (stage: number) => `Stage ${stage} of 6`, next: (name: string, points: number) => `${points} more points to become: ${name}`, top: "The greatest city this world can build.", why: "What makes this city grow", whyNote: "Each part adds points. New buildings, new districts and more people all count.",
     happiness: "Happiness", stability: "Stability", population: "Population", workforce: "Workforce", workforceNote: (free: string) => `${free} people free to work`, growth: "Growth", perWeek: (people: string) => `${people} people last week`, housing: "Housing", homes: (used: string, all: string) => `${used} of ${all} homes`,
@@ -47,7 +47,7 @@ const french: CityViewTexts = {
   factors: { population: "Population", buildings: "Bâtiments construits", districts: "Quartiers différents", infrastructure: "Infrastructures", technology: "Technologie", economy: "Prospérité" },
   networks: { water: "Réseau d'eau", roads: "Routes", energy: "Lignes d'énergie", walls: "Remparts" },
   districts: { residential: "Résidentiel", commercial: "Commercial", industrial: "Industriel", agricultural: "Agricole", military: "Militaire", research: "Scientifique", royal: "Administratif", religious: "Culturel et religieux" },
-  view: { title: "Gestion de la ville", subtitle: "Toutes les villes de Nephar se gèrent de la même façon", choose: "Choisir une ville", sections: "Rubriques de la ville", tabs: { overview: "Vue d'ensemble", build: "Construction", work: "Main-d'œuvre", model: "Maquette de la ville" } },
+  view: { title: "Gestion de la ville", subtitle: "Toutes les villes de Nephar se gèrent de la même façon", choose: "Choisir une ville", sections: "Rubriques de la ville", tabs: { overview: "Vue d'ensemble", build: "Construction", people: "Habitants et logements", work: "Main-d'œuvre", model: "Maquette de la ville" } },
   overview: {
     status: "Statut", development: "Développement", stageOf: (stage) => `Étape ${stage} sur 6`, next: (name, points) => `Encore ${points} points pour devenir : ${name}`, top: "La plus grande ville que ce monde puisse bâtir.", why: "Ce qui fait grandir cette ville", whyNote: "Chaque aspect rapporte des points. Nouveaux bâtiments, nouveaux quartiers et nouveaux habitants comptent tous.",
     happiness: "Bonheur", stability: "Stabilité", population: "Population", workforce: "Main-d'œuvre", workforceNote: (free) => `${free} personnes disponibles`, growth: "Croissance", perWeek: (people) => `${people} habitants la semaine passée`, housing: "Logement", homes: (used, all) => `${used} logements occupés sur ${all}`,

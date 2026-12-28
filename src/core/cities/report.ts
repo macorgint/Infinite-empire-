@@ -5,6 +5,7 @@ import { clamp } from "@/core/realm/query";
 import type { Campaign, City, CityId, CityStage, PeopleId, ResourceAmounts, ResourceId, SpecialityId, Work, WorkCategory, WorkEffectId } from "@/core/types";
 import { reportCapital } from "@/core/capital/effects";
 import { presenceOf } from "./catalogue";
+import { lodgingOf, type Lodging } from "./housing";
 import { staffPlan, type StaffPlan } from "./labour";
 import { depositsNear } from "./suitability";
 import { PEOPLE, cityById, effectSum, levelsOf, memsesId, ownerOfCity, peopleOf, stageOf, worksOf } from "./state";
@@ -30,6 +31,8 @@ export interface CityReport {
   stage: CityStage;
   population: number;
   housing: number;
+  /** Qui habite où, classe par classe. */
+  lodging: Lodging;
   /** Postes ouverts par métier, et habitants capables de les tenir. */
   jobs: Readonly<Record<PeopleId, number>>;
   jobCount: number;
@@ -159,7 +162,7 @@ function buildReport(campaign: Campaign, id: CityId): CityReport {
   if (demand > supply) warnings.push("water");
   if (soil !== null && soil < 55) warnings.push("soil");
   return {
-    cityId: id, stage, population, housing: Math.round(housing), jobs, jobCount: Math.round(jobCount), staff, employment, services,
+    cityId: id, stage, population, housing: Math.round(housing), lodging: lodgingOf(campaign, id), jobs, jobCount: Math.round(jobCount), staff, employment, services,
     slots: { used: works.filter(({ tile }) => tile === null).length, total: room.slots }, lands: { used: works.filter(({ tile }) => tile !== null).length, total: room.lands },
     outputs, tax, upkeep, yields, needs, water: { supply, demand }, soil, speciality: city ? specialityOf(campaign, city, works) : null, warnings,
   };

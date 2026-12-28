@@ -5,13 +5,16 @@ import { LevelPreview } from "@/components/capital/LevelPreview";
 import { WorkSign } from "@/components/civic/workParts";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
 import { Order, Price } from "@/components/realm/parts";
+import { DiagnosisList } from "@/components/help/DiagnosisCard";
+import { diagnoseWork } from "@/core/advisor";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
-import { WORK_CATEGORIES } from "@/core/cities";
+import { COMFORT, HOMES_OF, WORK_CATEGORIES, lodgingOf, workDefinition } from "@/core/cities";
 import type { BuildingType, CityId, WorkCategory, WorkId } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
 import { cityTexts } from "@/i18n/cityTexts";
 import { cityViewTexts } from "@/i18n/cityViewTexts";
+import { peopleTexts } from "@/i18n/peopleTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { BuildingThumb } from "./BuildingThumb";
@@ -102,6 +105,7 @@ export function OptionSheet({ cityId, view, order, onPick }: { cityId: CityId; v
     <article className="option-sheet">
       <header><BuildingThumb type={option.type} size={112} level={Math.max(1, ...built.map(({ level }) => level))} /><div><h3>{name}</h3><p>{view.text}</p><p className="note">{text.place[place]}. {view.isUnique && `${text.unique}.`}</p></div></header>
       <section><h4>{text.gives}</h4><ul className="effects">{lines.map((line) => <li key={line}>{line}</li>)}{costs.map((line) => <li key={line} data-kind="upkeep">{line}</li>)}</ul></section>
+      {option.source === "work" && <HomeFacts cityId={cityId} type={option.type as WorkId} />}
       {built.length > 0 && <section><h4>{text.inCity}</h4><ul className="built-list">{built.map((one) => <BuiltRow key={one.id} cityId={cityId} view={view} one={one} max={max} onPick={onPick} />)}</ul></section>}
       {canAdd && (
         <section>
@@ -116,6 +120,27 @@ export function OptionSheet({ cityId, view, order, onPick }: { cityId: CityId; v
         </section>
       )}
     </article>
+  );
+}
+
+/** Un logement dit sa classe, qui peut y vivre, et ce qu'il en reste dans la ville. */
+function HomeFacts({ cityId, type }: { cityId: CityId; type: WorkId }) {
+  const { campaign } = useCampaign();
+  const id = HOMES_OF[type];
+  if (!id) return null;
+  const { sheet, homes } = peopleTexts;
+  const { capacity, used, free } = lodgingOf(campaign, cityId).homes.find((home) => home.id === id)!;
+  return (
+    <section className="home-facts" data-class={id}>
+      <h4>{sheet.title}</h4>
+      <dl className="lines">
+        <div><dt>{sheet.class}</dt><dd>{homes[id].name}</dd></div>
+        <div><dt>{sheet.eligible}</dt><dd>{homes[id].eligible}</dd></div>
+        <div><dt>{peopleTexts.places}</dt><dd>{sheet.capacity(formatNumber(workDefinition(type).effects.housing ?? 0))}</dd></div>
+        <div><dt>{peopleTexts.standard}</dt><dd>{sheet.comfort(COMFORT[id])}</dd></div>
+      </dl>
+      <p className="note">{capacity > 0 && `${sheet.city(formatNumber(used), formatNumber(capacity))}. ${sheet.spare(formatNumber(free))}. `}{id === "noble" ? sheet.closed : sheet.letOut}</p>
+    </section>
   );
 }
 
@@ -158,6 +183,7 @@ function BuiltRow({ cityId, view, one, max, onPick }: { cityId: CityId; view: Op
         {next && <button type="button" className="text-button" aria-expanded={open} onClick={() => setOpen(!open)}>{text.upgrade(next.level)}</button>}
       </div>
       {one.rising && <Meter label={one.level > 0 ? text.raisingNow(one.rising.level, one.rising.days) : text.buildingNow(one.rising.days)} value={one.rising.done} max={Math.max(1, one.rising.total)} display={one.level > 0 ? "" : null} tone="gold" />}
+      {isWork && one.level > 0 && <DiagnosisList items={[diagnoseWork(campaign, cityId, one.id)]} />}
       {!next && !one.rising && one.level >= max && <p className="note">{text.highest}</p>}
       {open && next && (
         <div className="built-raise">

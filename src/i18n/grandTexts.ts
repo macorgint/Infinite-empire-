@@ -47,12 +47,14 @@ const reasons: Record<DecisionReason, string> = {
   need: "its people lack what others have", weariness: "its people are tired of war", victory: "it had won enough", defeat: "it could not win", distrust: "its ruler distrusts {x}", grievance: "it has not forgotten what {x} did", wealth: "its treasury allows it",
   temper: "its new ruler sees the world differently", defence: "the war demands it", unrest: "its throne and provinces are restless", relation: "relations with {x} are too cold", interest: "it gains too little from the bargain", obligation: "it had already given its word elsewhere",
   strength: "the balance of forces speaks against it", commerce: "it wants to grow rich through trade", policy: "its policy calls for it", aggression: "it condemns aggression",
+  weakness: "its army is much weaker than those around it", dependence: "it depends too much on a single market", succession: "a throne needs heirs",
 };
 const decisions = {
   war: (x: string) => `went to war with ${x}`, peace: (x: string) => `made peace with ${x}`, treaty: (x: string, treaty: string) => `signed with ${x}: ${treaty.toLowerCase()}`, summit: "called a summit of the thrones", refusal: (x: string, act: string) => `refused ${x}: ${act.toLowerCase()}`,
   recruit: (unit: string) => `is training ${unit}`, work: (land: string, work: string) => `began work in ${land}: ${work.toLowerCase()}`, expand: (land: string) => `sent envoys to ${land}`, study: (tech: string) => `is studying ${tech}`, lane: (x: string, good: string) => `opened a ${good.toLowerCase()} route with ${x}`,
   rivalry: (x: string) => `declared ${x} its rival`, complaint: (x: string, cause: string) => `accused ${x} before the Council of ${cause}`, vote: (x: string) => `voted on ${x} at the Council`, embassy: (x: string) => `opened an embassy with ${x}`, aid: (x: string) => `sent aid to ${x}`,
   breach: (x: string, treaty: string) => `broke its word to ${x}: ${treaty.toLowerCase()}`, bloc: (x: string, kind: string) => `formed a ${kind.toLowerCase()} with ${x}`, embargo: (x: string) => `closed its markets to ${x}`, secret: "prepared something behind closed doors",
+  grain: (x: string) => `bought grain from ${x}`, wedding: (name: string) => `celebrated the wedding of ${name}`, heir: (name: string) => `named ${name} heir to the throne`,
   newRuler: (name: string) => `crowned ${name}`, withdrew: (x: string, treaty: string) => `withdrew from a treaty with ${x}: ${treaty.toLowerCase()}`,
 };
 

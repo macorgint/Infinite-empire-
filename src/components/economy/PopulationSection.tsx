@@ -1,17 +1,22 @@
 "use client";
 
+import { VitalsPanel } from "@/components/city/PeopleTab";
+import { DiagnosisList } from "@/components/help/DiagnosisCard";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
+import { diagnosePopulation } from "@/core/advisor";
+import { memsesId } from "@/core/cities";
 import type { ResourceId } from "@/core/types";
 import { formatNumber, formatRate, formatSigned, t } from "@/i18n";
+import { peopleTexts } from "@/i18n/peopleTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 
 /** Habitants, besoins, et raisons de leur nombre comme de leur humeur. */
 export function PopulationSection() {
-  const { plan } = useCampaign();
-  const { openEconomy } = useGameUi();
-  const { population: text, growth, satisfaction: moods, council } = t.economy;
+  const { campaign, plan } = useCampaign();
+  const { openEconomy, openCapital } = useGameUi();
+  const { population: text, satisfaction: moods, council } = t.economy;
   const { population, lines } = plan;
   const { satisfaction } = population;
   const amountOf = (resource: ResourceId, source: string) =>
@@ -41,22 +46,10 @@ export function PopulationSection() {
         </div>
       </dl>
       <Meter label={t.info.populationCapacity} value={population.before} max={population.capacity} display={`${formatNumber(population.before)} / ${formatNumber(population.capacity)}`} />
-      <div className="even-split">
-        <section>
-          <h3>{text.growth}</h3>
-          <dl className="lines">
-            {population.growth.map(({ id, points }) => (
-              <div key={id}>
-                <dt>{growth[id]}</dt>
-                <dd data-trend={points < 0 ? "down" : "up"}>{text.percent(formatRate(points))}</dd>
-              </div>
-            ))}
-            <div className="lines-total">
-              <dt>{text.rate}</dt>
-              <dd>{text.percent(formatRate(population.rate))}</dd>
-            </div>
-          </dl>
-        </section>
+      <DiagnosisList items={[diagnosePopulation(campaign, plan, memsesId(campaign))]} openFirst />
+      {population.vitals && <VitalsPanel vitals={population.vitals} rate={population.rate} causes={population.growth} before={population.before} />}
+      <button type="button" className="text-button" onClick={() => openCapital("people")}><Icon name="home" size={18} />{peopleTexts.title}</button>
+      <div className="stack">
         <section>
           <h3>{text.mood}</h3>
           <Meter label={text.satisfaction} value={satisfaction.before} max={100} tone="gold" display={`${satisfaction.before} / 100`} />

@@ -56,9 +56,11 @@ export interface Factor<Id extends string> {
   points: number;
 }
 
-export type GrowthFactorId = "births" | "prosperity" | "satisfaction" | "stability" | "crowding" | "foodShortage" | "waterShortage" | "limit";
+export type GrowthFactorId = "births" | "deaths" | "migration" | "health" | "employment" | "standards" | "freeHomes" | "prosperity" | "satisfaction" | "stability" | "crowding" | "foodShortage" | "waterShortage" | "limit";
+/** Les quatre mouvements d'une population, en habitants par semaine. */
+export interface Vitals { births: number; deaths: number; arrivals: number; departures: number }
 export type SatisfactionFactorId =
-  | "base" | "prosperity" | "culture" | "stability" | "taxes" | "reserves" | "crowding" | "foodShortage" | "waterShortage" | "arrears"
+  | "base" | "prosperity" | "culture" | "stability" | "taxes" | "reserves" | "crowding" | "foodShortage" | "waterShortage" | "arrears" | "standards"
   | "ruler" | "court" | "legitimacy" | "reputation" | "war" | "realm" | ModifierId;
 
 export interface PopulationPlan {
@@ -68,6 +70,8 @@ export interface PopulationPlan {
   /** En pour cent par semaine. */
   rate: number;
   growth: readonly Factor<GrowthFactorId>[];
+  /** Naissances, décès, arrivées et départs. Absent des bilans d'avant la version 16. */
+  vitals?: Vitals;
   satisfaction: { before: number; after: number; target: number; factors: readonly Factor<SatisfactionFactorId>[] };
 }
 

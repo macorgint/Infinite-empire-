@@ -33,6 +33,10 @@ export function useCounselPath(): (path: CounselPath) => void {
       case "technology": return ui.navigate("technology");
       case "exploration": return ui.navigate("exploration");
       case "route": return ui.draftRoute(newDraft(campaign));
+      case "council": return ui.openEconomy("council");
+      case "market": return ui.openEconomy("market");
+      case "armies": return ui.openMilitary("armies");
+      case "province": return ui.openProvince(path.id);
       case "routes": return ui.openTrade("routes");
       case "summat": return ui.openTrade("summat");
       case "covert": return ui.openTrade("covert");

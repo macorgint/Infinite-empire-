@@ -8,6 +8,7 @@ import type { CityId, PeopleId, StaffPriority } from "@/core/types";
 import { formatNumber } from "@/i18n";
 import { cityTexts } from "@/i18n/cityTexts";
 import { cityViewTexts } from "@/i18n/cityViewTexts";
+import { peopleTexts } from "@/i18n/peopleTexts";
 import { workforceTexts as text } from "@/i18n/workforceTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
@@ -51,7 +52,7 @@ export function WorkforceTab({ cityId }: { cityId: CityId }) {
                     <th scope="row"><strong>{cityTexts.people[id]}</strong><small>{text.groups[id].role}</small></th>
                     <td className="number">{formatNumber(people)}</td><td className="number">{formatNumber(plan.labour[id])}</td><td className="number">{formatNumber(plan.jobs[id])}</td><td className="number">{formatNumber(plan.assigned[id])}</td><td className="number">{formatNumber(plan.free[id])}</td>
                     <td className="number" data-trend={plan.short[id] > 0 ? "down" : undefined}>{plan.short[id] > 0 ? formatNumber(plan.short[id]) : "0"}</td><td className="number">{formatNumber(plan.planned[id])}</td><td className="number">{formatNumber(plan.training[id])}</td>
-                    <td><button type="button" className="chip" aria-pressed={focus === id} aria-label={focus === id ? words.stop : words.encourageLabel(cityTexts.people[id])} onClick={() => act({ kind: "peopleFocus", cityId, group: focus === id ? null : id })}>{focus === id ? words.encouraged : words.encourage}</button></td>
+                    <td>{id === "nobles" ? <button type="button" className="chip" onClick={() => openCity(cityId, "people")}>{peopleTexts.nobility}</button> : <button type="button" className="chip" aria-pressed={focus === id} aria-label={focus === id ? words.stop : words.encourageLabel(cityTexts.people[id])} onClick={() => act({ kind: "peopleFocus", cityId, group: focus === id ? null : id })}>{focus === id ? words.encouraged : words.encourage}</button>}</td>
                   </tr>
                 );
               })}
@@ -69,7 +70,7 @@ export function WorkforceTab({ cityId }: { cityId: CityId }) {
               {short.map((id) => (
                 <li key={id}>
                   <p className="warning"><Icon name="alert" size={18} />{text.short(formatNumber(plan.short[id]), text.groups[id].many)}</p>
-                  <div className="work-orders">{schoolsFor(id, WORKS).slice(0, 2).map((type) => <button key={type} type="button" className="text-button" onClick={() => openCity(cityId, "build", type)}>{text.trainAt(cityTexts.works[type].name)}</button>)}</div>
+                  <div className="work-orders">{(id === "nobles" ? (["nobleResidence"] as const) : schoolsFor(id, WORKS).slice(0, 2)).map((type) => <button key={type} type="button" className="text-button" onClick={() => openCity(cityId, "build", type)}>{text.trainAt(cityTexts.works[type].name)}</button>)}</div>
                 </li>
               ))}
             </ul>

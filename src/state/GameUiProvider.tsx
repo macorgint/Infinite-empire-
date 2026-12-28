@@ -15,7 +15,7 @@ import type { CharacterId, JournalLink, KingdomId, ProvinceId, Selection, Buildi
 import { gameEvents } from "@/game/bridge/gameEvents";
 import { MAP_FILTERS, MAP_MODES, type MapFilter, type MapMode } from "@/game/map/mapPlan";
 
-export const CAPITAL_TABS = ["overview", "build", "work", "model"] as const;
+export const CAPITAL_TABS = ["overview", "build", "people", "work", "model"] as const;
 export type CapitalTab = (typeof CAPITAL_TABS)[number];
 export const ECONOMY_TABS = ["overview", "production", "population", "treasury", "market", "council", "report"] as const;
 export type EconomyTab = (typeof ECONOMY_TABS)[number];

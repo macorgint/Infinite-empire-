@@ -1,4 +1,5 @@
 import { report, withRealm } from "@/core/realm/edit";
+import { larderOf } from "@/core/realm/homeland";
 import { canPay, earn, pay } from "@/core/realm/accounts";
 import { foreignKingdoms, isStanding, kingdomOf, landsOf, realmRandom, thisWeek } from "@/core/realm/query";
 import type { Campaign, City, Kingdom, KingdomId, WorkId } from "@/core/types";
@@ -43,7 +44,7 @@ function growCity(campaign: Campaign, kingdom: Kingdom, city: City): Campaign {
   if (report.population > report.housing * 0.9) wanted.push(report.stage >= 2 ? "residentialComplex" : "workerHousing");
   if (report.services.given < report.services.needed) wanted.push("templeOfNephar", "ceremonialPlaza");
   const land = campaign.realm.lands[city.landId]!;
-  if (land.mainResource === "food") wanted.push("agriculturalEstate");
+  if (land.mainResource === "food" || larderOf(campaign, kingdom.id).isShort) wanted.unshift("agriculturalEstate", "greenhouse", "hydroponics");
   if (land.mainResource === "stone" || land.mainResource === "crystals") wanted.push("resourceWorkshop");
   if (kingdom.ambition === "controlTrade") wanted.push("caravanserai");
   wanted.push(...TASTE[kingdom.government], ...COMMON);

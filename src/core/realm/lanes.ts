@@ -30,6 +30,21 @@ export function laneMotive(campaign: Campaign, from: KingdomId, to: KingdomId): 
   return scoreBetween(campaign, from, to) >= 30 ? { good: surplus.good, reason: "friendship" } : null;
 }
 
+/** Nourriture qu'une route de grain porte chaque semaine : elle quitte vraiment un grenier pour en remplir un autre. */
+export const GRAIN_CARGO = 14;
+export const laneFood = (campaign: Pick<Campaign, "realm">, id: KingdomId): number =>
+  sum(lanesOf(campaign, id).filter(({ status, good }) => status === "active" && good === "food").map(({ to }) => (to === id ? GRAIN_CARGO : -GRAIN_CARGO)));
+
+/** Ouvre une route entre deux partenaires. `by` en paie l'équipage, s'il le peut. */
+export function openLane(campaign: Campaign, from: KingdomId, to: KingdomId, motive: { good: GoodId; reason: LaneReason }, by: KingdomId): Campaign {
+  const week = thisWeek(campaign);
+  const [id, counted] = takeRealmId(campaign.realm, "lane");
+  const lane: TradeLane = { id, from, to, ...motive, opened: week, weekly: tradeRevenue(campaign, from, to), status: "active" };
+  const payer = kingdomOf(counted, by);
+  const next = { ...counted, lanes: [...counted.lanes, lane], kingdoms: { ...counted.kingdoms, [by]: { ...payer, stocks: { ...payer.stocks, gold: Math.max(0, payer.stocks.gold - 80) } } } };
+  return withRealm(campaign, report(next, week, "laneOpened", "economy", { kingdoms: [from, to], detail: motive.good }));
+}
+
 /** Une cour regarde si l'un de ses accords mérite une route. */
 export function considerLane(campaign: Campaign, id: KingdomId): Campaign {
   const { realm } = campaign;
@@ -41,11 +56,7 @@ export function considerLane(campaign: Campaign, id: KingdomId): Campaign {
     if (other === realm.playerId || areAtWar(realm, id, other) || lanesOf(campaign, other).length >= MAX_LANES || realm.lanes.some(({ from, to }) => [from, to].includes(id) && [from, to].includes(other))) continue;
     const motive = laneMotive(campaign, id, other);
     if (!motive || !random.chance(0.7)) continue;
-    const weekly = tradeRevenue(campaign, id, other);
-    const [laneId, counted] = takeRealmId(realm, "lane");
-    const lane: TradeLane = { id: laneId, from: id, to: other, ...motive, opened: week, weekly, status: "active" };
-    const next = { ...counted, lanes: [...counted.lanes, lane], kingdoms: { ...counted.kingdoms, [id]: { ...kingdomOf(counted, id), stocks: { ...kingdomOf(counted, id).stocks, gold: kingdomOf(counted, id).stocks.gold - 80 } } } };
-    return decide(withRealm(campaign, report(next, week, "laneOpened", "economy", { kingdoms: [id, other], detail: motive.good })), id, "lane", motive.reason === "shortage" ? "need" : motive.reason === "ambition" ? "ambition" : motive.reason === "friendship" ? "friendship" : "wealth", other, motive.good);
+    return decide(openLane(campaign, id, other, motive, id), id, "lane", motive.reason === "shortage" ? "need" : motive.reason === "ambition" ? "ambition" : motive.reason === "friendship" ? "friendship" : "wealth", other, motive.good);
   }
   return campaign;
 }

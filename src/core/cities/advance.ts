@@ -4,7 +4,7 @@ import type { Campaign } from "@/core/types";
 import { tileId } from "@/core/world/hex";
 import { finishWorks } from "./building";
 import { advanceForeignCities } from "./foreign";
-import { advanceCity, moveBetweenCities } from "./population";
+import { advanceCity, moveBetweenCities, moveWithCapital } from "./population";
 import { advanceCapitalPeople } from "./labour";
 import { advanceSoil } from "./soil";
 import { ownerOfCity, stageOf } from "./state";
@@ -38,5 +38,5 @@ export function advanceCitiesWeek(campaign: Campaign): Campaign {
     if (after > before) next = note(next, "cityGrown", { weight: 3, tone: "good", params: { city: city.name, stage: after }, link, key: `stage-${city.id}-${after}`, quiet: 40 * DAYS_PER_WEEK });
     if (now.satisfaction < 32) next = note(next, "cityTroubled", { weight: 2, tone: "bad", params: { city: city.name }, link, key: `trouble-${city.id}` });
   }
-  return advanceForeignCities(moveBetweenCities(advanceSoil(next), playerId));
+  return advanceForeignCities(moveWithCapital(moveBetweenCities(advanceSoil(next), playerId)));
 }
