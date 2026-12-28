@@ -17,6 +17,7 @@ import { ageAt } from "@/core/dynasty";
 import {
   ACTION_IDS, DIPLOMATIC_ACTIONS, activeTreaties, alliesOf, areAtWar, breakable, chanceFrom, checkAction, enemiesOf, involves, landsOf, larderOf, menOf, overlordOf, populationOfLand, relationFactors, reportsOn,
   rulerOfKingdom, scoreBetween, strengthOf, sum, vassalsOf, verdictFor,
+  type DiplomaticRefusal,
 } from "@/core/realm";
 import { blocsOf, standingOf } from "@/core/statecraft";
 import { claimantsTo, unionWith } from "@/core/lineage";
@@ -265,6 +266,28 @@ function Dealings({ kingdom }: { kingdom: Kingdom }) {
   }
 }
 
+/** Démarche à faire d'abord quand une autre est refusée. */
+const FIRST_STEP: Partial<Record<DiplomaticRefusal["reason"], DiplomaticActionId>> = { noContact: "establishRelations", noEmbassy: "sendAmbassador", unwelcome: "gift", relation: "gift", notRival: "declareRivalry" };
+const dealingId = (action: DiplomaticActionId) => `dealing-${action}`;
+
+/** Le chemin qui lève un refus : une autre démarche de cette page, ou l'écran où la chose manque. */
+function useWayOut(): (refusal: DiplomaticRefusal | null) => { label: string; go: () => void } | null {
+  const { navigate, openDynasty, openEconomy } = useGameUi();
+  const { ways } = statecraftTexts;
+  return (refusal) => {
+    if (!refusal) return null;
+    const first = FIRST_STEP[refusal.reason];
+    if (first) return { label: ways.first(t.realm.actions[first].name), go: () => { const target = document.getElementById(dealingId(first)); target?.scrollIntoView({ block: "center", behavior: "smooth" }); target?.querySelector<HTMLElement>(".order button")?.focus({ preventScroll: true }); } };
+    switch (refusal.reason) {
+      case "atWar": return { label: ways.war, go: () => navigate("war") };
+      case "noTechs": return { label: ways.technology, go: () => navigate("technology") };
+      case "noHeir": return { label: ways.family, go: () => openDynasty("family") };
+      case "resources": return { label: ways.resources, go: () => openEconomy("overview") };
+      default: return null;
+    }
+  };
+}
+
 function Dealing({ id, action }: { id: string; action: DiplomaticActionId }) {
   const { campaign, realm, playerId, order } = useRealm();
   const needsLand = action === "demandLand" || action === "ultimatum";
@@ -275,10 +298,11 @@ function Dealing({ id, action }: { id: string; action: DiplomaticActionId }) {
   const landId = lands.some((land) => land.id === chosenLand) ? chosenLand : (lands.find(({ claims }) => claims.includes(playerId)) ?? lands[0])?.id ?? null;
   const treaty = treaties.find((candidate) => candidate.id === chosenTreaty) ?? treaties[0];
   const refusal = checkAction(campaign, playerId, id, action, landId);
+  const wayOut = useWayOut();
   const verdict = verdictFor(campaign, playerId, id, action, landId);
   const { name, text: about, effect } = t.realm.actions[action];
   return (
-    <article className="dealing">
+    <article className="dealing" id={dealingId(action)}>
       <h5><Rich text={name} plain /></h5>
       <p><Rich text={about} /></p>
       <p className="effect"><Rich text={effect} /></p>
@@ -289,7 +313,7 @@ function Dealing({ id, action }: { id: string; action: DiplomaticActionId }) {
         <Why label={text.chance(chanceFrom(verdict))} items={verdict.factors.map((factor) => ({ id: factor.id, label: t.realm.verdicts[factor.id], points: factor.points }))} />
       )}
       <Price cost={DIPLOMATIC_ACTIONS[action].cost} />
-      <Order label={text.send} fullLabel={`${text.send}${t.colon}${name}`} refusal={refusal && describeDiplomaticRefusal(refusal)} onOrder={() => order({ kind: "negotiate", to: id, action, landId, treatyId: treaty?.id ?? null })} />
+      <Order label={text.send} fullLabel={`${text.send}${t.colon}${name}`} refusal={refusal && describeDiplomaticRefusal(refusal)} help={wayOut(refusal)} onOrder={() => order({ kind: "negotiate", to: id, action, landId, treatyId: treaty?.id ?? null })} />
     </article>
   );
 }

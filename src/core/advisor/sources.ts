@@ -5,9 +5,10 @@ import { checkDecree, listAlerts, quote, type Alert, type Remedy } from "@/core/
 import { listMatters, type DynastyMatter } from "@/core/dynasty";
 import { greatHouses } from "@/core/families/houses";
 import { listDevelopments, type AdvicePath, type Development } from "@/core/mentor/advice";
-import { eligibleOfficers, foreignKingdoms, haveContact, isPlayerSeat, landsOf, listAdvice, nearKingdoms, openWars, scoreBetween, treatyBetween, type Advice, type AdviceTarget } from "@/core/realm";
-import { availableTechs, technology } from "@/core/research";
+import { armiesOf, eligibleOfficers, foreignKingdoms, haveContact, isPlayerSeat, landsOf, listAdvice, menOf, nearKingdoms, openWars, scoreBetween, treatyBetween, type Advice, type AdviceTarget } from "@/core/realm";
+import { availableTechs, daysToLearn, researchCandidates, teamSlots, technology } from "@/core/research";
 import { legaciesOf } from "@/core/story/legacies";
+import { diagnosePopulation } from "./diagnosis";
 import { listLineageCounsel, type LineageCounselId } from "./lineage";
 import { isForbidden, lawOf, openAffairs, planPlants, summatPlants } from "@/core/summat";
 import type { AdvisorId, Boons, BuildingType, Campaign, CityId, CounselSeverity, ProvinceId, TechBranch, TechId, WeekPlan, WorkId } from "@/core/types";
@@ -18,7 +19,9 @@ import type { AdvisorId, Boons, BuildingType, Campaign, CityId, CounselSeverity,
  * chose et ce que le joueur ne peut pas faire, puis donne chaque sujet à un conseiller.
  */
 
-export type StateMatterId = "plantStopped" | "techFocus" | "summatAffair" | "delegation" | "routeProposal" | "exportRisk" | "rivalFriends" | "hostileHouse" | "oldWound";
+export type StateMatterId = "plantStopped" | "techFocus" | "summatAffair" | "delegation" | "routeProposal" | "exportRisk" | "rivalFriends" | "hostileHouse" | "oldWound" | "peopleFalling" | "slowScience" | "weakBorder";
+/** Ce qui retient le plus la recherche. */
+export type ScienceBrake = "arrears" | "team" | "scholar" | "funding" | "observatory";
 /** Besoin réel auquel une technique prête répondrait. */
 export type TechNeed = "crystals" | "summ" | "food" | "water" | "housing" | "calm" | "gold" | "arms";
 
@@ -200,8 +203,47 @@ export function listCounsel(campaign: Campaign, plan: WeekPlan): readonly Counse
     if (kind === "frontierWound" && cast.landId && realm.lands[cast.landId]!.ownerId === playerId && !isPlayerSeat(campaign, cast.landId)) state("oldWound", "royal", "warning", 57, { to: "target", target: { kind: "land", id: cast.landId } }, { legacy: kind, landId: cast.landId }, id);
     if (kind === "namedRival" && cast.kingdomId && realm.kingdoms[cast.kingdomId]!.fallenWeek === null) state("oldWound", "diplomatic", "warning", 55, { to: "kingdom", id: cast.kingdomId }, { legacy: kind, kingdomId: cast.kingdomId }, id);
   }
+  // Une ville qui se vide : la première cause et le premier remède viennent du même diagnostic que son écran.
+  for (const cityId of [memsesId(campaign), ...citiesOf(campaign, playerId).map(({ id }) => id)]) {
+    const found = diagnosePopulation(campaign, plan, cityId);
+    if (found?.id === "falling" && found.amount >= 5 && found.cures[0]) state("peopleFalling", "economic", "warning", 76, reachable(campaign, found.cures[0].path), { cityId, amount: Math.round(found.amount), cause: found.causes[0]?.kind === "factor" ? found.causes[0].id : "" }, `peopleFalling-${cityId}`);
+  }
+  const brake = scienceBrake(campaign);
+  if (brake) state("slowScience", "scientific", brake.brake === "arrears" ? "warning" : "opportunity", 57, brake.path, { brake: brake.brake, tech: campaign.research.current!, days: daysToLearn(campaign, campaign.research.current!) }, "slowScience", brake.brake);
+  const gap = weakBorder(campaign);
+  if (gap && !isAdvised("undefended")) state("weakBorder", "military", "warning", 64, { to: "province", id: gap.landId }, gap, `weakBorder-${gap.landId}`, gap.kingdomId);
   for (const { id, params, key, signature, advisor, severity, weight, path } of listLineageCounsel(campaign)) add({ key, signature, advisor, severity, weight, path, source: { from: "lineage", id, params } });
   return found.toSorted((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || b.weight - a.weight || a.key.localeCompare(b.key));
+}
+
+const reachable = (campaign: Campaign, path: CounselPath): CounselPath => (path.to === "city" ? withoutDeadEnd(campaign, path) : path);
+
+/** Recherche en cours qui traîne : le premier frein que le joueur peut lever, du plus lourd au plus léger. */
+const SLOW_DAYS = 45;
+function scienceBrake(campaign: Campaign): { brake: ScienceBrake; path: CounselPath } | null {
+  const { research, dynasty, economy } = campaign;
+  if (research.current === null || daysToLearn(campaign, research.current) < SLOW_DAYS) return null;
+  if (economy.streaks.gold > 0) return { brake: "arrears", path: { to: "economy" } };
+  if (research.team.length < teamSlots(campaign) && researchCandidates(campaign).length > 0) return { brake: "team", path: { to: "technology" } };
+  if (dynasty.court.scholar === null) return { brake: "scholar", path: { to: "dynasty", tab: "court" } };
+  if (research.funding === "lean") return { brake: "funding", path: { to: "technology" } };
+  return canRaise(campaign, "observatory") ? { brake: "observatory", path: { to: "city", cityId: memsesId(campaign), tab: "build", building: "observatory" } } : null;
+}
+
+/** Province de frontière sans armée à portée, face au voisin le plus hostile. */
+function weakBorder(campaign: Campaign): { landId: ProvinceId; kingdomId: string } | null {
+  const { realm } = campaign;
+  const { playerId } = realm;
+  const guarded = new Set(armiesOf(realm, playerId).map(({ landId }) => landId));
+  const open = landsOf(realm, playerId).filter((land) => !guarded.has(land.id) && !land.links.some(({ id }) => guarded.has(id)));
+  const gaps = open.flatMap((land) => land.links.flatMap(({ id }) => {
+    const foe = realm.lands[id]!.ownerId;
+    if (foe === null || foe === playerId || treatyBetween(realm, playerId, foe, "nonAggression", "alliance", "vassalage", "truce") || menOf(realm, foe) < 300) return [];
+    const score = scoreBetween(campaign, playerId, foe);
+    return score <= -25 ? [{ landId: land.id, kingdomId: foe, score }] : [];
+  }));
+  const [worst] = gaps.toSorted((a, b) => a.score - b.score || a.landId.localeCompare(b.landId));
+  return worst ? { landId: worst.landId, kingdomId: worst.kingdomId } : null;
 }
 
 /** Une ville de plus n'est conseillée que s'il existe une province capable de l'accueillir. */

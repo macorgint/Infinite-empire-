@@ -14,7 +14,10 @@ import { t } from "@/i18n";
 import { difficultyTexts } from "@/i18n/difficultyTexts";
 import { useState } from "react";
 import { useWorld } from "@/state/WorldProvider";
+import { TERM_IDS, glossaryTexts } from "@/i18n/glossaryTexts";
+import { mentorTexts } from "@/i18n/mentorTexts";
 import { LanguageChoice } from "./LanguageChoice";
+import { PRACTICE } from "./LessonGuide";
 
 const QUALITIES: readonly Quality[] = ["light", "standard", "high"];
 
@@ -38,9 +41,11 @@ export function SettingsDialog() {
 function Panel() {
   useLanguage();
   const { quality, motion, hints, aims } = useSettings();
-  const { showWindow } = useGameUi();
+  const ui = useGameUi();
+  const { showWindow } = ui;
   const [changing, setChanging] = useState(false);
-  const { campaign: { mentor, difficulty }, act, restartGuides } = useCampaign();
+  const { campaign, act, restartGuides } = useCampaign();
+  const { mentor, difficulty } = campaign;
   const { world } = useWorld();
   const close = () => showWindow("settingsOpen", false);
   const isDone = mentor.done.length >= LESSON_IDS.length;
@@ -80,6 +85,23 @@ function Panel() {
             {!isDone && <button type="button" onClick={() => { act({ kind: "lessons", on: !mentor.active }); if (!mentor.active) close(); }}>{mentor.active ? text.pause : text.resume}</button>}
             <button type="button" onClick={() => { restartGuides(); act({ kind: "restartLessons" }); close(); }}>{text.start}</button>
           </div>
+          <details className="lesson-list">
+            <summary>{text.review}</summary>
+            <ol>
+              {LESSON_IDS.map((id) => (
+                <li key={id} data-done={mentor.done.includes(id)}>
+                  <strong><Rich text={mentorTexts.lessons[id].title} plain /></strong><p><Rich text={mentorTexts.lessons[id].text} /></p>
+                  <button type="button" className="text-button" onClick={() => { close(); PRACTICE[id].show(campaign, ui); }}>{mentorTexts.lessons[id].show}</button>
+                </li>
+              ))}
+            </ol>
+          </details>
+          <details className="glossary">
+            <summary>{glossaryTexts.title}</summary>
+            <h4>{glossaryTexts.legend}</h4>
+            <ul className="ink-legend">{(Object.entries(glossaryTexts.inks)).map(([ink, name]) => <li key={ink}><b data-ink={ink}>{name}</b></li>)}</ul>
+            <dl>{TERM_IDS.map((id) => glossaryTexts.terms[id]).toSorted((a, b) => a.name.localeCompare(b.name)).map(({ name, text: about }) => <div key={name}><dt>{name}</dt><dd>{about}</dd></div>)}</dl>
+          </details>
         </section>
         <section>
           <h3>{text.sections.game}</h3>

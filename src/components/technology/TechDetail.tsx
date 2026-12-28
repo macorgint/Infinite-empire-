@@ -10,6 +10,8 @@ import { formatNumber, t } from "@/i18n";
 import { describeBoons } from "@/i18n/capitalTexts";
 import { describeLivingRefusal } from "@/i18n/describeLiving";
 import { describeUnlock } from "@/i18n/describeResearch";
+import { useGameUi } from "@/state/GameUiProvider";
+import { statecraftTexts } from "@/i18n/statecraftTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { TechGlyph } from "./TechGlyph";
 
@@ -18,6 +20,7 @@ const text = t.living.technology;
 /** Fiche d'une technique : ce qu'elle demande, ce qu'elle donne, ce qu'elle ouvre et d'où elle vient. */
 export function TechDetail({ id, onSelect }: { id: TechId; onSelect: (id: TechId) => void }) {
   const { campaign, act } = useCampaign();
+  const { navigate } = useGameUi();
   const { research, exploration } = campaign;
   const tech = technology(id);
   const { name, text: about, story } = text.technologies[id];
@@ -82,7 +85,8 @@ export function TechDetail({ id, onSelect }: { id: TechId; onSelect: (id: TechId
               {(research.current !== null || refusal) && (
                 <Order
                   label={isQueued ? text.unqueue : steps > 1 ? text.queuePath(steps) : text.queue}
-                  refusal={refusal?.reason === "mystery" ? (mystery && hasReached(mystery, "located") ? describeLivingRefusal(refusal) : text.refusals.unfound) : null}
+                  refusal={refusal?.reason === "mystery" ? (mystery && hasReached(mystery, "located") ? describeLivingRefusal(refusal) : text.refusals.unfound) : refusal?.reason === "age" ? describeLivingRefusal(refusal) : null}
+                  help={refusal?.reason === "mystery" ? { label: statecraftTexts.ways.explore, go: () => navigate("exploration") } : refusal?.reason === "age" ? { label: statecraftTexts.ways.ages, go: () => navigate("ages") } : null}
                   onOrder={() => act({ kind: "queueTech", id })}
                 />
               )}

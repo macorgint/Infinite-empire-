@@ -52,11 +52,13 @@ export function createLexicon(campaign: Campaign, last: Lexicon | null = null): 
   for (const { id } of TECHNOLOGIES) { const { name } = technologyTexts.technologies[id]; if (!inks.has(name)) inks.set(name, "tech"); }
   const terms = new Map<string, TermId>();
   for (const id of TERM_IDS) for (const form of glossaryTexts.terms[id].forms.split("|")) { terms.set(form, id); terms.set(capital(form), id); }
+  // « Plot » dit aussi un emplacement à bâtir : ces tournures se lisent sans couleur ni explication.
+  const homonyms = glossaryTexts.homonyms.split("|").filter(Boolean).flatMap((form) => [form, capital(form)]).map(escaped).join("|");
   const goods = [...Object.values(t.resources).map(({ name }) => name), ...Object.values(t.living.technology.goods).map(({ name }) => name)];
   const words = [...new Set(goods.flatMap((name) => [name, name.toLowerCase()]))].toSorted((a, b) => b.length - a.length).map(escaped).join("|");
   const listed = [...new Set([...inks.keys(), ...terms.keys(), CURRENCY_NAME])].toSorted((a, b) => b.length - a.length).map(escaped).join("|");
   // Une ressource ne se colore qu'avec sa quantité : « 120 food », jamais le mot « food » tout seul.
-  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(?:(?<amount>[+−-]?\\d[\\d\\s.,\\u202f\\u00a0]*[kM]?\\s?(?:${words}))|(?<name>${listed}))(?![\\p{L}])`, "gu");
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(?:${homonyms ? `(?<other>${homonyms})|` : ""}(?<amount>[+−-]?\\d[\\d\\s.,\\u202f\\u00a0]*[kM]?\\s?(?:${words}))|(?<name>${listed}))(?![\\p{L}])`, "gu");
   return { signature, inks, terms, pattern };
 }
 
@@ -70,6 +72,7 @@ export function readText(text: string, lexicon: Lexicon | null): readonly Piece[
   let end = 0;
   for (const match of text.matchAll(lexicon.pattern)) {
     const [found] = match;
+    if (match.groups!.other) continue;
     const term = lexicon.terms.get(found) ?? null;
     const ink = match.groups!.amount ? "resource" : lexicon.inks.get(found) ?? (found === CURRENCY_NAME || term === "summat" || term === "summ" ? "resource" : term && THREAT_TERMS.has(term) ? "threat" : null);
     const isNew = term !== null && !lexicon.inks.has(found) && !told.has(term);

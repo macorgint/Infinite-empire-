@@ -5,7 +5,7 @@ import { checkConstruction, checkExpansion, checkUpgrade } from "@/core/capital"
 import { decodeCampaign, encodeCampaign, startCampaign } from "@/core/campaign";
 import { LIVING_PLAYERS, liveWeek } from "@/core/campaign/livingBots";
 import { checkDecree, planWeek, quote } from "@/core/economy";
-import { ME, SEAT, borderWith, enrich, fresh, muster, neighbours, rich, world, worlds } from "@/core/realm/fixtures";
+import { ME, SEAT, borderWith, enrich, fresh, muster, neighbours, rich, without, world, worlds } from "@/core/realm/fixtures";
 import { scoreBetween } from "@/core/realm/relations";
 import { declareWar } from "@/core/realm/wars";
 import { availableTechs } from "@/core/research";
@@ -183,5 +183,40 @@ describe("la mémoire du Conseil", () => {
     const again = decodeCampaign(encodeCampaign(campaign), world).campaign;
     expect(again.counsel).toEqual(campaign.counsel);
     expect(campaign.counsel.records.every(({ since, last }) => since <= last && last <= weekOf(campaign.day))).toBe(true);
+  });
+});
+
+describe("conseils de la version 16", () => {
+  it("dit ce qui ralentit une recherche, et se tait quand le frein est levé", () => {
+    const [tech] = availableTechs(fresh);
+    const slow: Campaign = { ...fresh, research: { ...fresh.research, current: tech!, team: [], funding: "lean" }, dynasty: { ...fresh.dynasty, court: { ...fresh.dynasty.court, scholar: null } } };
+    expect(find(slow, "state-slowScience")?.source).toMatchObject({ params: { tech } });
+    expect(find({ ...slow, research: { ...slow.research, current: null } }, "state-slowScience")).toBeUndefined();
+  });
+
+  it("montre une frontière ouverte face à un voisin hostile, et se tait dès qu'une armée la garde", () => {
+    const [foe] = neighbours;
+    const { campaign, mine, theirs } = borderWith(enrich({ ...fresh, day: 600 }, foe!), foe!);
+    const war = declareWar(campaign, foe!, ME, "conquest", mine);
+    if (!war.ok) throw new Error("guerre refusée");
+    const [, near] = muster(without(war.campaign, ME), foe!, theirs, { infantry: 2_000 });
+    // Une armée au loin : le conseil nomme la province, au lieu de dire que l'empire n'a pas de soldats.
+    const { lands } = near.realm;
+    const far = Object.values(lands).find(({ id, links }) => id !== mine && !links.some((link) => link.id === mine))!;
+    const [, angry] = muster(near, ME, far.id, { infantry: 900 });
+    expect(scoreBetween(angry, ME, foe!)).toBeLessThanOrEqual(-25);
+    const told = find(angry, `state-weakBorder-${mine}`);
+    expect(told).toMatchObject({ advisor: "military", path: { to: "province", id: mine } });
+    expect(find(muster(angry, ME, mine, { infantry: 400 })[1], `state-weakBorder-${mine}`)).toBeUndefined();
+  });
+
+  it("prévient quand une ville se vide, avec sa cause", () => {
+    // Les réserves vides ne chassent personne le premier jour : il faut que la faim dure.
+    const { streaks } = starving.economy;
+    const leaving: Campaign = { ...starving, economy: { ...starving.economy, satisfaction: 12, streaks: { ...streaks, food: 12, water: 12 } } };
+    expect(find(starving, "state-peopleFalling")).toBeUndefined();
+    const found = find(leaving, "state-peopleFalling");
+    expect(found).toMatchObject({ advisor: "economic", severity: "warning" });
+    expect(found!.source).toMatchObject({ params: { cityId: memsesId(starving), amount: expect.any(Number) } });
   });
 });

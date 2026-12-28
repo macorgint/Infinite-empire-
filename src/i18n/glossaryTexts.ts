@@ -99,11 +99,11 @@ const french: Record<TermId, TermText> = {
 };
 
 export const glossaryTexts = live({
-  title: "Glossary", close: "Close the definition", explain: (name: string) => `What is ${name.toLowerCase()}?`, legend: "Colours of names",
+  title: "Glossary", explain: (name: string) => `What is ${name.toLowerCase()}?`, legend: "Colours of names", homonyms: "crown plot|crown plots|city plot|city plots|free plot|empty plot|more plots|homes and plots|time, the plot",
   inks: { kingdom: "Kingdoms", person: "Characters", house: "Houses and dynasties", tech: "Technologies", resource: "Resources", threat: "Threats", place: "Cities" },
   terms: english as Record<TermId, TermText>,
 }, {
-  title: "Glossaire", close: "Fermer la définition", explain: (name) => `Définition : ${name.toLowerCase()}`, legend: "Couleurs des noms",
+  title: "Glossaire", explain: (name) => `Définition : ${name.toLowerCase()}`, legend: "Couleurs des noms", homonyms: "",
   inks: { kingdom: "Royaumes", person: "Personnages", house: "Maisons et dynasties", tech: "Technologies", resource: "Ressources", threat: "Menaces", place: "Villes" },
   terms: french,
 });

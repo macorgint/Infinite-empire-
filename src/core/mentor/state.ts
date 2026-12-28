@@ -1,6 +1,6 @@
 import type { Campaign, HintId, LessonId, Mentor } from "@/core/types";
 
-export const LESSON_IDS: readonly LessonId[] = ["capital", "economy", "infrastructure", "population", "research", "industry", "trade", "expansion", "dynasty", "politics"];
+export const LESSON_IDS: readonly LessonId[] = ["map", "capital", "economy", "infrastructure", "housing", "population", "research", "industry", "trade", "expansion", "dynasty", "politics"];
 export const HINT_IDS: readonly HintId[] = ["techTree", "workers", "tradeRoute", "diplomacy", "cityModel", "espionage", "blocs", "summat"];
 export const NEW_MENTOR: Mentor = { welcomed: false, active: false, done: [], hints: [] };
 /** Une partie déjà commencée connaît les bases : le guide reste à portée, sans s'imposer. */

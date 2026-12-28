@@ -25,10 +25,12 @@ function levelsIn(campaign: Campaign, accepts: (category: WorkCategory) => boole
   return count(campaign.capital.buildings.filter(({ type }) => accepts(CROWN_CATEGORY[type]))) + count(ownWorks(campaign).filter(({ type }) => accepts(workDefinition(type).category)));
 }
 
-const PRACTICE: Readonly<Record<LessonId, Practice>> = {
+export const PRACTICE: Readonly<Record<LessonId, Practice>> = {
+  map: { show: (_, ui) => { ui.navigate("map"); ui.setMapMode("provinces"); }, measure: (_, ui) => Number(ui.view === "map" && (ui.selection !== null || ui.mapMode !== "political")) },
   capital: { show: (_, ui) => ui.openCapital("overview"), measure: (_, ui) => Number(ui.view === "capital") },
   economy: { show: (_, ui) => ui.openEconomy("overview"), measure: (_, ui) => Number(ui.view === "economy") },
   infrastructure: { show: (_, ui) => ui.openCapital("build"), measure: (campaign) => levelsIn(campaign, () => true) },
+  housing: { show: (_, ui) => ui.openCapital("people"), measure: (_, ui) => Number(ui.view === "capital" && ui.capitalTab === "people") },
   population: { show: (_, ui) => ui.openCapital("work"), measure: (_, ui) => Number(ui.view === "capital" && ui.capitalTab === "work") },
   research: { show: (_, ui) => ui.navigate("technology"), measure: ({ research }) => research.done.length + research.queue.length + Number(research.current !== null) },
   industry: { show: (_, ui) => ui.openCapital("build", "estate"), measure: (campaign) => levelsIn(campaign, (category) => category === "agricultural" || category === "industrial") },

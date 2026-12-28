@@ -27,7 +27,7 @@ import type { Building, BuildingType, Campaign, CapitalLand, DifficultyId, Provi
 import { createWorldIndex } from "@/core/world";
 import { modernise } from "./migrations/v12";
 
-export const CAMPAIGN_FORMAT = 11;
+export const CAMPAIGN_FORMAT = 12;
 
 /** Ce que possède le joueur au premier jour, dans tous les mondes. */
 export const STARTING_EMPIRE: {

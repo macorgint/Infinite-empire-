@@ -23,6 +23,7 @@ import { civilize, equipRoutes, foresee, mend } from "./migrations/v11";
 import { foreseeStatecraft, mendStatecraft, modernise } from "./migrations/v12";
 import { foreseeStory, mendStory } from "./migrations/v13";
 import { deepen, foreseeLineage, mendLineage } from "./migrations/v15";
+import { revive } from "./migrations/v16";
 import { CAMPAIGN_FORMAT, STARTING_EMPIRE, landOf } from "./start";
 
 export interface DecodedCampaign {
@@ -41,11 +42,13 @@ export interface DecodedCampaign {
   isEnlivened: boolean;
   /** Partie d'avant la version 15 : les âges, les lignées et les cours étrangères la rejoignent. */
   isDeepened: boolean;
+  /** Partie d'avant la version 16 : les royaumes, les logements et les leçons ont grandi autour d'elle. */
+  isRevived: boolean;
   /** Une section abîmée a été refaite sans toucher au reste. */
   isMended: boolean;
 }
 
-const FORMATS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, CAMPAIGN_FORMAT];
+const FORMATS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, CAMPAIGN_FORMAT];
 
 /** Relit une partie sauvegardée ; lève une erreur si elle est abîmée ou d'un autre monde. */
 export function decodeCampaign(text: string, world: World): DecodedCampaign {
@@ -62,12 +65,13 @@ export function decodeCampaign(text: string, world: World): DecodedCampaign {
     isSound(saved, format === 1) && (format < 3 || isSoundDynasty(saved.dynasty)) && (format < 4 || isSoundRealm(saved.realm, saved)) &&
     (format < 5 || isSoundExploration(saved.exploration, saved, format)) && (format < 6 || isSoundLiving(saved));
   if (!isSoundSave) throw new Error("La partie sauvegardée est abîmée");
-  const isDeepened = format < CAMPAIGN_FORMAT;
+  const isDeepened = format < 11;
   const flags = {
-    isUpgraded: format < 4, isAwakened: format < 6, isEnlarged: format < 7, isCivilized: format < 8, isModernised: format < 9, isEnlivened: format < 10, isDeepened,
+    isUpgraded: format < 4, isAwakened: format < 6, isEnlarged: format < 7, isCivilized: format < 8, isModernised: format < 9, isEnlivened: format < 10, isDeepened, isRevived: format < CAMPAIGN_FORMAT,
     isMended: isRebuilt || (!isDeepened && (lostAges || lostLineage)),
   };
-  return { campaign: deepen(bringForward(saved, world, format, isRebuilt), { ages: isDeepened || lostAges, lineage: isDeepened || lostLineage }), ...flags };
+  const campaign = deepen(bringForward(saved, world, format, isRebuilt), { ages: isDeepened || lostAges, lineage: isDeepened || lostLineage });
+  return { campaign: flags.isRevived ? revive(campaign) : campaign, ...flags };
 }
 
 /** Mène une partie jusqu'à la version 13. La carte se rhabille avec les villes et les routes que la partie a bâties. */

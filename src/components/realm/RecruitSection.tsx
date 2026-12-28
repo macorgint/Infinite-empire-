@@ -9,6 +9,7 @@ import type { ProvinceId, UnitId } from "@/core/types";
 import { formatNumber, formatTenth, t } from "@/i18n";
 import { describeRecruitRefusal, landName, unitRequirements, weeksText } from "@/i18n/describeRealm";
 import { grandTexts } from "@/i18n/grandTexts";
+import { statecraftTexts } from "@/i18n/statecraftTexts";
 import { useGameUi } from "@/state/GameUiProvider";
 import { Explain } from "@/components/dynasty/Explain";
 import { Order, Pick, Price } from "./parts";
@@ -84,6 +85,9 @@ function UnitCard({ unit, landId }: { unit: UnitDefinition; landId: ProvinceId }
   const weeks = recruitWeeks(campaign, playerId, id);
   const men = companies * COMPANY;
   const refusal = checkRecruit(campaign, playerId, landId, id, men);
+  const { openTech, openCapital, openEconomy } = useGameUi();
+  const { ways } = statecraftTexts;
+  const help = refusal?.reason === "technology" ? { label: ways.technology, go: () => openTech(refusal.id) } : refusal?.reason === "requirement" ? { label: ways.building, go: () => openCapital("build", refusal.type) } : refusal?.reason === "resources" ? { label: ways.resources, go: () => openEconomy("overview") } : null;
   const { name, role: about } = t.realm.units[id];
   return (
     <article className="unit" data-locked={refusal?.reason === "requirement"}>
@@ -101,7 +105,7 @@ function UnitCard({ unit, landId }: { unit: UnitDefinition; landId: ProvinceId }
       </div>
       <Price cost={recruitCost(campaign, playerId, id, men)} weeks={weeks} />
       <p className="note">{text.upkeep}{t.colon}{formatTenth(upkeep * companies)}</p>
-      <Order label={text.order} fullLabel={`${text.order}${t.colon}${name}`} refusal={refusal && describeRecruitRefusal(refusal)} onOrder={() => order({ kind: "recruit", landId, unit: id, men })} />
+      <Order label={text.order} fullLabel={`${text.order}${t.colon}${name}`} refusal={refusal && describeRecruitRefusal(refusal)} help={help} onOrder={() => order({ kind: "recruit", landId, unit: id, men })} />
     </article>
   );
 }

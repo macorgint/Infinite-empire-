@@ -59,15 +59,17 @@ interface OrderProps {
   fullLabel?: string;
   refusal: string | null;
   tone?: "danger";
+  /** Chemin vers ce qui manque, montré sous le refus. */
+  help?: { label: string; go: () => void } | null;
   onOrder: () => void;
 }
 
 /** Ordre d'État. Refusé, il reste actionnable et sa raison est écrite dessous. */
-export function Order({ label, fullLabel, refusal, tone, onOrder }: OrderProps) {
+export function Order({ label, fullLabel, refusal, tone, help, onOrder }: OrderProps) {
   return (
     <div className="order">
       <button type="button" className="action" data-tone={tone} aria-label={fullLabel} aria-disabled={refusal !== null} onClick={onOrder}>{label}</button>
-      {refusal && <p className="order-refusal"><Rich text={refusal} /></p>}
+      {refusal && <p className="order-refusal"><Rich text={refusal} />{help && <> <button type="button" className="text-button" onClick={help.go}>{help.label}</button></>}</p>}
     </div>
   );
 }

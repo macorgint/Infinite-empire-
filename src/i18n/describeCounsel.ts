@@ -1,8 +1,8 @@
 import { cityById, type CityWarning } from "@/core/cities";
 import type { Counsel, CounselSource, Debate } from "@/core/advisor";
-import type { Campaign, LegacyId, PeopleId, SummatAffairId, TechId, WorkId } from "@/core/types";
+import type { Campaign, GrowthFactorId, LegacyId, PeopleId, SummatAffairId, TechId, WorkId } from "@/core/types";
 import { CAPITAL_NAME } from "@/core/world/capital";
-import type { StateMatterId, TechNeed } from "@/core/advisor";
+import type { ScienceBrake, StateMatterId, TechNeed } from "@/core/advisor";
 import type { PlantStatus } from "@/core/summat";
 import { tellLineageCounsel } from "./describeLineage";
 import { cityTexts } from "./cityTexts";
@@ -43,6 +43,8 @@ function describeState(campaign: Campaign, id: StateMatterId, params: Params): P
       const values = {
         kingdom, merchant: String(params.merchant ?? ""), friend: params.friendId ? kingdomName(realm, String(params.friendId)) : "", house: String(params.house ?? ""),
         place: params.landId ? landName(realm, String(params.landId)) : kingdom, legacy: legacy?.name ?? "", about: legacy?.text ?? "",
+        city: params.cityId ? (cityById(campaign, String(params.cityId))?.name ?? CAPITAL_NAME) : "", amount: formatNumber(Number(params.amount ?? 0)), days: formatNumber(Number(params.days ?? 0)),
+        cause: params.cause ? text.mainCause(t.economy.growth[params.cause as GrowthFactorId].toLowerCase()) : "", brake: params.brake ? text.brakes[params.brake as ScienceBrake] : "", tech: params.tech ? technologyTexts.technologies[params.tech as TechId].name : "",
       };
       return { title: fill(title, values), text: fill(about, values) };
     }

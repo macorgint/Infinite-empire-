@@ -4,6 +4,7 @@ import { nb, semaines } from "./words";
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 export const statecraftTextsFr: StatecraftTexts = {
+  ways: { first: (action) => `D'abord : ${action}`, war: "Chercher la paix", technology: "Ouvrir l'arbre technologique", family: "Voir la famille", resources: "Voir les réserves", building: "Voir le bâtiment", explore: "Préparer une expédition", ages: "Voir les Âges de Nephar" },
   standings: {
     hostile: { name: "Hostile", text: "En guerre, ou à une insulte de l'être." }, tense: { name: "Tendue", text: "Chaque mot est pesé. Une querelle pourrait grandir." }, neutral: { name: "Neutre", text: "Ni ami ni ennemi. Tout reste à construire." }, friendly: { name: "Amicale", text: "Ils écoutent, et vos propositions sont bien reçues." },
     allied: { name: "Alliance", text: "Unis par une alliance ou par une protection." }, rival: { name: "Rivalité", text: "Une rivalité déclarée sépare les deux couronnes." }, dependent: { name: "Dépendance", text: "L'un ne peut plus se passer de l'autre." }, partner: { name: "Partenariat stratégique", text: "Des accords communs ou un même bloc unissent les deux côtés." },

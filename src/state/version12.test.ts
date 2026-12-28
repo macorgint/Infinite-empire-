@@ -236,7 +236,7 @@ describe("renseignement", () => {
 });
 
 describe("accueil et leçons", () => {
-  it("une partie neuve propose les dix leçons dans l'ordre, et on peut les refuser", () => {
+  it("une partie neuve propose les douze leçons dans l'ordre, et on peut les refuser", () => {
     const fresh = startCampaign(world);
     expect(fresh.mentor.welcomed).toBe(false);
     expect(welcome(fresh, false).mentor).toMatchObject({ welcomed: true, active: false });

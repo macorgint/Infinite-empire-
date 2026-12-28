@@ -29,3 +29,13 @@ p [data-ink], li [data-ink], dd [data-ink] { font-weight: 600; }
 }
 /* Une bulle de parchemin posée sur la barre sombre retrouve les teintes claires. */
 .topbar .tooltip { --ink-kingdom: #1f6231; --ink-person: #1c4b8f; --ink-house: #6a2c7e; --ink-tech: #0c6260; --ink-resource: #75520c; --ink-threat: #9c2418; }
+
+/* Leçons à relire et glossaire, dans les paramètres. */
+.settings details { border: 1px solid rgb(125 92 34 / 0.35); border-radius: 0.5rem; padding: 0.2rem 0.8rem; }
+.settings summary { min-height: 2.6rem; align-content: center; font-weight: 700; cursor: pointer; }
+.settings details[open] { padding-bottom: 0.8rem; }
+.lesson-list ol, .glossary dl { display: grid; gap: 0.8rem; margin: 0.3rem 0 0; }
+.lesson-list ol { padding-left: 1.5rem; list-style: decimal; }
+.ink-legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin: 0.2rem 0 0.8rem; }
+.glossary dt { font-weight: 700; }
+.glossary dd { margin: 0; line-height: 1.4; }

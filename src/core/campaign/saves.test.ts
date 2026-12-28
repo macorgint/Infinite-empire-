@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { ME, SEEDS, world, worlds } from "@/core/realm/fixtures";
+import { peopleOf } from "@/core/cities";
 import { routeStatus } from "@/core/trade";
 import { renameCapital } from "@/core/world/capital";
 import type { Campaign, Character } from "@/core/types";
@@ -139,6 +140,33 @@ describe("vraies sauvegardes de la version 13", () => {
       let next = campaign;
       for (let week = 0; week < 12; week++) next = playWeek(next, STRATEGIES[4]!, "home").campaign;
       expect(next.dynasty.chronicle.slice(0, old.dynasty.chronicle.length)).toEqual(campaign.dynasty.chronicle);
+      expect(decodeCampaign(encodeCampaign(next), world).campaign).toEqual(next);
+    });
+  }
+});
+
+describe("vraies sauvegardes de la version 15", () => {
+  for (const [name, lessons] of [["v15-commercial", 2], ["v15-expansionist", 12]] as const) {
+    it(`${name} garde chaque ville, chaque personne et chaque royaume, puis continue`, () => {
+      const text = read(name);
+      const old = JSON.parse(text) as Campaign;
+      const { campaign, isRevived, isDeepened, isMended } = decodeCampaign(text, world);
+      expect([isRevived, isDeepened, isMended]).toEqual([true, false, false]);
+      // La version 16 n'ajoute rien à la partie : relue puis réécrite, elle est la même, au numéro et aux leçons près.
+      const { mentor, format, ...same } = JSON.parse(encodeCampaign(campaign)) as Campaign;
+      const { mentor: before, format: earlier, ...rest } = old;
+      expect(same).toEqual(rest);
+      expect([earlier, format]).toEqual([11, 12]);
+      expect(mentor).toMatchObject({ welcomed: before.welcomed, active: before.active, hints: before.hints });
+      expect(mentor.done).toEqual(expect.arrayContaining([...before.done]));
+      expect(mentor.done).toHaveLength(lessons);
+      expect(decodeCampaign(encodeCampaign(campaign), world)).toMatchObject({ isRevived: false, isMended: false });
+      // Les nouvelles règles de logement ne vident pas les villes d'hier.
+      let next = campaign;
+      for (let week = 0; week < 27; week++) next = playWeek(next, STRATEGIES[4]!, "home").campaign;
+      expect(next.capital.population).toBeGreaterThan(campaign.capital.population * 0.9);
+      const later = new Map(next.cities.list.map((city) => [city.id, city]));
+      for (const city of campaign.cities.list) if (city.ready <= campaign.day && later.has(city.id)) expect(peopleOf(later.get(city.id)!), city.name).toBeGreaterThan(peopleOf(city) * 0.8);
       expect(decodeCampaign(encodeCampaign(next), world).campaign).toEqual(next);
     });
   }

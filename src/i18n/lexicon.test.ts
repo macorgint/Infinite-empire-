@@ -33,6 +33,12 @@ describe("le lexique", () => {
     expect(inkOf(`A ${longer} vase.`, rulerOf(fresh.dynasty).name)).toBeNull();
   });
 
+  it("ne prend pas un emplacement à bâtir pour un complot", () => {
+    const lexicon = createLexicon(fresh);
+    for (const text of ["Crown plots 9 of 10", "A free plot", "Lists the cost, the time, the plot and the people."]) expect(readText(text, lexicon)).toMatchObject([{ ink: null, term: null }]);
+    expect(inkOf("A plot in House Sun grows.", "plot")).toBe("threat");
+  });
+
   it("rend le texte entier et n'explique un terme qu'une fois", () => {
     const text = "Legitimacy matters: low legitimacy opens the way to a succession crisis, and a vassal may leave.";
     const pieces = readText(text, createLexicon(fresh));

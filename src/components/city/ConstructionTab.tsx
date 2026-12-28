@@ -147,19 +147,27 @@ function HomeFacts({ cityId, type }: { cityId: CityId; type: WorkId }) {
 
 /** Conditions, remplies ou non, avec le chemin vers ce qui manque. */
 export function Needs({ needs, cityId, onPick }: { needs: readonly Need[]; cityId: CityId; onPick: (type: OptionType) => void }) {
-  const { openTech, openCity, openEconomy } = useGameUi();
+  const { openTech, openCity, openCapital, openEconomy, openProvince, showOnMap } = useGameUi();
   const follow = (need: Need) => {
     const { help } = need;
-    if (help?.to === "technology") openTech(help.id);
-    else if (help?.to === "workforce" || help?.to === "plot") openCity(cityId, help.to === "plot" ? "model" : "work");
-    else if (help?.to === "option") onPick(help.type);
-    else if (help) openEconomy("overview");
+    switch (help?.to) {
+      case "technology": return openTech(help.id);
+      case "workforce": return openCity(cityId, "work");
+      case "plot": return openCity(cityId, "model");
+      case "people": return openCity(cityId, "people");
+      case "works": return openCity(cityId, "overview");
+      case "expand": return openCapital("overview");
+      case "province": return openProvince(help.id);
+      case "ground": return showOnMap({ kind: "settlement", id: cityId });
+      case "option": return onPick(help.type);
+      case "resources": return openEconomy("overview");
+    }
   };
   return (
     <ul className="needs">
       {needs.map((need) => (
         <li key={need.id} data-met={need.met}>
-          <Icon name={need.met ? "check" : "lock"} size={17} /><span>{need.label}<span className="visually-hidden">: {need.met ? text.met : text.unmet}</span></span>
+          <Icon name={need.met ? "check" : "lock"} size={17} /><span>{need.label}<span className="visually-hidden">: {need.met ? text.met : text.unmet}</span>{!need.met && need.hint && <small><Rich text={need.hint} /></small>}</span>
           {!need.met && need.help && <button type="button" className="text-button" onClick={() => follow(need)}>{text.help[need.help.to === "option" ? "after" : need.help.to]}</button>}
         </li>
       ))}
