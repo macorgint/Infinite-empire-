@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useEffect, useState } from "react";
 import { LawNotice } from "@/components/civic/LawBadge";
 import { Choices, KingdomLinks, Order, Pick, Price } from "@/components/realm/parts";
@@ -85,7 +86,7 @@ export function RouteDraftPanel({ draft }: { draft: RouteDraft }) {
         {([["origin", originId], ["destination", siteId]] as const).map(([end, id]) => (
           <li key={end} data-current={picking === end}>
             <span>{text.steps[end]}</span>
-            <strong>{nameOf(id)}{id && <small>{id === capital ? trade.plan.ours : ownerName(campaign, id)}</small>}</strong>
+            <strong>{nameOf(id)}{id && <small><Rich text={id === capital ? trade.plan.ours : ownerName(campaign, id)} plain /></small>}</strong>
             {picking !== end && <button type="button" className="text-button" onClick={() => { setProblem(null); draftRoute({ ...draft, picking: end }); }}>{text.change}</button>}
           </li>
         ))}
@@ -93,7 +94,7 @@ export function RouteDraftPanel({ draft }: { draft: RouteDraft }) {
       {picking && (
         <section className="tablet-inset">
           <p className="picking"><Icon name="map" size={20} />{picking === "origin" ? text.pickOrigin : text.pickDestination}</p>
-          {options.length === 0 ? <p className="note">{trade.plan.noTown}</p> : (
+          {options.length === 0 ? <p className="note"><Rich text={trade.plan.noTown} /></p> : (
             <Pick label={text.list} value="" options={[["", text.noneYet], ...options.map(({ id, name }) => [id, id === capital ? name : `${name}, ${ownerName(campaign, id)}`] as const)]} onPick={(id) => id && choose(id)} />
           )}
         </section>
@@ -167,17 +168,17 @@ function Cargo({ originId, siteId }: { originId: SettlementId | null; siteId: Se
           <div className="direction" role="group" aria-label={text.direction}>
             {DIRECTIONS.map((id) => <button key={id} type="button" aria-pressed={id === direction} title={text.directions[id].text} onClick={() => { setDirection(id); if (id !== "import" && !good) setGood(held[0] ?? null); }}>{text.directions[id].name}</button>)}
           </div>
-          <p className="note">{text.directions[direction].text}</p>
-          {sells && (held.length === 0 ? <p className="note">{text.noGoods}</p> : <LoadPicker label={trade.plan.good} good={good} quantity={out.load?.quantity ?? 0} most={out.most} options={(good && !held.includes(good) ? [good, ...held] : held).map((id) => optionFor(id, true))} onGood={(id) => { setGood(id); setAmount(null); }} onQuantity={setAmount} />)}
+          <p className="note"><Rich text={text.directions[direction].text} /></p>
+          {sells && (held.length === 0 ? <p className="note"><Rich text={text.noGoods} /></p> : <LoadPicker label={trade.plan.good} good={good} quantity={out.load?.quantity ?? 0} most={out.most} options={(good && !held.includes(good) ? [good, ...held] : held).map((id) => optionFor(id, true))} onGood={(id) => { setGood(id); setAmount(null); }} onQuantity={setAmount} />)}
           {buys && <LoadPicker label={trade.plan.back} good={back} quantity={home.load?.quantity ?? 0} most={home.most} options={GOOD_IDS.map((id) => optionFor(id, false))} onGood={(id) => { if (id) setBack(id); setBackAmount(null); }} onQuantity={setBackAmount} />}
           <Pick label={trade.plan.transport} value={transport} options={TRANSPORT_IDS.map((id) => [id, `${t.living.technology.transports[id].name}${canUse(campaign, id) ? "" : ` (${text.locked})`}`] as const)} onPick={(id) => setTransport(id as TransportId)} />
           <fieldset className="convoy-pick">
             <legend>{fleet.pick}</legend>
-            {free.map((caravan) => <label key={caravan.id} className="toggle"><input type="checkbox" checked={chosen.some(({ id }) => id === caravan.id)} disabled={chosen.length === 1 && chosen[0]!.id === caravan.id} onChange={(event) => setConvoy(event.target.checked ? [...chosen.map(({ id }) => id), caravan.id] : chosen.filter(({ id }) => id !== caravan.id).map(({ id }) => id))} /><span>{fleet.use(fleet.name(caravan.ordinal))}</span><small>{fleet.level} {caravan.level}, {Math.round(caravan.condition)}{t.percent}</small></label>)}
+            {free.map((caravan) => <label key={caravan.id} className="toggle"><input type="checkbox" checked={chosen.some(({ id }) => id === caravan.id)} disabled={chosen.length === 1 && chosen[0]!.id === caravan.id} onChange={(event) => setConvoy(event.target.checked ? [...chosen.map(({ id }) => id), caravan.id] : chosen.filter(({ id }) => id !== caravan.id).map(({ id }) => id))} /><span><Rich text={fleet.use(fleet.name(caravan.ordinal))} plain /></span><small>{fleet.level} {caravan.level}, {Math.round(caravan.condition)}{t.percent}</small></label>)}
             {free.length === 0 && <p className="note">{fleet.fresh(describeAmounts(CARAVAN_PRICE[transport]))}. {fleet.freshNote}</p>}
             {out.load && <p className="note">{fleet.limit(amountOf(out.load.good, fitting(capacity, out.load.good)))} {fleet.limitWhy}</p>}
           </fieldset>
-          <h4>{fleet.mode}</h4>
+          <h4><Rich text={fleet.mode} plain /></h4>
           <Choices label={fleet.mode} current={mode} options={MODES.map((id) => ({ id, ...fleet.modes[id] }))} onChoose={setMode} />
           <Pick label={trade.plan.guard} value={guard} options={GUARD_IDS.map((id) => [id, trade.guards[id].name] as const)} onPick={(id) => setGuard(id as GuardId)} />
           <Pick label={trade.plan.merchant} value={merchantId} options={merchants} onPick={setMerchant} />
@@ -187,7 +188,7 @@ function Cargo({ originId, siteId }: { originId: SettlementId | null; siteId: Se
       <section className="panel-section">
         <h3>{text.needs}</h3>
         <ul className="needs">
-          {needs.map(({ id, isMet, value }) => <li key={id} data-met={isMet}><Icon name={isMet ? "check" : "alert"} size={18} />{grandTexts.routes.needs[id]}{value !== null && ` (${value}${t.percent})`}<span>{isMet ? text.met : text.unmet}</span></li>)}
+          {needs.map(({ id, isMet, value }) => <li key={id} data-met={isMet}><Icon name={isMet ? "check" : "alert"} size={18} />{grandTexts.routes.needs[id]}{value !== null && ` (${value}${t.percent})`}<span><Rich text={isMet ? text.met : text.unmet} plain /></span></li>)}
         </ul>
       </section>
       <section className="panel-section">
@@ -204,7 +205,7 @@ function Cargo({ originId, siteId }: { originId: SettlementId | null; siteId: Se
         {sells && others.length > 0 && good && (
           <details className="disclosure">
             <summary>{trade.plan.best}{t.colon}{goodName(good)}</summary>
-            <ul className="best-markets">{others.map(({ site, price }) => <li key={site.id}><button type="button" className="text-button" onClick={() => draftRoute({ originId: originId ?? siteAtCapital(campaign), siteId: site.id, picking: null })}>{site.name}</button> <b>{formatPrice(price)}</b></li>)}</ul>
+            <ul className="best-markets">{others.map(({ site, price }) => <li key={site.id}><button type="button" className="text-button" onClick={() => draftRoute({ originId: originId ?? siteAtCapital(campaign), siteId: site.id, picking: null })}>{site.name}</button> <b><Rich text={formatPrice(price)} plain /></b></li>)}</ul>
           </details>
         )}
       </section>
@@ -212,7 +213,7 @@ function Cargo({ originId, siteId }: { originId: SettlementId | null; siteId: Se
         <LawNotice kingdomId={owner} goods={[out.load?.good, home.load?.good]} />
         <h3>{text.costs}</h3>
         <Price cost={openingCost(campaign, order)} />
-        <p className="note">{text.confirmText}</p>
+        <p className="note"><Rich text={text.confirmText} /></p>
         <Order
           label={text.confirm} refusal={refusal && (refusal.reason === "restrictedGood" ? trade.plan.illegal : describeLivingRefusal(refusal))}
           onOrder={() => {
@@ -222,7 +223,7 @@ function Cargo({ originId, siteId }: { originId: SettlementId | null; siteId: Se
           }}
         />
       </section>
-      <p className="note">{text.smugglingText}</p>
+      <p className="note"><Rich text={text.smugglingText} /></p>
     </>
   );
 }

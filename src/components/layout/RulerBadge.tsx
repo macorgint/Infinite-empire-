@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
 import { useDynasty } from "@/components/dynasty/useDynasty";
 import { ageAt } from "@/core/dynasty";
@@ -19,7 +20,7 @@ export function RulerBadge() {
         <CharacterPortrait dynasty={dynasty} person={ruler} week={week} />
       </span>
       <span className="ruler-badge-text">
-        <strong>{name}</strong>
+        <strong><Rich text={name} plain /></strong>
         <span>
           {t.dynasty.title}, {ageAt(ruler, week)}
         </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { t } from "@/i18n";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
@@ -32,10 +33,10 @@ export function WorkforceTab({ cityId }: { cityId: CityId }) {
   return (
     <div className="stack">
       <dl className="tallies">
-        <div><dt>{text.population}</dt><dd>{formatNumber(plan.population)}</dd></div>
-        <div><dt>{text.labour}</dt><dd>{formatNumber(totals.labour)}</dd><small>{text.labourNote}</small></div>
-        <div><dt>{text.employed}</dt><dd>{formatNumber(totals.employed)}</dd></div>
-        <div><dt>{text.unemployed}</dt><dd>{formatNumber(totals.unemployed)}</dd></div>
+        <div><dt>{text.population}</dt><dd><Rich text={formatNumber(plan.population)} /></dd></div>
+        <div><dt>{text.labour}</dt><dd><Rich text={formatNumber(totals.labour)} /></dd><small>{text.labourNote}</small></div>
+        <div><dt>{text.employed}</dt><dd><Rich text={formatNumber(totals.employed)} /></dd></div>
+        <div><dt>{text.unemployed}</dt><dd><Rich text={formatNumber(totals.unemployed)} /></dd></div>
         <div><dt>{text.openings}</dt><dd data-trend={totals.openings > 0 ? "down" : undefined}>{formatNumber(totals.openings)}</dd></div>
       </dl>
 
@@ -78,7 +79,7 @@ export function WorkforceTab({ cityId }: { cityId: CityId }) {
         </section>
         <section>
           <h3>{text.schools}</h3>
-          <p className="note">{text.schoolsNote}</p>
+          <p className="note"><Rich text={text.schoolsNote} /></p>
           <ul className="ledger">
             {PEOPLE.filter((id) => schoolsFor(id, WORKS).length > 0).map((id) => (
               <li key={id}><strong>{cityTexts.people[id]}</strong><div className="work-orders">{schoolsFor(id, WORKS).slice(0, 3).map((type) => { const level = works.reduce((sum, work) => sum + (work.type === type ? work.level : 0), 0); return <button key={type} type="button" className="text-button" onClick={() => openCity(cityId, "build", type)}>{cityTexts.works[type].name}{level > 0 && ` (${level})`}</button>; })}</div></li>
@@ -91,7 +92,7 @@ export function WorkforceTab({ cityId }: { cityId: CityId }) {
         <h3>{words.posts}</h3>
         <p className="note">{words.postsNote} {text.priorityNote}</p>
         {weak.length > 0 && <p className="warning"><Icon name="alert" size={18} />{text.understaffed}{t.colon}{weak.length}. {text.understaffedNote}</p>}
-        {posts.length === 0 ? <p className="note">{text.none}</p> : (
+        {posts.length === 0 ? <p className="note"><Rich text={text.none} /></p> : (
           <ul className="staff-list">
             {posts.map(({ id, type, level, wanted, rate, priority }) => (
               <li key={id} data-low={rate < 0.6}>
@@ -103,7 +104,7 @@ export function WorkforceTab({ cityId }: { cityId: CityId }) {
             ))}
           </ul>
         )}
-        <p className="note">{text.automatic}</p>
+        <p className="note"><Rich text={text.automatic} /></p>
       </section>
     </div>
   );

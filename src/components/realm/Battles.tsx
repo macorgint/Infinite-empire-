@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Dialog } from "@/components/dynasty/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { unitsOf } from "@/core/realm";
@@ -33,7 +34,7 @@ function useSideName(battle: Battle) {
 
 /** Combats récents, ceux du joueur d'abord. */
 export function BattleList({ battles }: { battles: readonly Battle[] }) {
-  if (battles.length === 0) return <p className="note">{t.realm.military.noReports}</p>;
+  if (battles.length === 0) return <p className="note"><Rich text={t.realm.military.noReports} /></p>;
   return <ul className="battles">{battles.map((battle) => <li key={battle.id}><BattleRow battle={battle} /></li>)}</ul>;
 }
 
@@ -45,8 +46,8 @@ function BattleRow({ battle }: { battle: Battle }) {
   return (
     <button type="button" className="battle-row" data-result={result} onClick={() => openBattle(battle.id)}>
       <Icon name="war" size={22} />
-      <span><strong>{text.title(landName(realm, battle.landId))}</strong><span>{nameOf(battle.attacker)}, {nameOf(battle.defender)}</span></span>
-      <span>{text[result]}<small>{describeDatedWeek(battle.week)}</small></span>
+      <span><strong><Rich text={text.title(landName(realm, battle.landId))} plain /></strong><span>{nameOf(battle.attacker)}, {nameOf(battle.defender)}</span></span>
+      <span>{text[result]}<small><Rich text={describeDatedWeek(battle.week)} plain /></small></span>
     </button>
   );
 }
@@ -71,9 +72,9 @@ function BattleReport({ battle }: { battle: Battle }) {
       <div className="event-body">
         <header data-category="war">
           <span className="seal"><Icon name="war" size={22} /></span>
-          <div><h2 id="battle-title">{text.title(landName(realm, landId))}</h2><p>{text.kinds[kind]}, {describeDatedWeek(week)}</p></div>
+          <div><h2 id="battle-title"><Rich text={text.title(landName(realm, landId))} plain /></h2><p>{text.kinds[kind]}, {describeDatedWeek(week)}</p></div>
         </header>
-        <p className="battle-result" data-result={result}>{text[result]}</p>
+        <p className="battle-result" data-result={result}><Rich text={text[result]} /></p>
         <div className="even-split">
           {([["attacker", attacker], ["defender", defender]] as const).map(([side, force]) => (
             <section key={side} className="battle-side" data-won={side === winner}>
@@ -94,7 +95,7 @@ function BattleReport({ battle }: { battle: Battle }) {
         </div>
         {phases.length > 0 && (
           <section>
-            <h3>{more.phases}</h3>
+            <h3><Rich text={more.phases} plain /></h3>
             <ol className="battle-phases">
               {phases.map(({ id, lead, cause, losses }) => (
                 <li key={id} data-side={lead}>
@@ -108,9 +109,9 @@ function BattleReport({ battle }: { battle: Battle }) {
         )}
         {(consequences.length > 0 || captured.gold + captured.food > 0) && (
           <section>
-            <h3>{more.consequences}</h3>
+            <h3><Rich text={more.consequences} plain /></h3>
             <ul className="plain-list">
-              {consequences.map((id) => <li key={id}>{words.consequences[id]}</li>)}
+              {consequences.map((id) => <li key={id}><Rich text={words.consequences[id]} /></li>)}
               {captured.gold + captured.food > 0 && <li>{more.captured}{t.colon}{describeAmounts(captured)}</li>}
             </ul>
           </section>
@@ -119,7 +120,7 @@ function BattleReport({ battle }: { battle: Battle }) {
           <h3>{text.key}</h3>
           <ul className="battle-factors">
             {factors.map(({ id, side, percent }) => (
-              <li key={`${id}-${side}`} data-side={side}><strong>{t.realm.battleFactors[id]}</strong><span>{nameOf(side === "attacker" ? attacker : defender)}</span><b>+{Math.round(percent)}{t.percent}</b></li>
+              <li key={`${id}-${side}`} data-side={side}><strong>{t.realm.battleFactors[id]}</strong><span><Rich text={nameOf(side === "attacker" ? attacker : defender)} plain /></span><b>+{Math.round(percent)}{t.percent}</b></li>
             ))}
           </ul>
         </section>

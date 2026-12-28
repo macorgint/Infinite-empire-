@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Choices, Pick, Why } from "@/components/realm/parts";
 import { Meter } from "@/components/ui/Meter";
 import { ageAt } from "@/core/dynasty";
@@ -22,9 +23,9 @@ export function PersonHouse({ person }: { person: Character }) {
   const education = campaign.families.education[person.id];
   return (
     <p className="person-house">
-      {house && <strong>{text.house(house.name)}</strong>}
-      <span>{text.stages[lifeStageOf(person, week)]}</span>
-      {education?.grade && <span>{text.education.outcome(text.paths[education.path].name, text.grades[education.grade])}</span>}
+      {house && <strong><Rich text={text.house(house.name)} plain /></strong>}
+      <span><Rich text={text.stages[lifeStageOf(person, week)]} plain /></span>
+      {education?.grade && <span><Rich text={text.education.outcome(text.paths[education.path].name, text.grades[education.grade])} plain /></span>}
       {house && <button type="button" className="text-button" onClick={() => showInTree(person.id)}>{text.openTree}</button>}
     </p>
   );
@@ -63,7 +64,7 @@ export function Bonds({ person }: { person: Character }) {
   return (
     <section>
       <h3>{text.person.bondsTitle}</h3>
-      {bonds.length === 0 && <p className="note">{text.person.noBonds}</p>}
+      {bonds.length === 0 && <p className="note"><Rich text={text.person.noBonds} /></p>}
       <ul className="bonds">
         {bonds.map(({ person: other, bond }) => (
           <li key={other.id} data-tone={bond.value >= 10 ? "good" : bond.value <= -12 ? "bad" : "plain"}>
@@ -83,7 +84,7 @@ export function Schooling({ person }: { person: Character }) {
   const { act } = useCampaign();
   const current = campaign.families.education[person.id] ?? null;
   const words = text.education;
-  if (ageAt(person, week) < SCHOOL_AGE) return <section><h3>{words.title}</h3><p className="note">{words.tooYoung}</p></section>;
+  if (ageAt(person, week) < SCHOOL_AGE) return <section><h3>{words.title}</h3><p className="note"><Rich text={words.tooYoung} /></p></section>;
   const order = (path: EducationPath, mentorId: string | null) => act({ kind: "educate", id: person.id, path, mentorId });
   const main = current ? PATHS[current.path].main : null;
   const mentors = main ? availableMentors(campaign, person.id).toSorted((a, b) => b.attributes[main] - a.attributes[main]).slice(0, 10) : [];
@@ -102,7 +103,7 @@ export function Schooling({ person }: { person: Character }) {
             label={words.teacher} value={current.mentorId ?? ""} onPick={(id) => order(current.path, id || null)}
             options={[["", words.noTeacher], ...teachers.map((teacher) => [teacher.id, `${teacher.name}, ${t.dynasty.attributes[main].name.toLowerCase()} ${teacher.attributes[main]}`] as const)]}
           />
-          <p className="note">{words.switchNote}</p>
+          <p className="note"><Rich text={words.switchNote} /></p>
         </>
       )}
     </section>

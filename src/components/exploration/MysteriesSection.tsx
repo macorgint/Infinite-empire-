@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { MYSTERY_STAGES, directionTo, hasReached, mysteryDefinition } from "@/core/exploration";
 import type { Mystery, MysteryChoice } from "@/core/types";
 import { hexDistance, tileId } from "@/core/world/hex";
@@ -19,9 +20,9 @@ export function MysteriesSection() {
   const untold = mysteries.length - heard.length;
   return (
     <div className="stack">
-      <p className="lead">{text.mysteryIntro}</p>
+      <p className="lead"><Rich text={text.mysteryIntro} /></p>
       {heard.map((mystery) => <MysteryCard key={mystery.id} mystery={mystery} />)}
-      {untold > 0 && <p className="note">{text.untold(untold)}</p>}
+      {untold > 0 && <p className="note"><Rich text={text.untold(untold)} /></p>}
     </div>
   );
 }
@@ -37,17 +38,17 @@ function MysteryCard({ mystery }: { mystery: Mystery }) {
   return (
     <article className="mystery" data-stage={stage}>
       <header>
-        <h3>{isLocated ? told.name : text.mysteryStages.rumoured}</h3>
+        <h3><Rich text={isLocated ? told.name : text.mysteryStages.rumoured} plain /></h3>
         <ol className="mystery-steps" aria-label={text.state}>
-          {STEPS.map((step) => <li key={step} data-done={hasReached(mystery, step)} aria-current={step === stage ? "step" : undefined}>{text.mysteryStages[step]}</li>)}
+          {STEPS.map((step) => <li key={step} data-done={hasReached(mystery, step)} aria-current={step === stage ? "step" : undefined}><Rich text={text.mysteryStages[step]} /></li>)}
         </ol>
       </header>
-      <p>{told.rumour}</p>
+      <p><Rich text={told.rumour} /></p>
       {/* La distance s'arrondit : une rumeur ne donne pas de coordonnées. */}
-      {!isLocated && <p className="note">{text.rumourArea(Math.max(5, Math.round(hexDistance(atlas.capitalTile, tile) / 5) * 5), text.compass[directionTo(campaign, tile)])}</p>}
+      {!isLocated && <p className="note"><Rich text={text.rumourArea(Math.max(5, Math.round(hexDistance(atlas.capitalTile, tile) / 5) * 5), text.compass[directionTo(campaign, tile)])} /></p>}
       {isLocated && <p>{told.located} <button type="button" className="text-button" onClick={() => showOnMap({ kind: "tile", id: tileId(tile) })}>{t.info.showOnMap}</button></p>}
-      {hasReached(mystery, "investigated") && <p>{told.investigated}</p>}
-      {hasReached(mystery, "recovered") && !choice && <p>{told.recovered}</p>}
+      {hasReached(mystery, "investigated") && <p><Rich text={told.investigated} /></p>}
+      {hasReached(mystery, "recovered") && !choice && <p><Rich text={told.recovered} /></p>}
       {choice && <p className="effect">{told.settled[choice]} {describeBoons(mysteryDefinition(id).choices[choice].boons).join(". ")}</p>}
       {text.nextStep[stage] && <p><strong>{text.nextStep[stage]}</strong></p>}
       {stage === "recovered" && (
@@ -56,8 +57,8 @@ function MysteryCard({ mystery }: { mystery: Mystery }) {
             const { boons, gain, insight, prestige } = mysteryDefinition(id).choices[option];
             return (
               <button key={option} type="button" onClick={() => act({ kind: "settleMystery", id, choice: option })}>
-                <strong>{told.choices[option].name}</strong>
-                <span>{told.choices[option].text}<small>{[...describeBoons(boons), ...(Object.keys(gain).length > 0 ? [describeAmounts(gain)] : []), `${prestige} ${text.prestige}`, `${insight} ${text.insight}`].join(". ")}</small></span>
+                <strong><Rich text={told.choices[option].name} plain /></strong>
+                <span>{told.choices[option].text}<small><Rich text={[...describeBoons(boons), ...(Object.keys(gain).length > 0 ? [describeAmounts(gain)] : []), `${prestige} ${text.prestige}`, `${insight} ${text.insight}`].join(". ")} plain /></small></span>
               </button>
             );
           })}

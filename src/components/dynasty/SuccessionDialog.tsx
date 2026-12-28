@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { MEASURES_OF_CLAIM, measuresOf } from "@/core/lineage";
 import { Icon } from "@/components/ui/Icon";
 import { ageAt, characterOf, epithetOf, kinshipOf, openingLegitimacy } from "@/core/dynasty";
@@ -39,12 +40,12 @@ function SuccessionCard({ succession: { cause, crisis, options } }: { succession
           <span className="seal"><Icon name="dynasty" size={22} /></span>
           <h2 id="succession-title">{text.title}</h2>
         </header>
-        <p>{cause === "death" ? text.death(name, ageAt(ruler, week)) : text.abdication(name)}</p>
+        <p><Rich text={cause === "death" ? text.death(name, ageAt(ruler, week)) : text.abdication(name)} /></p>
         <blockquote className="eulogy">
           <h3>{name} {epithet.name}</h3>
-          <p>{describeReign(campaign, reign).join(" ")}</p>
+          <p><Rich text={describeReign(campaign, reign).join(" ")} /></p>
         </blockquote>
-        <p><strong>{crisis ? text.trouble : text.calm}</strong> {text.kept}</p>
+        <p><strong><Rich text={crisis ? text.trouble : text.calm} plain /></strong> {text.kept}</p>
         <ul className="pretenders">
           {options.map((option) => {
             const person = characterOf(dynasty, option.characterId);
@@ -55,15 +56,15 @@ function SuccessionCard({ succession: { cause, crisis, options } }: { succession
                 <header>
                   <span className="person-portrait"><CharacterPortrait dynasty={dynasty} person={person} week={week} /></span>
                   <div>
-                    <h3>{title}</h3>
+                    <h3><Rich text={title} plain /></h3>
                     <p>{values.name}, {t.dynasty.kinships[kinshipOf(dynasty, person)].toLowerCase()}, {t.dynasty.years(ageAt(person, week))}</p>
                     <p><GenderTag person={person} /></p>
                   </div>
                 </header>
                 <p>{fill(story, values)} {consequence}</p>
                 {person.traits.length > 0 && <TraitList traits={person.traits} />}
-                <p className="opening">{text.starts(openingLegitimacy(campaign, option, week))}</p>
-                {person.royal && <details className="disclosure"><summary>{lineageTexts.profile.measuresTitle}</summary><p className="note">{lineageTexts.profile.backingHelp}</p><dl className="lines">{MEASURES_OF_CLAIM.map((id) => <div key={id}><dt>{lineageTexts.claimMeasures[id].name}</dt><dd>{Math.round(measuresOf(campaign, person)[id])}</dd></div>)}</dl></details>}
+                <p className="opening"><Rich text={text.starts(openingLegitimacy(campaign, option, week))} /></p>
+                {person.royal && <details className="disclosure"><summary>{lineageTexts.profile.measuresTitle}</summary><p className="note"><Rich text={lineageTexts.profile.backingHelp} /></p><dl className="lines">{MEASURES_OF_CLAIM.map((id) => <div key={id}><dt>{lineageTexts.claimMeasures[id].name}</dt><dd><Rich text={Math.round(measuresOf(campaign, person)[id])} /></dd></div>)}</dl></details>}
                 <button type="button" className="action" onClick={() => command({ kind: "crown", id: option.characterId })}>{text.crown(values.name)}</button>
               </li>
             );

@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { CourtScene } from "@/components/dynasty/CourtScene";
 import { Dialog } from "@/components/dynasty/Dialog";
 import { useRealm } from "@/components/realm/useRealm";
@@ -46,11 +47,11 @@ function TaleCard({ tale }: { tale: Tale }) {
       <div className="event-body">
         <header data-category="court">
           <span className="seal"><Icon name={ICONS[taleRule(tale.kind).category]} size={22} /></span>
-          <div><p className="tale-part">{title}. {category}. {part}</p><h2 id="tale-title">{heading}</h2></div>
+          <div><p className="tale-part">{title}. {category}. {part}</p><h2 id="tale-title"><Rich text={heading} plain /></h2></div>
         </header>
-        <p className="tale-story">{story}</p>
+        <p className="tale-story"><Rich text={story} /></p>
         {earlier.length > 0 && <p className="tale-earlier"><b>{text.earlier}.</b> {earlier.at(-1)}</p>}
-        {facts.length > 0 && <ul className="tale-facts" aria-label={text.facts}>{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>}
+        {facts.length > 0 && <ul className="tale-facts" aria-label={text.facts}>{facts.map((fact) => <li key={fact}><Rich text={fact} /></li>)}</ul>}
         <ul className="event-choices" aria-label={text.choices}>
           {choicesOf(tale).map((choice) => {
             const missing = missingFor(stocks, choice.cost ?? {});
@@ -58,13 +59,13 @@ function TaleCard({ tale }: { tale: Tale }) {
             return (
               <li key={choice.id}>
                 <button type="button" aria-disabled={missing !== null} onClick={() => act({ kind: "answerTale", id: tale.id, choice: choice.id })}>
-                  <strong>{labelOf(choice.id)}</strong>
+                  <strong><Rich text={labelOf(choice.id)} plain /></strong>
                   {now.length > 0 && <span><b>{text.now}.</b> {now.join(". ")}</span>}
-                  {gamble && <span className="odds">{gamble.chance}</span>}
+                  {gamble && <span className="odds"><Rich text={gamble.chance} plain /></span>}
                   {gamble && <span>{text.win}{t.colon}{gamble.win}</span>}
                   {gamble && <span className="risk">{text.lose}{t.colon}{gamble.lose}</span>}
                   {later.length > 0 && <span className="veil"><b>{text.later}.</b> {later.join(". ")}</span>}
-                  {missing && <em>{t.realm.missing(describeAmounts(missing))}</em>}
+                  {missing && <em><Rich text={t.realm.missing(describeAmounts(missing))} plain /></em>}
                 </button>
               </li>
             );

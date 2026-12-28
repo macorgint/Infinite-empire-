@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { DAYS_PER_WEEK } from "@/core/calendar";
@@ -59,8 +60,8 @@ export function TimeControls() {
         <Icon name={paused ? "play" : "pause"} size={24} />
       </button>
       <button type="button" className="time-date" aria-expanded={open} title={text.upcoming} onClick={() => setOpen(!open)}>
-        <strong>{text.date(date.day, t.seasons[date.season])}</strong>
-        <span>{waiting ? text.waiting : paused ? text.paused : text.subdate(date.year, date.week)}</span>
+        <strong><Rich text={text.date(date.day, t.seasons[date.season])} plain /></strong>
+        <span><Rich text={waiting ? text.waiting : paused ? text.paused : text.subdate(date.year, date.week)} plain /></span>
         <i className="time-week" style={{ "--fill": `${((day % DAYS_PER_WEEK) / DAYS_PER_WEEK) * 100}%` } as CSSProperties} aria-hidden="true" />
       </button>
       <div className="time-speeds" role="group" aria-label={text.speed}>
@@ -92,13 +93,13 @@ function Coming({ onClose }: { onClose: () => void }) {
         </div>
         <button type="button" className="round-button" aria-label={text.close} onClick={onClose}><Icon name="close" size={18} /></button>
       </header>
-      {items.length === 0 ? <p>{text.nothing}</p> : (
+      {items.length === 0 ? <p><Rich text={text.nothing} /></p> : (
         <ol>
           {items.map((item) => (
             <li key={item.id}>
               <span>{text.kinds[item.kind]}</span>
-              {item.link ? <button type="button" className="text-button" onClick={() => { onClose(); openLink(item.link!); }}>{describeUpcoming(campaign, item)}</button> : <strong>{describeUpcoming(campaign, item)}</strong>}
-              <small>{text.in(item.day - campaign.day)}</small>
+              {item.link ? <button type="button" className="text-button" onClick={() => { onClose(); openLink(item.link!); }}>{describeUpcoming(campaign, item)}</button> : <strong><Rich text={describeUpcoming(campaign, item)} plain /></strong>}
+              <small><Rich text={text.in(item.day - campaign.day)} plain /></small>
             </li>
           ))}
         </ol>
@@ -107,7 +108,7 @@ function Coming({ onClose }: { onClose: () => void }) {
         <input type="checkbox" checked={campaign.clock.pauseOnAlarm} onChange={(event) => setClock({ pauseOnAlarm: event.target.checked })} />
         {text.alarm}
       </label>
-      <p className="note">{text.help}</p>
+      <p className="note"><Rich text={text.help} /></p>
     </div>
   );
 }

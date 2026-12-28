@@ -1,3 +1,4 @@
+import { Rich } from "@/components/text/Rich";
 import type { Refusal } from "@/core/capital";
 import { describeRefusal } from "@/i18n/capitalTexts";
 
@@ -19,7 +20,7 @@ export function OrderButton({ label, fullLabel, refusal, onOrder }: OrderButtonP
       <button type="button" className="action" aria-label={fullLabel} aria-disabled={refusal !== null} onClick={onOrder}>
         {label}
       </button>
-      {refusal && <p className="order-refusal">{describeRefusal(refusal)}</p>}
+      {refusal && <p className="order-refusal"><Rich text={describeRefusal(refusal)} /></p>}
     </div>
   );
 }

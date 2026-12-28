@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { newDraft } from "@/components/trade/newDraft";
 import type { CSSProperties, ReactNode } from "react";
 import { useRealm } from "@/components/realm/useRealm";
@@ -9,7 +10,7 @@ import { AGE_IDS, heldMonuments } from "@/core/ages";
 import type { DynastyTab } from "@/core/dynasty";
 import { greatHouses } from "@/core/families";
 import { surveyShare } from "@/core/exploration";
-import { foreignKingdoms } from "@/core/realm";
+import { foreignKingdoms, landsOf } from "@/core/realm";
 import { reachAbroad } from "@/core/statecraft";
 import type { BiomeId, DepositKind, Rarity } from "@/core/types";
 import { OWNERSHIP_COLORS } from "@/game/config/allegiance";
@@ -35,7 +36,7 @@ const { legend } = stageTexts;
 const { scale } = t.realm.modes;
 
 export const MODE_ICONS: Readonly<Record<MapMode, IconName>> = {
-  political: "court", diplomatic: "diplomacy", influence: "influence", trade: "trade", military: "military", intelligence: "covert", economic: "economy", technology: "technology", terrain: "terrain", exploration: "exploration",
+  political: "court", provinces: "provinces", diplomatic: "diplomacy", influence: "influence", trade: "trade", military: "military", intelligence: "covert", economic: "economy", technology: "technology", terrain: "terrain", exploration: "exploration",
 };
 const DEPOSIT_KINDS: readonly DepositKind[] = ["gold", "grain", "sandstone", "water", "sanctum", "crystals", "obsidian", "salt"];
 const LAND_BIOMES: readonly BiomeId[] = ["deepDesert", "dunes", "rocky", "highlands", "mountains", "volcanic", "fertile", "oasis", "steppe", "salt", "canyon", "basin", "coast", "crystal", "lake", "sea"];
@@ -43,7 +44,7 @@ const LAND_BIOMES: readonly BiomeId[] = ["deepDesert", "dunes", "rocky", "highla
 interface Sample { color: string; label: string }
 
 function Samples({ items, shape = "dot" }: { items: readonly Sample[]; shape?: "dot" | "tile" }) {
-  return <ul data-shape={shape}>{items.map(({ color, label }) => <li key={label}><i style={{ background: color }} />{label}</li>)}</ul>;
+  return <ul data-shape={shape}>{items.map(({ color, label }) => <li key={label}><i style={{ background: color }} /><Rich text={label} plain /></li>)}</ul>;
 }
 /** Une couleur et un nom par clé, dans l'ordre de la table des couleurs. */
 const samplesOf = <Id extends string>(colors: Readonly<Record<Id, string>>, names: Readonly<Record<Id, string>>): readonly Sample[] => (Object.keys(colors) as Id[]).map((id) => ({ color: colors[id], label: names[id] }));
@@ -83,6 +84,21 @@ function PowersLegend() {
   );
 }
 
+/** Vos provinces, à un appui de leur fiche : c'est ici que leurs noms vivent. */
+function ProvincesLegend() {
+  const { realm, playerId } = useRealm();
+  const { openProvince } = useGameUi();
+  const lands = landsOf(realm, playerId);
+  return (
+    <>
+      <PowersLegend />
+      <Fold icon="crown" title={text.yourProvinces(lands.length)}>
+        <ul className="legend-links">{lands.map(({ id, name }) => <li key={id}><button type="button" className="text-button" onClick={() => openProvince(id)}>{name}</button></li>)}</ul>
+      </Fold>
+    </>
+  );
+}
+
 function DepositLegend() {
   const { campaign } = useRealm();
   return (
@@ -105,7 +121,7 @@ function TradeLegend() {
   const { draftRoute, routeDraft } = useGameUi();
   return (
     <>
-      <p>{legend.routeCount(campaign.trade.routes.length, knownLanes(campaign).length)}</p>
+      <p><Rich text={legend.routeCount(campaign.trade.routes.length, knownLanes(campaign).length)} /></p>
       {!routeDraft && <button type="button" className="legend-action" onClick={() => draftRoute(newDraft(campaign))}><Icon name="plus" size={16} />{legend.newRoute}</button>}
       <Fold icon="trade" title={legend.routesTitle}><Lines items={(Object.keys(ROUTE_COLORS) as (keyof typeof ROUTE_COLORS)[]).map((id) => ({ kind: `route-${id}`, color: ROUTE_COLORS[id], label: legend.routes[id] }))} /></Fold>
       <Fold icon="economy" title={legend.marketsTitle}><Samples items={samplesOf(ACCESS_COLORS, legend.access)} /></Fold>
@@ -117,7 +133,7 @@ const nameOf = <Id extends string>(table: Readonly<Record<Id, { name: string }>>
 
 /** Où pousse le Summ, puis où le Summat peut aller : deux lectures d'une même industrie. */
 function SummLegend() {
-  return <><Samples shape="tile" items={samplesOf(SUMM_COLORS, summat.ratings)} /><Fold icon="crystals" title={text.symbols}><p>{summat.lore}</p></Fold></>;
+  return <><Samples shape="tile" items={samplesOf(SUMM_COLORS, summat.ratings)} /><Fold icon="crystals" title={text.symbols}><p><Rich text={summat.lore} /></p></Fold></>;
 }
 function SummatLegend() {
   const { openTrade } = useGameUi();
@@ -129,7 +145,7 @@ function BlocsLegend() {
   const { openDiplomacy } = useGameUi();
   const { blocs } = campaign.statecraft;
   const kinds = [...new Set(blocs.map(({ kind }) => kind))];
-  return <>{kinds.length === 0 ? <p>{statecraftTexts.blocs.none}</p> : <Samples items={kinds.map((kind) => ({ color: BLOC_COLORS[kind], label: `${statecraftTexts.blocs.kinds[kind].name}: ${blocs.filter((bloc) => bloc.kind === kind).map(({ name }) => name).join(", ")}` }))} />}<button type="button" className="legend-action" onClick={() => openDiplomacy("blocs")}><Icon name="diplomacy" size={16} />{statecraftTexts.blocs.title}</button></>;
+  return <>{kinds.length === 0 ? <p><Rich text={statecraftTexts.blocs.none} /></p> : <Samples items={kinds.map((kind) => ({ color: BLOC_COLORS[kind], label: `${statecraftTexts.blocs.kinds[kind].name}: ${blocs.filter((bloc) => bloc.kind === kind).map(({ name }) => name).join(", ")}` }))} />}<button type="button" className="legend-action" onClick={() => openDiplomacy("blocs")}><Icon name="diplomacy" size={16} />{statecraftTexts.blocs.title}</button></>;
 }
 /** Maisons qui tiennent des provinces, et monuments de l'empire. */
 function HousesLegend() {
@@ -137,8 +153,8 @@ function HousesLegend() {
   const holders = greatHouses(campaign.families).filter(({ holdings }) => (holdings?.length ?? 0) > 0);
   return (
     <>
-      {holders.length === 0 ? <p>{legend.noHolders}</p> : <Samples items={holders.map(({ kind, name }) => ({ color: HOUSE_COLORS[kind as keyof typeof HOUSE_COLORS], label: t.living.family.house(name) }))} />}
-      <p>{legend.monuments(heldMonuments(campaign).length)}</p>
+      {holders.length === 0 ? <p><Rich text={legend.noHolders} /></p> : <Samples items={holders.map(({ kind, name }) => ({ color: HOUSE_COLORS[kind as keyof typeof HOUSE_COLORS], label: t.living.family.house(name) }))} />}
+      <p><Rich text={legend.monuments(heldMonuments(campaign).length)} /></p>
       <DynastyLink tab="houses" label={t.dynasty.tabs.houses} />
     </>
   );
@@ -156,12 +172,14 @@ function InfluenceNote() {
 function SpiesLegend() {
   const { campaign } = useRealm();
   const { openDiplomacy } = useGameUi();
-  return <><p>{campaign.intelligence.plots.some(({ known }) => known) ? text.spyingKnown(campaign.intelligence.plots.filter(({ known }) => known).length) : intelligenceTexts.noPlots}</p><button type="button" className="legend-action" onClick={() => openDiplomacy("spies")}><Icon name="covert" size={16} />{intelligenceTexts.title}</button></>;
+  return <><p><Rich text={campaign.intelligence.plots.some(({ known }) => known) ? text.spyingKnown(campaign.intelligence.plots.filter(({ known }) => known).length) : intelligenceTexts.noPlots} /></p><button type="button" className="legend-action" onClick={() => openDiplomacy("spies")}><Icon name="covert" size={16} />{intelligenceTexts.title}</button></>;
 }
 
 function Details({ filter }: { filter: MapFilter }): ReactNode {
   switch (filter) {
     case "powers": return <PowersLegend />;
+    case "owners": return <ProvincesLegend />;
+    case "integration": return <Scale colors={SCALE_COLORS.trust} low={legend.low} high={legend.high} />;
     case "claims": return <Samples items={samplesOf(CLAIM_COLORS, legend.claims)} />;
     case "houses": return <HousesLegend />;
     case "dynastic": return <><Samples items={[{ color: MILITARY_COLORS.own, label: scale.yours }, ...samplesOf(DYNASTIC_COLORS, legend.dynastic)]} /><DynastyLink tab="unions" label={lineageTexts.unions.title} /></>;
@@ -224,9 +242,9 @@ export function MapModes() {
             {choices.map((id) => <button key={id} type="button" aria-pressed={id === filter} onClick={() => setFilter(mapMode, id)}>{text.filters[id].name}</button>)}
           </div>
         )}
-        {filter !== "powers" && <p>{text.filters[filter].help}</p>}
+        {filter !== "powers" && <p><Rich text={text.filters[filter].help} /></p>}
         <Details filter={filter} />
-        <Fold icon="tile" title={text.tiles.title}><p>{text.tiles.text}</p></Fold>
+        <Fold icon="tile" title={text.tiles.title}><p><Rich text={text.tiles.text} /></p></Fold>
       </details>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import {
   DOWRIES, INVITATION_COST, affinity, ageAt, characterOf, checkInvitation,
@@ -60,7 +61,7 @@ function Marriage() {
               <Icon name="court" size={20} />
               {text.invite}
             </button>
-            {refusal && <p className="order-refusal">{refusal.reason === "resources" ? text.needs(describeAmounts(refusal.missing)) : text.refusals[refusal.reason]}</p>}
+            {refusal && <p className="order-refusal"><Rich text={refusal.reason === "resources" ? text.needs(describeAmounts(refusal.missing)) : text.refusals[refusal.reason]} /></p>}
           </div>
         </>
       )}
@@ -84,15 +85,15 @@ function Suitor({ suitor }: { suitor: Character }) {
       <header>
         <span className="person-portrait"><CharacterPortrait dynasty={dynasty} person={suitor} week={week} /></span>
         <div>
-          <h4>{suitor.name}</h4>
+          <h4><Rich text={suitor.name} plain /></h4>
           <p><GenderTag person={suitor} /></p>
-          <p>{t.dynasty.age(ageAt(suitor, week))}</p>
+          <p><Rich text={t.dynasty.age(ageAt(suitor, week))} /></p>
         </div>
       </header>
-      <p className="lore">{describeOrigin(dynasty, suitor)}</p>
+      <p className="lore"><Rich text={describeOrigin(dynasty, suitor)} /></p>
       <p><strong>{text.brings}{t.colon}</strong>{brings.join(", ") || text.nothing}</p>
       <p><strong>{text.affinity}{t.colon}</strong>{text.affinities[match > 0 ? "good" : match < 0 ? "bad" : "even"]}</p>
-      {suitor.gender === ruler.gender && <p className="note">{text.noChildren}</p>}
+      {suitor.gender === ruler.gender && <p className="note"><Rich text={text.noChildren} /></p>}
       <TraitList traits={suitor.traits} />
       <AttributeList attributes={suitor.attributes} />
       <button type="button" className="action" onClick={() => command({ kind: "marry", id: suitor.id })}>{text.accept(suitor.name)}</button>

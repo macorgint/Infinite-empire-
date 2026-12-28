@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Order, Price } from "@/components/realm/parts";
 import { DepositIcon } from "@/components/ui/DepositIcon";
 import { checkMine, knowsDeposit, mineCost, mineYield, mineralYield, rarityOf } from "@/core/exploration";
@@ -22,8 +23,8 @@ export function MinesSection() {
   const isOpen = (id: string) => exploration.mines.some(({ depositId }) => depositId === id);
   return (
     <div className="stack">
-      <p className="lead">{text.minesIntro}</p>
-      {own.length === 0 && <p className="note">{text.noDeposits}</p>}
+      <p className="lead"><Rich text={text.minesIntro} /></p>
+      {own.length === 0 && <p className="note"><Rich text={text.noDeposits} /></p>}
       <ul className="dealings">
         {own.toSorted((a, b) => Number(isOpen(b.id)) - Number(isOpen(a.id)) || b.richness - a.richness).map(({ id, type, provinceId, richness }) => {
           const kind = type as DepositKind;
@@ -35,9 +36,9 @@ export function MinesSection() {
               <article className="dealing">
                 <div className="deposit-card">
                   <DepositIcon kind={kind} rarity={rarityOf(deposit)} richness={richness} state={isOpen(id) ? "active" : "discovered"} size={52} />
-                  <p><strong>{t.atlas.deposits[kind].name}</strong><span>{landName(realm, provinceId)}</span><span>{text.mineYield(`${formatAmount(resource, amount)} ${t.resources[resource].name.toLowerCase()}`)}{mineralYield(kind, richness) > 0 && ` ${text.minerals(formatTenth(mineralYield(kind, richness)))}`}</span></p>
+                  <p><strong>{t.atlas.deposits[kind].name}</strong><span><Rich text={landName(realm, provinceId)} plain /></span><span>{text.mineYield(`${formatAmount(resource, amount)} ${t.resources[resource].name.toLowerCase()}`)}{mineralYield(kind, richness) > 0 && ` ${text.minerals(formatTenth(mineralYield(kind, richness)))}`}</span></p>
                 </div>
-                {isOpen(id) ? <p className="effect">{text.mineOpen}</p> : <><Price cost={mineCost(campaign)} /><Order label={text.openMine} refusal={refusal && describeLivingRefusal(refusal)} onOrder={() => act({ kind: "openMine", id })} /></>}
+                {isOpen(id) ? <p className="effect"><Rich text={text.mineOpen} /></p> : <><Price cost={mineCost(campaign)} /><Order label={text.openMine} refusal={refusal && describeLivingRefusal(refusal)} onOrder={() => act({ kind: "openMine", id })} /></>}
               </article>
             </li>
           );

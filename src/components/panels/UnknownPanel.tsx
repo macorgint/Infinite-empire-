@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Facts } from "@/components/ui/Facts";
 import { directionTo } from "@/core/exploration";
 import { hexDistance } from "@/core/world/hex";
@@ -19,7 +20,7 @@ export function UnknownPanel({ tile }: { tile: number }) {
   return (
     <>
       <PanelHeading title={title} subtitle={text.unknownLand(text.compass[directionTo(campaign, tile)])} />
-      <p className="lead">{lead}</p>
+      <p className="lead"><Rich text={lead} /></p>
       <Facts items={[{ label: distance, value: text.away(hexDistance(campaign.atlas.capitalTile, tile), text.compass[directionTo(campaign, tile)]) }, { label: text.state, value: text.visibility.unknown }]} />
       <Actions actions={[{ label: send, icon: "exploration", onSelect: () => planExpedition(tile) }]} />
     </>

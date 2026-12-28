@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import { characterOf, checkChoice, decisionRule, governorOf } from "@/core/dynasty";
 import type { Character, PendingDecision } from "@/core/types";
@@ -34,9 +35,9 @@ function DecisionCard({ decision }: { decision: PendingDecision }) {
       <div className="event-body">
         <header data-category={category}>
           <span className="seal"><Icon name={category} size={22} /></span>
-          <h2 id="decision-title" data-tone={tone}>{title}</h2>
+          <h2 id="decision-title" data-tone={tone}><Rich text={title} plain /></h2>
         </header>
-        <p>{story}</p>
+        <p><Rich text={story} /></p>
         <ul className="event-choices" aria-label={text.choices}>
           {choices.map((choice) => {
             const refusal = checkChoice(campaign, choice);
@@ -44,18 +45,18 @@ function DecisionCard({ decision }: { decision: PendingDecision }) {
             return (
               <li key={choice.id}>
                 <button type="button" aria-disabled={refusal !== null} onClick={() => command({ kind: "decide", id, choice: choice.id })}>
-                  <strong>{labelOf(choice.id)}</strong>
-                  {effects.length > 0 && <span>{effects.join(". ")}</span>}
+                  <strong><Rich text={labelOf(choice.id)} plain /></strong>
+                  {effects.length > 0 && <span><Rich text={effects.join(". ")} plain /></span>}
                   {gamble && (
                     <>
-                      <span className="odds">{gamble.chance}</span>
+                      <span className="odds"><Rich text={gamble.chance} plain /></span>
                       <span>{text.win}{t.colon}{gamble.win.join(", ")}</span>
                       <span className="risk">{text.lose}{t.colon}{gamble.lose.join(", ")}</span>
                     </>
                   )}
-                  {hidden && <span className="veil">{hidden}</span>}
-                  {temper && <span className="temper" data-tone={temper.tone}>{temper.text}</span>}
-                  {refusal && <em>{describeChoiceRefusal(dynasty, refusal)}</em>}
+                  {hidden && <span className="veil"><Rich text={hidden} plain /></span>}
+                  {temper && <span className="temper" data-tone={temper.tone}><Rich text={temper.text} plain /></span>}
+                  {refusal && <em><Rich text={describeChoiceRefusal(dynasty, refusal)} plain /></em>}
                 </button>
               </li>
             );

@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import { useCounselPath } from "@/components/advisor/useCounsel";
 import type { Diagnosis } from "@/core/advisor";
@@ -14,13 +15,13 @@ export function DiagnosisCard({ item, open = false }: { item: Diagnosis; open?: 
   const { title, what, next } = describeDiagnosis(campaign, item);
   return (
     <details className="diagnosis" data-tone={item.tone} open={open}>
-      <summary><Icon name="alert" size={18} /><strong>{title}</strong><span>{what}</span></summary>
+      <summary><Icon name="alert" size={18} /><strong><Rich text={title} plain /></strong><span><Rich text={what} plain /></span></summary>
       <div className="diagnosis-body">
         <section>
           <h5>{text.why}</h5>
           <ul>{item.causes.map((cause, rank) => { const { label, value } = describeCause(cause); return <li key={rank}><span>{label}</span>{value && <b>{value}</b>}</li>; })}</ul>
         </section>
-        <section><h5>{text.next}</h5><p>{next}</p></section>
+        <section><h5>{text.next}</h5><p><Rich text={next} /></p></section>
         <section>
           <h5>{text.cure}</h5>
           <div className="diagnosis-cures">

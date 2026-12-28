@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Order } from "@/components/realm/parts";
 import { Meter } from "@/components/ui/Meter";
 import { TECHNOLOGIES, checkTech, costOfTech, daysToLearn, knows, leastDays, pathTo, statusOfTech, technology } from "@/core/research";
@@ -34,20 +35,20 @@ export function TechDetail({ id, onSelect }: { id: TechId; onSelect: (id: TechId
       <header>
         <TechGlyph tech={tech} size={76} />
         <div>
-          <h3>{name}</h3>
+          <h3><Rich text={name} plain /></h3>
           <p>{text.branches[tech.branch].name}. {text.ages[tech.tier]}. <strong>{text.statuses[status]}</strong></p>
         </div>
       </header>
-      <p>{about}</p>
+      <p><Rich text={about} /></p>
       <div className="tech-columns">
         <section>
           <h4>{text.effects}</h4>
-          <ul className="effects">{describeBoons(tech.boons).map((effect) => <li key={effect}>{effect}</li>)}</ul>
+          <ul className="effects">{describeBoons(tech.boons).map((effect) => <li key={effect}><Rich text={effect} /></li>)}</ul>
         </section>
         {tech.unlocks.length > 0 && (
           <section>
             <h4>{text.unlocks}</h4>
-            <ul className="effects">{tech.unlocks.map(describeUnlock).map((unlock) => <li key={unlock}>{unlock}</li>)}</ul>
+            <ul className="effects">{tech.unlocks.map(describeUnlock).map((unlock) => <li key={unlock}><Rich text={unlock} /></li>)}</ul>
           </section>
         )}
         {(tech.requires.length > 0 || tech.mystery) && (
@@ -74,7 +75,7 @@ export function TechDetail({ id, onSelect }: { id: TechId; onSelect: (id: TechId
       {status !== "done" && (
         <footer>
           <Meter label={text.cost(cost)} value={points} max={cost} display={points > 0 ? text.points(formatNumber(points), formatNumber(cost)) : text.least(leastDays(id))} tone="gold" />
-          <p className="note">{status === "active" ? text.left(daysToLearn(campaign, id)) : text.takes(daysToLearn(campaign, id))}</p>
+          <p className="note"><Rich text={status === "active" ? text.left(daysToLearn(campaign, id)) : text.takes(daysToLearn(campaign, id))} /></p>
           {status !== "active" && (
             <div className="tech-orders">
               {!refusal && <Order label={points > 0 ? text.resume : text.start} refusal={null} onOrder={() => act({ kind: "research", id })} />}

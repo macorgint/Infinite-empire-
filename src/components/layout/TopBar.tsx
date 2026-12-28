@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
@@ -55,7 +56,7 @@ export function TopBar() {
           <button type="button" title={top.populationText} onClick={() => openEconomy("population")}>
             <Icon name="people" size={28} />
             <span className="resource-text">
-              <span className="resource-name">{top.population}</span>
+              <span className="resource-name"><Rich text={top.population} plain /></span>
               <span className="resource-value">{formatNumber(summarizeRealm(world.settlements, campaign).population)}</span>
             </span>
           </button>
@@ -100,17 +101,17 @@ function ResourceItem({ stock, open, onToggle }: ResourceItemProps) {
         <Meter label={`${name}, ${t.resourceBar.stored}`} value={quantity} max={capacity} display={null} />
       </button>
       <div className="tooltip" id={tooltipId} role="tooltip">
-        <strong>{name}</strong>
-        <p>{description}</p>
+        <strong><Rich text={name} plain /></strong>
+        <p><Rich text={description} /></p>
         <dl>
           <dt>{t.resourceBar.stored}</dt>
           <dd>
             {formatAmount(id, quantity)} {t.resourceBar.of} {formatAmount(id, capacity)}
           </dd>
           <dt>{t.resourceBar.income}</dt>
-          <dd>{formatChange(id, income)}</dd>
+          <dd><Rich text={formatChange(id, income)} /></dd>
           <dt>{t.resourceBar.expenses}</dt>
-          <dd>{formatChange(id, -expenses)}</dd>
+          <dd><Rich text={formatChange(id, -expenses)} /></dd>
         </dl>
         {state && (
           <p className="tooltip-state">

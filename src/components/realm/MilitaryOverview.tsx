@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Facts } from "@/components/ui/Facts";
 import { Icon } from "@/components/ui/Icon";
 import {
@@ -79,11 +80,11 @@ export function MilitaryOverview() {
       </section>
       <section>
         <h3>{text.where}</h3>
-        {armies.length === 0 ? <p className="note">{t.realm.military.noArmies}</p> : (
+        {armies.length === 0 ? <p className="note"><Rich text={t.realm.military.noArmies} /></p> : (
           <ul className="ledger">
             {armies.map((army) => (
               <li key={army.id}>
-                <div><strong>{armyName(realm, army)}</strong><span>{landName(realm, army.landId)}. {t.realm.men(formatNumber(menIn(army.troops)))}</span><ArmyStanding army={army} /></div>
+                <div><strong><Rich text={armyName(realm, army)} plain /></strong><span>{landName(realm, army.landId)}. {t.realm.men(formatNumber(menIn(army.troops)))}</span><ArmyStanding army={army} /></div>
                 <button type="button" className="action" onClick={() => showOnMap({ kind: "army", id: army.id })}><Icon name="locate" size={20} />{text.command}</button>
               </li>
             ))}

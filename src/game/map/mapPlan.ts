@@ -16,11 +16,12 @@ import { describeMen, kingdomName } from "@/i18n/describeRealm";
 import { tileAt } from "@/core/world/hex";
 import { powerColor } from "../config/allegiance";
 
-export const MAP_MODES = ["political", "diplomatic", "influence", "trade", "military", "intelligence", "economic", "technology", "terrain", "exploration"] as const;
+export const MAP_MODES = ["political", "provinces", "economic", "military", "trade", "diplomatic", "influence", "intelligence", "technology", "terrain", "exploration"] as const;
 export type MapMode = (typeof MAP_MODES)[number];
 /** Lectures d'un même plan. La première est celle qui s'ouvre. */
 export const MAP_FILTERS = {
   political: ["powers", "claims", "houses"],
+  provinces: ["owners", "integration"],
   diplomatic: ["relations", "blocs", "treaties", "trust", "dynastic"],
   influence: ["leading", "yours", "contested"],
   intelligence: ["coverage", "operations"],
@@ -32,6 +33,16 @@ export const MAP_FILTERS = {
   exploration: ["knowledge"],
 } as const satisfies Readonly<Record<MapMode, readonly string[]>>;
 export type MapFilter = { [Mode in MapMode]: (typeof MAP_FILTERS)[Mode][number] }[MapMode];
+
+/** Sortes de noms posés sur la carte, en plus de ceux des villes que chaque plan garde. */
+export type NameKind = "kingdoms" | "provinces" | "regions" | "landmarks";
+const RULERS: ReadonlySet<NameKind> = new Set(["kingdoms"]);
+const GROUND: ReadonlySet<NameKind> = new Set(["kingdoms", "provinces"]);
+const WILDS: ReadonlySet<NameKind> = new Set(["regions", "provinces", "landmarks"]);
+/** Le plan politique ne nomme que les royaumes et les villes ; les provinces ont leur propre plan. */
+export const MAP_NAMES: Readonly<Record<MapMode, ReadonlySet<NameKind>>> = {
+  political: RULERS, diplomatic: RULERS, influence: RULERS, trade: RULERS, intelligence: RULERS, technology: RULERS, provinces: GROUND, economic: GROUND, military: GROUND, terrain: WILDS, exploration: WILDS,
+};
 
 /** Lectures du plan économique : les trois premières par case, le développement par province. */
 export const ECONOMIC_LENSES = ["production", "fertility", "water", "development"] as const satisfies readonly (TileLens | "development")[];
@@ -78,6 +89,7 @@ const SCIENCE_STEPS = [5, 11, 19, 30];
 const ARMS_STEPS = [2, 4, 7, 12];
 const INFLUENCE_STEPS = [5, 15, 30, 50];
 const COVERAGE_STEPS = [1, 15, 35, 60];
+const INTEGRATION_STEPS = [20, 45, 70, 95];
 const TRUST_STEPS = [25, 42, 58, 75];
 const stepOf = (steps: readonly number[], value: number) => steps.filter((step) => value >= step).length;
 const TONE_OF: Readonly<Partial<Record<TreatyKind, TreatyTone>>> = { alliance: "alliance", defensivePact: "alliance", vassalage: "vassalage", nonAggression: "nonAggression", marriage: "nonAggression", militaryAccess: "nonAggression", passage: "nonAggression", trade: "trade", science: "science", truce: "truce" };
@@ -221,6 +233,10 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
         const isMine = ownerId === playerId;
         return { color: CLAIM_COLORS[isMine ? "against" : land.claims.includes(playerId) ? "yours" : "others"], alpha: 0.5 };
       }
+      case "provinces":
+        if (filter === "integration") return ownerId === null ? null : { color: SCALE_COLORS.trust[stepOf(INTEGRATION_STEPS, land.integration)]!, alpha: 0.58 };
+        // Deux provinces voisines d'un même royaume se distinguent par leur trait ; la teinte dit à qui elles sont.
+        return { color: colorOf(ownerId), alpha: ownerId === null ? 0.16 : 0.4 };
       case "terrain":
         return null;
       case "trade":
@@ -275,7 +291,8 @@ export function createMapPlan(campaign: Campaign, index: WorldIndex, mode: MapMo
 
   const slots = new Map<ProvinceId, number>();
   const armies = allArmies(realm)
-    .filter((army) => isSeen(campaign, army))
+    // Le plan politique ne garde que ce qui touche le joueur : ses armées et celles de ses ennemis.
+    .filter((army) => isSeen(campaign, army) && (mode !== "political" || army.kingdomId === playerId || areAtWar(realm, playerId, army.kingdomId)))
     // Celles du joueur passent devant.
     .toSorted((a, b) => Number(b.kingdomId === playerId) - Number(a.kingdomId === playerId))
     .map((army): ArmyPlan => {

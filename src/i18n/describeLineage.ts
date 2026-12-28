@@ -58,7 +58,8 @@ export function tellLineageNews(kind: "newAge" | "ageReaction" | "throneConteste
 /** Une note du registre sur les lignées. */
 export function tellLineageNote(params: Readonly<Record<string, string | number>>): string {
   const { notes, goals, terms, openings, unionKinds, unionEnds } = lineageTexts;
-  const event = params.event as keyof typeof notes;
+  // Un lien porte sa sorte à part : chacune a sa phrase.
+  const event = (params.event === "tie" ? `tie${params.kind === "rival" ? "Rival" : params.kind === "ally" ? "Ally" : "Friend"}` : params.event) as keyof typeof notes;
   const more: Record<string, string> = {};
   if (event === "goalMet" || event === "goalLost") more.goal = inText(goals[params.goal as GoalId].name);
   if (event === "goalLost") more.next = inText(goals[params.next as GoalId].name);

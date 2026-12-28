@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import { useDynasty } from "@/components/dynasty/useDynasty";
 import { categoryOf } from "@/core/annals";
@@ -24,8 +25,8 @@ export function EntryItem({ entry }: { entry: ChronicleEntry }) {
       <span className="seal"><Icon name={ANNAL_ICONS[category]} size={20} /></span>
       <div>
         <p className="chronicle-date">{describeSeason(entry.week)}. <span>{text.categories[category]}</span></p>
-        <h3>{title}</h3>
-        {story && <p>{story}</p>}
+        <h3><Rich text={title} plain /></h3>
+        {story && <p><Rich text={story} /></p>}
         {(people.length > 0 || kingdoms.length > 0 || land) && (
           <p className="chronicle-people">
             {people.map((person) => <button key={person.id} type="button" className="text-button" onClick={() => openPerson(person.id)}>{nameOf(dynasty, person)}</button>)}

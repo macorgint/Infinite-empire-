@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Pick, Why } from "@/components/realm/parts";
 import { Facts } from "@/components/ui/Facts";
 import { riskLevel } from "@/core/exploration";
@@ -13,7 +14,7 @@ import { amountOf } from "./common";
 
 const text = t.living.trade;
 
-export const LoadText = ({ load }: { load: Load | null }) => (load ? <GoodTag id={load.good}><b>{amountOf(load.good, load.quantity)}</b></GoodTag> : <>{text.routes.empty}</>);
+export const LoadText = ({ load }: { load: Load | null }) => (load ? <GoodTag id={load.good}><b><Rich text={amountOf(load.good, load.quantity)} plain /></b></GoodTag> : <>{text.routes.empty}</>);
 export const RiskBadge = ({ risk }: { risk: number }) => <span className="risk-badge" data-risk={riskLevel(risk)}>{t.living.exploration.risks[riskLevel(risk)]} ({risk}%)</span>;
 
 /** Pas de réglage d'une quantité : une vingtaine de crans au plus. */
@@ -25,7 +26,7 @@ export function LoadPicker({ label, good, quantity, most, options, onGood, onQua
       <Pick label={label} value={good ?? ""} options={[["", text.plan.none], ...options]} onPick={(id) => onGood(id === "" ? null : (id as GoodId))} />
       {good && most > 0 && (
         <label className="pick">
-          <span>{text.plan.quantity}{t.colon}<b>{amountOf(good, quantity)}</b></span>
+          <span>{text.plan.quantity}{t.colon}<b><Rich text={amountOf(good, quantity)} plain /></b></span>
           <input type="range" min={stepOf(most)} max={most} step={stepOf(most)} value={quantity} aria-label={`${text.plan.quantity}, ${goodName(good)}`} onChange={(event) => onQuantity(Number(event.target.value))} />
         </label>
       )}
@@ -50,10 +51,10 @@ export function RouteEstimate({ plan, order }: { plan: RoutePlan; order: RouteOr
         {lines.filter(([, amount]) => amount !== 0).map(([label, amount]) => <div key={label}><dt>{label}</dt><dd data-trend={amount < 0 ? "down" : "up"}>{formatSigned(amount)}</dd></div>)}
         <div className="lines-total"><dt>{words.profit}</dt><dd data-trend={plan.profit < 0 ? "down" : "up"}>{formatSigned(plan.profit)}</dd></div>
       </dl>
-      <p className="effect">{words.weekly(formatSigned(plan.weekly))}</p>
+      <p className="effect"><Rich text={words.weekly(formatSigned(plan.weekly))} /></p>
       {good && <Why label={`${words.whyPrice}${t.colon}${goodName(good)}`} unit={t.percent} items={priceAt(campaign, order.siteId, good, "sell", { road: plan.risk }).factors.map(({ id, points }) => ({ id, label: text.factors[id], points }))} />}
       <Why label={words.whyRisk} items={plan.riskParts.map(({ id, points }) => ({ id, label: text.risks[id], points }))} />
-      <p className="note">{words.riskHelp}</p>
+      <p className="note"><Rich text={words.riskHelp} /></p>
     </>
   );
 }

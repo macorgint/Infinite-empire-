@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import { WORKS, memsesId, schoolsFor } from "@/core/cities";
 import type { CityId, PeopleId, StaffShortage } from "@/core/types";
@@ -19,7 +20,7 @@ export function MissingPeople({ cityId, missing, onPick }: { cityId: CityId; mis
   const pick = (type: OptionType) => (onPick ? onPick(type) : openCity(cityId, "build", type));
   return (
     <div className="missing-people" role="note">
-      <p><Icon name="alert" size={18} /><strong>{describeShortage(missing)}</strong></p>
+      <p><Icon name="alert" size={18} /><strong><Rich text={describeShortage(missing)} plain /></strong></p>
       <h5>{text.howTo}</h5>
       <ul>
         {groups.map((id) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { LandContext } from "@/components/panels/LandContext";
 import { PanelHeading } from "@/components/panels/PanelHeading";
 import { KingdomLink, Reasons } from "@/components/realm/parts";
@@ -55,7 +56,7 @@ export function CityPanel({ city }: { city: City }) {
     <>
       <PanelHeading title={city.name} subtitle={isOwn ? text.stages[report.stage].name : owner ? words.foreign(kingdomName(campaign.realm, owner)) : words.eyebrow} />
       <CityArt look={lookOf(campaign, city)} />
-      <p className="lead">{isRising ? words.rising(city.ready - campaign.day) : text.stages[report.stage].text}</p>
+      <p className="lead"><Rich text={isRising ? words.rising(city.ready - campaign.day) : text.stages[report.stage].text} /></p>
       {isRising && <Meter label={words.rising(city.ready - campaign.day)} value={campaign.day - city.founded} max={Math.max(1, city.ready - city.founded)} display={null} tone="gold" />}
       <Facts
         items={[
@@ -69,13 +70,13 @@ export function CityPanel({ city }: { city: City }) {
         <>
           <section className="panel-section"><CityVitals city={city} /></section>
           <button type="button" className="action" onClick={() => openCity(city.id)}><Icon name="capital" size={20} />{words.open}</button>
-          <details className="disclosure"><summary>{words.whyMood}</summary><Reasons items={moodFactors(campaign, city, report).map(({ id, points }) => ({ id, label: text.moods[id] ?? id, points }))} /><p className="note">{text.effects.attraction(`${Math.round(attractionOf(campaign, city, report) * 100)}${t.percent}`)}</p></details>
+          <details className="disclosure"><summary>{words.whyMood}</summary><Reasons items={moodFactors(campaign, city, report).map(({ id, points }) => ({ id, label: text.moods[id] ?? id, points }))} /><p className="note"><Rich text={text.effects.attraction(`${Math.round(attractionOf(campaign, city, report) * 100)}${t.percent}`)} /></p></details>
         </>
       )}
       {works.length > 0 && (
         <section className="panel-section">
-          <h3>{isOwn ? words.built : t.info.development}</h3>
-          <ul className="work-list">{works.slice(0, isOwn ? 40 : 8).map(({ id, type, level, tile }) => <li key={id}><WorkSign category={workDefinition(type).category} size={18} />{tile !== null ? <button type="button" className="text-button" onClick={() => select({ kind: "work", id })}>{text.works[type].name}</button> : <span>{text.works[type].name}</span>}<small>{words.level(level)}</small></li>)}</ul>
+          <h3><Rich text={isOwn ? words.built : t.info.development} plain /></h3>
+          <ul className="work-list">{works.slice(0, isOwn ? 40 : 8).map(({ id, type, level, tile }) => <li key={id}><WorkSign category={workDefinition(type).category} size={18} />{tile !== null ? <button type="button" className="text-button" onClick={() => select({ kind: "work", id })}>{text.works[type].name}</button> : <span>{text.works[type].name}</span>}<small><Rich text={words.level(level)} plain /></small></li>)}</ul>
         </section>
       )}
       <LandContext landId={city.landId} />

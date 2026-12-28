@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
 import { PersonButton } from "@/components/dynasty/PersonButton";
@@ -27,19 +28,19 @@ export function ExpeditionsSection() {
   return (
     <div className="stack">
       <section className="tablet-inset">
-        <div className="inset-title"><h3>{text.active}</h3><span className="note">{text.slots(active.length, maxExpeditions(campaign))}</span></div>
-        {active.length === 0 && <p className="note">{text.noneActive}</p>}
+        <div className="inset-title"><h3>{text.active}</h3><span className="note"><Rich text={text.slots(active.length, maxExpeditions(campaign))} plain /></span></div>
+        {active.length === 0 && <p className="note"><Rich text={text.noneActive} /></p>}
         <ul className="voyages">{active.map((expedition) => <li key={expedition.id}><Voyage expedition={expedition} /></li>)}</ul>
       </section>
       <Preparation />
       <section className="tablet-inset">
         <h3>{text.past}</h3>
-        {past.length === 0 && <p className="note">{text.noPast}</p>}
+        {past.length === 0 && <p className="note"><Rich text={text.noPast} /></p>}
         <ul className="voyages">
           {past.map((expedition) => (
             <li key={expedition.id} className="voyage">
               <strong>{campaign.dynasty.characters[expedition.leaderId]?.name ?? text.expedition}. {text.goals[expedition.goal].name}</strong>
-              <p>{text.summary(expedition.charted, expedition.found.length, expedition.prestige, expedition.insight)}</p>
+              <p><Rich text={text.summary(expedition.charted, expedition.found.length, expedition.prestige, expedition.insight)} /></p>
               <Report expedition={expedition} />
             </li>
           ))}
@@ -95,7 +96,7 @@ function Report({ expedition }: { expedition: Expedition }) {
   return (
     <details className="disclosure">
       <summary>{text.journal}</summary>
-      <ol className="voyage-log">{expedition.reports.toReversed().map((report, rank) => <li key={rank}><b>{t.living.journal.day(report.day + 1)}</b> {tell(report)}</li>)}</ol>
+      <ol className="voyage-log">{expedition.reports.toReversed().map((report, rank) => <li key={rank}><b><Rich text={t.living.journal.day(report.day + 1)} plain /></b> {tell(report)}</li>)}</ol>
     </details>
   );
 }
@@ -139,32 +140,32 @@ function Preparation() {
       <h3>{text.prepare}</h3>
       <div className="stack">
         <Choices label={text.goal} options={GOALS.map((id) => ({ id, ...text.goals[id] }))} current={goal} onChoose={(id) => { setGoal(id); setTile(null); }} />
-        {people.length === 0 && <p className="warning">{text.noLeader}</p>}
-        {!target && <p className="note">{text.noTarget[goal]}</p>}
+        {people.length === 0 && <p className="warning"><Rich text={text.noLeader} /></p>}
+        {!target && <p className="note"><Rich text={text.noTarget[goal]} /></p>}
         {leader && skills && target && (
           <div className="split">
             <div className="stack">
               <Pick label={text.destination} value={String(target.tile)} options={targets.map((option) => [String(option.tile), nameTarget(option)] as const)} onPick={(id) => { setTile(Number(id)); if (Number(id) !== expeditionTile && expeditionTile !== null) forgetTile(null); }} />
               <Pick label={text.leader} value={leader.id} options={people.map(({ id, name }) => [id, `${name}, ${fitness(wantedRole)(id)}/10`] as const)} onPick={setLeader} />
               <Pick label={text.role} value={role} options={EXPLORER_ROLES.map((id) => [id, `${text.roles[id].name}, ${fitnessFor(skills, id)}/10`] as const)} onPick={(id) => setRole(id as ExplorerRole)} />
-              <p className="note">{text.roles[role].text}</p>
+              <p className="note"><Rich text={text.roles[role].text} /></p>
               <Pick label={text.escort} value={escort} options={ESCORT_IDS.map((id) => [id, text.escorts[id]] as const)} onPick={(id) => setEscort(id as EscortId)} />
               <Pick label={text.supply} value={supplies} options={SUPPLY_IDS.map((id) => [id, text.supplies[id]] as const)} onPick={(id) => setSupplies(id as SupplyId)} />
-              {supplies === "equipped" && <p className="note">{text.kitNote(FIELD_KIT, formatTenth(campaign.trade.goods.equipment ?? 0))}</p>}
+              {supplies === "equipped" && <p className="note"><Rich text={text.kitNote(FIELD_KIT, formatTenth(campaign.trade.goods.equipment ?? 0))} /></p>}
             </div>
             <div className="stack">
               <PersonButton person={leader}><small>{text.roles[role].name}</small></PersonButton>
-              <dl className="skills">{(Object.keys(skills) as (keyof typeof skills)[]).map((id) => <div key={id}><dt>{text.skills[id]}</dt><dd>{skills[id]}</dd></div>)}</dl>
+              <dl className="skills">{(Object.keys(skills) as (keyof typeof skills)[]).map((id) => <div key={id}><dt>{text.skills[id]}</dt><dd><Rich text={skills[id]} /></dd></div>)}</dl>
               {plan && (
                 <>
                   <h4>{text.estimate}</h4>
                   <Facts items={[
-                    { label: text.duration, value: <>{text.days(plan.outbound + plan.work + plan.back)}<small>{text.durationParts(plan.outbound, plan.work, plan.back)}</small></> },
+                    { label: text.duration, value: <>{text.days(plan.outbound + plan.work + plan.back)}<small><Rich text={text.durationParts(plan.outbound, plan.work, plan.back)} plain /></small></> },
                     { label: text.risk, value: <span className="risk-badge" data-risk={riskLevel(plan.risk)}>{text.risks[riskLevel(plan.risk)]} ({plan.risk})</span> },
                     { label: text.rewards, value: text.rewardsFor[goal] },
                   ]} />
-                  {plan.unknown > 0 && <p className="note">{text.unknownShare(Math.round(plan.unknown * 100))}</p>}
-                  <p className="note">{text.riskHelp}</p>
+                  {plan.unknown > 0 && <p className="note"><Rich text={text.unknownShare(Math.round(plan.unknown * 100))} /></p>}
+                  <p className="note"><Rich text={text.riskHelp} /></p>
                   <Price cost={plan.cost} />
                 </>
               )}

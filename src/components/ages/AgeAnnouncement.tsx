@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Dialog } from "@/components/dynasty/Dialog";
 import { ageDefinition, currentAge } from "@/core/ages";
@@ -27,19 +28,19 @@ export function AgeAnnouncement() {
     <Dialog className="age-dialog" labelledBy="age-title" onClose={close}>
       <div className="event-body">
         <AgeEmblem age={id} size={120} />
-        <p className="age-kicker">{text.announced}</p>
+        <p className="age-kicker"><Rich text={text.announced} /></p>
         <h2 id="age-title">{text.ages[id].name}</h2>
-        <p className="age-motto">{text.ages[id].motto}</p>
-        <p>{text.ages[id].text}</p>
+        <p className="age-motto"><Rich text={text.ages[id].motto} /></p>
+        <p><Rich text={text.ages[id].text} /></p>
         {path && <p><b>{text.paths[path].name}.</b> {text.paths[path].text}</p>}
         <dl className="age-traits">
-          {institution && <div><dt>{text.institution}</dt><dd>{text.institutions[institution].name}</dd></div>}
-          <div><dt>{text.gives}</dt><dd>{describeBoons(boons).join(", ")}</dd></div>
-          <div><dt>{text.works}</dt><dd>{works.map((work) => cityTexts.works[work].name).join(", ")}</dd></div>
+          {institution && <div><dt>{text.institution}</dt><dd><Rich text={text.institutions[institution].name} /></dd></div>}
+          <div><dt>{text.gives}</dt><dd><Rich text={describeBoons(boons).join(", ")} /></dd></div>
+          <div><dt>{text.works}</dt><dd><Rich text={works.map((work) => cityTexts.works[work].name).join(", ")} /></dd></div>
           <div><dt>{text.techs}</dt><dd><NewTechs age={id} /></dd></div>
-          {monument && <div><dt>{text.historic}</dt><dd>{text.monumentEntry(nameOfWork(monument.type), monument.place)}</dd></div>}
-          <div><dt>{text.traits.opportunity}</dt><dd>{text.ages[id].opportunity}</dd></div>
-          <div><dt>{text.traits.challenge}</dt><dd>{text.ages[id].challenge}</dd></div>
+          {monument && <div><dt>{text.historic}</dt><dd><Rich text={text.monumentEntry(nameOfWork(monument.type), monument.place)} /></dd></div>}
+          <div><dt>{text.traits.opportunity}</dt><dd><Rich text={text.ages[id].opportunity} /></dd></div>
+          <div><dt>{text.traits.challenge}</dt><dd><Rich text={text.ages[id].challenge} /></dd></div>
         </dl>
         <button type="button" className="action centered" onClick={close}>{text.dismiss}</button>
       </div>

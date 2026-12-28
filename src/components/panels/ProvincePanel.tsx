@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Development } from "@/components/ui/Development";
 import { ManagementNotice } from "@/components/province/ManagementNotice";
 import { ProvinceRatings } from "@/components/province/ProvinceRatings";
@@ -52,19 +53,19 @@ export function ProvincePanel({ province }: { province: Province }) {
       <LandState landId={province.id} />
       <details className="disclosure">
         <summary>{stageTexts.land.more}</summary>
-        {region && <p className="lead">{describeProvince(province, region)}</p>}
+        {region && <p className="lead"><Rich text={describeProvince(province, region)} /></p>}
         <Facts items={[{ label: t.atlas.size, value: t.atlas.tileCount(province.area) }, { label: t.info.climate, value: t.info.degrees(province.temperature) }]} />
         <ProvinceRatings province={province} />
       </details>
 
       <section className="panel-section">
         <h3>{t.info.settlements}</h3>
-        {settlements.length === 0 && <p className="note">{t.info.noSettlement}</p>}
+        {settlements.length === 0 && <p className="note"><Rich text={t.info.noSettlement} /></p>}
         <ul className="link-list">
           {settlements.map(({ id, name, type }) => (
             <li key={id}>
               <button type="button" onClick={() => select({ kind: "settlement", id })}>
-                <strong>{name}</strong>
+                <strong><Rich text={name} plain /></strong>
                 <span>{t.settlementTypes[type].name}</span>
               </button>
             </li>
@@ -79,7 +80,7 @@ export function ProvincePanel({ province }: { province: Province }) {
             {landmarks.map((landmark) => (
               <li key={landmark.id}>
                 <button type="button" onClick={() => select({ kind: "landmark", id: landmark.id })}>
-                  <strong>{landmarkName(landmark)}</strong>
+                  <strong><Rich text={landmarkName(landmark)} plain /></strong>
                   <span>{t.landmarks[landmark.kind].type}</span>
                 </button>
               </li>

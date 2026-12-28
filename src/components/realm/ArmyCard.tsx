@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
 import { PersonButton } from "@/components/dynasty/PersonButton";
@@ -62,7 +63,7 @@ export function ArmyCard({ army, isAlone = false }: { army: Army; isAlone?: bool
     <article className="army">
       <header className="host-title">
         <div>
-          {!isAlone && <h4>{armyName(realm, army)}</h4>}
+          {!isAlone && <h4><Rich text={armyName(realm, army)} plain /></h4>}
           <p>{landName(realm, landId)}. {state}</p>
         </div>
         <strong className="army-men">{t.realm.men(formatNumber(men))}</strong>
@@ -86,7 +87,7 @@ export function ArmyCard({ army, isAlone = false }: { army: Army; isAlone?: bool
           <PersonButton person={commander}><span>{text.commander}. {t.dynasty.attributes.military.name} {commander.attributes.military}</span></PersonButton>
           <button type="button" className="text-button" onClick={() => order({ kind: "commander", armyId: id, id: null })}>{text.dismiss}</button>
         </div>
-      ) : <p className="note">{text.noCommander}</p>}
+      ) : <p className="note"><Rich text={text.noCommander} /></p>}
       <div className="army-orders">
         <button type="button" className="action" aria-expanded={isAlone ? undefined : open === "march"} onClick={() => (isAlone ? march(id) : toggle("march"))}><Icon name="forward" size={20} />{text.march}</button>
         {route.length > 0 && <button type="button" className="action" onClick={() => order({ kind: "halt", armyId: id })}>{text.halt}</button>}
@@ -102,7 +103,7 @@ export function ArmyCard({ army, isAlone = false }: { army: Army; isAlone?: bool
       )}
       <details className="disclosure">
         <summary>{words.approach}{t.colon}{grandTexts.army.approaches[army.approach].name}</summary>
-        <p className="note">{words.approachHelp}</p>
+        <p className="note"><Rich text={words.approachHelp} /></p>
         <Choices label={words.approach} options={APPROACHES_OF_BATTLE.map((approach) => ({ id: approach, ...grandTexts.army.approaches[approach] }))} current={army.approach} onChoose={(approach) => order({ kind: "battleApproach", armyId: id, approach })} />
       </details>
       <Reorganise army={army} />
@@ -124,7 +125,7 @@ function Reorganise({ army }: { army: Army }) {
         <button type="submit" className="action">{words.save}</button>
       </form>
       <h5>{words.dismissUnits}</h5>
-      <p className="note">{words.dismissHelp}</p>
+      <p className="note"><Rich text={words.dismissHelp} /></p>
       <div className="army-orders">
         {unitsOf(army.troops).map(([unit, men]) => {
           const part = Math.min(COMPANY, men);

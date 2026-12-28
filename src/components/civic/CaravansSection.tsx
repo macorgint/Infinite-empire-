@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Order, Pick, Price } from "@/components/realm/parts";
 import { LoadText } from "@/components/trade/routeParts";
@@ -42,11 +43,11 @@ export function CaravansSection() {
   const order = { kind: "commissionCaravan", transport, depotId } as const;
   return (
     <div className="stack">
-      <p>{text.intro}</p>
+      <p><Rich text={text.intro} /></p>
       <dl className="tallies">{tallies.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      {fleet.length === 0 ? <p className="note">{text.none}</p> : <ul className="fleet">{fleet.map((view) => <li key={view.caravan.id}><CaravanRow view={view} /></li>)}</ul>}
+      {fleet.length === 0 ? <p className="note"><Rich text={text.none} /></p> : <ul className="fleet">{fleet.map((view) => <li key={view.caravan.id}><CaravanRow view={view} /></li>)}</ul>}
       <section className="tablet-inset">
-        <div className="inset-title"><h3>{text.commission}</h3><span className="note">{text.room(fleet.length, fleetRoom(campaign))}</span></div>
+        <div className="inset-title"><h3>{text.commission}</h3><span className="note"><Rich text={text.room(fleet.length, fleetRoom(campaign))} plain /></span></div>
         <div className="carrier">
           <Pick label={t.living.trade.plan.transport} value={transport} options={TRANSPORT_IDS.map((id) => [id, text.convoys[id].name] as const)} onPick={(id) => setTransport(id as TransportId)} />
           <Pick label={text.depot} value={depotId} options={depots} onPick={setDepot} />
@@ -56,10 +57,10 @@ export function CaravansSection() {
         <Order label={text.commission} refusal={refusal(order)} onOrder={() => act(order)} />
       </section>
       <section>
-        <h3>{roads.list}</h3>
-        {network.length === 0 ? <p className="note">{roads.none}</p> : (
+        <h3><Rich text={roads.list} plain /></h3>
+        {network.length === 0 ? <p className="note"><Rich text={roads.none} /></p> : (
           <ul className="ledger">
-            {network.map((road) => { const state = roadState(campaign, road); return <li key={road.id}><div><strong>{roadTitle(campaign, road)}</strong><span>{roads.kinds[roadKind(road)].name}. {roads.tiles(road.tiles.length)}. {roads.condition} {Math.round(road.condition)}{t.percent}.</span></div><span className="road-badge" data-state={state}>{roads.states[state].name}</span><button type="button" className="action" onClick={() => showOnMap({ kind: "road", id: road.id })}><Icon name="locate" size={20} />{roads.show}</button></li>; })}
+            {network.map((road) => { const state = roadState(campaign, road); return <li key={road.id}><div><strong><Rich text={roadTitle(campaign, road)} plain /></strong><span>{roads.kinds[roadKind(road)].name}. {roads.tiles(road.tiles.length)}. {roads.condition} {Math.round(road.condition)}{t.percent}.</span></div><span className="road-badge" data-state={state}><Rich text={roads.states[state].name} plain /></span><button type="button" className="action" onClick={() => showOnMap({ kind: "road", id: road.id })}><Icon name="locate" size={20} />{roads.show}</button></li>; })}
           </ul>
         )}
       </section>
@@ -75,13 +76,13 @@ function CaravanRow({ view }: { view: CaravanView }) {
   return (
     <article className="caravan-row">
       <CaravanArt transport={caravan.transport} />
-      <div className="caravan-name"><strong>{text.name(caravan.ordinal)}</strong><span>{text.convoys[caravan.transport].name}</span><span className="caravan-status" data-status={status}><i />{text.statuses[status]}</span></div>
+      <div className="caravan-name"><strong><Rich text={text.name(caravan.ordinal)} plain /></strong><span>{text.convoys[caravan.transport].name}</span><span className="caravan-status" data-status={status}><i />{text.statuses[status]}</span></div>
       <dl className="caravan-facts">
-        <div><dt>{text.assignment}</dt><dd>{route ? routeName(campaign, route) : text.unassigned}</dd></div>
+        <div><dt>{text.assignment}</dt><dd><Rich text={route ? routeName(campaign, route) : text.unassigned} /></dd></div>
         <div><dt>{text.cargo}</dt><dd>{cargo ? <LoadText load={cargo} /> : text.empty}</dd></div>
-        <div><dt>{text.capacity}</dt><dd>{formatNumber(capacity)}</dd></div>
-        <div><dt>{isMoving ? text.arrival : text.depot}</dt><dd>{isMoving ? `${to} ${text.inDays(arrives)}` : campaign.atlas.sites[caravan.depotId]!.name}</dd></div>
-        {back !== null && <div><dt>{text.returning}</dt><dd>{text.inDays(back)}</dd></div>}
+        <div><dt>{text.capacity}</dt><dd><Rich text={formatNumber(capacity)} /></dd></div>
+        <div><dt>{isMoving ? text.arrival : text.depot}</dt><dd><Rich text={isMoving ? `${to} ${text.inDays(arrives)}` : campaign.atlas.sites[caravan.depotId]!.name} /></dd></div>
+        {back !== null && <div><dt>{text.returning}</dt><dd><Rich text={text.inDays(back)} /></dd></div>}
       </dl>
       <Meter label={text.condition} value={Math.round(caravan.condition)} max={100} tone={caravan.condition < 40 ? "carnelian" : "gold"} />
       <div className="army-orders">

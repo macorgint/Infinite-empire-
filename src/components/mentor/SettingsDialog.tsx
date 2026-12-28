@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Dialog } from "@/components/dynasty/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { LESSON_IDS } from "@/core/mentor/state";
@@ -21,7 +22,7 @@ function Switch({ label, note, value, onChange }: { label: string; note: string;
   return (
     <label className="switch">
       <input type="checkbox" role="switch" checked={value} onChange={(event) => onChange(event.target.checked)} />
-      <span><strong>{label}</strong><small>{note}</small></span>
+      <span><strong>{label}</strong><small><Rich text={note} plain /></small></span>
     </label>
   );
 }
@@ -53,21 +54,21 @@ function Panel() {
         <section>
           <h3>{text.sections.language}</h3>
           <LanguageChoice label={text.language} />
-          <p className="note">{text.languageNote}</p>
+          <p className="note"><Rich text={text.languageNote} /></p>
         </section>
         <section>
           <h3>{text.sections.graphics}</h3>
           <div className="choice-row" role="group" aria-label={text.quality}>
             {QUALITIES.map((id) => <button key={id} type="button" aria-pressed={quality === id} onClick={() => changeSettings({ quality: id })}>{text.qualities[id].name}</button>)}
           </div>
-          <p className="note">{text.qualities[quality].text}</p>
+          <p className="note"><Rich text={text.qualities[quality].text} /></p>
           <Switch label={text.motion} note={text.motionNote} value={motion} onChange={(value) => changeSettings({ motion: value })} />
-          <p className="note">{text.sound}</p>
+          <p className="note"><Rich text={text.sound} /></p>
         </section>
         <section>
           <h3>{text.sections.gameplay}</h3>
           <p><strong>{difficultyTexts.current}{t.colon}{nameOf(difficulty.id)}</strong> {difficultyTexts.levels[difficulty.id].text}</p>
-          {last && <p className="note">{difficultyTexts.since(datedDay(last.day), nameOf(last.from))}</p>}
+          {last && <p className="note"><Rich text={difficultyTexts.since(datedDay(last.day), nameOf(last.from))} /></p>}
           <div className="choice-row"><button type="button" aria-haspopup="dialog" onClick={() => setChanging(true)}>{difficultyTexts.change}</button></div>
           <Switch label={text.aims} note={text.aimsNote} value={aims} onChange={(value) => changeSettings({ aims: value })} />
         </section>

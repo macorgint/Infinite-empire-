@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useEffect, useRef } from "react";
 import { EventScene } from "@/components/economy/EventScene";
 import { Icon } from "@/components/ui/Icon";
@@ -50,20 +51,20 @@ function EventCard({ event, week }: { event: EconomicEventId; week: number }) {
           <span className="seal">
             <Icon name={category} size={22} />
           </span>
-          <h2 id="event-title" data-tone={tone}>{title}</h2>
+          <h2 id="event-title" data-tone={tone}><Rich text={title} plain /></h2>
         </header>
-        <p>{text}</p>
+        <p><Rich text={text} /></p>
         <ul className="event-choices" aria-label={t.economy.event.choices}>
           {choices.map((choice) => {
             const missing = missingFor(campaign.stocks, choice.cost ?? {});
             return (
               <li key={choice.id}>
                 <button type="button" aria-disabled={missing !== null} onClick={() => answer(event, choice.id)}>
-                  <strong>{names[choice.id]}</strong>
+                  <strong><Rich text={names[choice.id]} plain /></strong>
                   {describeChoice(choice).map((line) => (
-                    <span key={line}>{line}</span>
+                    <span key={line}><Rich text={line} plain /></span>
                   ))}
-                  {missing && <em>{t.economy.event.unaffordable(describeAmounts(missing))}</em>}
+                  {missing && <em><Rich text={t.economy.event.unaffordable(describeAmounts(missing))} plain /></em>}
                 </button>
               </li>
             );

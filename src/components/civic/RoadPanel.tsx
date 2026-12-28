@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
 import { PanelHeading } from "@/components/panels/PanelHeading";
 import { KingdomLink, KingdomLinks, Order, Price } from "@/components/realm/parts";
@@ -38,7 +39,7 @@ export function RoadPanel({ road }: { road: Road }) {
     <>
       <PanelHeading title={roadTitle(campaign, road)} subtitle={text.kinds[kind].name} />
       <p className="road-state" data-state={state}><i /><strong>{text.states[state].name}</strong><span>{text.states[state].text}</span></p>
-      <p className="note">{text.kinds[kind].text}</p>
+      <p className="note"><Rich text={text.kinds[kind].text} /></p>
       {state === "building" ? <Meter label={text.ready(ready - campaign.day)} value={campaign.day - built} max={Math.max(1, ready - built)} display={null} tone="gold" /> : <Meter label={text.condition} value={Math.round(condition)} max={100} tone={condition < 40 ? "carnelian" : "gold"} />}
       <Facts
         items={[
@@ -50,10 +51,10 @@ export function RoadPanel({ road }: { road: Road }) {
       />
       <section className="panel-section">
         <h3>{text.routes}</h3>
-        {isOwn && routes.length === 0 && <p className="note">{text.noRoutes}</p>}
-        {!isOwn && <p className="note">{text.foreign}</p>}
+        {isOwn && routes.length === 0 && <p className="note"><Rich text={text.noRoutes} /></p>}
+        {!isOwn && <p className="note"><Rich text={text.foreign} /></p>}
         <ul className="link-list">
-          {routes.map((route) => <li key={route.id}><button type="button" onClick={() => select({ kind: "route", id: route.id })}><strong>{routeName(campaign, route)}</strong></button></li>)}
+          {routes.map((route) => <li key={route.id}><button type="button" onClick={() => select({ kind: "route", id: route.id })}><strong><Rich text={routeName(campaign, route)} plain /></strong></button></li>)}
           {lane && <li><button type="button" onClick={() => select({ kind: "lane", id: lane.id })}><strong>{t.living.cities.fleet.route}</strong></button></li>}
         </ul>
         {isOwn && routes.length === 0 && ends[0] && ends[1] && <button type="button" className="action" onClick={() => draftRoute({ originId: ends[0]!, siteId: ends[1]!, picking: null })}><Icon name="trade" size={20} />{t.living.cities.fleet.route}</button>}
@@ -66,7 +67,7 @@ export function RoadPanel({ road }: { road: Road }) {
             <ul className="upgrade-list">
               {ROAD_UPGRADE_IDS.map((upgrade) => (
                 <li key={upgrade} data-built={upgrades.includes(upgrade)}>
-                  <strong>{text.upgrades[upgrade].name}</strong><span>{text.upgrades[upgrade].text}</span>{gainsOf(upgrade) && <small>{gainsOf(upgrade)}</small>}
+                  <strong>{text.upgrades[upgrade].name}</strong><span>{text.upgrades[upgrade].text}</span>{gainsOf(upgrade) && <small><Rich text={gainsOf(upgrade)} plain /></small>}
                   {upgrades.includes(upgrade) ? <em><Icon name="check" size={16} />{text.built}</em> : <><Price cost={roadUpgradeCost(road, upgrade)} /><Order label={text.upgrade} fullLabel={`${text.upgrade}${t.colon}${text.upgrades[upgrade].name}`} refusal={refusal({ kind: "upgradeRoad", id, upgrade })} onOrder={() => act({ kind: "upgradeRoad", id, upgrade })} /></>}
                 </li>
               ))}

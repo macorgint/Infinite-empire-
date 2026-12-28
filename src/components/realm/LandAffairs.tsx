@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
 import { StandingTag } from "@/components/diplomacy/StandingTag";
@@ -65,8 +66,8 @@ export function LandState({ landId }: { landId: ProvinceId }) {
           ...(isOwn && !isPlayerSeat(campaign, landId) ? [{ label: text.income, value: <>{describeAmounts(income) || t.realm.none}<small>{text.cost}{t.colon}{describeAmounts({ gold: costOf(campaign, land) })} {t.realm.perWeek}</small></> }] : []),
         ]}
       />
-      {claims.includes(playerId) && !isOwn && <p className="note">{text.claimed}</p>}
-      {isOwn && claims.some((id) => id !== playerId) && <p className="note">{text.claimedBy(kingdomNames(realm, claims.filter((id) => id !== playerId)))}</p>}
+      {claims.includes(playerId) && !isOwn && <p className="note"><Rich text={text.claimed} /></p>}
+      {isOwn && claims.some((id) => id !== playerId) && <p className="note"><Rich text={text.claimedBy(kingdomNames(realm, claims.filter((id) => id !== playerId)))} /></p>}
       {isOwn && <Why label={`${t.realm.why}${t.colon}${text.stability.toLowerCase()} ${target}`} items={stabilityFactors(campaign, land).map(({ id, points }) => ({ id, label: t.realm.stability[id], points }))} />}
     </section>
   );
@@ -98,7 +99,7 @@ export function LandOrders({ landId }: { landId: ProvinceId }) {
       </section>
     );
   }
-  if (isPlayerSeat(campaign, landId)) return <section className="tablet-inset"><p>{text.capital}</p><Muster land={land} /></section>;
+  if (isPlayerSeat(campaign, landId)) return <section className="tablet-inset"><p><Rich text={text.capital} /></p><Muster land={land} /></section>;
   return (
     <>
       <LandWarning land={land} />
@@ -109,7 +110,7 @@ export function LandOrders({ landId }: { landId: ProvinceId }) {
         {land.integration < 100 && (
           <>
             <h3>{text.approach}</h3>
-            <p className="note">{text.approachNote}</p>
+            <p className="note"><Rich text={text.approachNote} /></p>
             <Approach land={land} />
           </>
         )}
@@ -133,10 +134,10 @@ function FreeLand({ land }: { land: Land }) {
         <Meter label={text.missionWay(weeksText(mission.until - week))} value={week - mission.start} max={mission.until - mission.start} display="" />
       ) : (
         <>
-          <p>{text.missionText(weeksText(weeks))}</p>
+          <p><Rich text={text.missionText(weeksText(weeks))} /></p>
           <Price cost={cost} weeks={weeks} />
           <Order label={text.mission} refusal={refusal && describeStateRefusal(campaign, { about: "annex", refusal })} onOrder={() => order({ kind: "annex", landId: land.id })} />
-          <p className="note">{text.seize}</p>
+          <p className="note"><Rich text={text.seize} /></p>
         </>
       )}
     </section>
@@ -153,7 +154,7 @@ const describeEffect = ({ income, stability, integration, cost = 0 }: { income: 
   ].join(", ");
 
 const optionsOf = <Id extends string>(ids: readonly Id[], texts: Readonly<Record<Id, { name: string; text: string }>>, effects: Readonly<Record<Id, Parameters<typeof describeEffect>[0]>>) =>
-  ids.map((id) => ({ id, name: texts[id].name, text: <>{texts[id].text}<small>{describeEffect(effects[id])}</small></> }));
+  ids.map((id) => ({ id, name: texts[id].name, text: <>{texts[id].text}<small><Rich text={describeEffect(effects[id])} plain /></small></> }));
 
 function Governor({ land }: { land: Land }) {
   const { campaign, order } = useRealm();
@@ -169,7 +170,7 @@ function Governor({ land }: { land: Land }) {
         <>
           <PersonButton person={person}><OfficerSkills person={person} post="governor" /></PersonButton>
           <Meter label={text.loyalty} value={loyalty} max={100} tone={toneOf(loyalty)} />
-          {effect && <p>{describeEffect(effect) || t.dynasty.court.noEffect}</p>}
+          {effect && <p><Rich text={describeEffect(effect) || t.dynasty.court.noEffect} /></p>}
           <ConfirmButton label={text.recall} warning={text.noGovernor} confirm={text.recall} keep={t.realm.cancel} onConfirm={() => order({ kind: "recallGovernor", landId: land.id })} />
         </>
       ) : choosing ? (
@@ -188,8 +189,8 @@ function OfficerSkills({ person: { attributes, traits }, post }: { person: Chara
   const shown = post === "governor" ? (["administration", "charisma"] as const) : (["military", "administration"] as const);
   return (
     <>
-      <span>{shown.map((id) => `${t.dynasty.attributes[id].name} ${attributes[id]}`).join(", ")}</span>
-      <span className="person-traits">{traits.map((id) => t.dynasty.traits[id].name).join(", ")}</span>
+      <span><Rich text={shown.map((id) => `${t.dynasty.attributes[id].name} ${attributes[id]}`).join(", ")} plain /></span>
+      <span className="person-traits"><Rich text={traits.map((id) => t.dynasty.traits[id].name).join(", ")} plain /></span>
     </>
   );
 }
@@ -199,7 +200,7 @@ export function Officers({ post, refusal, onChoose }: { post: "governor" | "comm
   const { campaign } = useRealm();
   const skill = post === "governor" ? "administration" : "military";
   const people = eligibleOfficers(campaign, post).toSorted((a, b) => b.attributes[skill] - a.attributes[skill]);
-  if (people.length === 0) return <p className="note">{text.noCandidate}</p>;
+  if (people.length === 0) return <p className="note"><Rich text={text.noCandidate} /></p>;
   return (
     <>
       <Price cost={POST_COST} />
@@ -221,7 +222,7 @@ export function Policy({ land }: { land: Land }) {
   return (
     <>
       <Choices label={text.policy} options={optionsOf(POLICY_IDS, t.realm.policies, POLICIES)} current={land.policy} disabled={wait > 0} onChoose={(policy) => order({ kind: "policy", landId: land.id, policy })} />
-      {wait > 0 && <p className="note">{text.policyWait(weeksText(wait))}</p>}
+      {wait > 0 && <p className="note"><Rich text={text.policyWait(weeksText(wait))} /></p>}
     </>
   );
 }
@@ -247,7 +248,7 @@ function Works({ land }: { land: Land }) {
             const { cost, weeks } = workTerms(campaign, land, id);
             return (
               <li key={id}>
-                <div><strong>{name}</strong><p>{about}</p></div>
+                <div><strong><Rich text={name} plain /></strong><p><Rich text={about} /></p></div>
                 {refusal?.reason !== "max" && <Price cost={cost} weeks={weeks} />}
                 <Order label={name} refusal={refusal && describeWorkRefusal(refusal)} onOrder={() => order({ kind: "work", landId: land.id, work: id })} />
               </li>
@@ -269,7 +270,7 @@ function Relief({ land }: { land: Land }) {
   return (
     <section className="tablet-inset">
       <h3>{text.relief}</h3>
-      <p>{text.reliefText}</p>
+      <p><Rich text={text.reliefText} /></p>
       <Price cost={RELIEF} />
       <Order label={text.relief} refusal={weeks > 0 ? t.realm.wait(weeksText(weeks)) : missing && t.realm.missing(describeAmounts(missing))} onOrder={() => order({ kind: "relief", landId: land.id })} />
     </section>
@@ -279,6 +280,6 @@ function Relief({ land }: { land: Land }) {
 function Muster({ land }: { land: Land }) {
   const { campaign, playerId } = useRealm();
   const { openMilitary } = useGameUi();
-  if (!canMuster(campaign, playerId, land.id)) return <p className="note">{t.realm.military.refusals.land}</p>;
+  if (!canMuster(campaign, playerId, land.id)) return <p className="note"><Rich text={t.realm.military.refusals.land} /></p>;
   return <button type="button" className="action" onClick={() => openMilitary("recruit", { landId: land.id })}><Icon name="military" size={20} />{text.recruits}</button>;
 }

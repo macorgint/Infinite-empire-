@@ -37,3 +37,7 @@
 .homes h4 { margin: 0; }
 .homes footer { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .home-facts { padding: 0.7rem 0.9rem; background: rgb(255 255 255 / 0.22); }
+
+/* Légende des provinces : une longue liste ne doit pas cacher la carte. */
+.legend-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0 0.6rem; max-height: 9rem; overflow-y: auto; }
+.legend-links .text-button { min-height: 1.9rem; }

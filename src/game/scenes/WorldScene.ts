@@ -22,7 +22,7 @@ import { LANDMARK_REACH, paintLandmark } from "../map/landmarkArt";
 import { layoutLabels } from "../map/labelLayout";
 import { MapLabel, type LabelStyle } from "../map/MapLabel";
 import { MapPainter } from "../map/MapPainter";
-import type { MapPlan, RealmPlan } from "../map/mapPlan";
+import { MAP_NAMES, type MapPlan, type NameKind, type RealmPlan } from "../map/mapPlan";
 import { PlanOverlay } from "../map/PlanOverlay";
 import { RouteLayer } from "../map/RouteLayer";
 import { paintCapital, paintSettlement, type CapitalLook } from "../map/settlementArt";
@@ -91,9 +91,12 @@ export class WorldScene extends Phaser.Scene {
   private provinceLabels = new Map<MapLabel, ProvinceId>();
   private pixelRatio = 1;
   private labels: MapLabel[] = [];
+  private realmNames: ReadonlySet<MapLabel> = new Set();
   private regionLabels: ReadonlySet<MapLabel> = new Set();
-  /** Les plans du terrain nomment les régions ; les plans politiques, les royaumes. */
-  private showsRegions = false;
+  /** Ce que le plan ouvert nomme, en plus des villes. */
+  private names: ReadonlySet<NameKind> = MAP_NAMES.political;
+  /** Zoom à partir duquel les provinces se nomment : plus tôt dans leur propre plan. */
+  private provincesFrom: number = DETAIL.regionMax;
   private landmarkLabels: LandmarkLabel[] = [];
   /** Zoom pour lequel les noms ont été disposés. */
   private labelZoom = 0;
@@ -156,14 +159,18 @@ export class WorldScene extends Phaser.Scene {
     for (const marker of this.markers) marker.setColor(plan.flags[marker.settlement.provinceId] ?? "#cbbd9d");
     this.labels = this.labels.filter((label) => ![...this.realmLabels.values()].includes(label));
     this.realmLabels.forEach((label) => label.destroy());
-    this.showsRegions = plan.mode === "terrain" || plan.mode === "exploration" || plan.mode === "economic";
+    this.names = MAP_NAMES[plan.mode];
+    this.provincesFrom = plan.mode === "provinces" ? DETAIL.province : DETAIL.regionMax;
+    // Sans noms de provinces pour prendre le relais, celui du royaume reste lisible de plus près.
+    const realmsUntil = this.names.has("provinces") ? this.provincesFrom : DETAIL.minorLandmark;
     // Une cité libre porte déjà le nom de son royaume sur sa plaque.
-    const named = this.showsRegions ? [] : plan.realms.filter(({ status }) => status !== "independent");
+    const named = !this.names.has("kingdoms") ? [] : plan.realms.filter(({ status }) => status !== "independent");
     this.realmLabels = new Map(named.flatMap((realm) => {
       const position = this.heartOf(realm);
-      return position ? [[realm.id, new MapLabel(this, { text: splitName(realm.name), style: "power", position, priority: 90, minZoom: 0, maxZoom: DETAIL.regionMax }, this.pixelRatio)] as const] : [];
+      return position ? [[realm.id, new MapLabel(this, { text: splitName(realm.name), style: "power", position, priority: 90, minZoom: 0, maxZoom: realmsUntil }, this.pixelRatio)] as const] : [];
     }));
-    this.labels.push(...this.realmLabels.values());
+    this.realmNames = new Set(this.realmLabels.values());
+    this.labels.push(...this.realmNames);
     this.hiddenLandmarks = plan.hiddenLandmarks;
     this.overlay.show(plan, this.view.zoom);
     this.deposits.show(plan, this.view.zoom);
@@ -324,7 +331,7 @@ export class WorldScene extends Phaser.Scene {
     for (const { id, name, label, area } of this.world.provinces) {
       // La capitale porte le même nom que sa province : une seule plaque suffit.
       if (id === this.index.capital.provinceId && name === this.index.capital.name) continue;
-      const added = add({ text: name, style: "province", position: label, priority: 40 + area / 20, minZoom: DETAIL.regionMax, maxZoom: Infinity });
+      const added = add({ text: name, style: "province", position: label, priority: 40 + area / 20, minZoom: DETAIL.province, maxZoom: Infinity });
       this.provinceLabels.set(added, id);
     }
     this.landmarkLabels = this.world.landmarks.map((landmark) => {
@@ -366,7 +373,7 @@ export class WorldScene extends Phaser.Scene {
     const secret = new Set(this.landmarkLabels.filter(({ landmark }) => this.isSecret(landmark)).map(({ label }) => label));
     for (const [label, id] of this.provinceLabels) if (this.live?.hiddenLands.has(id)) secret.add(label);
     const inRange = this.labels.filter((label) => {
-      const isInRange = label.isInRange(zoom) && !secret.has(label) && (this.showsRegions || !this.regionLabels.has(label));
+      const isInRange = label.isInRange(zoom) && !secret.has(label) && this.isNamed(label, zoom);
       if (!isInRange) label.hide();
       return isInRange;
     });
@@ -377,10 +384,10 @@ export class WorldScene extends Phaser.Scene {
     layoutLabels(
       [
         ...shownMarkers.map((marker) => ({
-          boxes: [marker.labelBox(zoom)],
+          boxes: marker.labelBoxes(zoom),
           priority: marker.settlement.type === "capital" ? 100 : marker.isSeat ? 80 : 50,
           // Memses garde toujours son nom : c'est le repère de toute la carte.
-          place: (choice: number) => marker.setLabelVisible(choice !== -1 || marker.settlement.type === "capital"),
+          place: (choice: number) => marker.placeLabel(marker.settlement.type === "capital" ? Math.max(0, choice) : choice, zoom),
         })),
         ...inRange.map((label) => ({
           boxes: label.boxes(zoom),
@@ -390,6 +397,13 @@ export class WorldScene extends Phaser.Scene {
       ],
       [...shownMarkers.filter((marker) => marker.isArtShown).map((marker) => marker.artBox(zoom)), ...this.overlay.obstacles(zoom), ...this.deposits.obstacles(zoom)],
     );
+  }
+
+  /** Vrai si le plan ouvert nomme cette sorte de lieu à ce zoom. */
+  private isNamed(label: MapLabel, zoom: number): boolean {
+    if (this.regionLabels.has(label)) return this.names.has("regions");
+    if (this.provinceLabels.has(label)) return this.names.has("provinces") && zoom >= this.provincesFrom;
+    return this.realmNames.has(label) || this.names.has("landmarks");
   }
 
   private isSecret(landmark: Landmark): boolean {

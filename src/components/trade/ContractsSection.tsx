@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { PersonButton } from "@/components/dynasty/PersonButton";
 import { Choices, KingdomLink, Order, Pick, Reasons } from "@/components/realm/parts";
@@ -55,11 +56,11 @@ export function ContractsSection() {
     <div className="stack">
       <section className="tablet-inset">
         <h3>{words.active}</h3>
-        <p className="note">{active.length === 0 ? words.noActive : words.help}</p>
+        <p className="note"><Rich text={active.length === 0 ? words.noActive : words.help} /></p>
         <ul className="voyages">
           {active.map((agreement) => (
             <li key={agreement.id} className="voyage">
-              <div className="voyage-head"><strong><KingdomLink id={agreement.kingdomId} /></strong><GoodTag id={agreement.good} /><span className="note">{agreement.isServed ? words.served : words.due(agreement.due - campaign.day)}</span></div>
+              <div className="voyage-head"><strong><KingdomLink id={agreement.kingdomId} /></strong><GoodTag id={agreement.good} /><span className="note"><Rich text={agreement.isServed ? words.served : words.due(agreement.due - campaign.day)} plain /></span></div>
               <Meter label={words.done(agreement.delivered, agreement.deliveries)} value={agreement.delivered} max={agreement.deliveries} display={agreement.missed > 0 ? words.missed(agreement.missed) : ""} />
               <Terms terms={agreement} />
             </li>
@@ -68,7 +69,7 @@ export function ContractsSection() {
       </section>
       <section className="tablet-inset">
         <h3>{words.offers}</h3>
-        {offers.length === 0 && <p className="note">{words.none}</p>}
+        {offers.length === 0 && <p className="note"><Rich text={words.none} /></p>}
         <ul className="voyages">{offers.map((offer) => <li key={offer.id}><Offer offer={offer} /></li>)}</ul>
       </section>
       <Proposal />
@@ -89,7 +90,7 @@ function Terms({ terms }: { terms: ContractTerms }) {
   return (
     <>
       <Facts items={[
-        { label: words[side], value: <>{amountOf(good, quantity)} {inText(goodName(good))}<small>{campaign.atlas.sites[siteId]!.name}</small></> },
+        { label: words[side], value: <>{amountOf(good, quantity)} {inText(goodName(good))}<small><Rich text={campaign.atlas.sites[siteId]!.name} plain /></small></> },
         { label: words.price, value: <>{formatPrice(price)}<small>{words.compared(formatSigned(Math.round((price / today - 1) * 100)))}</small></> },
         { label: words.interval, value: text.days(interval) },
         { label: words.total, value: deliveries },
@@ -108,8 +109,8 @@ function Offer({ offer }: { offer: ContractOffer }) {
   const order: LivingAct = { kind: "acceptOffer", id: offer.id, carrier };
   return (
     <article className="voyage">
-      <div className="voyage-head"><strong><KingdomLink id={offer.kingdomId} /></strong><GoodTag id={offer.good} /><span className="note">{words.until(offer.until - campaign.day)}</span></div>
-      {merchant && <PersonButton person={merchant}><small>{words.foundBy(merchant.name)}</small></PersonButton>}
+      <div className="voyage-head"><strong><KingdomLink id={offer.kingdomId} /></strong><GoodTag id={offer.good} /><span className="note"><Rich text={words.until(offer.until - campaign.day)} plain /></span></div>
+      {merchant && <PersonButton person={merchant}><small><Rich text={words.foundBy(merchant.name)} plain /></small></PersonButton>}
       <Terms terms={offer} />
       <details className="disclosure"><summary>{words.caravan}</summary><CarrierPicker value={carrier} onChange={setCarrier} /></details>
       <div className="army-orders">

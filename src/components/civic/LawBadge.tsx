@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import { isForbidden, isSummGood, lawOf, summatAccess } from "@/core/summat";
 import type { GoodId, KingdomId, SummatLaw } from "@/core/types";
@@ -20,7 +21,7 @@ export function LawNotice({ kingdomId, goods }: { kingdomId: KingdomId | null; g
   return (
     <div className="law-notice" data-forbidden={isForbidden(law)} role="status">
       <Icon name={isForbidden(law) ? "alert" : "court"} size={20} />
-      <p><strong>{kingdomName(campaign.realm, kingdomId)}</strong> <LawBadge law={law} /><span>{text.laws[law].text} {text.access[summatAccess(campaign, kingdomId)]}</span></p>
+      <p><strong><Rich text={kingdomName(campaign.realm, kingdomId)} plain /></strong> <LawBadge law={law} /><span>{text.laws[law].text} {text.access[summatAccess(campaign, kingdomId)]}</span></p>
     </div>
   );
 }

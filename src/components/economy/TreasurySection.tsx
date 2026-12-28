@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { DiagnosisList } from "@/components/help/DiagnosisCard";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
@@ -44,7 +45,7 @@ export function TreasurySection() {
             <span>{text.reserves}</span>
           </p>
           <Meter label={text.reserves} value={gold.before} max={gold.capacity} display={null} tone="gold" />
-          <p className="note">{text.room(formatNumber(gold.capacity))}</p>
+          <p className="note"><Rich text={text.room(formatNumber(gold.capacity))} /></p>
         </div>
         <p className="treasury-health">
           <Icon name={health.tone === "good" ? "check" : "alert"} size={22} />
@@ -70,7 +71,7 @@ export function TreasurySection() {
         <dl className="lines">
           <div>
             <dt>{text.opening}</dt>
-            <dd>{formatNumber(book.opening)}</dd>
+            <dd><Rich text={formatNumber(book.opening)} /></dd>
           </div>
           {decisions.map(({ id, amount }) => (
             <div key={id}>
@@ -80,7 +81,7 @@ export function TreasurySection() {
           ))}
           <div className="lines-total">
             <dt>{text.reserves}</dt>
-            <dd>{formatNumber(book.opening + bookBalance(book))}</dd>
+            <dd><Rich text={formatNumber(book.opening + bookBalance(book))} /></dd>
           </div>
         </dl>
       </section>
@@ -88,7 +89,7 @@ export function TreasurySection() {
       {history.length === 0 ? (
         <section>
           <h3>{text.history}</h3>
-          <p className="note">{text.noHistory}</p>
+          <p className="note"><Rich text={text.noHistory} /></p>
         </section>
       ) : (
         <section className="charts">
@@ -137,12 +138,12 @@ function Account({ title, total, rows }: { title: string; total: number; rows: r
       {rows.map(({ label, amount }) => (
         <div key={label}>
           <dt>{label}</dt>
-          <dd>{formatSigned(amount)}</dd>
+          <dd><Rich text={formatSigned(amount)} /></dd>
         </div>
       ))}
       <div className="lines-total">
         <dt>{title}</dt>
-        <dd>{formatSigned(total)}</dd>
+        <dd><Rich text={formatSigned(total)} /></dd>
       </div>
     </dl>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { GrowthSection } from "@/components/capital/GrowthSection";
 import { DiagnosisList } from "@/components/help/DiagnosisCard";
@@ -52,14 +53,14 @@ export function OverviewTab({ cityId }: { cityId: CityId }) {
       <div className="overview-head">
         <button type="button" className="overview-model" aria-label={cityViewTexts.view.tabs.model} onClick={() => openCity(cityId, "model")}><CityModel cityId={cityId} variant="portrait" /></button>
         <dl className="vitals">
-          <div><dt>{text.population}</dt><dd>{formatNumber(report.population)}</dd><small>{city ? text.perWeek(formatSigned(city.moved)) : cityViewTexts.stages[development.stage].text}</small></div>
+          <div><dt>{text.population}</dt><dd><Rich text={formatNumber(report.population)} /></dd><small>{city ? text.perWeek(formatSigned(city.moved)) : cityViewTexts.stages[development.stage].text}</small></div>
           <div><dt>{text.happiness}</dt><dd data-low={happiness < 40}>{happiness}</dd><Meter label={text.happiness} value={happiness} max={100} display={null} tone={happiness < 40 ? "carnelian" : "gold"} /></div>
           <div><dt>{text.stability}</dt><dd data-low={stability < 35}>{stability}</dd><Meter label={text.stability} value={stability} max={100} display={null} tone={stability < 35 ? "carnelian" : "turquoise"} /></div>
-          <div><dt>{text.housing}</dt><dd>{formatNumber(report.housing)}</dd><button type="button" className="text-button" onClick={() => openCity(cityId, "people")}>{room > 0 ? text.room(formatNumber(room)) : text.full}</button></div>
-          <div><dt>{text.workforce}</dt><dd>{formatNumber(report.staff.totals.labour)}</dd><small>{text.workforceNote(formatNumber(report.staff.totals.unemployed))}</small></div>
-          <div><dt>{text.economy}</dt><dd>{prosperity}</dd><Meter label={text.economy} value={prosperity} max={100} display={null} tone="gold" /></div>
-          <div><dt>{text.food}</dt><dd>{formatSigned(Math.round(city ? report.yields.food - report.needs.food : food.income - food.expenses))}</dd><small>{city ? text.empireFood(formatSigned(Math.round(food.income - food.expenses))) : text.perWeek(formatSigned(Math.round(food.income - food.expenses)))}</small></div>
-          <div><dt>{text.water}</dt><dd data-low={report.water.demand > report.water.supply}>{report.water.supply}</dd><small>{text.waterUse(report.water.demand)}</small></div>
+          <div><dt>{text.housing}</dt><dd><Rich text={formatNumber(report.housing)} /></dd><button type="button" className="text-button" onClick={() => openCity(cityId, "people")}>{room > 0 ? text.room(formatNumber(room)) : text.full}</button></div>
+          <div><dt>{text.workforce}</dt><dd><Rich text={formatNumber(report.staff.totals.labour)} /></dd><small>{text.workforceNote(formatNumber(report.staff.totals.unemployed))}</small></div>
+          <div><dt>{text.economy}</dt><dd><Rich text={prosperity} /></dd><Meter label={text.economy} value={prosperity} max={100} display={null} tone="gold" /></div>
+          <div><dt>{text.food}</dt><dd><Rich text={formatSigned(Math.round(city ? report.yields.food - report.needs.food : food.income - food.expenses))} /></dd><small>{city ? text.empireFood(formatSigned(Math.round(food.income - food.expenses))) : text.perWeek(formatSigned(Math.round(food.income - food.expenses)))}</small></div>
+          <div><dt>{text.water}</dt><dd data-low={report.water.demand > report.water.supply}>{report.water.supply}</dd><small><Rich text={text.waterUse(report.water.demand)} plain /></small></div>
         </dl>
       </div>
 
@@ -77,11 +78,11 @@ export function OverviewTab({ cityId }: { cityId: CityId }) {
 
       <section>
         <h3>{text.development}{t.colon}{cityViewTexts.stages[development.stage].name}</h3>
-        <ol className="stage-track" aria-label={text.stageOf(development.stage)}>{([1, 2, 3, 4, 5, 6] as const).map((stage) => <li key={stage} data-state={stage < development.stage ? "past" : stage === development.stage ? "now" : "next"} title={cityViewTexts.stages[stage].name}><span>{stage}</span></li>)}</ol>
-        <p>{next ? text.next(next.name, next.points) : text.top}</p>
+        <ol className="stage-track" aria-label={text.stageOf(development.stage)}>{([1, 2, 3, 4, 5, 6] as const).map((stage) => <li key={stage} data-state={stage < development.stage ? "past" : stage === development.stage ? "now" : "next"} title={cityViewTexts.stages[stage].name}><span><Rich text={stage} plain /></span></li>)}</ol>
+        <p><Rich text={next ? text.next(next.name, next.points) : text.top} /></p>
         <details className="disclosure">
           <summary>{text.why}</summary>
-          <p className="note">{text.whyNote}</p>
+          <p className="note"><Rich text={text.whyNote} /></p>
           <div className="ratings">{development.factors.map(({ id, points, max }) => <Meter key={id} label={cityViewTexts.factors[id]} value={points} max={max} display={`${formatTenth(points)} / ${max}`} tone="gold" />)}</div>
         </details>
       </section>
@@ -90,12 +91,12 @@ export function OverviewTab({ cityId }: { cityId: CityId }) {
         <section>
           <h3>{text.economy}</h3>
           <dl className="lines">
-            {city && <div><dt>{text.taxes}</dt><dd data-trend="up">{formatSigned(Math.round(report.tax))}</dd></div>}
-            <div><dt>{text.upkeep}</dt><dd>{formatNumber(-Math.round(report.upkeep))}</dd></div>
+            {city && <div><dt>{text.taxes}</dt><dd data-trend="up"><Rich text={formatSigned(Math.round(report.tax))} /></dd></div>}
+            <div><dt>{text.upkeep}</dt><dd><Rich text={formatNumber(-Math.round(report.upkeep))} /></dd></div>
             <div><dt>{text.output}</dt><dd>{yields.length === 0 ? cityTexts.city.nothing : <span className="yields">{yields.map(([id, amount]) => <span key={id}><Icon name={id} size={17} />{formatTenth(amount)}</span>)}</span>}</dd></div>
-            {city && <div><dt>{text.services}</dt><dd>{text.served(Math.round(report.services.given), report.services.needed)}</dd></div>}
+            {city && <div><dt>{text.services}</dt><dd><Rich text={text.served(Math.round(report.services.given), report.services.needed)} /></dd></div>}
             {report.soil !== null && <div><dt>{cityTexts.city.soil}</dt><dd>{report.soil} / 100</dd></div>}
-            {report.speciality && <div><dt>{cityTexts.city.speciality}</dt><dd>{cityTexts.specialities[report.speciality].name}</dd></div>}
+            {report.speciality && <div><dt>{cityTexts.city.speciality}</dt><dd><Rich text={cityTexts.specialities[report.speciality].name} /></dd></div>}
           </dl>
           {city && !isRising && <details className="disclosure"><summary>{cityTexts.city.whyMood}</summary><Reasons items={moodFactors(campaign, city, report).map(({ id, points }) => ({ id, label: cityTexts.moods[id] ?? id, points }))} /></details>}
           {city?.origin === "founded" && <Rename city={city} />}
@@ -103,7 +104,7 @@ export function OverviewTab({ cityId }: { cityId: CityId }) {
         {!city && (
           <section>
             <h3>{text.crownFigures}</h3>
-            <p className="note">{text.capitalNote}</p>
+            <p className="note"><Rich text={text.capitalNote} /></p>
             <div className="ratings">{CROWN_RATINGS.map((id) => <Meter key={id} label={t.capital[id]} value={capital[id]} max={100} />)}</div>
           </section>
         )}
@@ -111,7 +112,7 @@ export function OverviewTab({ cityId }: { cityId: CityId }) {
 
       {!city && (
         <>
-          <details className="disclosure" open={campaign.capital.expansion !== null}><summary>{text.expansion}</summary><p className="note">{text.expansionNote}</p><GrowthSection /></details>
+          <details className="disclosure" open={campaign.capital.expansion !== null}><summary>{text.expansion}</summary><p className="note"><Rich text={text.expansionNote} /></p><GrowthSection /></details>
           <details className="disclosure">
             <summary>{text.production}</summary>
             <div className="table-scroll">
@@ -151,7 +152,7 @@ function FoundCity() {
     <details className="disclosure">
       <summary>{text.found}</summary>
       <p>{found.actionNote} {found.administrationNote}</p>
-      <p className="note">{found.administration(citiesOf(campaign, playerId).length, administrativeCapacity(campaign))}</p>
+      <p className="note"><Rich text={found.administration(citiesOf(campaign, playerId).length, administrativeCapacity(campaign))} /></p>
       <div className="army-orders">
         <label className="pick"><span>{t.info.inProvince}</span><select value={landId} onChange={(event) => setLand(event.target.value)}>{lands.map(({ id }) => <option key={id} value={id}>{index.province(id)?.name}</option>)}</select></label>
         <button type="button" className="action" onClick={() => site({ purpose: "city", landId, tile: null })}><Icon name="map" size={20} />{found.choose}</button>
@@ -169,7 +170,7 @@ export function Charters({ landId, only }: { landId?: string; only?: string }) {
   if (towns.length === 0) return null;
   return (
     <ul className="ledger">
-      {towns.map(({ id, name }) => { const refusal = checkCharter(campaign, playerId, id); return <li key={id}><div><strong>{name}</strong><span>{cityTexts.found.charterNote}</span></div><Price cost={charterCost(campaign, playerId)} /><Order label={cityTexts.found.charter(name)} refusal={refusal && describeFounding(refusal)} onOrder={() => act({ kind: "charterTown", id })} /></li>; })}
+      {towns.map(({ id, name }) => { const refusal = checkCharter(campaign, playerId, id); return <li key={id}><div><strong><Rich text={name} plain /></strong><span>{cityTexts.found.charterNote}</span></div><Price cost={charterCost(campaign, playerId)} /><Order label={cityTexts.found.charter(name)} refusal={refusal && describeFounding(refusal)} onOrder={() => act({ kind: "charterTown", id })} /></li>; })}
     </ul>
   );
 }

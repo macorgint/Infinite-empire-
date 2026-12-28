@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
 import { GenderTag } from "@/components/dynasty/GenderTag";
@@ -37,29 +38,29 @@ export function UnionsSection() {
   const kin = [...new Set([...claims.map(({ claim }) => claim.kingdomId), ...marriages.filter(({ isRoyal }) => isRoyal).map(({ kingdomId }) => kingdomId), ...current.filter(({ kind }) => kind === "kinThrone").map(({ kingdomId }) => kingdomId)])].filter((id) => campaign.realm.kingdoms[id]?.fallenWeek === null && !current.some(({ kingdomId, kind }) => kingdomId === id && kind !== "kinThrone"));
   return (
     <>
-      <p className="lead">{text.intro}</p>
+      <p className="lead"><Rich text={text.intro} /></p>
       <section>
         <h3>{text.openings}</h3>
-        {openings.length === 0 ? <p className="note">{text.noOpenings}</p> : openings.map((opening) => <Opening key={opening.id} opening={opening} />)}
+        {openings.length === 0 ? <p className="note"><Rich text={text.noOpenings} /></p> : openings.map((opening) => <Opening key={opening.id} opening={opening} />)}
       </section>
       <section>
         <h3>{text.current}</h3>
-        {current.length === 0 ? <p className="note">{text.noUnions}</p> : current.map((union) => <UnionCard key={union.id} union={union} />)}
+        {current.length === 0 ? <p className="note"><Rich text={text.noUnions} /></p> : current.map((union) => <UnionCard key={union.id} union={union} />)}
         {kin.map((id) => <Confederation key={id} kingdomId={id} />)}
-        {past.length > 0 && <><h4>{text.past}</h4><ul className="plain-list">{past.map(({ id, kingdomId, kind, since, ended }) => <li key={id}><strong>{kingdomName(campaign.realm, kingdomId)}</strong>, {unionKinds[kind].name}, {describeSeason(since)}. {unionEnds[ended!.how]}, {describeSeason(ended!.week)}.</li>)}</ul></>}
+        {past.length > 0 && <><h4>{text.past}</h4><ul className="plain-list">{past.map(({ id, kingdomId, kind, since, ended }) => <li key={id}><strong><Rich text={kingdomName(campaign.realm, kingdomId)} plain /></strong>, {unionKinds[kind].name}, {describeSeason(since)}. {unionEnds[ended!.how]}, {describeSeason(ended!.week)}.</li>)}</ul></>}
       </section>
       <section>
         <h3>{text.claims}</h3>
-        <p className="note">{profile.why}</p>
-        {claims.length === 0 ? <p>{text.noClaims}</p> : <div className="affair-people">{claims.map(({ person, claim }) => <PersonButton key={person.id} person={person}><span>{profile.claim(kingdomName(campaign.realm, claim.kingdomId), profile.degrees[claim.degree])}</span></PersonButton>)}</div>}
+        <p className="note"><Rich text={profile.why} /></p>
+        {claims.length === 0 ? <p><Rich text={text.noClaims} /></p> : <div className="affair-people">{claims.map(({ person, claim }) => <PersonButton key={person.id} person={person}><span><Rich text={profile.claim(kingdomName(campaign.realm, claim.kingdomId), profile.degrees[claim.degree])} plain /></span></PersonButton>)}</div>}
       </section>
       <section>
         <h3>{text.marriages}</h3>
-        {marriages.length === 0 ? <p className="note">{text.noMarriages}</p> : (
+        {marriages.length === 0 ? <p className="note"><Rich text={text.noMarriages} /></p> : (
           <ul className="plain-list">
             {marriages.toReversed().map(({ id, kingdomId, personId, partnerId, week, isRoyal }) => {
               const [person, partner] = [dynasty.characters[personId], dynasty.characters[partnerId]];
-              return person && partner && <li key={id}><strong>{text.marriage(nameOf(dynasty, person), nameOf(dynasty, partner), kingdomName(campaign.realm, kingdomId))}</strong>. {describeSeason(week)}. {lineageTexts.suitors[isRoyal ? "foreignRoyal" : "foreignNoble"].name}.</li>;
+              return person && partner && <li key={id}><strong><Rich text={text.marriage(nameOf(dynasty, person), nameOf(dynasty, partner), kingdomName(campaign.realm, kingdomId))} plain /></strong>. {describeSeason(week)}. {lineageTexts.suitors[isRoyal ? "foreignRoyal" : "foreignNoble"].name}.</li>;
             })}
           </ul>
         )}
@@ -87,7 +88,7 @@ function Opening({ opening }: { opening: ThroneOpening }) {
           const prospect = prospectOf(score);
           return (
             <li key={person.id}>
-              <PersonButton person={person}><span>{person.id === ruler.id ? text.asRuler : text.asKin}</span></PersonButton>
+              <PersonButton person={person}><span><Rich text={person.id === ruler.id ? text.asRuler : text.asKin} plain /></span></PersonButton>
               <p data-prospect={prospect}><strong>{prospects[prospect].name}.</strong> {prospects[prospect].text}</p>
               <Why label={`${text.score}${t.colon}${formatSigned(score)}`} items={factors.map(({ id: judge, points }) => ({ id: judge, label: claimJudges[judge], points }))} />
               <Price cost={CLAIM_COST} />
@@ -98,7 +99,7 @@ function Opening({ opening }: { opening: ThroneOpening }) {
       </ul>
       <Price cost={BACK_COST} />
       <Order label={text.back} refusal={missing && say({ reason: "resources", missing })} onOrder={() => act({ kind: "backHeir", openingId: id })} />
-      <p className="note">{text.backHelp}</p>
+      <p className="note"><Rich text={text.backHelp} /></p>
     </article>
   );
 }
@@ -128,11 +129,11 @@ function UnionCard({ union }: { union: RealmUnion }) {
       <h5>{text.tend}</h5>
       <div className="house-orders">
         {UNION_CARE_IDS.map((care) => (
-          <div key={care}><strong>{cares[care].name}</strong><p>{cares[care].text} <span className="effect">{text.acceptance} {formatSigned(UNION_CARES[care].acceptance)}</span></p><Price cost={UNION_CARES[care].cost} /><Order label={cares[care].name} refusal={rested ? price(UNION_CARES[care].cost) : say({ reason: "tendedLately" })} onOrder={() => act({ kind: "tendUnion", id, care })} /></div>
+          <div key={care}><strong><Rich text={cares[care].name} plain /></strong><p>{cares[care].text} <span className="effect">{text.acceptance} {formatSigned(UNION_CARES[care].acceptance)}</span></p><Price cost={UNION_CARES[care].cost} /><Order label={cares[care].name} refusal={rested ? price(UNION_CARES[care].cost) : say({ reason: "tendedLately" })} onOrder={() => act({ kind: "tendUnion", id, care })} /></div>
         ))}
       </div>
-      {integration ? <p><strong>{text.integrating(weeksText(integration.until - week))}</strong></p> : kind === "personal" && (
-        <details className="disclosure"><summary>{text.integrate}</summary><p className="note">{text.integrateHelp}</p><Needs needs={needs} /><Price cost={INTEGRATION_COST} /><Order label={text.integrate} refusal={needs.every(({ isMet }) => isMet) ? price(INTEGRATION_COST) : say({ reason: "needs" })} onOrder={() => act({ kind: "integration", id })} /></details>
+      {integration ? <p><strong><Rich text={text.integrating(weeksText(integration.until - week))} plain /></strong></p> : kind === "personal" && (
+        <details className="disclosure"><summary>{text.integrate}</summary><p className="note"><Rich text={text.integrateHelp} /></p><Needs needs={needs} /><Price cost={INTEGRATION_COST} /><Order label={text.integrate} refusal={needs.every(({ isMet }) => isMet) ? price(INTEGRATION_COST) : say({ reason: "needs" })} onOrder={() => act({ kind: "integration", id })} /></details>
       )}
       <ConfirmButton label={text.dissolve} warning={text.dissolveHelp} confirm={text.dissolve} keep={t.dynasty.close} onConfirm={() => act({ kind: "dissolveUnion", id })} />
     </article>
@@ -149,7 +150,7 @@ function Confederation({ kingdomId }: { kingdomId: KingdomId }) {
   return (
     <details className="disclosure">
       <summary>{text.confederation}{t.colon}{kingdomName(campaign.realm, kingdomId)}</summary>
-      <p>{unionKinds.confederation.text}</p>
+      <p><Rich text={unionKinds.confederation.text} /></p>
       <h5>{text.conditions}</h5>
       <Needs needs={needs} />
       <Price cost={CONFEDERATION_COST} />
@@ -166,7 +167,7 @@ function Families() {
   return (
     <section>
       <h3>{text.families}</h3>
-      {known.length === 0 && <p className="note">{text.unknownCourts}</p>}
+      {known.length === 0 && <p className="note"><Rich text={text.unknownCourts} /></p>}
       {known.map(({ id, house }) => (
         <details key={id} className="disclosure">
           <summary>{text.familyOf(kingdomName(campaign.realm, id))}{t.colon}{t.living.family.house(house)}</summary>
@@ -175,7 +176,7 @@ function Families() {
             {campaign.lineage.courts[id]!.royals.map((person) => (
               <li key={person.id}>
                 <span className="person-portrait"><CharacterPortrait dynasty={dynasty} person={person} week={week} /></span>
-                <span className="person-text"><strong>{person.name}</strong><GenderTag person={person} /><span>{t.dynasty.years(ageAt(person, week))}, {profile.degrees[person.life!.blood!.degree]}</span><small>{person.spouse ? text.taken : ageAt(person, week) >= 16 ? text.free : t.living.family.stages[lifeStageOf(person, week)]}</small></span>
+                <span className="person-text"><strong><Rich text={person.name} plain /></strong><GenderTag person={person} /><span>{t.dynasty.years(ageAt(person, week))}, {profile.degrees[person.life!.blood!.degree]}</span><small><Rich text={person.spouse ? text.taken : ageAt(person, week) >= 16 ? text.free : t.living.family.stages[lifeStageOf(person, week)]} plain /></small></span>
               </li>
             ))}
           </ul>

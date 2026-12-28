@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { KingdomLink } from "@/components/realm/parts";
@@ -20,7 +21,7 @@ export function MarketSection() {
   const { campaign } = useCampaign();
   return (
     <>
-      <p className="note">{text.intro}</p>
+      <p className="note"><Rich text={text.intro} /></p>
       <ul className="market">
         {TRADE_GOODS.map((good) => (
           <li key={good}>
@@ -30,13 +31,13 @@ export function MarketSection() {
       </ul>
       <section>
         <h3>{text.routes}</h3>
-        <p className="note">{text.routesNote}</p>
+        <p className="note"><Rich text={text.routesNote} /></p>
         <ul className="ledger">
           {listTradeProspects(campaign, PROSPECTS).map(({ kingdomId, distance, weekly, isOpen }) => (
             <li key={kingdomId}>
               <div>
                 <strong><KingdomLink id={kingdomId} /></strong>
-                <span>{t.realm.diplomacy.distance(distance)}</span>
+                <span><Rich text={t.realm.diplomacy.distance(distance)} plain /></span>
               </div>
               <span className="route-income" data-open={isOpen}>{isOpen ? t.realm.diplomacy.weekly(formatSigned(weekly)) : text.couldBring(formatNumber(weekly))}</span>
             </li>
@@ -78,15 +79,15 @@ function Stall({ good }: { good: TradeGood }) {
       <dl className="prices">
         <div>
           <dt>{text.price}</dt>
-          <dd>{formatPrice(price)}</dd>
+          <dd><Rich text={formatPrice(price)} /></dd>
         </div>
         <div>
           <dt>{text.buyPrice}</dt>
-          <dd>{formatPrice(buy)}</dd>
+          <dd><Rich text={formatPrice(buy)} /></dd>
         </div>
         <div>
           <dt>{text.sellPrice}</dt>
-          <dd>{formatPrice(sell)}</dd>
+          <dd><Rich text={formatPrice(sell)} /></dd>
         </div>
       </dl>
       {history.length > 1 ? (
@@ -96,14 +97,14 @@ function Stall({ good }: { good: TradeGood }) {
           points={history.map((value, index) => ({ label: describeWeek(first + index + 1), values: [value] }))}
         />
       ) : (
-        <p className="note">{text.noHistory}</p>
+        <p className="note"><Rich text={text.noHistory} /></p>
       )}
       <details className="disclosure">
         <summary>
           {text.why}{t.colon}{text.usual(formatPrice(GOODS[good].price))}
         </summary>
         {factors.length === 0 ? (
-          <p className="note">{text.noFactors}</p>
+          <p className="note"><Rich text={text.noFactors} /></p>
         ) : (
           <dl className="lines">
             {factors.map(({ id, points }) => (
@@ -137,7 +138,7 @@ function Stall({ good }: { good: TradeGood }) {
             >
               {label}
             </button>
-            {blocked && <p className="order-refusal">{t.economy.tradeRefusals[blocked]}</p>}
+            {blocked && <p className="order-refusal"><Rich text={t.economy.tradeRefusals[blocked]} /></p>}
           </div>
         ))}
       </div>

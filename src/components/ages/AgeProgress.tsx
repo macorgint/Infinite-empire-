@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Order, Price } from "@/components/realm/parts";
 import { Meter } from "@/components/ui/Meter";
@@ -22,7 +23,7 @@ export function AgeProgress() {
   const { campaign, act } = useCampaign();
   const [chosen, setChosen] = useState<InstitutionId | null>(null);
   const { next, needs, choose, progress, ready } = outlook(campaign);
-  if (!next) return <section className="tablet-inset"><p>{text.last}</p></section>;
+  if (!next) return <section className="tablet-inset"><p><Rich text={text.last} /></p></section>;
   const { cost, institutions, boons, strain, works } = ageDefinition(next);
   const picked = chosen && institutions.includes(chosen) ? chosen : null;
   const refusal = checkProclaim(campaign);
@@ -32,26 +33,26 @@ export function AgeProgress() {
     <section className="next-age" data-ready={ready}>
       <header>
         <AgeEmblem age={next} size={68} />
-        <div><small>{text.next}</small><h3>{name}</h3><p>{motto}</p></div>
-        <span className="age-state">{ready ? text.ready : text.notReady}</span>
+        <div><small>{text.next}</small><h3><Rich text={name} plain /></h3><p><Rich text={motto} /></p></div>
+        <span className="age-state"><Rich text={ready ? text.ready : text.notReady} plain /></span>
       </header>
       <Meter label={text.progress} value={progress} max={100} display={`${progress}${t.percent}`} tone="gold" />
       <div className="age-needs">
         <div><h4>{text.foundations}</h4><ul>{needs.filter(({ kind }) => kind === "foundation").map((need) => <Need key={need.id} need={need} />)}</ul></div>
-        <div><h4>{text.pathsTitle(choose)}</h4><ul>{needs.filter(({ kind }) => kind === "path").map((need) => <Need key={need.id} need={need} />)}</ul></div>
+        <div><h4><Rich text={text.pathsTitle(choose)} plain /></h4><ul>{needs.filter(({ kind }) => kind === "path").map((need) => <Need key={need.id} need={need} />)}</ul></div>
       </div>
       <div className="age-gifts">
-        <div><h4>{text.gives}</h4><p className="effect">{describeBoons(boons).join(", ")}</p></div>
-        <div><h4>{text.costs}</h4><p className="drawback">{describeBoons(strain).join(", ")}</p></div>
-        <div><h4>{text.works}</h4><p>{works.map((id) => cityTexts.works[id].name).join(", ")}</p></div>
+        <div><h4>{text.gives}</h4><p className="effect"><Rich text={describeBoons(boons).join(", ")} /></p></div>
+        <div><h4>{text.costs}</h4><p className="drawback"><Rich text={describeBoons(strain).join(", ")} /></p></div>
+        <div><h4>{text.works}</h4><p><Rich text={works.map((id) => cityTexts.works[id].name).join(", ")} /></p></div>
         <div><h4>{text.techs}</h4><p><NewTechs age={next} /></p></div>
       </div>
       <Traits age={next} />
       <h4>{text.institution}</h4>
-      <p className="note">{text.chooseInstitution}</p>
+      <p className="note"><Rich text={text.chooseInstitution} /></p>
       <InstitutionChoice age={next} chosen={picked} onChoose={setChosen} />
       <h4>{text.consequences}</h4>
-      <ul className="plain-list">{text.consequenceList.map((line) => <li key={line}>{line}</li>)}</ul>
+      <ul className="plain-list">{text.consequenceList.map((line) => <li key={line}><Rich text={line} /></li>)}</ul>
       <p><strong>{text.ceremony}</strong></p>
       <Price cost={cost} />
       <Order label={text.proclaim(name)} refusal={reason} onOrder={() => picked && act({ kind: "proclaimAge", institution: picked })} />
@@ -88,7 +89,7 @@ export function Traits({ age }: { age: AgeId }) {
   return (
     <details className="disclosure">
       <summary>{text.ages[age].text}</summary>
-      <dl className="age-traits">{TRAITS.map((id) => <div key={id}><dt>{text.traits[id]}</dt><dd>{text.ages[age][id]}</dd></div>)}</dl>
+      <dl className="age-traits">{TRAITS.map((id) => <div key={id}><dt>{text.traits[id]}</dt><dd><Rich text={text.ages[age][id]} /></dd></div>)}</dl>
     </details>
   );
 }

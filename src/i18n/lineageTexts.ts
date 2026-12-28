@@ -146,6 +146,7 @@ const englishLineageTexts = {
     unionEnd: { title: "End of the union with {b}", text: "{a}: {b} and Nephar went their own way." }, integrated: { title: "{b} and Nephar are one realm", text: "By right, by patience and by agreement, {b} joined the empire." }, royalWedding: { title: "A royal wedding with {a}", text: "{name} married {other}, of the royal family of {a}. No province changed hands, and every court took note." },
   },
   notes: {
+    tieFriend: "{first} and {second} have become friends.", tieAlly: "{first} and {second} now stand together at court.", tieRival: "{first} and {second} have become rivals. Keep them apart in your council.",
     goalMet: "{name} has fulfilled an ambition: {goal}.", goalLost: "{name} gives up an ambition ({goal}) and turns to another: {next}.", secretBirth: "{name} is born, your child with {other}. The court does not know yet.", childKnown: "The true parentage of {name} is known. {parent} is the parent. The throne must answer.", vowKept: "Promise kept to {name}: {term}.", vowBroken: "Promise broken to {name}: {term}. The family is offended.",
     houseRisen: "A new house joins the court: House {house}, founded by {name}.", houseFallen: "House {house} has lost its rank.", throneOpen: "The throne of {kingdom} is shaken: {reason}. {name} has a claim.", union: "{kind} with {kingdom}, through {name}.", claimRejected: "The court of {kingdom} rejects the claim of {name}.", unionEnd: "Union with {kingdom}. {how}.", integrationStopped: "Resistance in {kingdom} has stopped the integration.",
   },

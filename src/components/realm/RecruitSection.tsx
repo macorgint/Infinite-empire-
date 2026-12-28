@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
@@ -45,8 +46,8 @@ export function RecruitSection() {
       <ForcesSummary />
       <section>
         <h3>{text.training}</h3>
-        <p className="note">{text.slots(queue.length, recruitSlots(campaign, playerId))}</p>
-        {queue.length === 0 ? <p className="note">{text.noTraining}</p> : (
+        <p className="note"><Rich text={text.slots(queue.length, recruitSlots(campaign, playerId))} /></p>
+        {queue.length === 0 ? <p className="note"><Rich text={text.noTraining} /></p> : (
           <ul className="ledger">
             {queue.map(({ id, unit, men, landId: where, start, until }) => (
               <li key={id}>
@@ -86,12 +87,12 @@ function UnitCard({ unit, landId }: { unit: UnitDefinition; landId: ProvinceId }
   const { name, role: about } = t.realm.units[id];
   return (
     <article className="unit" data-locked={refusal?.reason === "requirement"}>
-      <header><h4>{name}</h4><span>{t.realm.roles[role]}</span></header>
-      <p>{about}</p>
+      <header><h4><Rich text={name} plain /></h4><span>{t.realm.roles[role]}</span></header>
+      <p><Rich text={about} /></p>
       <dl className="unit-stats">
         {[[text.attack, attack], [text.defence, defence], [text.speed, formatTenth(speed)], [text.siege, formatTenth(siege)], [text.range, range], [text.discipline, discipline], [text.hunger, `${formatTenth(hunger)}×`]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
-      {describeEdge(unit).length > 0 && <p className="effect">{describeEdge(unit).join(". ")}</p>}
+      {describeEdge(unit).length > 0 && <p className="effect"><Rich text={describeEdge(unit).join(". ")} /></p>}
       <p className="note">{text.capacity}{t.colon}{formatNumber(capacity)}{(requires.length > 0 || unitRequirements(id) !== "") && `. ${text.requirement}${t.colon}${unitRequirements(id)}`}</p>
       <div className="quantity">
         <button type="button" className="round-button" aria-label={`− ${name}`} disabled={companies <= 1} onClick={() => setCompanies(companies - 1)}><Icon name="minus" size={18} /></button>

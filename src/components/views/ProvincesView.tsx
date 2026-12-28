@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { ProvinceSheet } from "@/components/province/ProvinceSheet";
 import { Development } from "@/components/ui/Development";
@@ -75,7 +76,7 @@ export function ProvincesView() {
                     <button type="button" className="row-button" aria-pressed={province.id === selectedId}>
                       {province.name}
                     </button>
-                    <small>{region && regionName(region)}</small>
+                    <small><Rich text={region && regionName(region)} plain /></small>
                   </th>
                   <td className="number">{formatNumber(populationOf(province.id, campaign))}</td>
                   <td className="number">{province.water.availability}</td>

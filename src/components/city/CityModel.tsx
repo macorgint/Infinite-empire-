@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { CityId } from "@/core/types";
 import { paintCityModel, type PaintedCity } from "@/game/city/paint";
@@ -98,7 +99,7 @@ export function CityModel({ cityId, selected = null, district = null, onSelect, 
     >
       <canvas ref={base} role="img" aria-label={text.model.label(drawn.name, text.stages[drawn.stage].name, drawn.structures.length)} />
       <canvas ref={lights} aria-hidden="true" />
-      {hover && nameOf && <span className="city-model-tip" style={{ left: hover.x, top: hover.y }}>{nameOf(hover.id)}</span>}
+      {hover && nameOf && <span className="city-model-tip" style={{ left: hover.x, top: hover.y }}><Rich text={nameOf(hover.id)} plain /></span>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { AlertList } from "@/components/economy/AlertList";
 import { Icon } from "@/components/ui/Icon";
 import { DAYS_PER_WEEK } from "@/core/calendar";
@@ -60,7 +61,7 @@ export function Forecast() {
         </div>
         <div>
           <dt>{text.finishing}</dt>
-          <dd>{finishing.length > 0 ? finishing.map(({ name }) => name).join("; ") : text.noFinishing}</dd>
+          <dd><Rich text={finishing.length > 0 ? finishing.map(({ name }) => name).join("; ") : text.noFinishing} /></dd>
         </div>
       </dl>
       {urgent.length > 0 && <AlertList alerts={urgent} withRemedies={false} />}

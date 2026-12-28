@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import type { Alert } from "@/core/economy";
 import { t } from "@/i18n";
@@ -15,7 +16,7 @@ export function AlertList({ alerts, withRemedies = true }: { alerts: readonly Al
         <li key={`${alert.id}-${alert.resource}`} data-severity={alert.severity}>
           <Icon name={alert.resource ?? (alert.id === "crowded" ? "people" : "alert")} size={22} />
           <div>
-            <p>{describeAlert(alert)}</p>
+            <p><Rich text={describeAlert(alert)} /></p>
             {withRemedies && alert.remedies.length > 0 && (
               <ul className="remedies" aria-label={t.economy.overview.remedies}>
                 {alert.remedies.map((remedy) => {

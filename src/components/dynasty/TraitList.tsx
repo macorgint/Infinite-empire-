@@ -1,3 +1,4 @@
+import { Rich } from "@/components/text/Rich";
 import { traitBonus, traitDefinition } from "@/core/dynasty";
 import type { TraitId } from "@/core/types";
 import { formatSigned, t } from "@/i18n";
@@ -22,12 +23,12 @@ export function TraitList({ traits, reigning = false }: { traits: readonly Trait
         const { name, text, tradeOff } = t.dynasty.traits[id];
         return (
           <li key={id}>
-            <strong>{name}</strong>
-            <span>{text}</span>
+            <strong><Rich text={name} plain /></strong>
+            <span><Rich text={text} plain /></span>
             <span className="trade-off">
               {t.dynasty.ruler.tradeOff}{t.colon}{tradeOff}
             </span>
-            {reigning && <small>{effectsOf(id).join(", ")}</small>}
+            {reigning && <small><Rich text={effectsOf(id).join(", ")} plain /></small>}
           </li>
         );
       })}

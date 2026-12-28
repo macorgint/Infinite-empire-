@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useDynasty } from "@/components/dynasty/useDynasty";
@@ -40,12 +41,12 @@ export function Annals() {
   const marks = legaciesOf(campaign);
   return (
     <>
-      <p>{text.intro}</p>
+      <p><Rich text={text.intro} /></p>
       {marks.length > 0 && (
         <section className="tablet-inset">
           <h3>{storyTexts.marks.title}</h3>
           <ul className="legacy-marks">
-            {marks.map((mark) => { const { name, about, who, left } = describeLegacy(campaign, mark); return <li key={mark.id}><strong>{name}</strong>{who && <b>{who}</b>}<span>{about}</span>{left && <small>{left}</small>}</li>; })}
+            {marks.map((mark) => { const { name, about, who, left } = describeLegacy(campaign, mark); return <li key={mark.id}><strong><Rich text={name} plain /></strong>{who && <b><Rich text={who} plain /></b>}<span><Rich text={about} plain /></span>{left && <small><Rich text={left} plain /></small>}</li>; })}
           </ul>
         </section>
       )}
@@ -57,13 +58,13 @@ export function Annals() {
         </div>
         <p>
           <label><input type="checkbox" checked={withMinor} disabled={filter === "major"} onChange={(event) => { setWithMinor(event.target.checked); setShown(PAGE); }} />{text.minor}</label>
-          <span>{text.count(entries.length)}</span>
+          <span><Rich text={text.count(entries.length)} plain /></span>
         </p>
       </div>
-      {entries.length === 0 && <p className="note">{text.none}</p>}
+      {entries.length === 0 && <p className="note"><Rich text={text.none} /></p>}
       {years.map(([year, list]) => (
         <section key={year} className="annal-year">
-          <h3>{text.year(year)}</h3>
+          <h3><Rich text={text.year(year)} plain /></h3>
           <ol className="chronicle annals">{list.map((entry) => <EntryItem key={entry.id} entry={entry} />)}</ol>
         </section>
       ))}

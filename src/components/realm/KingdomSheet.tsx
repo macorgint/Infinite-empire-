@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { StandingTag } from "@/components/diplomacy/StandingTag";
 import { SummatTerms } from "@/components/diplomacy/SummatDiplomacy";
@@ -54,7 +55,7 @@ export function KingdomSheet({ kingdom }: { kingdom: Kingdom }) {
         <h3><Banner id={id} />{kingdomName(realm, id)}</h3>
         <StandingTag id={id} />
       </header>
-      {kingdom.fallenWeek !== null ? <p className="note">{t.realm.diplomaticRefusals.fallen}</p> : (
+      {kingdom.fallenWeek !== null ? <p className="note"><Rich text={t.realm.diplomaticRefusals.fallen} /></p> : (
         <Tabs name="kingdom" label={text.sections} tabs={TABS} labels={text.tabs} current={tab} onChange={setTab}>
           <Section key={tab} kingdom={kingdom} />
         </Tabs>
@@ -79,10 +80,10 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
         <section className="sovereign">
           <span className="naos"><CharacterPortrait dynasty={campaign.dynasty} person={ruler} week={week} station="sovereign" culture={culture} /></span>
           <div>
-            <h4>{sovereignTitle(kingdom, ruler)}</h4>
+            <h4><Rich text={sovereignTitle(kingdom, ruler)} plain /></h4>
             <p><GenderTag person={ruler} /></p>
             <p>{text.house(kingdom.house)}, {t.dynasty.years(ageAt(ruler, week))}</p>
-            <p className="note">{years > 0 ? text.rules(t.dynasty.years(years)) : text.justCrowned}</p>
+            <p className="note"><Rich text={years > 0 ? text.rules(t.dynasty.years(years)) : text.justCrowned} /></p>
             {crisisUntil !== null && <p className="warning"><Icon name="alert" size={18} />{text.crisis}</p>}
           </div>
         </section>
@@ -101,7 +102,7 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
             { label: text.culture, value: t.cultures[culture].name },
             { label: text.population, value: formatNumber(sum(lands.map((land) => populationOfLand(campaign, land)))) },
             { label: text.profile, value: [...new Set(wealth)].join(", ") },
-            { label: text.strength, value: <>{compareStrength(strengthOf(campaign, playerId), strengthOf(campaign, id))}<small>{t.realm.men(describeMen(campaign, id, menOf(realm, id)))}</small></> },
+            { label: text.strength, value: <>{compareStrength(strengthOf(campaign, playerId), strengthOf(campaign, id))}<small><Rich text={t.realm.men(describeMen(campaign, id, menOf(realm, id)))} plain /></small></> },
             ...(isKnown ? [{ label: text.treasury, value: formatNumber(kingdom.stocks.gold) }] : []),
             { label: worldTexts.larder, value: <Larder id={id} /> },
             { label: text.allies, value: <KingdomLinks ids={alliesOf(realm, id)} /> },
@@ -110,7 +111,7 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
             ...(enemiesOf(realm, id).length > 0 ? [{ label: t.realm.relations.atWar, value: <KingdomLinks ids={enemiesOf(realm, id)} /> }] : []),
           ]}
         />
-        <p className="note">{isKnown ? (knownUntil > week ? text.known(weeksText(knownUntil - week)) : null) : text.unknown}</p>
+        <p className="note"><Rich text={isKnown ? (knownUntil > week ? text.known(weeksText(knownUntil - week)) : null) : text.unknown} /></p>
         <RoyalFamily kingdom={kingdom} />
         <FamilyTies id={id} />
         <h4>{text.lands}</h4>
@@ -140,11 +141,11 @@ function RoyalFamily({ kingdom }: { kingdom: Kingdom }) {
   return (
     <section>
       <h4>{worldTexts.family}</h4>
-      <p className="note">{worldTexts.familyHelp}</p>
-      {royals.length === 0 ? <p>{worldTexts.noFamily}</p> : (
+      <p className="note"><Rich text={worldTexts.familyHelp} /></p>
+      {royals.length === 0 ? <p><Rich text={worldTexts.noFamily} /></p> : (
         <ul className="plain-list">
           {royals.map((person) => (
-            <li key={person.id}><strong>{person.name}</strong>{t.colon}{t.dynasty.years(ageAt(person, week))}{person.life?.blood && `, ${lineageTexts.profile.degrees[person.life.blood.degree]}`}{ageAt(person, week) >= 18 && `, ${(person.spouse ? worldTexts.wed : worldTexts.single).toLowerCase()}`}</li>
+            <li key={person.id}><strong><Rich text={person.name} plain /></strong>{t.colon}{t.dynasty.years(ageAt(person, week))}{person.life?.blood && `, ${lineageTexts.profile.degrees[person.life.blood.degree]}`}{ageAt(person, week) >= 18 && `, ${(person.spouse ? worldTexts.wed : worldTexts.single).toLowerCase()}`}</li>
           ))}
         </ul>
       )}
@@ -170,7 +171,7 @@ function FamilyTies({ id }: { id: KingdomId }) {
         {marriages.map(({ id: marriage, personId, partnerId, week }) => characters[personId] && characters[partnerId] && <li key={marriage}>{words.marriage(characters[personId]!.name, characters[partnerId]!.name, kingdomName(realm, id))}, {describeSeason(week)}</li>)}
         {claims.map(({ person, claim }) => <li key={person.id}><button type="button" className="text-button" onClick={() => openPerson(person.id)}>{person.name}</button>{t.colon}{profile.degrees[claim.degree]}</li>)}
       </ul>
-      {claims.length > 0 && <p className="note">{profile.why}</p>}
+      {claims.length > 0 && <p className="note"><Rich text={profile.why} /></p>}
       <button type="button" className="text-button" onClick={() => openDynasty("unions")}>{words.conditions}</button>
     </section>
   );
@@ -185,7 +186,7 @@ function Relations({ kingdom: { id } }: { kingdom: Kingdom }) {
         <StandingCard id={id} />
         <section>
           <Balance label={t.realm.diplomacy.relation} value={scoreBetween(campaign, playerId, id)} />
-          <p className="note">{text.relationHelp}</p>
+          <p className="note"><Rich text={text.relationHelp} /></p>
         </section>
         <CourtMood id={id} />
         <section>
@@ -201,7 +202,7 @@ function Relations({ kingdom: { id } }: { kingdom: Kingdom }) {
         <CourtDecisions id={id} />
         <section>
           <h4>{text.history}</h4>
-          {news.length === 0 ? <p className="note">{text.nothing}</p> : <ul className="moments">{news.map((item) => <li key={item.id}><small>{describeSeason(item.week)}</small><strong>{describeNews(campaign, item)}</strong></li>)}</ul>}
+          {news.length === 0 ? <p className="note"><Rich text={text.nothing} /></p> : <ul className="moments">{news.map((item) => <li key={item.id}><small><Rich text={describeSeason(item.week)} plain /></small><strong><Rich text={describeNews(campaign, item)} plain /></strong></li>)}</ul>}
         </section>
       </div>
     </div>
@@ -219,12 +220,12 @@ function StandingCard({ id }: { id: string }) {
     <section>
       <h4>{statecraftTexts.standing}{t.colon}{words.name}</h4>
       <p>{words.text} <strong>{statecraftTexts.reasons[standing.reason]}</strong></p>
-      {shared.length > 0 && <ul className="link-list">{shared.map((bloc) => <li key={bloc.id}><button type="button" onClick={() => openDiplomacy("blocs")}><strong>{bloc.name}<small>{statecraftTexts.blocs.kinds[bloc.kind].name}</small></strong>{bloc.against && <span>{statecraftTexts.blocs.against(kingdomName(realm, bloc.against))}</span>}</button></li>)}</ul>}
+      {shared.length > 0 && <ul className="link-list">{shared.map((bloc) => <li key={bloc.id}><button type="button" onClick={() => openDiplomacy("blocs")}><strong>{bloc.name}<small>{statecraftTexts.blocs.kinds[bloc.kind].name}</small></strong>{bloc.against && <span><Rich text={statecraftTexts.blocs.against(kingdomName(realm, bloc.against))} plain /></span>}</button></li>)}</ul>}
     </section>
   );
 }
 
-const SummatRelations = ({ kingdom: { id } }: { kingdom: Kingdom }) => <><p className="note">{statecraftTexts.accord.intro}</p><SummatTerms id={id} /></>;
+const SummatRelations = ({ kingdom: { id } }: { kingdom: Kingdom }) => <><p className="note"><Rich text={statecraftTexts.accord.intro} /></p><SummatTerms id={id} /></>;
 
 const TONES = ["basic", "advanced", "hostile"] as const;
 
@@ -237,7 +238,7 @@ function Dealings({ kingdom }: { kingdom: Kingdom }) {
   return (
     <>
       {isWar && <p className="warning"><Icon name="war" size={20} />{t.realm.diplomaticRefusals.atWar}</p>}
-      {offers.length > 0 && <p className="note">{t.realm.advice.offers.title}</p>}
+      {offers.length > 0 && <p className="note"><Rich text={t.realm.advice.offers.title} /></p>}
       {TONES.map((tone) => (
         <section key={tone}>
           <h4>{text[tone]}</h4>
@@ -246,7 +247,7 @@ function Dealings({ kingdom }: { kingdom: Kingdom }) {
             {tone === "hostile" && !isWar && (
               <li className="dealing">
                 <h5>{text.war}</h5>
-                <p>{text.warText}</p>
+                <p><Rich text={text.warText} /></p>
                 <Order label={text.war} tone="danger" refusal={null} onOrder={() => prepareWar(id)} />
               </li>
             )}
@@ -278,12 +279,12 @@ function Dealing({ id, action }: { id: string; action: DiplomaticActionId }) {
   const { name, text: about, effect } = t.realm.actions[action];
   return (
     <article className="dealing">
-      <h5>{name}</h5>
-      <p>{about}</p>
-      <p className="effect">{effect}</p>
+      <h5><Rich text={name} plain /></h5>
+      <p><Rich text={about} /></p>
+      <p className="effect"><Rich text={effect} /></p>
       {lands.length > 1 && <Pick label={text.choose} value={landId!} options={lands.map((land) => [land.id, landName(realm, land.id)])} onPick={setLand} />}
       {treaties.length > 1 && <Pick label={text.chooseTreaty} value={treaty!.id} options={treaties.map((candidate) => [candidate.id, describeTreaty(realm, candidate, playerId).name])} onPick={setTreaty} />}
-      {treaty && <p className="risk">{t.realm.treaties[treaty.kind].breaking}</p>}
+      {treaty && <p className="risk"><Rich text={t.realm.treaties[treaty.kind].breaking} /></p>}
       {verdict && refusal?.reason !== "already" && (
         <Why label={text.chance(chanceFrom(verdict))} items={verdict.factors.map((factor) => ({ id: factor.id, label: t.realm.verdicts[factor.id], points: factor.points }))} />
       )}

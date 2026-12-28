@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { ArmyCard } from "@/components/realm/ArmyCard";
 import { CommandersSection } from "@/components/realm/Commanders";
 import { MilitaryOverview } from "@/components/realm/MilitaryOverview";
@@ -36,7 +37,7 @@ function Armies() {
       <ForcesSummary />
       {armies.length === 0 ? (
         <section className="tablet-inset">
-          <p>{text.noArmies}</p>
+          <p><Rich text={text.noArmies} /></p>
           <button type="button" className="action" onClick={() => openMilitary("recruit")}>{text.order}</button>
         </section>
       ) : <ul className="hosts">{armies.map((army) => <li key={army.id}><ArmyCard army={army} /></li>)}</ul>}

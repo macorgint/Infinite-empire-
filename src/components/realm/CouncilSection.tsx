@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { t } from "@/i18n";
 import { useState } from "react";
 import {
@@ -32,14 +33,14 @@ export function CouncilSection() {
   return (
     <div className="split">
       <div className="stack">
-        <p className="note">{text.intro}</p>
+        <p className="note"><Rich text={text.intro} /></p>
         <section>
           <h3>{text.cases}</h3>
-          {openCases(campaign).length === 0 ? <p className="note">{text.noCase}</p> : <ul className="council-cases">{openCases(campaign).map((entry) => <li key={entry.id}><CaseCard entry={entry} /></li>)}</ul>}
+          {openCases(campaign).length === 0 ? <p className="note"><Rich text={text.noCase} /></p> : <ul className="council-cases">{openCases(campaign).map((entry) => <li key={entry.id}><CaseCard entry={entry} /></li>)}</ul>}
         </section>
         <section>
           <h3>{text.sanctions}</h3>
-          {sanctions.length === 0 ? <p className="note">{text.noSanction}</p> : (
+          {sanctions.length === 0 ? <p className="note"><Rich text={text.noSanction} /></p> : (
             <ul className="council-cases">
               {sanctions.map(({ id, targetId, measure, until, members }) => <li key={id} className="council-case"><strong><KingdomLink id={targetId} /> {names.measures[measure].name}</strong><p>{text.target(members.map(nameOf).join(", "))} {text.until(until - week)}</p></li>)}
             </ul>
@@ -48,19 +49,19 @@ export function CouncilSection() {
         {past.length > 0 && (
           <details className="disclosure">
             <summary>{text.past}</summary>
-            <ul className="moments">{past.map((entry) => <li key={entry.id}><small>{describeSeason(entry.closes)}</small><span>{text.accuses(nameOf(entry.accuserId), (entry.accusedId === playerId ? text.youAccused : nameOf(entry.accusedId)), names.causes[entry.cause])} {names.measures[entry.measure].name}{t.colon}{names.outcomes[entry.outcome!].toLowerCase()}.</span></li>)}</ul>
+            <ul className="moments">{past.map((entry) => <li key={entry.id}><small><Rich text={describeSeason(entry.closes)} plain /></small><span>{text.accuses(nameOf(entry.accuserId), (entry.accusedId === playerId ? text.youAccused : nameOf(entry.accusedId)), names.causes[entry.cause])} {names.measures[entry.measure].name}{t.colon}{names.outcomes[entry.outcome!].toLowerCase()}.</span></li>)}</ul>
           </details>
         )}
       </div>
       <div className="stack">
         <section>
           <h3>{text.complaint}</h3>
-          <p className="note">{text.complaintText}</p>
+          <p className="note"><Rich text={text.complaintText} /></p>
           <ComplaintPicker />
         </section>
         <section>
           <h3>{text.summit}</h3>
-          {summit ? <p>{text.held(nameOf(summit.hostId), names.topics[summit.topic].name, Math.max(1, summit.week - week))}</p> : <SummitForm />}
+          {summit ? <p><Rich text={text.held(nameOf(summit.hostId), names.topics[summit.topic].name, Math.max(1, summit.week - week))} /></p> : <SummitForm />}
         </section>
       </div>
     </div>
@@ -80,18 +81,18 @@ function CaseCard({ entry }: { entry: CouncilCase }) {
   const total = Math.max(1, result.for + result.against + result.abstain);
   return (
     <article className="council-case">
-      <h4>{text.accuses(nameOf(accuserId), accusedId === playerId ? text.youAccused : nameOf(accusedId), names.causes[cause])}</h4>
-      <p>{text.asks(names.measures[measure].name)} {names.measures[measure].text} <strong>{text.closes(closes - week)}</strong></p>
+      <h4><Rich text={text.accuses(nameOf(accuserId), accusedId === playerId ? text.youAccused : nameOf(accusedId), names.causes[cause])} plain /></h4>
+      <p>{text.asks(names.measures[measure].name)} {names.measures[measure].text} <strong><Rich text={text.closes(closes - week)} plain /></strong></p>
       <div className="tally" role="img" aria-label={`${names.stances.for} ${formatTenth(result.for)}, ${names.stances.against} ${formatTenth(result.against)}, ${names.stances.abstain} ${formatTenth(result.abstain)}`}>
         <i data-stance="for" style={{ flexGrow: result.for / total }} /><i data-stance="abstain" style={{ flexGrow: result.abstain / total }} /><i data-stance="against" style={{ flexGrow: result.against / total }} />
       </div>
       <p className="tally-legend"><span data-stance="for">{names.stances.for} {formatTenth(result.for)}</span><span data-stance="abstain">{names.stances.abstain} {formatTenth(result.abstain)}</span><span data-stance="against">{names.stances.against} {formatTenth(result.against)}</span></p>
       <p><strong>{text.reading}{t.colon}</strong>{result.isAdopted ? text.result.adopted : text.result.rejected}.</p>
-      {accusedId === playerId && (reply ? <p>{text.answered(names.replies[reply].name.toLowerCase())}</p> : (
+      {accusedId === playerId && (reply ? <p><Rich text={text.answered(names.replies[reply].name.toLowerCase())} /></p> : (
         <section>
           <h5>{text.answer}</h5>
           <ul className="council-replies">
-            {REPLY_IDS.map((option) => <li key={option}><strong>{names.replies[option].name}</strong><p>{names.replies[option].text}</p><Price cost={REPLIES[option].cost} /><Order label={names.replies[option].name} refusal={option === "counter" && !causeFor(campaign, playerId, accuserId) ? names.refusals.noCause : null} onOrder={() => order({ kind: "reply", caseId: id, reply: option })} /></li>)}
+            {REPLY_IDS.map((option) => <li key={option}><strong><Rich text={names.replies[option].name} plain /></strong><p><Rich text={names.replies[option].text} /></p><Price cost={REPLIES[option].cost} /><Order label={names.replies[option].name} refusal={option === "counter" && !causeFor(campaign, playerId, accuserId) ? names.refusals.noCause : null} onOrder={() => order({ kind: "reply", caseId: id, reply: option })} /></li>)}
           </ul>
         </section>
       ))}
@@ -105,7 +106,7 @@ function CaseCard({ entry }: { entry: CouncilCase }) {
         <summary>{text.votes}</summary>
         <ul className="voices">
           {readings.map((reading) => (
-            <li key={reading.id} data-stance={reading.stance}><span><Banner id={reading.id} />{kingdomName(realm, reading.id)}</span><strong>{names.stances[reading.stance]}</strong><small>{text.weight(formatTenth(reading.weight))}. {names.votes[reading.reason]}.</small></li>
+            <li key={reading.id} data-stance={reading.stance}><span><Banner id={reading.id} />{kingdomName(realm, reading.id)}</span><strong><Rich text={names.stances[reading.stance]} plain /></strong><small>{text.weight(formatTenth(reading.weight))}. {names.votes[reading.reason]}.</small></li>
           ))}
         </ul>
       </details>
@@ -129,7 +130,7 @@ function ComplaintPicker() {
   const { campaign, realm, playerId } = useRealm();
   const [chosen, setChosen] = useState<KingdomId | null>(null);
   const targets = standingKingdoms(realm).filter(({ id }) => id !== playerId && causeFor(campaign, playerId, id) !== null);
-  if (targets.length === 0) return <p>{text.noTarget}</p>;
+  if (targets.length === 0) return <p><Rich text={text.noTarget} /></p>;
   const accused = targets.find(({ id }) => id === chosen) ?? targets[0]!;
   return (
     <>
@@ -163,9 +164,9 @@ function SummitForm() {
   const refusal = checkSummit(campaign, playerId);
   return (
     <div className="stack">
-      <p className="note">{text.summitText}</p>
+      <p className="note"><Rich text={text.summitText} /></p>
       <Choices label={text.topic} options={TOPICS.map((id) => ({ id, name: names.topics[id].name[0]!.toUpperCase() + names.topics[id].name.slice(1), text: names.topics[id].text }))} current={topic} onChoose={setTopic} />
-      <p>{text.guests(summitGuests(campaign, playerId).length)}</p>
+      <p><Rich text={text.guests(summitGuests(campaign, playerId).length)} /></p>
       <Price cost={SUMMIT_COST} />
       <Order label={text.call} refusal={refusal && describeCouncilRefusal(refusal)} onOrder={() => order({ kind: "summit", topic })} />
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Meter } from "@/components/ui/Meter";
 import { OBJECTIVES, activeObjectives, type ObjectiveDefinition } from "@/core/economy";
 import { formatNumber, t } from "@/i18n";
@@ -27,10 +28,10 @@ export function ObjectiveList() {
       <ul className="objectives">
         {useObjectives().map(({ objective, value }) => (
           <li key={objective.id}>
-            <span className="objective-tier">{tiers[objective.tier]}</span>
+            <span className="objective-tier"><Rich text={tiers[objective.tier]} plain /></span>
             <ObjectiveMeter objective={objective} value={value} />
-            <p>{objectives[objective.id].text}</p>
-            <p className="note">{overview.reward(describeAmounts(objective.reward))}</p>
+            <p><Rich text={objectives[objective.id].text} /></p>
+            <p className="note"><Rich text={overview.reward(describeAmounts(objective.reward))} /></p>
           </li>
         ))}
       </ul>
@@ -40,7 +41,7 @@ export function ObjectiveList() {
           <ul className="achieved">
             {completed.map((id) => (
               <li key={id}>
-                <strong>{objectives[id].title}</strong> {objectives[id].text}
+                <strong><Rich text={objectives[id].title} plain /></strong> {objectives[id].text}
               </li>
             ))}
           </ul>

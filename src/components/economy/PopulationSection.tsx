@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { VitalsPanel } from "@/components/city/PeopleTab";
 import { DiagnosisList } from "@/components/help/DiagnosisCard";
 import { Icon } from "@/components/ui/Icon";
@@ -26,23 +27,23 @@ export function PopulationSection() {
       <dl className="city-figures">
         <div>
           <dt>{text.people}</dt>
-          <dd>{formatNumber(population.before)}</dd>
-          <dd>{text.room(formatNumber(population.capacity))}</dd>
+          <dd><Rich text={formatNumber(population.before)} /></dd>
+          <dd><Rich text={text.room(formatNumber(population.capacity))} /></dd>
         </div>
         <div>
           <dt>{text.rate}</dt>
-          <dd>{text.percent(formatRate(population.rate))}</dd>
-          <dd>{text.newcomers(formatSigned(population.after - population.before))}</dd>
+          <dd><Rich text={text.percent(formatRate(population.rate))} /></dd>
+          <dd><Rich text={text.newcomers(formatSigned(population.after - population.before))} /></dd>
         </div>
         <div>
           <dt>{text.eats}</dt>
-          <dd>{formatNumber(amountOf("food", "people"))}</dd>
-          <dd>{text.perWeek}</dd>
+          <dd><Rich text={formatNumber(amountOf("food", "people"))} /></dd>
+          <dd><Rich text={text.perWeek} /></dd>
         </div>
         <div>
           <dt>{text.drinks}</dt>
-          <dd>{formatNumber(amountOf("water", "people"))}</dd>
-          <dd>{text.perWeek}</dd>
+          <dd><Rich text={formatNumber(amountOf("water", "people"))} /></dd>
+          <dd><Rich text={text.perWeek} /></dd>
         </div>
       </dl>
       <Meter label={t.info.populationCapacity} value={population.before} max={population.capacity} display={`${formatNumber(population.before)} / ${formatNumber(population.capacity)}`} />
@@ -53,7 +54,7 @@ export function PopulationSection() {
         <section>
           <h3>{text.mood}</h3>
           <Meter label={text.satisfaction} value={satisfaction.before} max={100} tone="gold" display={`${satisfaction.before} / 100`} />
-          <p className="note">{text.heading(satisfaction.target)}</p>
+          <p className="note"><Rich text={text.heading(satisfaction.target)} /></p>
           <dl className="lines">
             {satisfaction.factors.map(({ id, points }) => (
               <div key={id}>
@@ -62,7 +63,7 @@ export function PopulationSection() {
               </div>
             ))}
           </dl>
-          <p className="note">{text.note}</p>
+          <p className="note"><Rich text={text.note} /></p>
           <button type="button" className="text-button" onClick={() => openEconomy("council")}>
             <Icon name="court" size={18} />
             {council.taxes}, {council.decrees.toLowerCase()}

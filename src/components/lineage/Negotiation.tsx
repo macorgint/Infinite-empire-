@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { AttributeList } from "@/components/dynasty/AttributeList";
 import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
@@ -57,15 +58,15 @@ export function Negotiation({ person, entry, onClose }: { person: Character; ent
         <header className="person-head">
           <span className="naos"><CharacterPortrait dynasty={dynasty} person={partner} week={week} /></span>
           <div>
-            <h2 id="negotiation-title">{partner.name}</h2>
+            <h2 id="negotiation-title"><Rich text={partner.name} plain /></h2>
             <p className="house-line">{house ? <HouseCrest kind={house.kind} /> : <Banner id={kingdomId} />}{matchHouse(campaign, entry)}</p>
             <p><GenderTag person={partner} />, {t.dynasty.years(entry.age)}</p>
             <p>{suitors[kind].name}. {suitors[kind].text}</p>
           </div>
           <button type="button" className="round-button" aria-label={t.dynasty.close} onClick={onClose}><Icon name="close" size={20} /></button>
         </header>
-        <p>{profile.sections.marriages}{t.colon}<strong>{lineageTexts.household.couple(nameOf(dynasty, person), partner.name)}</strong></p>
-        <p className="lore">{isForeign ? (blood ? profile.claim(kingdomName(campaign.realm, blood.kingdomId), profile.degrees[blood.degree]) : suitors.foreignNoble.text) : parents.length > 0 ? text.child(parents.join(", ")) : describeOrigin(dynasty, partner)}</p>
+        <p>{profile.sections.marriages}{t.colon}<strong><Rich text={lineageTexts.household.couple(nameOf(dynasty, person), partner.name)} plain /></strong></p>
+        <p className="lore"><Rich text={isForeign ? (blood ? profile.claim(kingdomName(campaign.realm, blood.kingdomId), profile.degrees[blood.degree]) : suitors.foreignNoble.text) : parents.length > 0 ? text.child(parents.join(", ")) : describeOrigin(dynasty, partner)} /></p>
         <Facts items={[
           { label: text.value, value: `${entry.value} / 100` }, { label: text.compatibility, value: `${entry.compatibility}${t.percent}` }, { label: text.rank, value: text.rankOf(entry.rank) },
           { label: text.prestige, value: formatNumber(entry.prestige) }, ...(house ? [{ label: text.influence, value: formatNumber(house.influence) }] : []),
@@ -74,24 +75,24 @@ export function Negotiation({ person, entry, onClose }: { person: Character; ent
         <TraitList traits={partner.traits} />
         <AttributeList attributes={partner.attributes} />
         <div className="weigh">
-          <section><h3>{text.benefits}</h3><ul className="plain-list effect">{entry.benefits.map((id) => <li key={id}>{benefits[id]}</li>)}</ul></section>
-          <section><h3>{text.complications}</h3><ul className="plain-list drawback">{entry.complications.map((id) => <li key={id}>{complications[id]}</li>)}</ul></section>
+          <section><h3>{text.benefits}</h3><ul className="plain-list effect">{entry.benefits.map((id) => <li key={id}><Rich text={benefits[id]} /></li>)}</ul></section>
+          <section><h3>{text.complications}</h3><ul className="plain-list drawback">{entry.complications.map((id) => <li key={id}><Rich text={complications[id]} /></li>)}</ul></section>
         </div>
         {lines.length > 0 && <p><strong>{family.marriage.promises}{t.colon}</strong>{lines.join(" ")}</p>}
 
-        <h3>{family.marriage.offer}</h3>
+        <h3><Rich text={family.marriage.offer} plain /></h3>
         <div className="filters" role="group" aria-label={family.marriage.offer}>
           {OFFERS.map((id) => <button key={id} type="button" aria-pressed={id === offer} onClick={() => setOffer(id)}>{family.offers[id]}{t.colon}{describeDowry(id, isForeign)}</button>)}
         </div>
         <h3>{text.terms}</h3>
-        <p className="note">{text.termsHelp}</p>
+        <p className="note"><Rich text={text.termsHelp} /></p>
         <div className="choices" role="group" aria-label={text.terms}>
           {termsFor(isForeign).map((id) => {
             const isOn = terms.includes(id);
             const price = costOfTerms([id]);
             return (
               <button key={id} type="button" aria-pressed={isOn} disabled={!isOn && (terms.length >= MAX_TERMS || !areSoundTerms([...terms, id], isForeign))} onClick={() => toggle(id)}>
-                <strong>{words[id].name}</strong><span>{words[id].text}</span>{Object.keys(price).length > 0 && <small>{describeAmounts(price)}</small>}
+                <strong>{words[id].name}</strong><span>{words[id].text}</span>{Object.keys(price).length > 0 && <small><Rich text={describeAmounts(price)} plain /></small>}
               </button>
             );
           })}

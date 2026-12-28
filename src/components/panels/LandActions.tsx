@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useRealm } from "@/components/realm/useRealm";
 import { bestSites, citiesOf } from "@/core/cities";
@@ -94,13 +95,13 @@ export function LandActions({ landId }: { landId: ProvinceId }) {
       <h3>{text.options}</h3>
       <div className="actions">
         {possible.map(({ id, label, icon, detail, tone, onSelect }) => (
-          <button key={id} type="button" className="action" data-tone={tone} onClick={onSelect}><Icon name={icon} size={20} /><span>{label}{detail && <small>{detail}</small>}</span></button>
+          <button key={id} type="button" className="action" data-tone={tone} onClick={onSelect}><Icon name={icon} size={20} /><span>{label}{detail && <small><Rich text={detail} plain /></small>}</span></button>
         ))}
       </div>
       {closed.length > 0 && (
         <details className="disclosure">
           <summary>{text.unavailable}</summary>
-          <dl className="closed-actions">{closed.map(({ id, label, refusal }) => <div key={id}><dt>{label}</dt><dd>{refusal}</dd></div>)}</dl>
+          <dl className="closed-actions">{closed.map(({ id, label, refusal }) => <div key={id}><dt>{label}</dt><dd><Rich text={refusal} /></dd></div>)}</dl>
         </details>
       )}
     </section>

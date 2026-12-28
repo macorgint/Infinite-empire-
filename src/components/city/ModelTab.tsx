@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
@@ -37,7 +38,7 @@ export function ModelTab({ cityId }: { cityId: CityId }) {
       <div className="model-stage">
         <CityModel cityId={cityId} selected={selected} district={district} onSelect={(id) => { setSelected(id); if (id) setDistrict(null); }} nameOf={(id) => names.get(id) ?? ""} />
         <div className="model-caption"><p><strong>{cityViewTexts.stages[stage].name}.</strong> {cityViewTexts.stages[stage].text}</p><Meter label={cityViewTexts.overview.development} value={score} max={next ?? 100} display={`${score} / ${next ?? 100}`} tone="gold" /></div>
-        <p className="note">{text.hint}</p>
+        <p className="note"><Rich text={text.hint} /></p>
       </div>
       <div className="model-side">
         {chosen && option ? (
@@ -51,18 +52,18 @@ export function ModelTab({ cityId }: { cityId: CityId }) {
               <h3>{text.districts}</h3>
               <ul className="district-list">
                 {DISTRICTS.map((id) => { const own = structures.filter((one) => one.district === id); const levels = own.reduce((sum, { level }) => sum + level, 0); return (
-                  <li key={id}><button type="button" aria-pressed={district === id} data-empty={own.length === 0} onClick={() => setDistrict(district === id ? null : id)}><WorkSign category={SIGNS[id]} size={18} /><span>{cityViewTexts.districts[id]}</span><small>{own.length === 0 ? text.empty : text.levels(levels)}</small></button></li>
+                  <li key={id}><button type="button" aria-pressed={district === id} data-empty={own.length === 0} onClick={() => setDistrict(district === id ? null : id)}><WorkSign category={SIGNS[id]} size={18} /><span>{cityViewTexts.districts[id]}</span><small><Rich text={own.length === 0 ? text.empty : text.levels(levels)} plain /></small></button></li>
                 ); })}
               </ul>
               {district && <button type="button" className="action" onClick={() => openCity(cityId, "build", FIRST[district])}><Icon name="plus" size={18} />{text.add}</button>}
             </section>
             <section>
               <h3>{text.buildings}</h3>
-              {shown.length === 0 ? <p className="note">{text.empty}</p> : <ul className="structure-list">{shown.map(({ id, type, level, rising }) => <li key={id}><button type="button" onClick={() => setSelected(id)}><BuildingThumb type={type} size={40} level={level} /><span>{optionName(type)}</span><small>{level > 0 ? cityTexts.city.level(level) : text.progress}{rising !== null && level > 0 && " ↑"}</small></button></li>)}</ul>}
+              {shown.length === 0 ? <p className="note"><Rich text={text.empty} /></p> : <ul className="structure-list">{shown.map(({ id, type, level, rising }) => <li key={id}><button type="button" onClick={() => setSelected(id)}><BuildingThumb type={type} size={40} level={level} /><span><Rich text={optionName(type)} plain /></span><small>{level > 0 ? cityTexts.city.level(level) : text.progress}{rising !== null && level > 0 && " ↑"}</small></button></li>)}</ul>}
             </section>
             <section>
               <h3>{text.networks}</h3>
-              <dl className="lines">{(Object.keys(networks) as NetworkId[]).map((id) => <div key={id}><dt>{cityViewTexts.networks[id]}</dt><dd>{networks[id] > 0 ? text.networkLevel(networks[id]) : text.networkNone}</dd></div>)}</dl>
+              <dl className="lines">{(Object.keys(networks) as NetworkId[]).map((id) => <div key={id}><dt>{cityViewTexts.networks[id]}</dt><dd><Rich text={networks[id] > 0 ? text.networkLevel(networks[id]) : text.networkNone} /></dd></div>)}</dl>
             </section>
           </>
         )}

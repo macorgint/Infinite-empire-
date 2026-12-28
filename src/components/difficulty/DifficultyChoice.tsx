@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { DEFAULT_DIFFICULTY, DIFFICULTY_IDS } from "@/core/difficulty";
 import type { DifficultyId } from "@/core/types";
 import { difficultyTexts as text } from "@/i18n/difficultyTexts";
@@ -26,12 +27,12 @@ export function DifficultyChoice({ value, onPick }: { value: DifficultyId; onPic
         return (
           <label key={id} className="destiny" data-level={id}>
             <input type="radio" name="difficulty" value={id} checked={value === id} onChange={() => onPick(id)} />
-            <span className="destiny-head"><Emblem id={id} /><strong>{name}</strong><small>{tag}{id === DEFAULT_DIFFICULTY && <b>{text.recommended}</b>}</small></span>
+            <span className="destiny-head"><Emblem id={id} /><strong><Rich text={name} plain /></strong><small>{tag}{id === DEFAULT_DIFFICULTY && <b>{text.recommended}</b>}</small></span>
             <span className="destiny-body">
-              <span className="destiny-about">{about}</span>
+              <span className="destiny-about"><Rich text={about} plain /></span>
               <span className="destiny-challenge"><b>{text.challenge}</b>{challenge}</span>
               {ROWS.map((row) => <span key={row} className="destiny-row"><b>{text.rows[row]}</b>{points[row]}</span>)}
-              <em>{player}</em>
+              <em><Rich text={player} plain /></em>
             </span>
           </label>
         );

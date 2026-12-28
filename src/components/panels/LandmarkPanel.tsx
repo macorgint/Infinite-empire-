@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Facts } from "@/components/ui/Facts";
 import { LandHolder } from "@/components/ui/Tags";
 import type { Landmark, Province } from "@/core/types";
@@ -20,7 +21,7 @@ export function LandmarkPanel({ landmark, province }: { landmark: Landmark; prov
   return (
     <>
       <PanelHeading title={landmarkName(landmark)} subtitle={type} />
-      <p className="lead">{description}</p>
+      <p className="lead"><Rich text={description} /></p>
       <Facts
         items={[
           { label: t.info.inProvince, value: province.name },

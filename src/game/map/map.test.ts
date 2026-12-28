@@ -9,7 +9,7 @@ import { GroundPainter } from "./ground/GroundPainter";
 import { groundSource } from "./ground/fields";
 import { tilesIn } from "./hexArt";
 import { knownLanes } from "./routePlan";
-import { ECONOMIC_LENSES, LENS_COLORS, MAP_FILTERS, MAP_MODES, createMapPlan, lensColor } from "./mapPlan";
+import { ECONOMIC_LENSES, LENS_COLORS, MAP_FILTERS, MAP_MODES, MAP_NAMES, createMapPlan, lensColor } from "./mapPlan";
 import { createRealmTracer, createTerritories, roundLoop, traceLoops } from "./territories";
 
 // Seul le navigateur connaît Path2D ; les contours eux-mêmes se vérifient sans lui.
@@ -75,6 +75,14 @@ describe("frontières", () => {
 });
 
 describe("plans de la carte", () => {
+  it("le plan politique ne nomme que royaumes et villes ; les provinces ont le leur", () => {
+    expect([...MAP_NAMES.political]).toEqual(["kingdoms"]);
+    expect(MAP_NAMES.provinces.has("provinces")).toBe(true);
+    const { washes } = plan(fresh, "provinces");
+    expect(Object.keys(washes)).toHaveLength(Object.keys(fresh.realm.lands).length);
+    expect(washes[SEAT]!.color).toBe(plan(fresh, "political").flags[SEAT]);
+  });
+
   it("montrent les propriétaires d'aujourd'hui, chacun avec sa couleur", () => {
     const { realms, flags } = plan(fresh, "political");
     const rivals = realms.filter(({ status }) => status === "foreign");

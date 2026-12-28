@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import { memsesId, staffPlan } from "@/core/cities";
 import type { Campaign, HintId } from "@/core/types";
@@ -31,10 +32,10 @@ export function HintCard({ id }: { id: HintId }) {
   return (
     <aside className="guide" aria-label={hint.label}>
       <header>
-        <div><span>{hint.label}</span><h2>{hints[id].title}</h2></div>
+        <div><span><Rich text={hint.label} plain /></span><h2><Rich text={hints[id].title} plain /></h2></div>
         <button type="button" className="round-button" aria-label={hint.ok} onClick={read}><Icon name="close" size={18} /></button>
       </header>
-      <p>{hints[id].text}</p>
+      <p><Rich text={hints[id].text} /></p>
       <footer>
         <button type="button" className="text-button" onClick={() => changeSettings({ hints: false })}>{hint.never}</button>
         <button type="button" className="action" onClick={read}>{hint.ok}</button>

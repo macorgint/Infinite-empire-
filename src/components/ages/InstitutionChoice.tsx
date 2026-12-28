@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { INSTITUTIONS, ageDefinition } from "@/core/ages";
 import type { AgeId, InstitutionId } from "@/core/types";
 import { ageTexts as text } from "@/i18n/ageTexts";
@@ -13,7 +14,7 @@ export function InstitutionChoice({ age, chosen, onChoose }: { age: AgeId; chose
         <button key={id} type="button" aria-pressed={chosen === id} onClick={() => onChoose(id)}>
           <strong>{text.institutions[id].name}</strong>
           <span>{text.institutions[id].text}</span>
-          <small className="effect">{describeBoons(INSTITUTIONS[id]).join(", ")}</small>
+          <small className="effect"><Rich text={describeBoons(INSTITUTIONS[id]).join(", ")} plain /></small>
         </button>
       ))}
     </div>
