@@ -17,7 +17,7 @@ export function OfferCard({ offer }: { offer: Offer }) {
   const { title, lines } = describeOffer(campaign, offer);
   return (
     <article className="offer">
-      <h4><Icon name="diplomacy" size={20} />{title}</h4>
+      <h4><Icon name="diplomacy" size={20} /><Rich text={title} plain /></h4>
       {lines.map((line) => <p key={line}><Rich text={line} /></p>)}
       <p className="note"><Rich text={text.expires(weeksText(offer.until - week))} /></p>
       <div className="offer-answers">

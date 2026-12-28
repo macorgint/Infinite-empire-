@@ -53,7 +53,7 @@ export function KingdomSheet({ kingdom }: { kingdom: Kingdom }) {
         <button type="button" className="action" onClick={() => showOnMap({ kind: "province", id: kingdom.capitalId })}><Icon name="locate" size={20} />{t.info.showOnMap}</button>
       </div>
       <header className="kingdom-head">
-        <h3><Banner id={id} />{kingdomName(realm, id)}</h3>
+        <h3><Banner id={id} /><Rich text={kingdomName(realm, id)} plain /></h3>
         <StandingTag id={id} />
       </header>
       {kingdom.fallenWeek !== null ? <p className="note"><Rich text={t.realm.diplomaticRefusals.fallen} /></p> : (
@@ -98,7 +98,7 @@ function Overview({ kingdom }: { kingdom: Kingdom }) {
             { label: text.personality, value: <>{t.realm.behaviours[behaviour].name}<small>{t.realm.behaviours[behaviour].text}</small></> },
             { label: text.ambition, value: t.realm.ambitions[ambition] },
             { label: text.priority, value: t.realm.priorities[priority] },
-            { label: text.heir, value: heir ? <>{heir.name}<small>{t.dynasty.gender(heir.gender)}, {t.dynasty.years(ageAt(heir, week))}</small></> : text.noHeir },
+            { label: text.heir, value: heir ? <><Rich text={heir.name} plain /><small>{t.dynasty.gender(heir.gender)}, {t.dynasty.years(ageAt(heir, week))}</small></> : text.noHeir },
             ...(campaign.ages.courts[id] ? [{ label: ageTexts.title, value: ageTexts.ages[campaign.ages.courts[id]!.id].name }] : []),
             { label: text.culture, value: t.cultures[culture].name },
             { label: text.population, value: formatNumber(sum(lands.map((land) => populationOfLand(campaign, land)))) },
@@ -170,7 +170,7 @@ function FamilyTies({ id }: { id: KingdomId }) {
       {union && <p><strong>{unionKinds[union.kind].name}.</strong> {unionKinds[union.kind].text} {words.acceptance} {Math.round(union.acceptance)}{t.percent}.</p>}
       <ul className="plain-list">
         {marriages.map(({ id: marriage, personId, partnerId, week }) => characters[personId] && characters[partnerId] && <li key={marriage}>{words.marriage(characters[personId]!.name, characters[partnerId]!.name, kingdomName(realm, id))}, {describeSeason(week)}</li>)}
-        {claims.map(({ person, claim }) => <li key={person.id}><button type="button" className="text-button" onClick={() => openPerson(person.id)}>{person.name}</button>{t.colon}{profile.degrees[claim.degree]}</li>)}
+        {claims.map(({ person, claim }) => <li key={person.id}><button type="button" className="text-button" onClick={() => openPerson(person.id)}><Rich text={person.name} plain /></button>{t.colon}{profile.degrees[claim.degree]}</li>)}
       </ul>
       {claims.length > 0 && <p className="note"><Rich text={profile.why} /></p>}
       <button type="button" className="text-button" onClick={() => openDynasty("unions")}>{words.conditions}</button>
@@ -267,7 +267,7 @@ function Dealings({ kingdom }: { kingdom: Kingdom }) {
 }
 
 /** Démarche à faire d'abord quand une autre est refusée. */
-const FIRST_STEP: Partial<Record<DiplomaticRefusal["reason"], DiplomaticActionId>> = { noContact: "establishRelations", noEmbassy: "sendAmbassador", unwelcome: "gift", relation: "gift", notRival: "declareRivalry" };
+const FIRST_STEP: Partial<Record<DiplomaticRefusal["reason"], DiplomaticActionId>> = { noContact: "establishRelations", noEmbassy: "sendAmbassador", unwelcome: "gift", relation: "gift" };
 const dealingId = (action: DiplomaticActionId) => `dealing-${action}`;
 
 /** Le chemin qui lève un refus : une autre démarche de cette page, ou l'écran où la chose manque. */

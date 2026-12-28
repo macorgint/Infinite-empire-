@@ -68,7 +68,7 @@ export function Bonds({ person }: { person: Character }) {
       <ul className="bonds">
         {bonds.map(({ person: other, bond }) => (
           <li key={other.id} data-tone={bond.value >= 10 ? "good" : bond.value <= -12 ? "bad" : "plain"}>
-            <button type="button" className="text-button" onClick={() => openPerson(other.id)}>{other.name}</button>
+            <button type="button" className="text-button" onClick={() => openPerson(other.id)}><Rich text={other.name} plain /></button>
             <span>{bond.kin && `${text.kin[bond.kin]}. `}<strong>{text.person.bondOf(text.bonds[bond.kind], formatSigned(bond.value))}</strong></span>
             <Why label={text.person.more} items={bond.factors.map(({ id, points }, index) => ({ id: `${id}-${index}`, label: text.bondReasons[id], points }))} />
           </li>

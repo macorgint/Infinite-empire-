@@ -46,7 +46,7 @@ export function SummatDiplomacy() {
           <h3><Rich text={dependency.top} plain /></h3>
           <p className="note">{dependency.note} {dependency.needed(DEPENDENT_FROM)}.</p>
           {leaning.length === 0 ? <p className="note"><Rich text={dependency.nobody} /></p> : (
-            <ul className="leaning">{leaning.map(({ id, dependency: { score } }) => <li key={id}><button type="button" className="text-button" onClick={() => openKingdom(id)}>{kingdomName(realm, id)}</button><Meter label={dependency.title} value={score} max={100} display={null} tone={score >= DEPENDENT_FROM ? "gold" : "turquoise"} /><strong>{score}</strong></li>)}</ul>
+            <ul className="leaning">{leaning.map(({ id, dependency: { score } }) => <li key={id}><button type="button" className="text-button" onClick={() => openKingdom(id)}><Rich text={kingdomName(realm, id)} plain /></button><Meter label={dependency.title} value={score} max={100} display={null} tone={score >= DEPENDENT_FROM ? "gold" : "turquoise"} /><strong>{score}</strong></li>)}</ul>
           )}
         </section>
         <ExportControl courts={courts} />

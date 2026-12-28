@@ -24,9 +24,9 @@ export function KingdomLink({ id }: { id: KingdomId }) {
   const name = kingdomName(realm, id);
   const isOpen = id !== playerId && kingdomOf(realm, id).fallenWeek === null;
   return isOpen ? (
-    <button type="button" className="kingdom-link" onClick={() => openKingdom(id)}><Banner id={id} />{name}</button>
+    <button type="button" className="kingdom-link" onClick={() => openKingdom(id)}><Banner id={id} /><Rich text={name} plain /></button>
   ) : (
-    <span className="kingdom-link"><Banner id={id} />{name}</span>
+    <span className="kingdom-link"><Banner id={id} /><Rich text={name} plain /></span>
   );
 }
 

@@ -149,7 +149,7 @@ function Confederation({ kingdomId }: { kingdomId: KingdomId }) {
   const missing = missingFor(campaign.stocks, CONFEDERATION_COST);
   return (
     <details className="disclosure">
-      <summary>{text.confederation}{t.colon}{kingdomName(campaign.realm, kingdomId)}</summary>
+      <summary>{text.confederation}{t.colon}<Rich text={kingdomName(campaign.realm, kingdomId)} plain /></summary>
       <p><Rich text={unionKinds.confederation.text} /></p>
       <h5>{text.conditions}</h5>
       <Needs needs={needs} />

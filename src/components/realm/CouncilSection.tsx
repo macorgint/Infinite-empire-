@@ -106,7 +106,7 @@ function CaseCard({ entry }: { entry: CouncilCase }) {
         <summary>{text.votes}</summary>
         <ul className="voices">
           {readings.map((reading) => (
-            <li key={reading.id} data-stance={reading.stance}><span><Banner id={reading.id} />{kingdomName(realm, reading.id)}</span><strong><Rich text={names.stances[reading.stance]} plain /></strong><small>{text.weight(formatTenth(reading.weight))}. {names.votes[reading.reason]}.</small></li>
+            <li key={reading.id} data-stance={reading.stance}><span><Banner id={reading.id} /><Rich text={kingdomName(realm, reading.id)} plain /></span><strong><Rich text={names.stances[reading.stance]} plain /></strong><small>{text.weight(formatTenth(reading.weight))}. {names.votes[reading.reason]}.</small></li>
           ))}
         </ul>
       </details>

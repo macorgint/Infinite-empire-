@@ -32,7 +32,7 @@ export function TechDetail({ id, onSelect }: { id: TechId; onSelect: (id: TechId
   const isQueued = research.queue.includes(id);
   const steps = pathTo(campaign, id).length;
   const mystery = tech.mystery && exploration.mysteries.find((other) => other.id === tech.mystery);
-  const link = (other: TechId) => <button type="button" className="text-button" onClick={() => onSelect(other)}>{text.technologies[other].name}</button>;
+  const link = (other: TechId) => <button type="button" className="text-button" onClick={() => onSelect(other)}><Rich text={text.technologies[other].name} plain /></button>;
   return (
     <article className="tech-detail" data-branch={tech.branch} data-status={status}>
       <header>

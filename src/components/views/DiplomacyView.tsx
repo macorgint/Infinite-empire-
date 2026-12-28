@@ -84,7 +84,7 @@ function Court({ kingdom, distance }: { kingdom: Kingdom; distance: number }) {
   const foes = openWars(realm, id).length;
   return (
     <button type="button" className="court" data-relation={relationStatus(campaign, playerId, id)} onClick={() => openKingdom(id)}>
-      <span className="court-title"><strong><Banner id={id} />{kingdomName(realm, id)}</strong><StandingTag id={id} /></span>
+      <span className="court-title"><strong><Banner id={id} /><Rich text={kingdomName(realm, id)} plain /></strong><StandingTag id={id} /></span>
       <span className="court-ruler"><Rich text={sovereignName(campaign, id)} plain /></span>
       <span>{t.realm.behaviours[kingdom.behaviour].name}. {t.realm.briefing.provinces(landsOf(realm, id).length)}. {text.distance(distance)}.</span>
       <span>{compareStrength(strengthOf(campaign, playerId), strengthOf(campaign, id))}{foes > 0 && `. ${t.realm.briefing.wars(foes)}`}</span>
