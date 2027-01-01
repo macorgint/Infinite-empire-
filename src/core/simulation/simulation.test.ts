@@ -139,7 +139,7 @@ describe("jours", () => {
     };
     const middle = run(fresh, 47);
     const reread = decodeCampaign(encodeCampaign(middle), world);
-    expect(reread).toEqual({ campaign: middle, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false, isEnlivened: false, isDeepened: false });
+    expect(reread).toEqual({ campaign: middle, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false, isEnlivened: false, isDeepened: false, isRevived: false });
     expect(run(reread.campaign, 60)).toEqual(run(fresh, 107));
   });
 });

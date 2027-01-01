@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { AGE_IDS, INSTITUTIONS, courtFactors, currentAge, heldMonuments, rankOf } from "@/core/ages";
 import { KingdomLink, Order, Why } from "@/components/realm/parts";
 import { foreignKingdoms, haveContact } from "@/core/realm";
@@ -44,7 +45,7 @@ export function AgeHistory() {
       </section>
       <section>
         <h3>{text.monuments}</h3>
-        {monuments.length === 0 ? <p className="note">{text.noMonuments}</p> : <ul className="finds">{monuments.map(({ ref, type, place, week }) => <li key={ref} className="find"><strong>{text.monumentEntry(nameOfWork(type), place)}</strong><small>{describeSeason(week)}</small><span>{text.historic}</span></li>)}</ul>}
+        {monuments.length === 0 ? <p className="note"><Rich text={text.noMonuments} /></p> : <ul className="finds">{monuments.map(({ ref, type, place, week }) => <li key={ref} className="find"><strong><Rich text={text.monumentEntry(nameOfWork(type), place)} plain /></strong><small><Rich text={describeSeason(week)} plain /></small><span>{text.historic}</span></li>)}</ul>}
       </section>
     </>
   );
@@ -58,12 +59,12 @@ function Passage({ entry: { id, week, institution, path, inferred, ruler } }: { 
       <AgeEmblem age={id} size={40} />
       <div>
         <strong>{text.ages[id].name}</strong>
-        <small>{inferred ? text.inferred : text.historyEntry(describeSeason(week), ruler ?? "")}</small>
+        <small><Rich text={inferred ? text.inferred : text.historyEntry(describeSeason(week), ruler ?? "")} plain /></small>
         {path && <p><b>{text.paths[path].name}.</b> {text.paths[path].text}</p>}
-        {institution && <p>{text.institutions[institution].name}{t.colon}<span className="effect">{describeBoons(INSTITUTIONS[institution]).join(", ")}</span></p>}
+        {institution && <p>{text.institutions[institution].name}{t.colon}<span className="effect"><Rich text={describeBoons(INSTITUTIONS[institution]).join(", ")} plain /></span></p>}
         {!institution && rankOf(id) > 1 && (
           <div className="stack">
-            <p className="note">{text.institutionOpen}</p>
+            <p className="note"><Rich text={text.institutionOpen} /></p>
             <InstitutionChoice age={id} chosen={chosen} onChoose={setChosen} />
             <Order label={text.adopt} refusal={chosen ? null : text.refusals.institution} onOrder={() => chosen && act({ kind: "adoptInstitution", age: id, institution: chosen })} />
           </div>
@@ -83,7 +84,7 @@ export function CourtAges() {
   return (
     <section>
       <h3>{text.realms}</h3>
-      <p className="note">{text.realmsText}</p>
+      <p className="note"><Rich text={text.realmsText} /></p>
       {courts.length === 0 && <p>{lineageTexts.unions.unknownCourts} <button type="button" className="text-button" onClick={() => navigate("diplomacy")}>{t.views.diplomacy.label}</button></p>}
       <ul className="court-ages">
         {courts.map(({ id, age }) => {

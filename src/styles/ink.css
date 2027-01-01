@@ -1,0 +1,41 @@
+/* Couleurs des noms et mots du glossaire. Une surface sombre redonne ses propres teintes aux mêmes sortes. */
+[data-ink="kingdom"] { color: var(--ink-kingdom); }
+[data-ink="person"] { color: var(--ink-person); }
+[data-ink="house"] { color: var(--ink-house); }
+[data-ink="tech"] { color: var(--ink-tech); }
+[data-ink="resource"] { color: var(--ink-resource); }
+[data-ink="threat"] { color: var(--ink-threat); }
+/* Une ville reste de la couleur du texte : seule sa graisse la distingue. */
+p [data-ink], li [data-ink], dd [data-ink] { font-weight: 600; }
+
+.term { display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; line-height: inherit; text-align: inherit; cursor: help; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, currentcolor 55%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 0.22em; }
+.term:not([data-ink]) { color: inherit; }
+.term:hover, .term[aria-expanded="true"] { text-decoration-style: solid; text-decoration-color: currentcolor; }
+.term-card { position: fixed; inset: auto; width: max-content; max-width: min(20rem, calc(100vw - 1rem)); margin: 0; padding: 0.7rem 0.9rem 0.8rem; border: 1px solid var(--gold); border-radius: 0.6rem; background: var(--navy-800); box-shadow: 0 10px 28px rgb(8 14 28 / 0.45); color: var(--cream); font: 400 1rem/1.4 var(--body); text-align: left; text-transform: none; letter-spacing: normal; }
+.term-card strong { display: block; margin-bottom: 0.2rem; color: var(--gold-bright); font: 400 1.1rem/1.2 var(--display); }
+.term-card:popover-open { animation: term-in 120ms ease-out; }
+@keyframes term-in { from { opacity: 0; translate: 0 4px; } }
+@media (prefers-reduced-motion: reduce) { .term-card:popover-open { animation: none; } }
+
+/* Surfaces sombres. */
+.topbar, .sidenav, .map-modes, .map-legend, .development, .tile-tip, .march-banner, .mystery, .tech-node, .shadow-room, .recipe, .term-card, .status-badge, .age-badge, .city-model-tip, .advisor-panel .development-list,
+.build-list [aria-pressed="true"], .district-list [aria-pressed="true"], .site-list [aria-pressed="true"], .city-tabs [aria-pressed="true"], .segments [aria-pressed="true"], .reigns [aria-pressed="true"], .tree-card[data-ruler="true"] {
+  --ink-kingdom: #a9e08c;
+  --ink-person: #a6cbff;
+  --ink-house: #dcb6f0;
+  --ink-tech: #86dcd2;
+  --ink-resource: #f0cf7e;
+  --ink-threat: #ffa48f;
+}
+/* Une bulle de parchemin posée sur la barre sombre retrouve les teintes claires. */
+.topbar .tooltip { --ink-kingdom: #1f6231; --ink-person: #1c4b8f; --ink-house: #6a2c7e; --ink-tech: #0c6260; --ink-resource: #75520c; --ink-threat: #9c2418; }
+
+/* Leçons à relire et glossaire, dans les paramètres. */
+.settings details { border: 1px solid rgb(125 92 34 / 0.35); border-radius: 0.5rem; padding: 0.2rem 0.8rem; }
+.settings summary { min-height: 2.6rem; align-content: center; font-weight: 700; cursor: pointer; }
+.settings details[open] { padding-bottom: 0.8rem; }
+.lesson-list ol, .glossary dl { display: grid; gap: 0.8rem; margin: 0.3rem 0 0; }
+.lesson-list ol { padding-left: 1.5rem; list-style: decimal; }
+.ink-legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin: 0.2rem 0 0.8rem; }
+.glossary dt { font-weight: 700; }
+.glossary dd { margin: 0; line-height: 1.4; }

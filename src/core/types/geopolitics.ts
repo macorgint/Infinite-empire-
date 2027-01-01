@@ -123,10 +123,10 @@ export interface Kingdom {
   decisions: readonly Decision[];
 }
 
-export type DecisionKind = "war" | "peace" | "treaty" | "refusal" | "recruit" | "work" | "expand" | "study" | "lane" | "rivalry" | "complaint" | "vote" | "embassy" | "aid" | "newRuler" | "breach" | "bloc" | "embargo" | "secret";
+export type DecisionKind = "war" | "peace" | "treaty" | "refusal" | "recruit" | "work" | "expand" | "study" | "lane" | "rivalry" | "complaint" | "vote" | "embassy" | "aid" | "newRuler" | "breach" | "bloc" | "embargo" | "secret" | "grain" | "wedding" | "heir";
 export type DecisionReason =
   | "claim" | "weakNeighbour" | "ambition" | "threat" | "sharedEnemy" | "friendship" | "need" | "weariness" | "victory" | "defeat" | "distrust" | "grievance" | "wealth" | "temper"
-  | "defence" | "unrest" | "relation" | "interest" | "obligation" | "strength" | "commerce" | "policy" | "aggression";
+  | "defence" | "unrest" | "relation" | "interest" | "obligation" | "strength" | "commerce" | "policy" | "aggression" | "weakness" | "dependence" | "succession";
 export interface Decision {
   week: number;
   kind: DecisionKind;
@@ -419,7 +419,8 @@ export type NewsKind =
   | "warDeclared" | "warJoined" | "peace" | "battleWon" | "battleLost" | "battleAbroad" | "siegeBegun" | "siegeLifted" | "landTaken" | "landLost" | "landTakenAbroad"
   | "landAnnexed" | "landAnnexedAbroad" | "treatySigned" | "treatyAbroad" | "treatyBroken" | "treatyEnded" | "offer" | "newRuler" | "successionCrisis" | "crisisOver"
   | "kingdomFell" | "vassalFreed" | "unrest" | "revolt" | "revoltCrushed" | "landSeceded" | "landIntegrated" | "governorNamed" | "governorPlot" | "factionWarning" | "factionCrisis"
-  | "factionCalm" | "factionDemand" | "troopsReady" | "relationsOpened" | "embassyOpened" | "embassyClosed" | "rivalryDeclared" | "laneOpened" | "councilCase" | "councilVerdict" | "summit" | "aidSent" | "siegeEnded" | "commanderFamed" | "claimInherited" | "routeProposed" | "armyArrived" | "armyStarving" | "workDone" | "reform" | "sacked" | "event" | "threatened" | "surveyed" | "cityFoundedAbroad" | "newAge" | "ageReaction" | "throneContested" | "crownsUnited" | "unionEnded";
+  | "factionCalm" | "factionDemand" | "troopsReady" | "relationsOpened" | "embassyOpened" | "embassyClosed" | "rivalryDeclared" | "laneOpened" | "councilCase" | "councilVerdict" | "summit" | "aidSent" | "siegeEnded" | "commanderFamed" | "claimInherited" | "routeProposed" | "armyArrived" | "armyStarving" | "workDone" | "reform" | "sacked" | "event" | "threatened" | "surveyed" | "cityFoundedAbroad" | "newAge" | "ageReaction" | "throneContested" | "crownsUnited" | "unionEnded"
+  | "famineAbroad" | "royalBirthAbroad" | "royalWeddingAbroad" | "royalUnionAbroad" | "royalDeathAbroad" | "heirNamedAbroad";
 
 export interface NewsItem {
   id: string;

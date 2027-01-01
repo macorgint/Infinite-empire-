@@ -155,7 +155,7 @@ export interface Intelligence {
 
 /* ---------- Accompagnement ---------- */
 
-export type LessonId = "capital" | "economy" | "infrastructure" | "population" | "research" | "industry" | "trade" | "expansion" | "dynasty" | "politics";
+export type LessonId = "map" | "capital" | "economy" | "infrastructure" | "housing" | "population" | "research" | "industry" | "trade" | "expansion" | "dynasty" | "politics";
 export type HintId = "techTree" | "workers" | "tradeRoute" | "diplomacy" | "cityModel" | "espionage" | "blocs" | "summat";
 export interface Mentor {
   /** Le message de bienvenue a été lu. */

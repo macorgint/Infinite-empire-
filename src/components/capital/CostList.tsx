@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import { weeksFor } from "@/core/calendar";
 import type { ResourceAmounts } from "@/core/types";
@@ -19,7 +20,7 @@ export function CostList({ cost, days }: { cost: ResourceAmounts; days: number }
           {formatAmount(id, amount)}
         </li>
       ))}
-      <li className="cost-days">{t.capital.duration(weeksFor(days))}</li>
+      <li className="cost-days"><Rich text={t.capital.duration(weeksFor(days))} /></li>
     </ul>
   );
 }

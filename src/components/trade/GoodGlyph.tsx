@@ -1,3 +1,4 @@
+import { Rich } from "@/components/text/Rich";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { CATALOGUE, isBasic } from "@/core/trade";
@@ -30,5 +31,5 @@ export const GoodSign = ({ id, size = 22 }: { id: GoodId; size?: number }) =>
 
 /** Marchandise nommée, avec son signe et la couleur de sa classe. */
 export const GoodTag = ({ id, children }: { id: GoodId; children?: ReactNode }) => (
-  <span className="good-tag" data-class={CATALOGUE[id].class}><GoodSign id={id} />{children}<span>{goodName(id)}</span></span>
+  <span className="good-tag" data-class={CATALOGUE[id].class}><GoodSign id={id} />{children}<span><Rich text={goodName(id)} plain /></span></span>
 );

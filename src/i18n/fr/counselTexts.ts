@@ -35,6 +35,7 @@ export const counselTextsFr: CounselTexts = {
     state: {
       plantStopped: "Une usine qui attend coûte toujours son entretien et ses ouvriers.", techFocus: "Cette technologie répond à un besoin que l'empire a aujourd'hui.", summatAffair: "Si personne ne tranche, l'affaire se réglera seule, rarement en votre faveur.", delegation: "Des acheteurs officiels paient bien et resserrent les liens entre deux royaumes.", routeProposal: "Une route proposée par une cour est plus sûre qu'une route imposée.",
       exportRisk: "Des caisses de contrebande trouvées à l'étranger deviennent un incident officiel.", rivalFriends: "Attaquer l'un reviendrait à affronter les deux.", hostileHouse: "Une grande maison hostile cherche un complot, et des alliés pour l'aider.", oldWound: "Une décision passée pèse encore ici à chaque saison. Seuls le temps ou vos soins l'apaiseront.",
+      peopleFalling: "Moins d'habitants, c'est moins de bras, moins d'impôts et des ateliers vides.", slowScience: "Chaque semaine gagnée ici est une semaine prise à vos rivaux.", weakBorder: "Un voisin hostile regarde d'abord là où personne ne monte la garde.",
     },
   },
   go: {
@@ -43,13 +44,18 @@ export const counselTextsFr: CounselTexts = {
       disloyalGovernor: "Voir le gouverneur", overreach: "Ouvrir le gouvernement", factionCrisis: "Réunir le conseil", factionAngry: "Réunir le conseil", factionDemand: "Lire la demande", threat: "Ouvrir leur cour", tradePossible: "Ouvrir leur cour", pactPossible: "Ouvrir leur cour", firstLand: "Voir la terre", develop: "Lancer des travaux", neighbourCrisis: "Ouvrir leur cour", vassalReady: "Ouvrir leur cour",
     },
     dynasty: { improvement: "Choisir le progrès", suitors: "Rencontrer les prétendants", single: "Appeler les marieurs", failing: "Préparer la succession", noHeir: "Préparer la succession", heirUntrained: "Choisir une étude", youngHeir: "Voir la succession", disloyal: "Voir la cour", vacant: "Pourvoir la charge", weakClaim: "Voir le souverain" },
-    state: { plantStopped: "Voir l'industrie", techFocus: "Voir la technologie", summatAffair: "Trancher", delegation: "Les recevoir", routeProposal: "Étudier la route", exportRisk: "Revoir les réseaux", rivalFriends: "Ouvrir leur cour", hostileHouse: "Rencontrer la maison", oldWound: "Voir sur place" }, economy: "Voir les comptes", city: "Ouvrir la ville",
+    state: { plantStopped: "Voir l'industrie", techFocus: "Voir la technologie", summatAffair: "Trancher", delegation: "Les recevoir", routeProposal: "Étudier la route", exportRisk: "Revoir les réseaux", rivalFriends: "Ouvrir leur cour", hostileHouse: "Rencontrer la maison", oldWound: "Voir sur place", peopleFalling: "Agir sur la cause", slowScience: "Lever l'obstacle", weakBorder: "Voir la province" }, economy: "Voir les comptes", city: "Ouvrir la ville",
   },
   state: {
     delegation: { title: "Des acheteurs de Summat venus de {kingdom}", text: "{merchant} souhaite acheter du Summat, officiellement." }, routeProposal: { title: "{kingdom} propose une route commerciale", text: "Leurs marchands savent déjà ce qu'ils veulent acheter." },
     exportRisk: { title: "Du Summat passe clandestinement à {kingdom}", text: "Le Summat y est interdit, et des caisses sans sceau sortent de vos usines." }, rivalFriends: { title: "{kingdom} n'est pas seul", text: "Un traité oblige {friend} à défendre {kingdom}." },
-    hostileHouse: { title: "La maison {house} est hostile", text: "Cette grande maison ne cache plus ce qu'elle pense du trône." }, oldWound: { title: "{place} se souvient", text: "{legacy} : {about}" },
+    hostileHouse: { title: "La maison {house} est hostile", text: "Cette grande maison ne cache plus ce qu'elle pense du trône." }, oldWound: { title: "{place} se souvient", text: "{legacy} : {about}" }, peopleFalling: { title: "{city} perd des habitants", text: "{amount} personnes y partent ou y meurent chaque semaine sans être remplacées. {cause}" },
+    slowScience: { title: "La recherche traîne : {tech}", text: "Il reste {days} jours à ce rythme. {brake}" }, weakBorder: { title: "{place} est sans défense", text: "{kingdom} vous est hostile, tout près, et aucune de vos armées n'est à portée." },
   },
+  brakes: {
+    arrears: "Les savants ne sont pas payés.", team: "Une place est libre dans l'équipe de recherche, et quelqu'un pourrait la prendre.", scholar: "Personne ne tient la charge de Savant royal.", funding: "Le budget de la recherche est au plus bas.", observatory: "Un Observatoire plus grand accueillerait plus de savants.",
+  },
+  mainCause: (cause) => `Cause principale : ${cause}.`,
   needs: {
     crystals: "Elle soulagerait la pénurie de crystal de vos usines.", summ: "Elle augmenterait la récolte de Summ que vos usines attendent.", food: "Elle aiderait à nourrir l'empire, qui mange plus qu'il ne cultive.", water: "Elle apporterait de l'eau, qui baisse.", housing: "Elle ferait de la place dans une capitale presque pleine.",
     calm: "Elle apaiserait un peuple qui perd patience.", gold: "Elle apporterait de l'argent à un trésor qui baisse.", arms: "Elle renforcerait vos armées alors qu'un voisin est hostile.",

@@ -3,7 +3,8 @@ import type { AttributeId, Attributes } from "@/core/types";
 export const ATTRIBUTES: readonly AttributeId[] = ["administration", "diplomacy", "military", "scholarship", "charisma"];
 export const MAX_ATTRIBUTE = 10;
 
-export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+/** Le `+ 0` efface le zéro négatif, qu'une sauvegarde ne sait pas garder. */
+export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value)) + 0;
 
 /** Construit un jeu complet d'attributs, chacun entre 1 et 10. */
 export const attributesFrom = (valueOf: (id: AttributeId) => number): Attributes =>

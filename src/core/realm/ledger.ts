@@ -3,7 +3,9 @@ import { factionWeight } from "./factions";
 import { costOf, yieldOf } from "./lands";
 import { activeTreaties, armiesOf, landsOf, openWars, overlordOf, sum, vassalsOf, kingdomOf } from "./query";
 import { payOf, rationsOf } from "./units";
-import { laneIncome } from "./lanes";
+import { laneFood, laneIncome } from "./lanes";
+import { citiesOf, worksOf } from "@/core/cities/state";
+import { workDefinition } from "@/core/cities/works";
 import { TRIBUTE_SHARE } from "./treaties";
 import { GOVERNMENTS } from "./governments";
 
@@ -65,6 +67,14 @@ export function realmLines(campaign: Campaign, resource: ResourceId): readonly (
   return lines;
 }
 
+/** Ce que mangent, par habitant et par semaine, les villes d'un royaume étranger. */
+const MEAL = 0.0035;
+/** Part des récoltes des villes que la cour peut compter sur elle : le reste nourrit les fermes. */
+const HARVEST = 0.4;
+/** Ce que les villes d'un royaume étranger récoltent, moins ce qu'elles mangent. */
+export const cityFood = (campaign: Campaign, id: KingdomId): number =>
+  sum(citiesOf(campaign, id).map((city) => sum(worksOf(campaign, city.id).map(({ type, level, soil }) => ((workDefinition(type).yields.food ?? 0) * level * soil) / 100)) * HARVEST - sum(Object.values(city.people)) * MEAL));
+
 /** Comptes d'un royaume étranger : mêmes provinces, mêmes soldes, mêmes traités que pour le joueur. */
 export function foreignBalance(campaign: Campaign, id: KingdomId): ResourceAmounts & { gold: number; income: number } {
   const { realm } = campaign;
@@ -76,7 +86,7 @@ export function foreignBalance(campaign: Campaign, id: KingdomId): ResourceAmoun
   const gross = income.gold + CROWN_INCOME + trade + tribute + reparationsOf(campaign, id);
   return {
     gold: gross - provinceCosts(campaign, id) - pay - embassyCosts(campaign, id), income: gross,
-    food: income.food + 12 - food, water: income.water, stone: income.stone + 6, crystals: income.crystals,
+    food: Math.round((income.food + 12 + laneFood(campaign, id) + cityFood(campaign, id) - food) * 10) / 10, water: income.water, stone: income.stone + 6, crystals: income.crystals,
     influence: 1.5 + ((ruler?.attributes.diplomacy ?? 5) - 5) * 0.15 + GOVERNMENTS[government].influence + income.influence,
   };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { t } from "@/i18n";
@@ -26,14 +27,14 @@ export function Tip({ label, progress, title, text, show, isLast, success = null
     <aside className="guide" data-shown={shown} data-success={success !== null} aria-label={label}>
       <header>
         <div>
-          <span>{progress}</span>
-          <h2>{title}</h2>
+          <span><Rich text={progress} plain /></span>
+          <h2><Rich text={title} plain /></h2>
         </div>
         <button type="button" className="round-button" aria-label={guide.stop} onClick={onStop}>
           <Icon name="close" size={18} />
         </button>
       </header>
-      {success ? <strong role="status"><Icon name="check" size={18} />{success}</strong> : <p>{text}</p>}
+      {success ? <strong role="status"><Icon name="check" size={18} />{success}</strong> : <p><Rich text={text} /></p>}
       <footer>
         <button type="button" className="text-button" onClick={() => {
             setShown(true);

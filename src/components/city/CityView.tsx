@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { ViewSheet } from "@/components/ui/ViewSheet";
 import { Icon } from "@/components/ui/Icon";
 import { Tabs } from "@/components/ui/Tabs";
@@ -13,6 +14,7 @@ import { CityWorks } from "./CityWorks";
 import { ConstructionTab } from "./ConstructionTab";
 import { ModelTab } from "./ModelTab";
 import { OverviewTab } from "./OverviewTab";
+import { PeopleTab } from "./PeopleTab";
 import { WorkforceTab } from "./WorkforceTab";
 
 /** Une ville de l'empire, Memses comprise, réduite à ce que son choix demande. */
@@ -41,17 +43,18 @@ export function CityView() {
     >
       <div className="city-bar">
         <div className="city-bar-name">
-          <h3>{current.name}</h3>
+          <h3><Rich text={current.name} plain /></h3>
           <p><span className="status-badge" data-status={status}>{text.statuses[status]}</span> {text.stages[stage].name}</p>
         </div>
         <CityPicker cities={cities} current={current.id} onPick={(id) => openCity(id, capitalTab)} />
         <CityWorks cityId={current.id} />
       </div>
       <Tabs name="capital" label={text.view.sections} tabs={CAPITAL_TABS} labels={text.view.tabs} current={capitalTab} onChange={(tab) => openCity(current.id, tab)}>
-        {!settled && capitalTab !== "overview" && capitalTab !== "model" ? <p className="note">{t.living.cities.city.rising(city!.ready - campaign.day)}</p> : (
+        {!settled && capitalTab !== "overview" && capitalTab !== "model" ? <p className="note"><Rich text={t.living.cities.city.rising(city!.ready - campaign.day)} /></p> : (
           <>
             {capitalTab === "overview" && <OverviewTab key={current.id} cityId={current.id} />}
             {capitalTab === "build" && <ConstructionTab key={`${current.id}-${wantedBuilding}`} cityId={current.id} wanted={wantedBuilding} />}
+            {capitalTab === "people" && <PeopleTab key={current.id} cityId={current.id} />}
             {capitalTab === "work" && <WorkforceTab key={current.id} cityId={current.id} />}
             {capitalTab === "model" && <ModelTab key={current.id} cityId={current.id} />}
           </>
@@ -72,7 +75,7 @@ function CityPicker({ cities, current, onPick }: { cities: readonly CityEntry[];
   );
   return (
     <div className="city-tabs" role="group" aria-label={text.view.choose}>
-      {cities.map(({ id, name, people }) => <button key={id} type="button" aria-pressed={id === current} onClick={() => onPick(id)}><strong>{name}</strong><span>{formatNumber(people)}</span></button>)}
+      {cities.map(({ id, name, people }) => <button key={id} type="button" aria-pressed={id === current} onClick={() => onPick(id)}><strong><Rich text={name} plain /></strong><span>{formatNumber(people)}</span></button>)}
     </div>
   );
 }

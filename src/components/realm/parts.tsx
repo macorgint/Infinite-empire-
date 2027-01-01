@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import type { CSSProperties, ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useCampaign } from "@/state/CampaignProvider";
@@ -23,9 +24,9 @@ export function KingdomLink({ id }: { id: KingdomId }) {
   const name = kingdomName(realm, id);
   const isOpen = id !== playerId && kingdomOf(realm, id).fallenWeek === null;
   return isOpen ? (
-    <button type="button" className="kingdom-link" onClick={() => openKingdom(id)}><Banner id={id} />{name}</button>
+    <button type="button" className="kingdom-link" onClick={() => openKingdom(id)}><Banner id={id} /><Rich text={name} plain /></button>
   ) : (
-    <span className="kingdom-link"><Banner id={id} />{name}</span>
+    <span className="kingdom-link"><Banner id={id} /><Rich text={name} plain /></span>
   );
 }
 
@@ -39,7 +40,7 @@ export function Price({ cost, weeks }: { cost: ResourceAmounts; weeks?: number }
   const entries = amountEntries(cost);
   return (
     <ul className="cost" aria-label={t.realm.cost}>
-      {entries.length === 0 && <li className="cost-free">{t.realm.free}</li>}
+      {entries.length === 0 && <li className="cost-free"><Rich text={t.realm.free} /></li>}
       {entries.map(([id, amount]) => (
         <li key={id} data-resource={id} data-short={stocks[id] < amount}>
           <Icon name={id} size={17} />
@@ -47,7 +48,7 @@ export function Price({ cost, weeks }: { cost: ResourceAmounts; weeks?: number }
           {formatAmount(id, amount)}
         </li>
       ))}
-      {weeks !== undefined && <li className="cost-days">{weeksText(weeks)}</li>}
+      {weeks !== undefined && <li className="cost-days"><Rich text={weeksText(weeks)} /></li>}
     </ul>
   );
 }
@@ -58,15 +59,17 @@ interface OrderProps {
   fullLabel?: string;
   refusal: string | null;
   tone?: "danger";
+  /** Chemin vers ce qui manque, montré sous le refus. */
+  help?: { label: string; go: () => void } | null;
   onOrder: () => void;
 }
 
 /** Ordre d'État. Refusé, il reste actionnable et sa raison est écrite dessous. */
-export function Order({ label, fullLabel, refusal, tone, onOrder }: OrderProps) {
+export function Order({ label, fullLabel, refusal, tone, help, onOrder }: OrderProps) {
   return (
     <div className="order">
       <button type="button" className="action" data-tone={tone} aria-label={fullLabel} aria-disabled={refusal !== null} onClick={onOrder}>{label}</button>
-      {refusal && <p className="order-refusal">{refusal}</p>}
+      {refusal && <p className="order-refusal"><Rich text={refusal} />{help && <> <button type="button" className="text-button" onClick={help.go}>{help.label}</button></>}</p>}
     </div>
   );
 }
@@ -80,7 +83,7 @@ export interface Reason {
 /** Raisons d'un jugement, des plus lourdes aux plus légères, avec leur poids. */
 export function Reasons({ items, unit = "" }: { items: readonly Reason[]; unit?: string }) {
   const shown = items.filter(({ points }) => Math.round(points) !== 0).toSorted((a, b) => Math.abs(b.points) - Math.abs(a.points));
-  if (shown.length === 0) return <p className="note">{t.realm.kingdom.nothing}</p>;
+  if (shown.length === 0) return <p className="note"><Rich text={t.realm.kingdom.nothing} /></p>;
   return (
     <dl className="lines reasons">
       {shown.map(({ id, label, points }) => (
@@ -127,7 +130,7 @@ export function Choices<Id extends string>({ label, options, current, disabled =
     <div className="choices" role="group" aria-label={label}>
       {options.map(({ id, name, text }) => (
         <button key={id} type="button" aria-pressed={id === current} disabled={disabled && id !== current} onClick={() => id !== current && onChoose(id)}>
-          <strong>{name}</strong>
+          <strong><Rich text={name} plain /></strong>
           <span>{text}</span>
         </button>
       ))}

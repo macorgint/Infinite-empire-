@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Ambitions, ForeignClaims, Influence, LifeFacts, Marriages, Parentage, Ties, TitleGrant } from "@/components/lineage/PersonSections";
 import { Icon } from "@/components/ui/Icon";
@@ -92,7 +93,7 @@ function Record({ person, onClose }: { person: Character; onClose: () => void })
             {person.adopted && `, ${t.dynasty.adopted.toLowerCase()}`}
           </p>
           <p><GenderTag person={person} /></p>
-          <p>{isLiving ? `${t.dynasty.age(age)}, ${t.dynasty.health[healthStateOf(person.health)].name.toLowerCase()}` : text.diedAt(t.dynasty.years(age))}</p>
+          <p><Rich text={isLiving ? `${t.dynasty.age(age)}, ${t.dynasty.health[healthStateOf(person.health)].name.toLowerCase()}` : text.diedAt(t.dynasty.years(age))} /></p>
         </div>
         <button type="button" className="round-button" aria-label={t.dynasty.close} onClick={onClose}><Icon name="close" size={20} /></button>
       </header>
@@ -100,7 +101,7 @@ function Record({ person, onClose }: { person: Character; onClose: () => void })
         {shown === "overview" && (
           <>
             <PersonHouse person={person} />
-            <p className="lore">{describeOrigin(dynasty, person)}</p>
+            <p className="lore"><Rich text={describeOrigin(dynasty, person)} /></p>
             <LifeFacts person={person} />
             {kin}
             <Parentage person={person} />
@@ -110,7 +111,7 @@ function Record({ person, onClose }: { person: Character; onClose: () => void })
           <>
             <section>
               <h3>{t.dynasty.ruler.traits}</h3>
-              {traits.length > 0 ? <TraitList traits={traits} /> : <p className="note">{text.childTraits}</p>}
+              {traits.length > 0 ? <TraitList traits={traits} /> : <p className="note"><Rich text={text.childTraits} /></p>}
             </section>
             <section>
               <h3>{t.dynasty.ruler.attributes} {!adult && isLiving && <Explain name={text.aptitude}>{text.aptitudeHelp}</Explain>}</h3>
@@ -126,13 +127,13 @@ function Record({ person, onClose }: { person: Character; onClose: () => void })
         {shown === "titles" && <>{role && <p><strong>{t.dynasty.roles[role].name}</strong></p>}<TitleGrant person={person} />{adult && isOfficer && <section><h3>{stageTexts.commanders.title}</h3><CareerCard person={person} /></section>}</>}
         {shown === "marriages" && <Marriages person={person} />}
         {shown === "claims" && <>{id !== ruler.id && isRelative(dynasty, person) && <Claim person={person} />}<ForeignClaims person={person} /></>}
-        {shown === "chronicle" && (moments.length === 0 ? <p className="note">{profile.noRecord}</p> : (
+        {shown === "chronicle" && (moments.length === 0 ? <p className="note"><Rich text={profile.noRecord} /></p> : (
           <ol className="moments">
             {moments.toReversed().slice(0, 40).map((entry) => (
               <li key={entry.id}>
-                <small>{describeSeason(entry.week)}</small>
-                <strong>{describeEntry(campaign, entry).title}</strong>
-                <span>{describeEntry(campaign, entry).text}</span>
+                <small><Rich text={describeSeason(entry.week)} plain /></small>
+                <strong><Rich text={describeEntry(campaign, entry).title} plain /></strong>
+                <span><Rich text={describeEntry(campaign, entry).text} plain /></span>
               </li>
             ))}
           </ol>
@@ -166,7 +167,7 @@ function Bond({ person }: { person: Character }) {
     <section>
       <h3>{text.relationship}</h3>
       <p className="bond">
-        <strong data-bond={relationshipFor(person.opinion)}>{t.dynasty.relationships[relationshipFor(person.opinion)]}</strong>
+        <strong data-bond={relationshipFor(person.opinion)}><Rich text={t.dynasty.relationships[relationshipFor(person.opinion)]} plain /></strong>
         <span>{text.opinion(formatSigned(person.opinion))}. {text.settles(formatSigned(settledOpinion(dynasty, person)))}</span>
       </p>
       {inCourt && <Meter label={text.loyalty} value={loyaltyOf(dynasty, person)} max={100} />}
@@ -178,7 +179,7 @@ function Bond({ person }: { person: Character }) {
           </li>
         ))}
       </ul>
-      {refusal?.reason === "devoted" ? <p className="note">{text.devoted}</p> : (
+      {refusal?.reason === "devoted" ? <p className="note"><Rich text={text.devoted} /></p> : (
         <div className="order">
           <button type="button" className="action" aria-disabled={refusal !== null} onClick={() => command({ kind: "favour", id: person.id })}>{text.favour}</button>
           <p className={refusal ? "order-refusal" : "note"}>
@@ -199,12 +200,12 @@ function Claim({ person }: { person: Character }) {
   return (
     <section>
       <h3>{text.claim}</h3>
-      <p>{text.claimValue(claimOf(dynasty, person, week), rank || null)}</p>
+      <p><Rich text={text.claimValue(claimOf(dynasty, person, week), rank || null)} /></p>
       <Why label={family.person.claimWhy} items={claimFactors(dynasty, person, week).map(({ id, points }) => ({ id, label: family.claims[id], points }))} />
-      <p className="note">{backers.length > 0 ? `${family.person.supporters} ${backers.map(({ name }) => family.house(name)).join(", ")}.` : family.person.noSupporters}</p>
+      <p className="note"><Rich text={backers.length > 0 ? `${family.person.supporters} ${backers.map(({ name }) => family.house(name)).join(", ")}.` : family.person.noSupporters} /></p>
       <div className="order">
         <button type="button" className="action" aria-disabled={refusal !== null} disabled={refusal !== null} onClick={() => command({ kind: "designate", id: person.id })}>{text.designate}</button>
-        {refusal && <p className="note">{t.dynasty.succession.refusals[refusal]}</p>}
+        {refusal && <p className="note"><Rich text={t.dynasty.succession.refusals[refusal]} /></p>}
       </div>
     </section>
   );

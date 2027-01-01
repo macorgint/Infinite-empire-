@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { PersonButton } from "@/components/dynasty/PersonButton";
 import { Choices, KingdomLink } from "@/components/realm/parts";
 import { Meter } from "@/components/ui/Meter";
@@ -29,7 +30,7 @@ export function ResearchSection({ onOpenTree }: { onOpenTree: () => void }) {
         <h3>{text.current}</h3>
         {current ? (
           <>
-            <header><TechGlyph tech={technology(current)} size={72} /><div><h3>{text.technologies[current].name}</h3><p>{text.technologies[current].text}</p></div></header>
+            <header><TechGlyph tech={technology(current)} size={72} /><div><h3><Rich text={text.technologies[current].name} plain /></h3><p><Rich text={text.technologies[current].text} /></p></div></header>
             <Meter label={text.left(daysToLearn(campaign, current))} value={research.progress[current] ?? 0} max={costOfTech(current)} display={text.points(formatNumber(research.progress[current] ?? 0), formatNumber(costOfTech(current)))} tone="gold" />
           </>
         ) : <p>{text.none} <button type="button" className="text-button" onClick={onOpenTree}>{text.choose}</button></p>}
@@ -40,7 +41,7 @@ export function ResearchSection({ onOpenTree }: { onOpenTree: () => void }) {
           {points.map(({ id, amount }) => <div key={id}><dt>{text.factors[id]}</dt><dd data-trend={amount < 0 ? "down" : "up"}>{amount > 0 ? "+" : ""}{formatTenth(amount)}</dd></div>)}
           {percents.map(({ id, amount }) => <div key={id}><dt>{text.factors[id]}</dt><dd data-trend={amount < 0 ? "down" : "up"}>{formatSigned(amount)}{t.percent}</dd></div>)}
         </dl>
-        <p className="note">{insight > 0 ? text.insightText(formatNumber(insight)) : text.noInsight}</p>
+        <p className="note"><Rich text={insight > 0 ? text.insightText(formatNumber(insight)) : text.noInsight} /></p>
       </section>
       <section>
         <h3>{text.fundingTitle}</h3>
@@ -48,11 +49,11 @@ export function ResearchSection({ onOpenTree }: { onOpenTree: () => void }) {
       </section>
       <section>
         <h3>{text.team}</h3>
-        <p className="note">{text.teamSlots(team.length, slots)}</p>
-        {team.length === 0 && <p>{text.teamEmpty}</p>}
+        <p className="note"><Rich text={text.teamSlots(team.length, slots)} /></p>
+        {team.length === 0 && <p><Rich text={text.teamEmpty} /></p>}
         <ul className="scholars">
           {team.map((id) => dynasty.characters[id]!).map((person) => (
-            <li key={person.id}><PersonButton person={person}><span>{text.scholarship(person.attributes.scholarship)}</span></PersonButton><button type="button" className="text-button" onClick={() => act({ kind: "scholar", id: person.id })}>{text.dismiss}</button></li>
+            <li key={person.id}><PersonButton person={person}><span><Rich text={text.scholarship(person.attributes.scholarship)} plain /></span></PersonButton><button type="button" className="text-button" onClick={() => act({ kind: "scholar", id: person.id })}>{text.dismiss}</button></li>
           ))}
         </ul>
         {team.length < slots && (
@@ -60,7 +61,7 @@ export function ResearchSection({ onOpenTree }: { onOpenTree: () => void }) {
             <h4>{text.candidates}</h4>
             <ul className="scholars">
               {candidates.map((person) => (
-                <li key={person.id}><PersonButton person={person}><span>{text.scholarship(person.attributes.scholarship)}</span></PersonButton><button type="button" className="text-button" aria-label={`${text.assign} ${person.name}`} onClick={() => act({ kind: "scholar", id: person.id })}>{text.assign}</button></li>
+                <li key={person.id}><PersonButton person={person}><span><Rich text={text.scholarship(person.attributes.scholarship)} plain /></span></PersonButton><button type="button" className="text-button" aria-label={`${text.assign} ${person.name}`} onClick={() => act({ kind: "scholar", id: person.id })}>{text.assign}</button></li>
               ))}
             </ul>
           </>
@@ -68,16 +69,16 @@ export function ResearchSection({ onOpenTree }: { onOpenTree: () => void }) {
       </section>
       <section>
         <h3>{text.queueTitle}</h3>
-        {queue.length === 0 ? <p className="note">{text.queueEmpty}</p> : (
+        {queue.length === 0 ? <p className="note"><Rich text={text.queueEmpty} /></p> : (
           <ol className="tech-queue">
-            {queue.map((id) => <li key={id}><TechGlyph tech={technology(id)} size={40} /><span>{text.technologies[id].name}</span><button type="button" className="text-button" aria-label={`${text.unqueue}${t.colon}${text.technologies[id].name}`} onClick={() => act({ kind: "queueTech", id })}>{text.dismiss}</button></li>)}
+            {queue.map((id) => <li key={id}><TechGlyph tech={technology(id)} size={40} /><span><Rich text={text.technologies[id].name} plain /></span><button type="button" className="text-button" aria-label={`${text.unqueue}${t.colon}${text.technologies[id].name}`} onClick={() => act({ kind: "queueTech", id })}>{text.dismiss}</button></li>)}
           </ol>
         )}
       </section>
       {courts.length > 0 && (
         <section>
           <h3>{text.leaders}</h3>
-          <p className="note">{text.leaderNote}</p>
+          <p className="note"><Rich text={text.leaderNote} /></p>
           <div className="stack">
             <Meter label={text.ours} value={done.length} max={TECHNOLOGIES.length} />
             {courts.slice(0, 5).map(({ id, known }) => <div key={id}><KingdomLink id={id} /><Meter label={id} value={known} max={TECHNOLOGIES.length} display={null} tone="gold" /></div>)}
@@ -91,13 +92,13 @@ export function ResearchSection({ onOpenTree }: { onOpenTree: () => void }) {
 /** Techniques acquises, de la plus récente à la plus ancienne. */
 export function KnownSection() {
   const { done } = useCampaign().campaign.research;
-  if (done.length === 0) return <p className="note">{text.nothingKnown}</p>;
+  if (done.length === 0) return <p className="note"><Rich text={text.nothingKnown} /></p>;
   return (
     <div className="stack">
-      <p className="lead">{text.knownCount(done.length, TECHNOLOGIES.length)}</p>
+      <p className="lead"><Rich text={text.knownCount(done.length, TECHNOLOGIES.length)} /></p>
       <ul className="finds">
         {done.toReversed().map(({ id, day }) => (
-          <li key={id} className="find"><strong>{text.technologies[id].name}</strong><small>{text.learnedOn(day)}. {text.branches[technology(id).branch].name}</small><span>{text.technologies[id].text}</span></li>
+          <li key={id} className="find"><strong><Rich text={text.technologies[id].name} plain /></strong><small>{text.learnedOn(day)}. {text.branches[technology(id).branch].name}</small><span><Rich text={text.technologies[id].text} plain /></span></li>
         ))}
       </ul>
     </div>

@@ -62,9 +62,9 @@ export const economyTextsFr: EconomyTexts = {
     people: "Habitants", room: (count) => `De la place pour ${count}`, rate: "Croissance par semaine", newcomers: (count) => `${count} habitants`, eats: "Nourriture mangée", drinks: "Eau bue", tax: "Impôts payés", perWeek: "par semaine", growth: "Pourquoi la ville grandit ou se vide", mood: "Ce que pensent les gens", satisfaction: "Satisfaction",
     heading: (target) => `Se dirige vers ${target}`, note: "Au-dessus de 60 de satisfaction, chacun travaille un peu mieux. En dessous, un peu moins bien.", factor: "Raison", effect: "Effet", percent: (amount) => `${amount} %`,
   },
-  growth: { births: "Naissances", prosperity: "La prospérité attire des familles", satisfaction: "Humeur du peuple", stability: "Stabilité", crowding: "Les logements sont presque pleins", foodShortage: "Pénurie de nourriture", waterShortage: "Pénurie d'eau", limit: "Limite naturelle" },
+  growth: { births: "Naissances", deaths: "Décès ordinaires", migration: "Familles qui vont et viennent", health: "Médecine et guérisseurs", employment: "Trop de gens sans travail", standards: "Qualité des logements", freeHomes: "Des logements libres attirent des familles", prosperity: "La prospérité attire des familles", satisfaction: "Humeur du peuple", stability: "Stabilité", crowding: "Les logements sont presque pleins", foodShortage: "Pénurie de nourriture", waterShortage: "Pénurie d'eau", limit: "Limite naturelle" },
   satisfaction: {
-    ...modifiers, base: "Loyauté envers le trône", prosperity: "Prospérité", culture: "Culture", stability: "Stabilité", taxes: "Impôts", reserves: "Greniers bien remplis", crowding: "Logements surpeuplés", foodShortage: "Pénurie de nourriture", waterShortage: "Pénurie d'eau", arrears: "Équipes impayées", ruler: "Votre souverain", court: "Cour royale",
+    ...modifiers, base: "Loyauté envers le trône", prosperity: "Prospérité", culture: "Culture", stability: "Stabilité", taxes: "Impôts", reserves: "Greniers bien remplis", crowding: "Logements surpeuplés", standards: "Qualité des logements", foodShortage: "Pénurie de nourriture", waterShortage: "Pénurie d'eau", arrears: "Équipes impayées", ruler: "Votre souverain", court: "Cour royale",
     legitimacy: "Légitimité du trône", reputation: "Réputation du souverain", war: "Lassitude de la guerre", realm: "Factions du royaume",
   },
   treasury: {

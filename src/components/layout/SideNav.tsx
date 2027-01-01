@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { AgeEmblem } from "@/components/ages/AgeEmblem";
 import { currentAge, outlook } from "@/core/ages";
 import { ageTexts } from "@/i18n/ageTexts";
@@ -21,7 +22,7 @@ function AgeBadge() {
   const { name } = ageTexts.ages[id];
   return (
     <button type="button" className="age-badge" data-ready={ready} title={next ? `${name}. ${ageTexts.next}${t.colon}${ageTexts.ages[next].name}, ${progress}${t.percent}` : name} onClick={() => navigate("ages")}>
-      <AgeEmblem age={id} size={34} /><span>{name}</span>
+      <AgeEmblem age={id} size={34} /><span><Rich text={name} plain /></span>
     </button>
   );
 }

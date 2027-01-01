@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useEffect, useMemo, useState } from "react";
 import { NOTE_ICONS } from "@/components/layout/Notices";
 import { Pick } from "@/components/realm/parts";
@@ -35,13 +36,13 @@ export function Registry() {
   return (
     <>
       <div className="registry-tools"><Pick label={text.filter} value={topic} options={options as readonly (readonly [string, string])[]} onPick={(id) => setTopic(id as JournalTopic | "all")} /></div>
-      {seasons.length === 0 && <p className="note">{text.empty}</p>}
+      {seasons.length === 0 && <p className="note"><Rich text={text.empty} /></p>}
       {seasons.map(([season, list]) => {
         const date = dateOf(season * DAYS_PER_SEASON);
         const minor = list.filter(({ weight }) => weight === 1);
         return (
           <section key={season} className="registry-season">
-            <h3>{text.season(t.seasons[date.season], date.year)}</h3>
+            <h3><Rich text={text.season(t.seasons[date.season], date.year)} plain /></h3>
             <ul className="registry">{list.filter(({ weight }) => weight > 1).map((entry) => <Entry key={entry.id} entry={entry} />)}</ul>
             {minor.length > 0 && (
               <details className="disclosure">

@@ -63,7 +63,8 @@ export const newLandmarks: Pick<Record<LandmarkKind, { type: string; name: (prop
 };
 
 const modes: Record<MapMode, { name: string; help: string }> = {
-  political: { name: "Political", help: "Who rules each province" },
+  political: { name: "Political", help: "Kingdoms, their borders and their cities" },
+  provinces: { name: "Provinces", help: "Every province: its name, its borders and its owner" },
   diplomatic: { name: "Diplomatic", help: "What each court thinks of you" },
   influence: { name: "Influence", help: "Who weighs in each province, whoever owns it" },
   intelligence: { name: "Intelligence", help: "What your agents know, and what they do not" },
@@ -77,6 +78,8 @@ const modes: Record<MapMode, { name: string; help: string }> = {
 
 const filters: Record<MapFilter, { name: string; help: string }> = {
   powers: { name: "Kingdoms", help: "Every kingdom in its own colour." },
+  owners: { name: "Owners", help: "Each province in the colour of its owner. Select one to see its people, resources and works." },
+  integration: { name: "Integration", help: "How far each province feels part of its kingdom. A poorly integrated province gives less and revolts sooner." },
   claims: { name: "Claims", help: "Provinces that more than one throne calls its own. A claim gives a reason for war, or something to settle." },
   houses: { name: "Houses", help: "Provinces entrusted to great houses. An obelisk marks a historic monument." },
   dynastic: { name: "Family ties", help: "Courts tied to yours by marriage, blood or a shared crown." },
@@ -113,7 +116,7 @@ const filters: Record<MapFilter, { name: string; help: string }> = {
 const englishMapTexts = {
   biomes, landforms, deposits, rarities, depositStates, traits, modes, filters,
   spying: { mission: "Your agents are at work", crisis: "Demands an explanation", plot: "Foreign operation uncovered" },
-  spyingKnown: (count: number) => (count === 1 ? "1 foreign operation is known." : `${count} foreign operations are known.`),
+  yourProvinces: (count: number) => `Your provinces (${count})`, spyingKnown: (count: number) => (count === 1 ? "1 foreign operation is known." : `${count} foreign operations are known.`),
   modeLabel: "Map mode",
   filterLabel: "Filter",
   poor: "Low",

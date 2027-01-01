@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { CurrentAims } from "@/components/aims/AimsSection";
 import { Facts } from "@/components/ui/Facts";
 import { summarizeRealm } from "@/core/selectors";
@@ -32,7 +33,7 @@ export function ThronePanel() {
           ]}
         />
       </section>
-      <p className="note">{t.info.hint}</p>
+      <p className="note"><Rich text={t.info.hint} /></p>
     </>
   );
 }

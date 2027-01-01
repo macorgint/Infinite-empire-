@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import { managementOf } from "@/core/territory";
 import type { ProvinceId } from "@/core/types";
@@ -16,7 +17,7 @@ export function ManagementNotice({ landId }: { landId: ProvinceId }) {
     <div className="management" data-own={isOwn}>
       <Icon name={isOwn ? "capital" : "lock"} size={22} />
       <p>
-        <strong>{title}</strong>
+        <strong><Rich text={title} plain /></strong>
         {text}
       </p>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import { areAtWar, armiesIn, findRoute, marchBoost, holderOf, landOf, orderMarch, siegeAt } from "@/core/realm";
 import type { Army, ProvinceId } from "@/core/types";
@@ -35,7 +36,7 @@ export function MarchOrders({ army, landId, onDone }: { army: Army; landId: Prov
     <div className="march-orders">
       {route && (
         <>
-          <p>{route.path.length > 1 ? text.route(weeksText(Math.ceil(route.weeks)), list.format(route.path.slice(0, -1).map((id) => landName(realm, id)))) : text.eta(weeksText(Math.ceil(route.weeks)))}</p>
+          <p><Rich text={route.path.length > 1 ? text.route(weeksText(Math.ceil(route.weeks)), list.format(route.path.slice(0, -1).map((id) => landName(realm, id)))) : text.eta(weeksText(Math.ceil(route.weeks)))} /></p>
           <p className="note">{words.terrain}{t.colon}{t.terrains[land.terrain]}. {words.supplies[isWar ? "poor" : holder === playerId ? "good" : "fair"]}.</p>
         </>
       )}
@@ -67,7 +68,7 @@ export function MarchCard({ landId }: { landId: ProvinceId }) {
   if (!army) return null;
   return (
     <section className="tablet-inset">
-      <h3>{armyName(realm, army)}</h3>
+      <h3><Rich text={armyName(realm, army)} plain /></h3>
       <MarchOrders army={army} landId={landId} onDone={() => march(null)} />
     </section>
   );
@@ -82,7 +83,7 @@ export function MarchBanner() {
   return (
     <div className="march-banner" role="status">
       <Icon name="military" size={22} />
-      <p><strong>{armyName(realm, army)}</strong> {text.choose}</p>
+      <p><strong><Rich text={armyName(realm, army)} plain /></strong> {text.choose}</p>
       <button type="button" className="text-button" onClick={() => march(null)}>{t.realm.cancel}</button>
     </div>
   );

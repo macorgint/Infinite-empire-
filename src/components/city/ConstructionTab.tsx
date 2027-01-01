@@ -1,17 +1,21 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LevelPreview } from "@/components/capital/LevelPreview";
 import { WorkSign } from "@/components/civic/workParts";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
 import { Order, Price } from "@/components/realm/parts";
+import { DiagnosisList } from "@/components/help/DiagnosisCard";
+import { diagnoseWork } from "@/core/advisor";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
-import { WORK_CATEGORIES } from "@/core/cities";
+import { COMFORT, HOMES_OF, WORK_CATEGORIES, lodgingOf, workDefinition } from "@/core/cities";
 import type { BuildingType, CityId, WorkCategory, WorkId } from "@/core/types";
 import { formatNumber, t } from "@/i18n";
 import { cityTexts } from "@/i18n/cityTexts";
 import { cityViewTexts } from "@/i18n/cityViewTexts";
+import { peopleTexts } from "@/i18n/peopleTexts";
 import { useCampaign } from "@/state/CampaignProvider";
 import { useGameUi } from "@/state/GameUiProvider";
 import { BuildingThumb } from "./BuildingThumb";
@@ -41,8 +45,8 @@ export function ConstructionTab({ cityId, wanted }: { cityId: CityId; wanted: Op
   return (
     <div className="stack">
       <ul className="plot-counts" aria-label={text.plots}>
-        {plots.crown && <li>{text.crownPlots(plots.crown.used, plots.crown.total)}</li>}
-        <li>{text.cityPlots(plots.city.used, plots.city.total)}</li><li>{text.lands(plots.lands.used, plots.lands.total)}</li>
+        {plots.crown && <li><Rich text={text.crownPlots(plots.crown.used, plots.crown.total)} /></li>}
+        <li><Rich text={text.cityPlots(plots.city.used, plots.city.total)} /></li><li><Rich text={text.lands(plots.lands.used, plots.lands.total)} /></li>
       </ul>
       <div className="build-filters">
         <div className="filters" role="group" aria-label={text.categories}>
@@ -53,7 +57,7 @@ export function ConstructionTab({ cityId, wanted }: { cityId: CityId; wanted: Op
       </div>
       <div className="build-layout">
         <div className="build-list">
-          {shown.length === 0 && <p className="note">{text.noResult}</p>}
+          {shown.length === 0 && <p className="note"><Rich text={text.noResult} /></p>}
           {categories.filter((id) => shown.some(({ option }) => option.category === id)).map((id) => (
             <section key={id}>
               <h4>{cityTexts.categories[id]}</h4>
@@ -65,7 +69,7 @@ export function ConstructionTab({ cityId, wanted }: { cityId: CityId; wanted: Op
                     <li key={option.type}>
                       <button type="button" aria-pressed={selected === option.type} onClick={() => choose(option.type)}>
                         <BuildingThumb type={option.type} size={48} />
-                        <span><strong>{view.name}</strong><small>{levels.length > 0 ? levels.map(({ level }) => cityTexts.city.level(level)).join(", ") : view.text}</small></span>
+                        <span><strong><Rich text={view.name} plain /></strong><small><Rich text={levels.length > 0 ? levels.map(({ level }) => cityTexts.city.level(level)).join(", ") : view.text} plain /></small></span>
                         <i data-state={rising ? "rising" : order.isReady ? "ready" : levels.length > 0 ? "built" : "blocked"} title={rising ? cityViewTexts.overview.works : order.isReady ? text.readyNow : text.blocked}><Icon name={rising ? "works" : order.isReady ? "plus" : levels.length > 0 ? "check" : "lock"} size={16} /></i>
                       </button>
                     </li>
@@ -100,8 +104,9 @@ export function OptionSheet({ cityId, view, order, onPick }: { cityId: CityId; v
   const canAdd = !(view.isUnique && built.length > 0);
   return (
     <article className="option-sheet">
-      <header><BuildingThumb type={option.type} size={112} level={Math.max(1, ...built.map(({ level }) => level))} /><div><h3>{name}</h3><p>{view.text}</p><p className="note">{text.place[place]}. {view.isUnique && `${text.unique}.`}</p></div></header>
-      <section><h4>{text.gives}</h4><ul className="effects">{lines.map((line) => <li key={line}>{line}</li>)}{costs.map((line) => <li key={line} data-kind="upkeep">{line}</li>)}</ul></section>
+      <header><BuildingThumb type={option.type} size={112} level={Math.max(1, ...built.map(({ level }) => level))} /><div><h3><Rich text={name} plain /></h3><p><Rich text={view.text} /></p><p className="note">{text.place[place]}. {view.isUnique && `${text.unique}.`}</p></div></header>
+      <section><h4>{text.gives}</h4><ul className="effects">{lines.map((line) => <li key={line}><Rich text={line} /></li>)}{costs.map((line) => <li key={line} data-kind="upkeep"><Rich text={line} /></li>)}</ul></section>
+      {option.source === "work" && <HomeFacts cityId={cityId} type={option.type as WorkId} />}
       {built.length > 0 && <section><h4>{text.inCity}</h4><ul className="built-list">{built.map((one) => <BuiltRow key={one.id} cityId={cityId} view={view} one={one} max={max} onPick={onPick} />)}</ul></section>}
       {canAdd && (
         <section>
@@ -119,21 +124,50 @@ export function OptionSheet({ cityId, view, order, onPick }: { cityId: CityId; v
   );
 }
 
+/** Un logement dit sa classe, qui peut y vivre, et ce qu'il en reste dans la ville. */
+function HomeFacts({ cityId, type }: { cityId: CityId; type: WorkId }) {
+  const { campaign } = useCampaign();
+  const id = HOMES_OF[type];
+  if (!id) return null;
+  const { sheet, homes } = peopleTexts;
+  const { capacity, used, free } = lodgingOf(campaign, cityId).homes.find((home) => home.id === id)!;
+  return (
+    <section className="home-facts" data-class={id}>
+      <h4><Rich text={sheet.title} plain /></h4>
+      <dl className="lines">
+        <div><dt>{sheet.class}</dt><dd><Rich text={homes[id].name} /></dd></div>
+        <div><dt>{sheet.eligible}</dt><dd><Rich text={homes[id].eligible} /></dd></div>
+        <div><dt>{peopleTexts.places}</dt><dd><Rich text={sheet.capacity(formatNumber(workDefinition(type).effects.housing ?? 0))} /></dd></div>
+        <div><dt>{peopleTexts.standard}</dt><dd><Rich text={sheet.comfort(COMFORT[id])} /></dd></div>
+      </dl>
+      <p className="note">{capacity > 0 && `${sheet.city(formatNumber(used), formatNumber(capacity))}. ${sheet.spare(formatNumber(free))}. `}{id === "noble" ? sheet.closed : sheet.letOut}</p>
+    </section>
+  );
+}
+
 /** Conditions, remplies ou non, avec le chemin vers ce qui manque. */
 export function Needs({ needs, cityId, onPick }: { needs: readonly Need[]; cityId: CityId; onPick: (type: OptionType) => void }) {
-  const { openTech, openCity, openEconomy } = useGameUi();
+  const { openTech, openCity, openCapital, openEconomy, openProvince, showOnMap } = useGameUi();
   const follow = (need: Need) => {
     const { help } = need;
-    if (help?.to === "technology") openTech(help.id);
-    else if (help?.to === "workforce" || help?.to === "plot") openCity(cityId, help.to === "plot" ? "model" : "work");
-    else if (help?.to === "option") onPick(help.type);
-    else if (help) openEconomy("overview");
+    switch (help?.to) {
+      case "technology": return openTech(help.id);
+      case "workforce": return openCity(cityId, "work");
+      case "plot": return openCity(cityId, "model");
+      case "people": return openCity(cityId, "people");
+      case "works": return openCity(cityId, "overview");
+      case "expand": return openCapital("overview");
+      case "province": return openProvince(help.id);
+      case "ground": return showOnMap({ kind: "settlement", id: cityId });
+      case "option": return onPick(help.type);
+      case "resources": return openEconomy("overview");
+    }
   };
   return (
     <ul className="needs">
       {needs.map((need) => (
         <li key={need.id} data-met={need.met}>
-          <Icon name={need.met ? "check" : "lock"} size={17} /><span>{need.label}<span className="visually-hidden">: {need.met ? text.met : text.unmet}</span></span>
+          <Icon name={need.met ? "check" : "lock"} size={17} /><span>{need.label}<span className="visually-hidden">: {need.met ? text.met : text.unmet}</span>{!need.met && need.hint && <small><Rich text={need.hint} /></small>}</span>
           {!need.met && need.help && <button type="button" className="text-button" onClick={() => follow(need)}>{text.help[need.help.to === "option" ? "after" : need.help.to]}</button>}
         </li>
       ))}
@@ -153,12 +187,13 @@ function BuiltRow({ cityId, view, one, max, onPick }: { cityId: CityId; view: Op
   return (
     <li>
       <div className="built-head">
-        <strong>{one.level > 0 ? text.level(one.level, max) : text.buildingNow(one.rising?.days ?? 0)}</strong>
+        <strong><Rich text={one.level > 0 ? text.level(one.level, max) : text.buildingNow(one.rising?.days ?? 0)} plain /></strong>
         {staff && one.level > 0 && !one.paused && <span data-low={staff.rate < 0.6}>{text.works(Math.round(staff.rate * 100))}</span>}
         {next && <button type="button" className="text-button" aria-expanded={open} onClick={() => setOpen(!open)}>{text.upgrade(next.level)}</button>}
       </div>
       {one.rising && <Meter label={one.level > 0 ? text.raisingNow(one.rising.level, one.rising.days) : text.buildingNow(one.rising.days)} value={one.rising.done} max={Math.max(1, one.rising.total)} display={one.level > 0 ? "" : null} tone="gold" />}
-      {!next && !one.rising && one.level >= max && <p className="note">{text.highest}</p>}
+      {isWork && one.level > 0 && <DiagnosisList items={[diagnoseWork(campaign, cityId, one.id)]} />}
+      {!next && !one.rising && one.level >= max && <p className="note"><Rich text={text.highest} /></p>}
       {open && next && (
         <div className="built-raise">
           <Needs needs={next.needs} cityId={cityId} onPick={onPick} />

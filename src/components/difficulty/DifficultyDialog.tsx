@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Dialog } from "@/components/dynasty/Dialog";
 import { DEFAULT_DIFFICULTY } from "@/core/difficulty";
@@ -14,7 +15,7 @@ export function NewGameDialog({ onBegin, onBack, back }: { onBegin: (id: Difficu
     <Dialog className="destiny-dialog" labelledBy="destiny-title" onClose={onBack}>
       <div className="event-body">
         <h2 id="destiny-title">{text.title}</h2>
-        <p>{text.lead}</p>
+        <p><Rich text={text.lead} /></p>
         <DifficultyChoice value={level} onPick={setLevel} />
         <div className="destiny-actions">
           <button type="button" className="text-button" onClick={onBack}>{back}</button>
@@ -32,7 +33,7 @@ export function ChangeDifficultyDialog({ current, onChange, onClose }: { current
     <Dialog className="destiny-dialog" labelledBy="destiny-title" onClose={onClose}>
       <div className="event-body">
         <h2 id="destiny-title">{text.change}</h2>
-        <p>{text.note}</p>
+        <p><Rich text={text.note} /></p>
         <DifficultyChoice value={level} onPick={setLevel} />
         <div className="destiny-actions">
           <button type="button" className="text-button" onClick={onClose}>{text.keep}</button>

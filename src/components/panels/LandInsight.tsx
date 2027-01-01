@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Banner, KingdomLink } from "@/components/realm/parts";
 import { Icon } from "@/components/ui/Icon";
 import { Meter } from "@/components/ui/Meter";
@@ -25,10 +26,10 @@ export function LandInsight({ landId }: { landId: ProvinceId }) {
     return (
       <section className="panel-section insight">
         <h3>{text.title}</h3>
-        {!view || view.shares.length === 0 ? <p className="note">{text.none}</p> : <ul>{view.shares.map(({ id, share }) => <li key={id}><Banner id={id} /><Meter label={kingdomName(realm, id)} value={share} max={100} display={text.share(share)} tone={id === realm.playerId ? "gold" : "turquoise"} /></li>)}</ul>}
+        {!view || view.shares.length === 0 ? <p className="note"><Rich text={text.none} /></p> : <ul>{view.shares.map(({ id, share }) => <li key={id}><Banner id={id} /><Meter label={kingdomName(realm, id)} value={share} max={100} display={text.share(share)} tone={id === realm.playerId ? "gold" : "turquoise"} /></li>)}</ul>}
         {view?.contested && <p className="warning"><Icon name="alert" size={17} />{text.contested}. {text.contestedNote}</p>}
         {view?.vulnerable && <p><strong>{text.vulnerable}.</strong> {text.vulnerableNote}</p>}
-        <p className="note">{text.note}</p>
+        <p className="note"><Rich text={text.note} /></p>
       </section>
     );
   }
@@ -41,7 +42,7 @@ export function LandInsight({ landId }: { landId: ProvinceId }) {
       <h3>{intelligenceTexts.title}</h3>
       {isForeign && <Meter label={intelligenceTexts.coverage} value={coverageIn(campaign, ownerId)} max={100} />}
       {plots.map(({ id, by, kind, end }) => <p key={id} className="warning"><Icon name="covert" size={17} /><span><KingdomLink id={by} /> {intelligenceTexts.missions[kind].name}. {intelligenceTexts.plotEnds(Math.max(0, end - campaign.day))}</span></p>)}
-      {!isForeign && plots.length === 0 && <p className="note">{intelligenceTexts.noPlots}</p>}
+      {!isForeign && plots.length === 0 && <p className="note"><Rich text={intelligenceTexts.noPlots} /></p>}
       <button type="button" className="text-button" onClick={() => openDiplomacy("spies")}>{intelligenceTexts.plan}</button>
     </section>
   );

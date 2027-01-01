@@ -54,7 +54,7 @@
 .build-list li button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; width: 100%; min-height: 3.4rem; padding: 0.2rem 0.5rem 0.2rem 0.2rem; border-bottom: 1px solid rgb(125 92 34 / 0.28); text-align: left; }
 .build-list li button:hover { background: rgb(255 248 224 / 0.7); }
 .build-list li button[aria-pressed="true"] { background: var(--navy-700); color: var(--cream); }
-.build-list li button span { display: grid; min-width: 0; }
+.build-list li button > span { display: grid; min-width: 0; }
 .build-list strong { font: 400 1.08rem/1.15 var(--display); }
 .build-list small { overflow: hidden; color: var(--ink-soft); font-size: 0.93rem; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
 .build-list button[aria-pressed="true"] small { color: var(--cream-soft); }
@@ -139,3 +139,5 @@
   .staff-list li > :is(.meter, .segments) { grid-column: 1 / -1; }
   .option-order .order { margin-left: 0; justify-items: start; }
 }
+.needs li small { display: block; font-weight: 400; color: var(--ink-soft); line-height: 1.3; }
+.needs li[data-met="false"] > span { flex: 1 1 12rem; }

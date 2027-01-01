@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Facts } from "@/components/ui/Facts";
 import { Meter } from "@/components/ui/Meter";
 import {
@@ -34,8 +35,8 @@ export function RulerSection() {
           <span className="naos">
             <CharacterPortrait dynasty={dynasty} person={ruler} week={week} />
           </span>
-          <h3 className="cartouche">{nameOf(dynasty, ruler)}</h3>
-          <p>{t.dynasty.fullTitle}</p>
+          <h3 className="cartouche"><Rich text={nameOf(dynasty, ruler)} plain /></h3>
+          <p><Rich text={t.dynasty.fullTitle} /></p>
         </div>
         <div className="reign-facts">
           <Facts
@@ -53,11 +54,11 @@ export function RulerSection() {
           </p>
         </div>
         <StandingMeters explained />
-        {dynasty.regentId && <p className="regency-note">{text.regency(nameOf(dynasty, governor), nameOf(dynasty, ruler))}</p>}
+        {dynasty.regentId && <p className="regency-note"><Rich text={text.regency(nameOf(dynasty, governor), nameOf(dynasty, ruler))} /></p>}
       </section>
 
       <section>
-        <h3>{progress.title}</h3>
+        <h3><Rich text={progress.title} plain /></h3>
         <Progress />
       </section>
 
@@ -74,9 +75,9 @@ export function RulerSection() {
 
       <section className="tablet-inset">
         <h3>{text.background}</h3>
-        <p className="lore">{describeOrigin(dynasty, ruler)}</p>
+        <p className="lore"><Rich text={describeOrigin(dynasty, ruler)} /></p>
         <h4>{text.story}</h4>
-        <p>{describeReign(campaign, reign).join(" ")}</p>
+        <p><Rich text={describeReign(campaign, reign).join(" ")} /></p>
         <Abdication name={name} onConfirm={() => command({ kind: "abdicate" })} />
       </section>
     </>
@@ -115,7 +116,7 @@ function Progress() {
         </div>
       </div>
       <div>
-          <h4>{progress.abilities(abilities.length, MAX_ABILITIES)}</h4>
+          <h4><Rich text={progress.abilities(abilities.length, MAX_ABILITIES)} plain /></h4>
           <ul className="abilities">
             {ABILITIES.map(({ id, requires, realm = {} }) => {
               const refusal = checkImprovement(dynasty, { kind: "ability", id });
@@ -123,16 +124,16 @@ function Progress() {
               return (
                 <li key={id} data-state={refusal === "known" ? "known" : refusal === null ? "open" : "closed"}>
                   <div>
-                    <strong>{name}</strong>
-                    <span>{describeBonus(realm).join(", ") || about}</span>
-                    {refusal !== "known" && <small>{progress.requires(t.dynasty.attributes[requires.attribute].name.toLowerCase(), requires.min)}</small>}
+                    <strong><Rich text={name} plain /></strong>
+                    <span><Rich text={describeBonus(realm).join(", ") || about} plain /></span>
+                    {refusal !== "known" && <small><Rich text={progress.requires(t.dynasty.attributes[requires.attribute].name.toLowerCase(), requires.min)} plain /></small>}
                   </div>
                   {refusal === null ? (
                     <button type="button" className="action" aria-label={progress.learn(name)} onClick={() => command({ kind: "improve", improvement: { kind: "ability", id } })}>
                       {progress.learn("").trim()}
                     </button>
                   ) : (
-                    refusal === "known" && <em>{progress.refusals.known}</em>
+                    refusal === "known" && <em><Rich text={progress.refusals.known} plain /></em>
                   )}
                 </li>
               );
@@ -150,13 +151,13 @@ function RealmEffects() {
     { label: text.fromRuler, lines: describeBonus(rulerBonus(dynasty)) },
     { label: text.fromCourt, lines: describeBonus(courtBonus(dynasty)) },
   ].filter(({ lines }) => lines.length > 0);
-  if (rows.length === 0) return <p className="note">{text.noEffects}</p>;
+  if (rows.length === 0) return <p className="note"><Rich text={text.noEffects} /></p>;
   return (
     <dl className="realm-effects">
       {rows.map(({ label, lines }) => (
         <div key={label}>
           <dt>{label}</dt>
-          {lines.map((line) => <dd key={line}>{line}</dd>)}
+          {lines.map((line) => <dd key={line}><Rich text={line} /></dd>)}
         </div>
       ))}
     </dl>
@@ -168,7 +169,7 @@ function Ambition({ campaign }: { campaign: Campaign }) {
   return (
     <div className="ambition">
       <Meter label={title} value={value} max={target} display={done ? text.ambitionDone : `${value} / ${target}`} tone="gold" />
-      <p>{about}</p>
+      <p><Rich text={about} /></p>
     </div>
   );
 }

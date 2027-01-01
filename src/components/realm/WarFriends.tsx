@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { AID, HELP_COST, checkHelp, foreignKingdoms, scoreBetween, sideOf } from "@/core/realm";
 import { missingFor } from "@/core/economy";
 import type { War } from "@/core/types";
@@ -23,7 +24,7 @@ export function WarFriends({ war }: { war: War }) {
   const others = foreignKingdoms(realm).filter(({ id }) => sideOf(war, id) === null && scoreBetween(campaign, playerId, id) >= CLOSE).toSorted((a, b) => scoreBetween(campaign, playerId, b.id) - scoreBetween(campaign, playerId, a.id)).slice(0, 5);
   const companions = (side === "attacker" ? war.attackers : war.defenders).filter((id) => id !== playerId);
   const missing = missingFor(campaign.stocks, AID);
-  if (others.length + companions.length === 0) return <p className="note">{text.nobody}</p>;
+  if (others.length + companions.length === 0) return <p className="note"><Rich text={text.nobody} /></p>;
   return (
     <details className="disclosure">
       <summary>{text.title}</summary>

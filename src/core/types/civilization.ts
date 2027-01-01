@@ -13,6 +13,8 @@ import type { ProvinceId, SettlementId } from "./world";
 
 export type CityId = SettlementId;
 export type PeopleId = "workers" | "farmers" | "artisans" | "merchants" | "scholars" | "soldiers" | "nobles" | "clergy" | "administrators";
+/** Classe d'un logement. `common` : les vieux quartiers, où tout le monde se mêle. */
+export type HomeClass = "common" | "basic" | "artisan" | "advanced" | "scholarly" | "noble";
 /** Quatre âges visibles d'une ville. */
 export type CityStage = 1 | 2 | 3 | 4;
 export type DistrictId = "residential" | "commercial" | "industrial" | "agricultural" | "military" | "research" | "royal" | "religious";
@@ -45,7 +47,7 @@ export interface City {
 }
 
 export type WorkId =
-  | "workerHousing" | "residentialComplex" | "nobleResidence" | "habitatTower" | "protectedHousing"
+  | "workerHousing" | "residentialComplex" | "nobleResidence" | "habitatTower" | "protectedHousing" | "scholarsQuarter"
   | "royalMarket" | "tradeExchange" | "merchantQuarter" | "caravanserai" | "commercialPort" | "customsStation"
   | "resourceWorkshop" | "manufacturingComplex" | "crystalRefinery" | "energyFacility" | "automatedPlant"
   | "agriculturalEstate" | "greenhouse" | "hydroponics" | "irrigationNetwork" | "waterReservoir" | "grainStorage" | "restorationStation"

@@ -1,0 +1,43 @@
+/* Version 16 : habitants, logements, diagnostics, glossaire et couleurs du monde. */
+
+/* Diagnostic : quoi, pourquoi, et ensuite, que faire */
+.diagnoses { display: grid; gap: 0.5rem; }
+.diagnosis { background: rgb(255 255 255 / 0.28); border-left: 4px solid var(--gold); }
+.diagnosis[data-tone="bad"] { border-left-color: var(--carnelian); }
+.diagnosis > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; min-height: 2.75rem; padding: 0.45rem 0.8rem; cursor: pointer; list-style: none; }
+.diagnosis > summary::-webkit-details-marker { display: none; }
+.diagnosis > summary > .icon { flex: none; color: var(--gold-dark); }
+.diagnosis[data-tone="bad"] > summary > .icon { color: var(--carnelian-dark); }
+.diagnosis > summary > span { flex: 1 1 16rem; }
+.diagnosis > summary::after { content: "+"; font: 400 1.4rem/1 var(--display); color: var(--ink-soft); }
+.diagnosis[open] > summary::after { content: "–"; }
+.diagnosis-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.8rem 1.6rem; padding: 0.2rem 0.9rem 0.8rem; }
+.diagnosis h5 { margin: 0 0 0.25rem; color: var(--ink-soft); font: 400 1.02rem/1.2 var(--display); }
+.diagnosis-body li { display: flex; justify-content: space-between; gap: 0.8rem; padding-block: 0.15rem; }
+.diagnosis-body li b { flex: none; font-variant-numeric: tabular-nums; }
+.diagnosis-cures { display: grid; justify-items: start; }
+.diagnosis-cures .text-button { min-height: 2rem; }
+
+/* Naissances, décès, arrivées, départs */
+.flows { display: grid; margin: 0; }
+.flows > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.4rem; border-top: 1px solid rgb(125 92 34 / 0.3); }
+.flows dt { display: grid; }
+.flows dt small { color: var(--ink-soft); font-weight: 400; }
+.flows dd { margin: 0; font: 400 1.35rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.flows .flows-total { border-top: 2px solid var(--gold); font-weight: 700; }
+
+/* Classes de logements */
+.homes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 0.8rem; margin-top: 0.7rem; }
+.homes article { display: grid; align-content: start; gap: 0.35rem; padding: 0.75rem 0.9rem; background: rgb(255 255 255 / 0.28); border-top: 4px solid var(--gold); }
+.homes article[data-class="advanced"], .homes article[data-class="scholarly"] { border-top-color: var(--turquoise-dark); }
+.homes article[data-class="noble"] { border-top-color: #6a3f96; }
+.homes article[data-class="common"], .homes article[data-class="basic"] { border-top-color: rgb(125 92 34 / 0.6); }
+.homes header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 0.6rem; }
+.homes header span { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--ink-soft); font-size: 0.95rem; }
+.homes h4 { margin: 0; }
+.homes footer { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.home-facts { padding: 0.7rem 0.9rem; background: rgb(255 255 255 / 0.22); }
+
+/* Légende des provinces : une longue liste ne doit pas cacher la carte. */
+.legend-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0 0.6rem; max-height: 9rem; overflow-y: auto; }
+.legend-links .text-button { min-height: 1.9rem; }

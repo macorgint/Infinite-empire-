@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { PersonButton } from "@/components/dynasty/PersonButton";
 import { useDynasty } from "@/components/dynasty/useDynasty";
 import { Order, Price, Why } from "@/components/realm/parts";
@@ -30,7 +31,7 @@ export function HouseholdSection() {
   const others = couples.filter(({ id }) => id !== ruler.id);
   return (
     <>
-      <p className="lead">{text.intro}</p>
+      <p className="lead"><Rich text={text.intro} /></p>
       {reigning && <Couple person={reigning} />}
       <section>
         <h3>{text.measures}</h3>
@@ -41,7 +42,7 @@ export function HouseholdSection() {
             const { cost, weeks, birth } = MEASURES[id];
             return (
               <li key={id} data-active={isOn}>
-                <h4>{measures[id].name}</h4><p>{measures[id].text}</p><p className="effect">{text.birthEffect(formatSigned(birth))}</p>
+                <h4><Rich text={measures[id].name} plain /></h4><p><Rich text={measures[id].text} /></p><p className="effect"><Rich text={text.birthEffect(formatSigned(birth))} /></p>
                 {isOn ? <p><strong>{text.active}</strong>{until ? `, ${text.until(weeksText(until - week))}` : ""}</p> : <><Price cost={cost} weeks={weeks ?? undefined} /><Order label={text.start} fullLabel={`${text.start}${t.colon}${measures[id].name}`} refusal={say(checkMeasure(campaign, id))} onOrder={() => act({ kind: "measure", id })} /></>}
               </li>
             );
@@ -53,7 +54,7 @@ export function HouseholdSection() {
         <ul className="customs">
           {TRADITION_IDS.map((id) => (
             <li key={id} data-active={household.tradition?.id === id}>
-              <h4>{traditions[id].name}</h4><p>{traditions[id].text}</p><p className="effect">{text.birthEffect(formatSigned(TRADITIONS[id].birth))}</p>
+              <h4><Rich text={traditions[id].name} plain /></h4><p><Rich text={traditions[id].text} /></p><p className="effect"><Rich text={text.birthEffect(formatSigned(TRADITIONS[id].birth))} /></p>
               {household.tradition?.id === id ? <strong>{text.current}</strong> : <><Price cost={TRADITIONS[id].cost} /><Order label={text.adopt} fullLabel={`${text.adopt}${t.colon}${traditions[id].name}`} refusal={say(checkTradition(campaign, id))} onOrder={() => act({ kind: "tradition", id })} /></>}
             </li>
           ))}
@@ -64,7 +65,7 @@ export function HouseholdSection() {
         <ul className="customs">
           {INHERITANCE_IDS.map((id) => (
             <li key={id} data-active={household.inheritance.id === id}>
-              <h4>{inheritances[id].name}</h4><p>{inheritances[id].text}</p><p className="effect">{text.birthEffect(formatSigned(INHERITANCES[id].birth))}</p>
+              <h4><Rich text={inheritances[id].name} plain /></h4><p><Rich text={inheritances[id].text} /></p><p className="effect"><Rich text={text.birthEffect(formatSigned(INHERITANCES[id].birth))} /></p>
               {household.inheritance.id === id ? <strong>{text.current}</strong> : <><Price cost={INHERITANCES[id].cost} /><Order label={text.adopt} fullLabel={`${text.adopt}${t.colon}${inheritances[id].name}`} refusal={say(checkInheritance(campaign, id))} onOrder={() => act({ kind: "inheritance", id })} /></>}
             </li>
           ))}
@@ -84,9 +85,9 @@ function Couple({ person }: { person: Character }) {
   const odds = oddsFor(campaign, person, ruler.id);
   return (
     <div className="couple">
-      <h4>{text.couple(nameOf(dynasty, person), nameOf(dynasty, partner))}</h4>
+      <h4><Rich text={text.couple(nameOf(dynasty, person), nameOf(dynasty, partner))} plain /></h4>
       <div className="affair-people"><PersonButton person={person} /><PersonButton person={partner} /></div>
-      <p><strong>{odds > 0 ? text.odds(`${odds}${t.percent}`) : text.noOdds}</strong></p>
+      <p><strong><Rich text={odds > 0 ? text.odds(`${odds}${t.percent}`) : text.noOdds} plain /></strong></p>
       {odds > 0 && <Why label={text.why} unit={t.percent} items={birthFactors(campaign, person).map(({ id, points }) => ({ id, label: reasons[id], points }))} />}
     </div>
   );

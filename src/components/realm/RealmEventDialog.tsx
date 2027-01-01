@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { CourtScene } from "@/components/dynasty/CourtScene";
 import { Dialog } from "@/components/dynasty/Dialog";
 import { Icon } from "@/components/ui/Icon";
@@ -38,18 +39,18 @@ function EventCard({ event }: { event: RealmEvent }) {
       <div className="event-body">
         <header data-category={topic}>
           <span className="seal"><Icon name={topic} size={22} /></span>
-          <h2 id="realm-event-title">{title}</h2>
+          <h2 id="realm-event-title"><Rich text={title} plain /></h2>
         </header>
-        <p>{story}</p>
+        <p><Rich text={story} /></p>
         <ul className="event-choices" aria-label={text.choices}>
           {choices.map((choice) => {
             const missing = missingFor(stocks, choice.cost ?? {});
             return (
               <li key={choice.id}>
                 <button type="button" aria-disabled={missing !== null} onClick={() => order({ kind: "event", id: event.id, choice: choice.id })}>
-                  <strong>{labelOf(choice.id)}</strong>
-                  <span>{describeRealmChoice(choice, values).join(". ")}</span>
-                  {missing && <em>{t.realm.missing(describeAmounts(missing))}</em>}
+                  <strong><Rich text={labelOf(choice.id)} plain /></strong>
+                  <span><Rich text={describeRealmChoice(choice, values).join(". ")} plain /></span>
+                  {missing && <em><Rich text={t.realm.missing(describeAmounts(missing))} plain /></em>}
                 </button>
               </li>
             );

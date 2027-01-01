@@ -73,6 +73,9 @@ export const cleanCityName = (name: string | null): string | null => { const cle
 const payFor = (campaign: Campaign, id: KingdomId, cost: ResourceAmounts): Campaign => (id === campaign.realm.playerId ? spend(campaign, cost, "works") : pay(campaign, id, cost));
 export { payFor as payWorks };
 
+/** Des colons partent bâtir : aucune famille noble ne les suit avant qu'une résidence l'attende. */
+const settlers = (): Record<PeopleId, number> => { const people = spreadPeople(SETTLERS); return { ...people, workers: people.workers + people.nobles, nobles: 0 }; };
+
 /** Fonde une ville : les colons quittent la province, le camp se dresse aussitôt sur sa case. */
 export function foundCity(campaign: Campaign, by: KingdomId, tile: number, name: string | null = null): { ok: true; campaign: Campaign; cityId: CityId } | { ok: false; refusal: FoundingRefusal } {
   const refusal = checkFounding(campaign, by, tile);
@@ -85,7 +88,7 @@ export function foundCity(campaign: Campaign, by: KingdomId, tile: number, name:
   const id = `city-${cities.nextId}`;
   const city: City = {
     id, name: cleanCityName(name) ?? nameCity(campaign, kingdomOf(realm, by).kind === "hostile" ? "outland" : "nepharian"), tile, landId, origin: "founded", founded: day, ready: day + foundingDays(campaign, tile),
-    people: spreadPeople(SETTLERS), homes: 900, prosperity: 38 + Math.round(site.score / 6), satisfaction: 58, stability: 55, moved: 0, strained: null,
+    people: settlers(), homes: 900, prosperity: 38 + Math.round(site.score / 6), satisfaction: 58, stability: 55, moved: 0, strained: null,
   };
   next = redress({ ...next, cities: { ...cities, nextId: cities.nextId + 1, list: [...cities.list, city] } });
   if (by === realm.playerId) next = note(next, "cityFounded", { weight: 3, tone: "good", params: { city: city.name, province: realm.lands[landId]!.name, days: city.ready - day }, link: { to: "tile", id: tileId(tile) } });

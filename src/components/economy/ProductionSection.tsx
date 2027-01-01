@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { ResourceTag } from "@/components/ui/Tags";
 import { buildingDefinition, BUILDING_TYPES } from "@/core/capital";
 import { RESOURCE_IDS } from "@/core/economy";
@@ -23,8 +24,8 @@ export function ProductionSection() {
   return (
     <>
       <section>
-        <h3>{production.byResource}</h3>
-        <p className="note">{production.note}</p>
+        <h3><Rich text={production.byResource} plain /></h3>
+        <p className="note"><Rich text={production.note} /></p>
         <ul className="ledgers">
           {RESOURCE_IDS.map((id) => (
             <li key={id}>
@@ -38,9 +39,9 @@ export function ProductionSection() {
         </ul>
       </section>
       <section>
-        <h3>{production.byBuilding}</h3>
+        <h3><Rich text={production.byBuilding} plain /></h3>
         {rows.length === 0 ? (
-          <p className="note">{production.noBuildings}</p>
+          <p className="note"><Rich text={production.noBuildings} /></p>
         ) : (
           <div className="table-scroll">
             <table className="records">
@@ -60,7 +61,7 @@ export function ProductionSection() {
                     <td className="number">{levels}</td>
                     <td>
                       {output.length === 0
-                        ? <span className="note">{production.supports}</span>
+                        ? <span className="note"><Rich text={production.supports} plain /></span>
                         : output.map(({ resource, amount }) => `${formatChange(resource, amount)} ${t.resources[resource].name.toLowerCase()}`).join(", ")}
                     </td>
                     <td className="number">{water > 0 ? formatNumber(water) : t.capital.free}</td>

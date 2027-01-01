@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { PersonButton } from "@/components/dynasty/PersonButton";
 import { Facts } from "@/components/ui/Facts";
@@ -60,10 +61,10 @@ export function CommandersSection() {
   const waiting = eligibleOfficers(campaign, "commander").toSorted((a, b) => b.attributes.military - a.attributes.military);
   return (
     <>
-      <p className="note">{text.intro}</p>
+      <p className="note"><Rich text={text.intro} /></p>
       <section>
         <h3>{text.leading}</h3>
-        {leading.length === 0 ? <p className="note">{text.nobody}</p> : (
+        {leading.length === 0 ? <p className="note"><Rich text={text.nobody} /></p> : (
           <ul className="commander-list">
             {leading.map(({ army, person }) => (
               <li key={army.id} className="stack">
@@ -77,11 +78,11 @@ export function CommandersSection() {
       </section>
       <section>
         <h3>{text.waiting}</h3>
-        {waiting.length === 0 && <p className="note">{t.realm.land.noCandidate}</p>}
+        {waiting.length === 0 && <p className="note"><Rich text={t.realm.land.noCandidate} /></p>}
         <ul className="commander-list">
           {waiting.slice(0, all ? undefined : SHOWN).map((person) => (
             <li key={person.id} className="stack">
-              <PersonButton person={person}><span>{t.dynasty.age(ageAt(person, week))}</span></PersonButton>
+              <PersonButton person={person}><span><Rich text={t.dynasty.age(ageAt(person, week))} plain /></span></PersonButton>
               <CareerCard person={person} />
               <Assign person={person} />
             </li>
@@ -98,7 +99,7 @@ function Assign({ person }: { person: Character }) {
   const armies = armiesOf(realm, playerId).filter(({ commanderId }) => commanderId === null);
   const [chosen, setChosen] = useState("");
   const army = armies.find(({ id }) => id === chosen) ?? armies[0];
-  if (!army) return <p className="note">{text.noArmy}</p>;
+  if (!army) return <p className="note"><Rich text={text.noArmy} /></p>;
   const missing = missingFor(campaign.stocks, POST_COST);
   return (
     <div className="assign">

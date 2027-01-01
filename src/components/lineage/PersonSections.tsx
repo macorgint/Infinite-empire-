@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { PersonButton } from "@/components/dynasty/PersonButton";
 import { useDynasty } from "@/components/dynasty/useDynasty";
 import { Choices, Order, Price } from "@/components/realm/parts";
@@ -47,11 +48,11 @@ export function Ambitions({ person }: { person: Character }) {
     <>
       <section>
         <h3>{text.goal}</h3>
-        {goal ? <p><strong>{goals[goal.id].name}.</strong> {goals[goal.id].text} <span className={goal.met !== null ? "effect" : "note"}>{goal.met !== null ? `${text.goalMet}, ${describeSeason(goal.met)}` : `${text.goalOpen}, ${describeSeason(goal.since)}`}</span></p> : <p className="note">{text.noGoal}</p>}
+        {goal ? <p><strong>{goals[goal.id].name}.</strong> {goals[goal.id].text} <span className={goal.met !== null ? "effect" : "note"}><Rich text={goal.met !== null ? `${text.goalMet}, ${describeSeason(goal.met)}` : `${text.goalOpen}, ${describeSeason(goal.since)}`} plain /></span></p> : <p className="note"><Rich text={text.noGoal} /></p>}
       </section>
       <section>
         <h3>{text.marks}</h3>
-        {lived.length === 0 ? <p className="note">{text.noMarks}</p> : <ol className="moments">{lived.map(({ id, week }) => <li key={`${id}-${week}`}><small>{describeSeason(week)}</small><strong>{marks[id]}</strong></li>)}</ol>}
+        {lived.length === 0 ? <p className="note"><Rich text={text.noMarks} /></p> : <ol className="moments">{lived.map(({ id, week }) => <li key={`${id}-${week}`}><small><Rich text={describeSeason(week)} plain /></small><strong><Rich text={marks[id]} plain /></strong></li>)}</ol>}
       </section>
     </>
   );
@@ -69,7 +70,7 @@ export function Ties({ person }: { person: Character }) {
   return (
     <section>
       <h3>{text.tiesTitle}</h3>
-      {ties.length === 0 && <p className="note">{text.noTies}</p>}
+      {ties.length === 0 && <p className="note"><Rich text={text.noTies} /></p>}
       <div className="affair-people">
         {ties.map(({ a, b, kind, since, reason }) => {
           const other = dynasty.characters[a === person.id ? b : a]!;
@@ -78,7 +79,7 @@ export function Ties({ person }: { person: Character }) {
       </div>
       {feuds.map((other) => (
         <div key={other.id} className="tablet-inset">
-          <p className="note">{text.reconcileHelp}</p>
+          <p className="note"><Rich text={text.reconcileHelp} /></p>
           <Price cost={PEACE_COST} />
           <Order label={text.reconcile(nameOf(dynasty, other))} refusal={say(checkPeace(campaign, person.id, other.id))} onOrder={() => act({ kind: "reconcile", a: person.id, b: other.id })} />
         </div>
@@ -100,7 +101,7 @@ export function Influence({ person }: { person: Character }) {
       {house && house.kind !== "royal" && <section><h3>{text.house}</h3><p>{text.influenceHouse(house.name, `${Math.round((house.influence / total) * 100)}${t.percent}`)}. <button type="button" className="text-button" onClick={() => showInTree(person.id)}>{t.living.family.openTree}</button></p></section>}
       {person.royal && <section>
         <h3>{text.measuresTitle}</h3>
-        <div className="claim-measures">{MEASURES_OF_CLAIM.map((id) => <div key={id}><Meter label={claimMeasures[id].name} value={Math.max(0, Math.min(100, Math.round(measures[id])))} max={100} /><small>{claimMeasures[id].text}</small></div>)}</div>
+        <div className="claim-measures">{MEASURES_OF_CLAIM.map((id) => <div key={id}><Meter label={claimMeasures[id].name} value={Math.max(0, Math.min(100, Math.round(measures[id])))} max={100} /><small><Rich text={claimMeasures[id].text} plain /></small></div>)}</div>
       </section>}
       {!person.royal && <section className="claim-measures"><Meter label={text.standing} value={lifeOf(campaign, person).standing} max={100} /><Meter label={text.renown} value={Math.min(100, Math.round(lifeOf(campaign, person).renown))} max={100} /></section>}
     </>
@@ -117,7 +118,7 @@ export function TitleGrant({ person }: { person: Character }) {
   return (
     <section>
       <h3>{text.title}</h3>
-      <p>{own ? <><strong>{titles[own.id].name}</strong>, {describeSeason(own.since)}. {titles[own.id].text}</> : text.noTitle}</p>
+      <p>{own ? <><strong><Rich text={titles[own.id].name} plain /></strong>, {describeSeason(own.since)}. {titles[own.id].text}</> : text.noTitle}</p>
       {canHold && (
         <details className="disclosure">
           <summary>{text.grant}</summary>
@@ -127,9 +128,9 @@ export function TitleGrant({ person }: { person: Character }) {
               const isFit = person.attributes[TITLES[id].attribute] >= 5;
               return (
                 <li key={id}>
-                  <h4>{titles[id].name}</h4><p>{titles[id].text}</p>
-                  <p className={isFit ? "effect" : "drawback"}>{isFit ? text.fit : text.unfit}</p>
-                  {holder && <p className="note">{text.holder(nameOf(dynasty, holder))}</p>}
+                  <h4><Rich text={titles[id].name} plain /></h4><p><Rich text={titles[id].text} /></p>
+                  <p className={isFit ? "effect" : "drawback"}><Rich text={isFit ? text.fit : text.unfit} /></p>
+                  {holder && <p className="note"><Rich text={text.holder(nameOf(dynasty, holder))} /></p>}
                   <Price cost={TITLES[id].cost} />
                   <Order label={text.grant} fullLabel={`${text.grant}${t.colon}${titles[id].name}`} refusal={say(checkTitle(campaign, person.id, id))} onOrder={() => act({ kind: "grantTitle", id: person.id, title: id })} />
                 </li>
@@ -158,7 +159,7 @@ export function Marriages({ person }: { person: Character }) {
     <>
       <section>
         <h3>{text.formerMarriages}</h3>
-        {unions.length === 0 && !person.spouse && <p className="note">{text.neverMarried}</p>}
+        {unions.length === 0 && !person.spouse && <p className="note"><Rich text={text.neverMarried} /></p>}
         <div className="affair-people">
           {unions.map(({ a, b, start, end }) => {
             const other = dynasty.characters[a === person.id ? b : a];
@@ -191,8 +192,8 @@ export function Parentage({ person }: { person: Character }) {
     <section>
       <h3>{text.parentage}</h3>
       <p><strong>{births[birth].name}.</strong> {births[birth].text}</p>
-      {isKnown ? <p>{[secret.parentId, secret.otherId].map(name).filter(Boolean).join(", ")}</p> : birth === "natural" && person.parents.length < 2 && <p className="note">{text.unknownParent}</p>}
-      {isKnown && birth === "natural" && isAlive(person) && <><p className="note">{text.legitimiseHelp}</p><Price cost={LEGITIMISE_COST} /><Order label={text.legitimise} refusal={unpaid && t.refusals.missing(describeAmounts(unpaid))} onOrder={() => act({ kind: "legitimise", id: person.id })} /></>}
+      {isKnown ? <p><Rich text={[secret.parentId, secret.otherId].map(name).filter(Boolean).join(", ")} /></p> : birth === "natural" && person.parents.length < 2 && <p className="note"><Rich text={text.unknownParent} /></p>}
+      {isKnown && birth === "natural" && isAlive(person) && <><p className="note"><Rich text={text.legitimiseHelp} /></p><Price cost={LEGITIMISE_COST} /><Order label={text.legitimise} refusal={unpaid && t.refusals.missing(describeAmounts(unpaid))} onOrder={() => act({ kind: "legitimise", id: person.id })} /></>}
     </section>
   );
 }
@@ -209,7 +210,7 @@ export function ForeignClaims({ person }: { person: Character }) {
     <>
       <section>
         <h3>{text.foreign}</h3>
-        {blood ? <><p><strong>{text.claim(kingdomName(campaign.realm, blood.kingdomId), text.degrees[blood.degree])}</strong>{blood.renounced && `, ${text.renounced}`}</p>{!blood.renounced && <p className="note">{text.why}</p>}<button type="button" className="text-button" onClick={() => openDynasty("unions")}>{lineageTexts.unions.title}</button></> : <p className="note">{text.noForeign}</p>}
+        {blood ? <><p><strong><Rich text={text.claim(kingdomName(campaign.realm, blood.kingdomId), text.degrees[blood.degree])} plain /></strong>{blood.renounced && `, ${text.renounced}`}</p>{!blood.renounced && <p className="note"><Rich text={text.why} /></p>}<button type="button" className="text-button" onClick={() => openDynasty("unions")}>{lineageTexts.unions.title}</button></> : <p className="note"><Rich text={text.noForeign} /></p>}
       </section>
       {person.royal && isAlive(person) && person.id !== ruler.id && (
         <section>

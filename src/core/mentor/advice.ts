@@ -18,7 +18,7 @@ import type { BuildingType, Campaign, CityId, KingdomId, PeopleId, WeekPlan, Wor
 export const ADVICE_AREAS = ["economy", "infrastructure", "workforce", "technology", "expansion", "trade", "diplomacy", "dynasty"] as const;
 export type AdviceArea = (typeof ADVICE_AREAS)[number];
 export type AdvicePath =
-  | { to: "city"; cityId: CityId; tab: "overview" | "build" | "work"; building?: BuildingType | WorkId }
+  | { to: "city"; cityId: CityId; tab: "overview" | "build" | "people" | "work"; building?: BuildingType | WorkId }
   | { to: "economy" } | { to: "technology" } | { to: "exploration" } | { to: "route" } | { to: "summat" } | { to: "accords" } | { to: "blocs" } | { to: "spies" } | { to: "heir" }
   | { to: "site" } | { to: "kingdom"; id: KingdomId };
 export type DevelopmentId =

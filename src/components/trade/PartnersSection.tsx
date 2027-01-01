@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
 import { PersonButton } from "@/components/dynasty/PersonButton";
@@ -34,13 +35,13 @@ export function PartnersSection() {
     <div className="stack">
       <section className="tablet-inset">
         <h3>{text.reputation}</h3>
-        <p className="note">{text.reputationHelp}</p>
+        <p className="note"><Rich text={text.reputationHelp} /></p>
         <Meter label={text.standings[standingFor(reputation)]} value={reputation} max={100} display={`${reputation}/100`} tone={reputation < 40 ? "carnelian" : "gold"} />
         <Reasons items={campaign.trade.marks.map(({ cause, amount }) => ({ id: cause, label: text.causes[cause], points: amount }))} />
       </section>
       <section>
         <h3>{words.kingdoms}</h3>
-        {kingdoms.length === 0 && <p className="note">{words.none}</p>}
+        {kingdoms.length === 0 && <p className="note"><Rich text={words.none} /></p>}
         <ul className="finds">{kingdoms.map((kingdom) => <li key={kingdom.id} className="find"><Partner kingdom={kingdom} /></li>)}</ul>
       </section>
       <section className="tablet-inset">
@@ -51,7 +52,7 @@ export function PartnersSection() {
       <Posts />
       <section className="tablet-inset">
         <h3>{words.tax}</h3>
-        <p className="note">{words.taxNote(formatNumber(privateTrade(campaign)), formatNumber(customsIncome(campaign)))}</p>
+        <p className="note"><Rich text={words.taxNote(formatNumber(privateTrade(campaign)), formatNumber(customsIncome(campaign)))} /></p>
         <Choices label={words.tax} current={campaign.trade.customs} onChoose={(policy) => act({ kind: "customs", policy })} options={(Object.keys(CUSTOMS) as CustomsPolicy[]).map((id) => ({ id, ...text.customs[id] }))} />
       </section>
     </div>
@@ -76,10 +77,10 @@ function Partner({ kingdom: { id } }: { kingdom: Kingdom }) {
         { label: words.treaty, value: treatyBetween(realm, realm.playerId, id, "trade") ? t.living.trade.contracts.statuses.active : words.noTreaty },
       ]} />
       <Meter label={words.dependence} value={depends} max={100} display={`${depends}${t.percent}`} />
-      {envoy && <p className="effect">{words.merchant(envoy.person.name, envoy.trips)}</p>}
+      {envoy && <p className="effect"><Rich text={words.merchant(envoy.person.name, envoy.trips)} /></p>}
       {sanctionsOf(campaign, id).map((sanction) => <p key={sanction.id} className="warning">{text.sanctions[sanction.kind]}, {words.until(sanction.until - day)}</p>)}
-      <details className="disclosure"><summary>{words.bans} ({bans.length})</summary>{bans.length === 0 ? <p className="note">{words.noBans}</p> : <dl className="lines">{bans.map(({ good, cause }) => <div key={good}><dt>{goodName(good)}</dt><dd>{t.living.covert.bans[cause]}</dd></div>)}</dl>}</details>
-      {leverage === null && <><p className="note">{words.leverageNote}</p><Order label={words.leverage(formatNumber(leverageGain(campaign, id)))} refusal={null} onOrder={() => act({ kind: "leverage", id })} /></>}
+      <details className="disclosure"><summary>{words.bans} ({bans.length})</summary>{bans.length === 0 ? <p className="note"><Rich text={words.noBans} /></p> : <dl className="lines">{bans.map(({ good, cause }) => <div key={good}><dt>{goodName(good)}</dt><dd><Rich text={t.living.covert.bans[cause]} /></dd></div>)}</dl>}</details>
+      {leverage === null && <><p className="note"><Rich text={words.leverageNote} /></p><Order label={words.leverage(formatNumber(leverageGain(campaign, id)))} refusal={null} onOrder={() => act({ kind: "leverage", id })} /></>}
       {isOurs ? <button type="button" className="text-button" onClick={() => act({ kind: "embargo", id })}>{words.lift}</button> : <ConfirmButton label={words.embargo} warning={words.embargoWarning} confirm={words.embargoConfirm} keep={words.keep} onConfirm={() => act({ kind: "embargo", id })} />}
     </>
   );
@@ -90,7 +91,7 @@ function Merchant({ card: { person, skill, house, wealth, loyalty, reputation, t
   const isBusy = dutyOf(campaign, person.id) !== null;
   return (
     <>
-      <PersonButton person={person}><small>{house ? words.house(house.name) : ""}</small></PersonButton>
+      <PersonButton person={person}><small><Rich text={house ? words.house(house.name) : ""} plain /></small></PersonButton>
       <Facts items={[{ label: words.skill, value: `${skill}/10` }, { label: words.wealth, value: formatNumber(wealth) }, { label: words.loyalty, value: `${loyalty}${t.percent}` }, { label: words.fame, value: `${reputation}/100` }]} />
       <small>{text.aims[aim]}{isBusy ? "" : `. ${words.free}`}</small>
       {ties.length > 0 && <small>{words.ties} {ties.slice(0, 3).map(({ kingdomId, trips }) => `${kingdomName(campaign.realm, kingdomId)} (${trips})`).join(", ")}</small>}
@@ -107,10 +108,10 @@ function Posts() {
   const refusal = town && checkPost(campaign, town.id);
   return (
     <section className="tablet-inset">
-      <div className="inset-title"><h3>{words.posts}</h3><span className="note">{words.postSlots(posts.length, maxPosts(campaign))}</span></div>
-      <p className="note">{words.postsNote}</p>
+      <div className="inset-title"><h3>{words.posts}</h3><span className="note"><Rich text={words.postSlots(posts.length, maxPosts(campaign))} plain /></span></div>
+      <p className="note"><Rich text={words.postsNote} /></p>
       <ul className="ledger">
-        {posts.map(({ siteId }) => <li key={siteId}><div><strong>{campaign.atlas.sites[siteId]!.name}</strong><span>{ownerName(campaign, siteId)}</span></div><ConfirmButton label={words.closePost} warning={words.closePostWarning} confirm={words.closePost} keep={words.keep} onConfirm={() => act({ kind: "closePost", id: siteId })} /></li>)}
+        {posts.map(({ siteId }) => <li key={siteId}><div><strong><Rich text={campaign.atlas.sites[siteId]!.name} plain /></strong><span><Rich text={ownerName(campaign, siteId)} plain /></span></div><ConfirmButton label={words.closePost} warning={words.closePostWarning} confirm={words.closePost} keep={words.keep} onConfirm={() => act({ kind: "closePost", id: siteId })} /></li>)}
       </ul>
       {town && (
         <div className="stack">

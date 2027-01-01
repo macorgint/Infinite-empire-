@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
 import { Order, Price } from "@/components/realm/parts";
 import { GoodSign } from "@/components/trade/GoodGlyph";
@@ -43,8 +44,8 @@ export function WorkCard({ work, isBrief = false }: { work: Work; isBrief?: bool
   const refusal = checkUpgrade(campaign, id);
   return (
     <article className="work-card" data-paused={paused}>
-      <header><WorkSign category={category} /><div><h4>{text.works[type].name}</h4><p>{level > 0 ? words.level(level) : words.project(project ? project.endDay - campaign.day : 0)}{output && output.synergy > 0 && <> <b>{words.boost(output.synergy)}</b></>}</p></div></header>
-      {!isBrief && level > 0 && <ul className="effects">{describeWorkGains(type, level).map((gain) => <li key={gain}>{gain}</li>)}</ul>}
+      <header><WorkSign category={category} /><div><h4>{text.works[type].name}</h4><p>{level > 0 ? words.level(level) : words.project(project ? project.endDay - campaign.day : 0)}{output && output.synergy > 0 && <> <b><Rich text={words.boost(output.synergy)} plain /></b></>}</p></div></header>
+      {!isBrief && level > 0 && <ul className="effects">{describeWorkGains(type, level).map((gain) => <li key={gain}><Rich text={gain} /></li>)}</ul>}
       {output && <Meter label={words.staffing} value={Math.round(output.staffing * 100)} max={100} display={`${Math.round(output.staffing * 100)}${t.percent}`} tone={output.staffing < 0.5 ? "carnelian" : "turquoise"} />}
       {project && <Meter label={words.project(project.endDay - campaign.day)} value={campaign.day - project.startDay} max={project.endDay - project.startDay} display={null} tone="gold" />}
       <footer>
@@ -71,12 +72,12 @@ export function WorkOffer({ cityId, type }: { cityId: CityId; type: WorkId }) {
   const isGroundless = refusal?.reason === "tileNeeded";
   return (
     <article className="work-card" data-offer="true">
-      <header><WorkSign category={category} /><div><h4>{text.works[type].name}</h4><p>{text.works[type].text}</p></div></header>
+      <header><WorkSign category={category} /><div><h4>{text.works[type].name}</h4><p><Rich text={text.works[type].text} /></p></div></header>
       <ul className="effects">
-        {describeWorkGains(type).map((gain) => <li key={gain}>{gain}</li>)}
-        {friends.length > 0 && <li>{words.pairs(list.format(friends))}</li>}
-        {jobsText(type) && <li data-kind="upkeep">{words.needsJobs(jobsText(type))}</li>}
-        {(water > 0 || upkeep > 0) && <li data-kind="upkeep">{[upkeep > 0 ? text.roads.perWeek(formatNumber(upkeep)) : null, water > 0 ? t.capital.waterUse(formatNumber(water)) : null].filter(Boolean).join(", ")}</li>}
+        {describeWorkGains(type).map((gain) => <li key={gain}><Rich text={gain} /></li>)}
+        {friends.length > 0 && <li><Rich text={words.pairs(list.format(friends))} /></li>}
+        {jobsText(type) && <li data-kind="upkeep"><Rich text={words.needsJobs(jobsText(type))} /></li>}
+        {(water > 0 || upkeep > 0) && <li data-kind="upkeep"><Rich text={[upkeep > 0 ? text.roads.perWeek(formatNumber(upkeep)) : null, water > 0 ? t.capital.waterUse(formatNumber(water)) : null].filter(Boolean).join(", ")} /></li>}
       </ul>
       <footer>
         <Price cost={workCost(campaign, playerId, playerId, type, 1)} />

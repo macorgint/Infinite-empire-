@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { PersonButton } from "@/components/dynasty/PersonButton";
 import { useDynasty } from "@/components/dynasty/useDynasty";
 import { Order, Price, Why } from "@/components/realm/parts";
@@ -31,19 +32,19 @@ export function PrivateMatter({ person }: { person: Character }) {
   return (
     <details className="disclosure private-matter" open={current !== null || undefined}>
       <summary>{text.title}</summary>
-      <p className="note">{text.help}</p>
+      <p className="note"><Rich text={text.help} /></p>
       {current && other ? (
         <div className="affair" data-tone="covert">
-          <p>{(current.known !== null ? text.currentKnown : text.current)(nameOf(dynasty, other))}</p>
+          <p><Rich text={(current.known !== null ? text.currentKnown : text.current)(nameOf(dynasty, other))} /></p>
           <PersonButton person={other} />
           {current.known === null && <><Meter label={lineageTexts.profile.rumour} value={Math.round(current.rumour)} max={100} display={`${Math.round(current.rumour)}${t.percent}`} />
-          <p className="note">{text.rumour(`${Math.round(current.rumour)}${t.percent}`)}</p></>}
+          <p className="note"><Rich text={text.rumour(`${Math.round(current.rumour)}${t.percent}`)} /></p></>}
           <div className="house-orders">
             <Order label={text.end} refusal={null} onOrder={() => act({ kind: "endAffair", id: current.id })} />
-            {current.known === null && <div><Order label={text.reveal} refusal={null} tone="danger" onOrder={() => act({ kind: "revealAffair", id: current.id })} /><p className="note">{text.revealHelp}</p></div>}
+            {current.known === null && <div><Order label={text.reveal} refusal={null} tone="danger" onOrder={() => act({ kind: "revealAffair", id: current.id })} /><p className="note"><Rich text={text.revealHelp} /></p></div>}
           </div>
         </div>
-      ) : companions.length === 0 ? <p>{text.none}</p> : (
+      ) : companions.length === 0 ? <p><Rich text={text.none} /></p> : (
         <ul className="companions">
           {companions.map(({ one, score }) => {
             const isRefused = week - (campaign.lineage.refusals[bondKey(person.id, one.id)] ?? -99) < 2 * WEEKS_PER_SEASON;
@@ -78,11 +79,11 @@ export function SecretChildren({ person }: { person: Character }) {
         const other = dynasty.characters[secret.parentId === person.id ? secret.otherId : secret.parentId];
         return (
           <div key={child.id} className="affair" data-tone="covert">
-            <p>{text.secretChild(nameOf(dynasty, child), other ? nameOf(dynasty, other) : t.realm.none)}</p>
+            <p><Rich text={text.secretChild(nameOf(dynasty, child), other ? nameOf(dynasty, other) : t.realm.none)} /></p>
             <PersonButton person={child} />
             <Meter label={text.rumour} value={Math.round(secret.rumour)} max={100} display={`${Math.round(secret.rumour)}${t.percent}`} />
             <Order label={text.acknowledge} refusal={null} onOrder={() => act({ kind: "revealChild", id: child.id })} />
-            <p className="note">{affair.revealHelp}</p>
+            <p className="note"><Rich text={affair.revealHelp} /></p>
           </div>
         );
       })}

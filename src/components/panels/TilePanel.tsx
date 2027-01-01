@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { SummGround } from "@/components/civic/SummGround";
 import { ManagementNotice } from "@/components/province/ManagementNotice";
 import { MarchCard } from "@/components/realm/March";
@@ -64,7 +65,7 @@ export function TilePanel({ tile }: { tile: Tile }) {
   return (
     <>
       <PanelHeading title={biome.name} subtitle={province ? `${text.label}, ${province.name}` : text.label} />
-      <p className="lead">{[biome.description, ...paths].join(" ")}</p>
+      <p className="lead"><Rich text={[biome.description, ...paths].join(" ")} /></p>
       {province && <MarchCard landId={province.id} />}
       {province && <LandContext landId={province.id} />}
       <section className="panel-section"><h3>{text.label}</h3><Facts items={facts} /></section>
@@ -83,12 +84,12 @@ export function TilePanel({ tile }: { tile: Tile }) {
           <SummGround tile={tileIndex(tile.id)} landId={province.id} />
           <section className="panel-section">
             <h3>{text.strategy}</h3>
-            {traits.length === 0 && <p className="note">{text.noTraits}</p>}
+            {traits.length === 0 && <p className="note"><Rich text={text.noTraits} /></p>}
             <dl className="tile-traits">
               {traits.map((trait) => (
                 <div key={trait}>
                   <dt>{t.atlas.traits[trait].name}</dt>
-                  <dd>{t.atlas.traits[trait].why}</dd>
+                  <dd><Rich text={t.atlas.traits[trait].why} /></dd>
                 </div>
               ))}
             </dl>
@@ -103,8 +104,8 @@ export function TilePanel({ tile }: { tile: Tile }) {
             {places.map(({ selection, name, type }) => (
               <li key={selection.id}>
                 <button type="button" onClick={() => select(selection)}>
-                  <strong>{name}</strong>
-                  <span>{type}</span>
+                  <strong><Rich text={name} plain /></strong>
+                  <span><Rich text={type} plain /></span>
                 </button>
               </li>
             ))}
@@ -118,9 +119,9 @@ export function TilePanel({ tile }: { tile: Tile }) {
           <>
             <Facts items={[{ label: t.info.inProvince, value: province.name }, { label: t.info.ownership, value: <LandHolder landId={province.id} /> }]} />
             <ManagementNotice landId={province.id} />
-            <p className="note">{text.provinceNote(province.area)}</p>
+            <p className="note"><Rich text={text.provinceNote(province.area)} /></p>
           </>
-        ) : <p className="note">{text.outside}</p>}
+        ) : <p className="note"><Rich text={text.outside} /></p>}
       </section>
       <Actions actions={actions} />
     </>
@@ -137,7 +138,7 @@ function TileDeposit({ tile, surveyed }: { tile: Tile; surveyed: ReadonlySet<str
     return (
       <section className="panel-section">
         <h3>{text.deposit}</h3>
-        <p className="note">{isSurveyed ? text.noDeposit : text.unsurveyed}</p>
+        <p className="note"><Rich text={isSurveyed ? text.noDeposit : text.unsurveyed} /></p>
       </section>
     );
   }
@@ -149,7 +150,7 @@ function TileDeposit({ tile, surveyed }: { tile: Tile; surveyed: ReadonlySet<str
       <h3>{text.deposit}</h3>
       <div className="deposit-card">
         <DepositIcon kind={kind} rarity={rarity} richness={richness} state={state} size={52} />
-        <p><strong>{name}</strong><span>{t.atlas.rarities[rarity]}. {t.atlas.depositStates[state]}.</span><span>{use}</span></p>
+        <p><strong><Rich text={name} plain /></strong><span>{t.atlas.rarities[rarity]}. {t.atlas.depositStates[state]}.</span><span><Rich text={use} plain /></span></p>
       </div>
       <Meter label={text.richness} value={richness} max={100} tone="gold" />
       <Meter label={text.potential} value={extractionPotential(deposit, tile)} max={100} />

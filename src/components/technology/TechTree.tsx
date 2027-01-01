@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { usePan } from "@/components/ui/usePan";
@@ -90,7 +91,7 @@ export function TechTree() {
                   onClick={() => unlessDragged(() => choose(tech.id))}
                 >
                   <TechGlyph tech={tech} />
-                  <span><strong>{text.technologies[tech.id].name}</strong><small>{status === "locked" && <Icon name="lock" size={13} />}{text.statuses[status]}</small></span>
+                  <span><strong><Rich text={text.technologies[tech.id].name} plain /></strong><small>{status === "locked" && <Icon name="lock" size={13} />}{text.statuses[status]}</small></span>
                   {place >= 0 && <i className="tech-place">{place + 1}</i>}
                 </button>
               );

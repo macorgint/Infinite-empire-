@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { agreed } from "@/i18n/language";
 import { useEffect, useMemo, useState, type WheelEvent } from "react";
 import { Icon } from "@/components/ui/Icon";
@@ -90,11 +91,11 @@ export function FamilyTree() {
           </button>
         ))}
       </div>
-      <div className="tree-sieve"><p className="note">{text.hint}</p><Pick label={lineageTexts.tree.label} value={sieve} options={Object.entries(lineageTexts.tree.filters)} onPick={(id) => setSieve(id as Sieve)} /></div>
+      <div className="tree-sieve"><p className="note"><Rich text={text.hint} /></p><Pick label={lineageTexts.tree.label} value={sieve} options={Object.entries(lineageTexts.tree.filters)} onPick={(id) => setSieve(id as Sieve)} /></div>
       <Canvas key={`${shown}-${focus.id}-${sieve}`} isWanted={isWanted} layout={layout} focusId={focus.id} onToggle={toggle} />
       <ul className="tree-legend">
-        {(["line", "union", "adopted", "dead"] as const).map((id) => <li key={id} data-mark={id}>{text.legend[id]}</li>)}
-        <li data-mark="natural">{lineageTexts.tree.natural}</li>
+        {(["line", "union", "adopted", "dead"] as const).map((id) => <li key={id} data-mark={id}><Rich text={text.legend[id]} /></li>)}
+        <li data-mark="natural"><Rich text={lineageTexts.tree.natural} /></li>
         {closed.size > 0 && <li><button type="button" className="text-button" onClick={() => setClosed(new Set())}>{text.expandAll}</button></li>}
         {focus.id !== ruler.id && <li><button type="button" className="text-button" onClick={() => { showInTree(null); setMode("near"); }}>{text.centre}</button></li>}
       </ul>
@@ -158,7 +159,7 @@ function Canvas({ layout, focusId, isWanted, onToggle }: { isWanted: ((person: C
                   data-ruler={person.id === ruler.id} data-reigned={dynasty.reigns.some(({ rulerId }) => rulerId === person.id)} data-line={line.has(person.id)} data-deceased={person.deathWeek !== null} data-muted={isWanted !== null && !isWanted(person)} data-natural={person.royal ? undefined : lifeOf(campaign, person).birth === "natural"} onClick={() => unlessDragged(() => openPerson(person.id))}
                 >
                   <CharacterPortrait dynasty={dynasty} person={person} week={week} />
-                  <strong>{name}</strong>
+                  <strong><Rich text={name} plain /></strong>
                   <span>{t.dynasty.genders[person.gender]}, {person.deathWeek === null ? t.dynasty.years(ageAt(person, week)) : t.dynasty.deceased.toLowerCase()}</span>
                   {heir?.id === person.id ? <em>{t.dynasty.heir}</em> : dynasty.regentId === person.id && <em>{t.dynasty.regent}</em>}
                   {rank && <b className="tree-rank" title={text.rank(rank)}>{rank}</b>}

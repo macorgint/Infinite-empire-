@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { LandContext } from "@/components/panels/LandContext";
 import { PanelHeading } from "@/components/panels/PanelHeading";
 import { Order, Reasons } from "@/components/realm/parts";
@@ -39,12 +40,12 @@ export function WorkPanel({ work }: { work: Work }) {
     <>
       <PanelHeading title={words.works[type].name} subtitle={isField(type) ? `${text.field.eyebrow}, ${city}` : isPlant(type) ? `${text.plant.eyebrow}, ${city}` : city} />
       <WorkArt type={type} isBuilding={level === 0} />
-      <p className="lead">{words.works[type].text}</p>
+      <p className="lead"><Rich text={words.works[type].text} /></p>
       {isMonument && <p className="historic-mark"><Icon name="ages" size={18} />{ageTexts.historic}</p>}
-      {isOwn && dated && hasReachedAge(campaign, dated.from) && <p className="note">{ageTexts.obsoleteHelp(words.works[dated.by].name)}</p>}
+      {isOwn && dated && hasReachedAge(campaign, dated.from) && <p className="note"><Rich text={ageTexts.obsoleteHelp(words.works[dated.by].name)} /></p>}
       {isOwn && level > 0 && isField(type) && <Field work={work} />}
       {plant && <Plant view={plant} />}
-      {!isField(type) && !isPlant(type) && level > 0 && <><ul className="effects">{describeWorkGains(type, level).map((gain) => <li key={gain}>{gain}</li>)}</ul>{isOwn && <Soil work={work} />}</>}
+      {!isField(type) && !isPlant(type) && level > 0 && <><ul className="effects">{describeWorkGains(type, level).map((gain) => <li key={gain}><Rich text={gain} /></li>)}</ul>{isOwn && <Soil work={work} />}</>}
       {isOwn && <WorkCard work={work} isBrief />}
       <LandContext landId={landId} />
       <div className="actions">
@@ -65,7 +66,7 @@ function Field({ work }: { work: Work }) {
       <section className="panel-section">
         <Facts
           items={[
-            { label: text.field.harvest, value: <span className="yields"><GoodSign id="summ" size={24} /><b>{formatTenth(harvest)}</b></span> },
+            { label: text.field.harvest, value: <span className="yields"><GoodSign id="summ" size={24} /><b><Rich text={formatTenth(harvest)} plain /></b></span> },
             { label: text.field.best, value: formatTenth(best) },
             { label: text.field.ground, value: <span className="site-verdict"><i style={{ background: SUMM_COLORS[ground.rating] }} />{text.ratings[ground.rating]}</span> },
             { label: text.field.bonus, value: `+${Math.round(bonus)}${t.percent}` },
@@ -76,7 +77,7 @@ function Field({ work }: { work: Work }) {
         <Meter label={text.field.staffing} value={Math.round(staffing * 100)} max={100} display={percent(staffing)} tone={staffing < 0.5 ? "carnelian" : "turquoise"} />
         <Meter label={text.field.water} value={Math.round(water * 100)} max={100} display={percent(water)} tone={water < 0.8 ? "carnelian" : "turquoise"} />
         {work.soil < 35 && <p className="warning"><Icon name="alert" size={18} />{text.field.tired}</p>}
-        <p className="note">{text.field.noSummat}</p>
+        <p className="note"><Rich text={text.field.noSummat} /></p>
       </section>
       <details className="disclosure"><summary>{text.field.why}</summary><Reasons items={ground.factors.map(({ id, points }) => ({ id, label: text.factors[id], points }))} /></details>
     </>
@@ -89,11 +90,11 @@ export function Recipe({ rows }: { rows?: { summ: number; crystals: number; summ
   const { summ, crystals, summat } = rows ?? SUMMAT_RECIPE;
   return (
     <div className="recipe" role="img" aria-label={text.batch(summ, crystals, formatTenth(summat))}>
-      <span data-good="summ"><GoodSign id="summ" size={44} /><b>{formatTenth(summ)}</b><small>{text.summ}</small></span>
+      <span data-good="summ"><GoodSign id="summ" size={44} /><b><Rich text={formatTenth(summ)} plain /></b><small>{text.summ}</small></span>
       <i>+</i>
-      <span data-good="crystals"><GoodSign id="crystals" size={44} /><b>{formatTenth(crystals)}</b><small>{text.crystals}</small></span>
+      <span data-good="crystals"><GoodSign id="crystals" size={44} /><b><Rich text={formatTenth(crystals)} plain /></b><small>{text.crystals}</small></span>
       <i className="recipe-works"><Icon name="works" size={30} /><small>{text.facility}</small></i>
-      <span data-good="summat"><GoodSign id="summat" size={44} /><b>{formatTenth(summat)}</b><small>{text.summat}</small></span>
+      <span data-good="summat"><GoodSign id="summat" size={44} /><b><Rich text={formatTenth(summat)} plain /></b><small>{text.summat}</small></span>
       {rows === undefined && <em>{text.plant.available}{t.colon}{formatTenth(heldOf(campaign, "summ"))} {text.summ}, {formatTenth(campaign.stocks.crystals)} {text.crystals.toLowerCase()}</em>}
     </div>
   );
@@ -118,7 +119,7 @@ function Plant({ view }: { view: PlantView }) {
         </table>
         <Facts
           items={[
-            { label: text.plant.output, value: <span className="yields"><GoodSign id="summat" size={24} /><b>{formatTenth(output)}</b></span> },
+            { label: text.plant.output, value: <span className="yields"><GoodSign id="summat" size={24} /><b><Rich text={formatTenth(output)} plain /></b></span> },
             { label: text.plant.capacity, value: text.plant.batches(`${formatTenth(batches)} / ${formatTenth(capacity)}`) },
             { label: text.plant.time, value: text.plant.days(days) },
             { label: text.plant.cost, value: formatNumber(uses.gold) },

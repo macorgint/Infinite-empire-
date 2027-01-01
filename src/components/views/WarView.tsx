@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { BattleList } from "@/components/realm/Battles";
 import { WarFriends } from "@/components/realm/WarFriends";
@@ -36,23 +37,23 @@ export function WarView() {
     <ViewSheet view="war">
       <section className="weariness">
         <Meter label={text.weariness} value={wearinessOf(realm, playerId)} max={100} tone="carnelian" />
-        <p className="note">{text.wearinessHelp}</p>
+        <p className="note"><Rich text={text.wearinessHelp} /></p>
         {wearinessOf(realm, playerId) > 0 && <Why items={(Object.entries(weariness) as [WearinessCause, number][]).map(([id, points]) => ({ id, label: t.realm.weariness[id], points }))} />}
       </section>
       {wars.length === 0 ? (
         <section className="tablet-inset">
           <h3>{text.peaceful}</h3>
-          <p>{text.peacefulText}</p>
+          <p><Rich text={text.peacefulText} /></p>
           <button type="button" className="action" onClick={() => navigate("diplomacy")}><Icon name="diplomacy" size={20} />{t.info.openDiplomacy}</button>
         </section>
       ) : wars.map((war) => <WarCard key={war.id} war={war} />)}
       <section>
         <h3>{text.others}</h3>
-        {abroad.length === 0 ? <p className="note">{t.realm.none}</p> : (
+        {abroad.length === 0 ? <p className="note"><Rich text={t.realm.none} /></p> : (
           <ul className="ledger">
             {abroad.map((war) => (
               <li key={war.id}>
-                <div><strong>{kingdomName(realm, war.attackerId)}, {kingdomName(realm, war.defenderId)}</strong><span>{goalOf(war)}</span></div>
+                <div><strong>{kingdomName(realm, war.attackerId)}, {kingdomName(realm, war.defenderId)}</strong><span><Rich text={goalOf(war)} plain /></span></div>
                 <span>{formatSigned(warScore(realm, war).total)}</span>
               </li>
             ))}
@@ -61,7 +62,7 @@ export function WarView() {
       </section>
       <section>
         <h3>{text.past}</h3>
-        {past.length === 0 ? <p className="note">{text.noPast}</p> : <ul className="ledger">{past.slice(0, 12).map((war) => <li key={war.id}><PastWar war={war} /></li>)}</ul>}
+        {past.length === 0 ? <p className="note"><Rich text={text.noPast} /></p> : <ul className="ledger">{past.slice(0, 12).map((war) => <li key={war.id}><PastWar war={war} /></li>)}</ul>}
       </section>
     </ViewSheet>
   );
@@ -78,7 +79,7 @@ function PastWar({ war }: { war: War }) {
   const terms = (war.outcome ?? []).map((term) => (side ? describeTermFor(realm, term, playerId) : describeTerm(realm, term)));
   return (
     <>
-      <div><strong>{kingdomName(realm, war.attackerId)}, {kingdomName(realm, war.defenderId)}</strong><span>{terms.join(". ") || text.white}</span></div>
+      <div><strong>{kingdomName(realm, war.attackerId)}, {kingdomName(realm, war.defenderId)}</strong><span><Rich text={terms.join(". ") || text.white} plain /></span></div>
       <span className="war-result" data-result={result}>{text.ends[result]}</span>
     </>
   );
@@ -97,16 +98,16 @@ function WarCard({ war }: { war: War }) {
   const sieges = realm.sieges.filter(({ warId }) => warId === war.id);
   return (
     <section className="war-card">
-      <h3>{kingdomName(realm, foeLead)}</h3>
-      <p>{text.since(weeksText(week - war.start))}</p>
+      <h3><Rich text={kingdomName(realm, foeLead)} plain /></h3>
+      <p><Rich text={text.since(weeksText(week - war.start))} /></p>
       <div className="split">
         <div className="stack">
           <Balance label={text.score} value={scoreFor(realm, war, playerId)} />
-          <p className="note">{text.scoreHelp}</p>
+          <p className="note"><Rich text={text.scoreHelp} /></p>
           <Why items={[{ id: "battles", label: text.battles, points: score.battles * sign }, { id: "occupation", label: text.occupation, points: score.occupation * sign }, { id: "goal", label: text.goal, points: score.objective * sign }]} />
           <Facts
             items={[
-              { label: text.objective, value: <>{war.landId ? `${name}${t.colon}${landName(realm, war.landId)}` : name}<small>{about}</small></> },
+              { label: text.objective, value: <>{war.landId ? `${name}${t.colon}${landName(realm, war.landId)}` : name}<small><Rich text={about} plain /></small></> },
               { label: text.sides.ours, value: <KingdomLinks ids={ours} /> },
               { label: text.sides.theirs, value: <KingdomLinks ids={theirs} /> },
               { label: text.losses, value: <>{formatNumber(lossesOf(ours))}<small>{text.sides.theirs}{t.colon}{formatNumber(lossesOf(theirs))}</small></> },
@@ -114,11 +115,11 @@ function WarCard({ war }: { war: War }) {
             ]}
           />
         </div>
-        {ownLead === playerId ? <Negotiation war={war} foeId={foeLead} campaign={campaign} /> : <p className="note">{text.ally(kingdomName(realm, ownLead))}</p>}
+        {ownLead === playerId ? <Negotiation war={war} foeId={foeLead} campaign={campaign} /> : <p className="note"><Rich text={text.ally(kingdomName(realm, ownLead))} /></p>}
       </div>
       <WarFriends war={war} />
       <h4>{text.sieges}</h4>
-      {sieges.length === 0 ? <p className="note">{text.noSieges}</p> : sieges.map((siege) => <SiegeCard key={siege.id} siege={siege} war={war} />)}
+      {sieges.length === 0 ? <p className="note"><Rich text={text.noSieges} /></p> : sieges.map((siege) => <SiegeCard key={siege.id} siege={siege} war={war} />)}
       {battles.length > 0 && <><h4>{text.battles}</h4><BattleList battles={battles.slice(0, 5)} /></>}
     </section>
   );
@@ -166,13 +167,13 @@ function SiegeCard({ siege, war }: { siege: Siege; war: War }) {
   const relief = reliefNear(realm, siege);
   return (
     <article className="siege">
-      <h5>{landName(realm, landId)}</h5>
+      <h5><Rich text={landName(realm, landId)} plain /></h5>
       <p className="note">{kingdomName(realm, attackerId)}, {kingdomName(realm, defenderId)}. {text.siegeEta(weeksText(siegeWeeks(campaign, siege)))}</p>
       <div className="host-meters">
         <Meter label={text.breach} value={Math.round(breach)} max={100} tone="carnelian" />
         <Meter label={text.stores} value={Math.round(stores)} max={100} tone="gold" />
       </div>
-      {relief.length > 0 && <p className={isOurs ? "warning" : "note"}>{stageTexts.siege.relief(relief.map((army) => armyName(realm, army)).join(", "))}</p>}
+      {relief.length > 0 && <p className={isOurs ? "warning" : "note"}><Rich text={stageTexts.siege.relief(relief.map((army) => armyName(realm, army)).join(", "))} /></p>}
       {isOurs && (
         <>
           <Choices label={text.tactic} options={TACTICS.map((option) => ({ id: option, ...t.realm.siegeTactics[option] }))} current={tactic} onChoose={(next) => order({ kind: "siegeTactic", siegeId: id, tactic: next })} />
@@ -181,7 +182,7 @@ function SiegeCard({ siege, war }: { siege: Siege; war: War }) {
             <Order label={isStorming ? text.assaultCancel : text.assault} refusal={null} onOrder={() => camp.forEach(({ id: armyId }, position) => (isStorming || position === 0) && order({ kind: "assault", siegeId: id, armyId, start: !isStorming }))} />
             <div>
               <Order label={text.offer} refusal={!wouldAccept ? text.offerNo : missing && t.realm.missing(describeAmounts(missing))} onOrder={() => order({ kind: "surrender", siegeId: id, landId })} />
-              {wouldAccept && <p className="note">{text.offerYes}</p>}
+              {wouldAccept && <p className="note"><Rich text={text.offerYes} /></p>}
               <Price cost={TERMS_COST} />
             </div>
           </div>

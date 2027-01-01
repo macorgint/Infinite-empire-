@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Pick } from "@/components/realm/parts";
 import {
@@ -30,7 +31,7 @@ export function GoodsSection() {
     <div className="stack">
       <section className="tablet-inset">
         <h3>{words.workshops}</h3>
-        <p className="note">{words.workshopsNote}</p>
+        <p className="note"><Rich text={words.workshopsNote} /></p>
         <ul className="benches">
           {readLines(campaign).map(({ good, state }, slot) => {
             const chosen = campaign.trade.lines[slot] ?? null;
@@ -39,7 +40,7 @@ export function GoodsSection() {
               <li key={slot} data-state={state}>
                 <Pick label={words.bench(slot + 1)} value={chosen ?? ""} options={options} onPick={(id) => act({ kind: "setLine", slot, good: id === "" ? null : (id as AdvancedGood) })} />
                 {recipe && <p className="note">{words.makes(formatTenth(recipe.output), goodName(chosen))} {describeAmounts(recipe.input)}.</p>}
-                <strong className="bench-state">{text.lines[good ? state : "idle"]}</strong>
+                <strong className="bench-state"><Rich text={text.lines[good ? state : "idle"]} plain /></strong>
               </li>
             );
           })}
@@ -48,7 +49,7 @@ export function GoodsSection() {
       <section className="tablet-inset">
         <h3>{words.store}</h3>
         <p className="note">{words.storeNote(storeRoom(campaign))} {words.sellNote}</p>
-        {held.length === 0 && <p className="note">{words.nothing}</p>}
+        {held.length === 0 && <p className="note"><Rich text={words.nothing} /></p>}
         <ul className="finds">
           {held.map((good) => {
             const amount = campaign.trade.goods[good]!;
@@ -56,7 +57,7 @@ export function GoodsSection() {
             return (
               <li key={good} className="find">
                 <GoodTag id={good} />
-                <strong>{formatTenth(amount)}</strong>
+                <strong><Rich text={formatTenth(amount)} plain /></strong>
                 <small>{t.living.technology.goods[good].text}</small>
                 <div className="army-orders">
                   {[...new Set([half, amount])].filter((count) => count <= amount).map((count) => <button key={count} type="button" className="text-button" onClick={() => act({ kind: "sellAtHome", good, quantity: count })}>{words.sell(formatTenth(count), formatNumber(homeValue(campaign, good, count)))}</button>)}
@@ -79,8 +80,8 @@ export function GoodsSection() {
             const why = factors.toSorted((a, b) => Math.abs(b.points) - Math.abs(a.points)).slice(0, 3).map(({ id, points }) => `${text.factors[id]} ${formatSigned(points)}${t.percent}`).join(", ");
             return (
               <li key={site.id} data-closed={accessTo(campaign, owner) === "closed" || ban !== null}>
-                <span><strong>{site.name}</strong><small>{ownerName(campaign, site.id)}. {ban ? t.living.covert.bans[ban] : text.access[accessTo(campaign, owner)].name}</small></span>
-                <span className="price-why">{why}</span>
+                <span><strong><Rich text={site.name} plain /></strong><small>{ownerName(campaign, site.id)}. {ban ? t.living.covert.bans[ban] : text.access[accessTo(campaign, owner)].name}</small></span>
+                <span className="price-why"><Rich text={why} plain /></span>
                 <b data-trend={change < 0 ? "down" : "up"}>{formatPrice(price)}<small>{formatSigned(change)}{t.percent}</small></b>
               </li>
             );

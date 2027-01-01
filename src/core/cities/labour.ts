@@ -1,5 +1,6 @@
 import type { BuildingType, Campaign, City, CityId, PeopleId, StaffPriority, StaffShortage, Work, WorkId, Workforce } from "@/core/types";
 import { CROWN_JOBS } from "./catalogue";
+import { crampedShare, lodgingOf, nextNobles, type Lodging } from "./housing";
 import { PEOPLE, cityById, memsesId, worksOf } from "./state";
 import { workDefinition } from "./works";
 
@@ -178,19 +179,25 @@ export function wantedPeople(plan: StaffPlan, focus: PeopleId | undefined): Coun
   for (const id of PEOPLE) wanted[id] = plan.jobs[id] + plan.planned[id] + plan.training[id] + (focus === id ? Math.round(plan.totals.labour * FOCUS_SHARE) : 0);
   return wanted;
 }
-/** Répartit les habitants entre les métiers : une petite part change chaque semaine, davantage là où une école enseigne. */
-export function shiftPeople(people: Readonly<Record<PeopleId, number>>, plan: StaffPlan, total: number, focus?: PeopleId): Counts {
-  const wanted = wantedPeople(plan, focus);
+/**
+ * Répartit les habitants entre les métiers : une petite part change chaque semaine, davantage là où une école enseigne.
+ * La noblesse n'est pas un métier : son nombre vient des résidences et du trône, jamais des postes ouverts.
+ */
+export function shiftPeople(people: Readonly<Record<PeopleId, number>>, plan: StaffPlan, all: number, focus: PeopleId | undefined, nobles: number, lodging: Lodging): Counts {
+  const total = Math.max(0, all - nobles);
+  const wanted = { ...wantedPeople(plan, focus), nobles: 0 };
   const posts = PEOPLE.reduce((sum, id) => sum + wanted[id], 0);
-  const before = PEOPLE.reduce((sum, id) => sum + people[id], 0);
+  const before = PEOPLE.reduce((sum, id) => sum + people[id], 0) - people.nobles;
   const next = none();
   for (const id of PEOPLE) {
+    if (id === "nobles") continue;
     const now = before > 0 ? people[id] / before : id === "workers" ? 1 : 0;
     const goal = posts > 0 ? wanted[id] / posts : now;
-    const pace = goal > now ? Math.min(0.32, PACE + (plan.training[id] > 0 ? 0.06 + plan.training[id] / 4_000 : 0) + (focus === id ? 0.04 : 0)) : PACE;
+    const pace = goal > now ? Math.min(0.32, PACE + (plan.training[id] > 0 ? 0.06 + plan.training[id] / 4_000 : 0) + (focus === id ? 0.04 : 0)) * (1 - 0.4 * crampedShare(lodging, people, id)) : PACE;
     next[id] = Math.max(0, Math.round(total * (now + (goal - now) * pace)));
   }
   next.workers = Math.max(0, next.workers + total - PEOPLE.reduce((sum, id) => sum + next[id], 0));
+  next.nobles = nobles;
   return next;
 }
 
@@ -210,7 +217,7 @@ export const settleWorkforce = (campaign: Campaign): Campaign => ({ ...campaign,
 export function advanceCapitalPeople(campaign: Campaign): Campaign {
   const id = memsesId(campaign);
   const { workforce, capital, cities } = campaign;
-  const people = shiftPeople(workforce.capital, staffPlan(campaign, id), Math.round(capital.population), workforce.focus[id]);
+  const people = shiftPeople(workforce.capital, staffPlan(campaign, id), Math.round(capital.population), workforce.focus[id], nextNobles(campaign, id, capital.population), lodgingOf(campaign, id));
   // Un ouvrage démoli n'a plus d'ordre de service.
   const known = new Set([...cities.works.map((work) => work.id), ...capital.buildings.map((building) => building.id)]);
   const kept = Object.entries(workforce.priorities).filter(([key]) => known.has(key));
@@ -224,6 +231,7 @@ export function setPriority(campaign: Campaign, id: string, priority: StaffPrior
   return (before ?? 0) === priority ? campaign : { ...campaign, workforce: { ...campaign.workforce, priorities: priority === 0 ? others : { ...others, [id]: priority } } };
 }
 export function setFocus(campaign: Campaign, cityId: CityId, group: PeopleId | null): Campaign {
+  if (group === "nobles") return campaign;
   const { [cityId]: before, ...others } = campaign.workforce.focus;
   return (before ?? null) === group ? campaign : { ...campaign, workforce: { ...campaign.workforce, focus: group === null ? others : { ...others, [cityId]: group } } };
 }

@@ -27,7 +27,7 @@ const BY_LINEAGE: Readonly<Record<string, AnnalCategory>> = {
 export function categoryOf({ kind, detail, note, news }: Pick<ChronicleEntry, "kind" | "detail" | "note" | "news">): AnnalCategory {
   if (kind === "tale") return BY_STORY[taleRule(detail!.split("|")[0] as TaleId).category];
   if (kind === "noted") return BY_TOPIC[note!.topic];
-  if (kind === "worldNews") return news!.kind === "newAge" ? "ages" : news!.kind === "throneContested" || news!.kind === "successionCrisis" || news!.kind === "newRuler" ? "succession" : BY_NEWS[news!.topic];
+  if (kind === "worldNews") return news!.kind === "newAge" ? "ages" : news!.kind === "throneContested" || news!.kind === "successionCrisis" || news!.kind === "newRuler" || news!.kind === "royalUnionAbroad" ? "succession" : BY_NEWS[news!.topic];
   if (kind === "lineage") return BY_LINEAGE[detail!.split("|")[0]!] ?? "dynastic";
   if (kind === "milestone") return detail!.startsWith("summat") ? "economy" : detail!.startsWith("lands") ? "political" : "construction";
   return BY_KIND[kind];

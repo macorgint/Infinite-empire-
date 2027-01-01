@@ -174,6 +174,12 @@ const taxes: Record<TaxPolicy, { name: string; text: string }> = {
 
 const growth: Record<GrowthFactorId, string> = {
   births: "Births",
+  deaths: "Ordinary deaths",
+  migration: "Families who come and go",
+  health: "Medicine and healers",
+  employment: "Too many people without work",
+  standards: "Quality of the homes",
+  freeHomes: "Free homes draw families",
   prosperity: "Prosperity draws families",
   satisfaction: "Mood of the people",
   stability: "Stability",
@@ -192,6 +198,7 @@ const satisfaction: Record<SatisfactionFactorId, string> = {
   taxes: "Taxes",
   reserves: "Well stocked granaries",
   crowding: "Crowded homes",
+  standards: "Quality of the homes",
   foodShortage: "Food shortage",
   waterShortage: "Water shortage",
   arrears: "Unpaid crews",

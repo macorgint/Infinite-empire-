@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { discoveryKindOrder, siteValue } from "@/core/exploration";
 import type { Discovery } from "@/core/types";
 import { tileId } from "@/core/world/hex";
@@ -16,7 +17,7 @@ const text = t.living.exploration;
 export function DiscoveriesSection({ onStudy }: { onStudy: () => void }) {
   const { campaign } = useCampaign();
   const { discoveries } = campaign.exploration;
-  if (discoveries.length === 0) return <p className="note">{text.noDiscoveries}</p>;
+  if (discoveries.length === 0) return <p className="note"><Rich text={text.noDiscoveries} /></p>;
   return (
     <div className="stack">
       {discoveryKindOrder.map((kind) => {

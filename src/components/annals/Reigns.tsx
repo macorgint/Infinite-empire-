@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useMemo, useState } from "react";
 import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
 import { useDynasty } from "@/components/dynasty/useDynasty";
@@ -36,9 +37,9 @@ export function Reigns() {
             <li key={past.id}>
               <button type="button" aria-pressed={past.id === reign.id} onClick={() => { setReignId(past.id); setShown(PAGE); }}>
                 <span className="person-portrait"><CharacterPortrait dynasty={dynasty} person={characterOf(dynasty, past.rulerId)} week={week} /></span>
-                <strong>{titleOf(past)}</strong>
-                <small>{t.dynasty.gender(characterOf(dynasty, past.rulerId).gender)}</small>
-                <small>{t.dynasty.seasons(seasonsBetween(past.startWeek, past.endWeek ?? week))}</small>
+                <strong><Rich text={titleOf(past)} plain /></strong>
+                <small><Rich text={t.dynasty.gender(characterOf(dynasty, past.rulerId).gender)} plain /></small>
+                <small><Rich text={t.dynasty.seasons(seasonsBetween(past.startWeek, past.endWeek ?? week))} plain /></small>
               </button>
             </li>
           ))}
@@ -47,18 +48,18 @@ export function Reigns() {
 
       <section className="tablet-inset reign-record">
         <h3>{annalTexts.themes[summary.theme].name}</h3>
-        <p className="reign-line">{describeReignLine(campaign, reign, summary)}</p>
+        <p className="reign-line"><Rich text={describeReignLine(campaign, reign, summary)} /></p>
         <p>{describeSeason(reign.startWeek)} {t.dynasty.person.lived("", reign.endWeek === null ? text.present : describeSeason(reign.endWeek)).trim()}. {describeReign(campaign, reign).join(" ")}</p>
-        {describeReignGrowth(summary) && <p>{describeReignGrowth(summary)}</p>}
+        {describeReignGrowth(summary) && <p><Rich text={describeReignGrowth(summary)} /></p>}
         <dl className="reign-groups">
-          {(Object.keys(REIGN_GROUPS) as (keyof typeof REIGN_GROUPS)[]).map((id) => <div key={id}><dt>{say[id]}</dt><dd>{describeGroup(summary.facts, REIGN_GROUPS[id])}</dd></div>)}
+          {(Object.keys(REIGN_GROUPS) as (keyof typeof REIGN_GROUPS)[]).map((id) => <div key={id}><dt>{say[id]}</dt><dd><Rich text={describeGroup(summary.facts, REIGN_GROUPS[id])} /></dd></div>)}
         </dl>
         <div className="reign-lists">
           <Moments title={say.achievements} entries={summary.achievements} none={say.noAchievements} tone="good" />
           <Moments title={say.failures} entries={summary.failures} none={say.noFailures} tone="bad" />
           <Moments title={say.choices} entries={summary.choices} none={say.noChoices} tone="plain" />
         </div>
-        {marks && summary.isOver && <p>{marks}</p>}
+        {marks && summary.isOver && <p><Rich text={marks} /></p>}
       </section>
 
       <section>
@@ -67,7 +68,7 @@ export function Reigns() {
             <button key={String(value)} type="button" aria-pressed={value === showAll} onClick={() => { setShowAll(value); setShown(PAGE); }}>{value ? text.all : text.major}</button>
           ))}
         </div>
-        {entries.length === 0 ? <p className="note">{text.empty}</p> : <ol className="chronicle annals">{entries.slice(0, shown).map((entry) => <EntryItem key={entry.id} entry={entry} />)}</ol>}
+        {entries.length === 0 ? <p className="note"><Rich text={text.empty} /></p> : <ol className="chronicle annals">{entries.slice(0, shown).map((entry) => <EntryItem key={entry.id} entry={entry} />)}</ol>}
         {entries.length > shown && <button type="button" className="action centered" onClick={() => setShown(shown + PAGE)}>{annalTexts.more(entries.length - shown)}</button>}
       </section>
     </>
@@ -78,8 +79,8 @@ function Moments({ title, entries, none, tone }: { title: string; entries: reado
   const { campaign } = useDynasty();
   return (
     <section data-tone={tone}>
-      <h4>{title}</h4>
-      {entries.length === 0 ? <p className="note">{none}</p> : <ul>{entries.map((entry) => <li key={entry.id}><small>{describeSeason(entry.week)}</small>{describeEntry(campaign, entry).title}</li>)}</ul>}
+      <h4><Rich text={title} plain /></h4>
+      {entries.length === 0 ? <p className="note"><Rich text={none} /></p> : <ul>{entries.map((entry) => <li key={entry.id}><small><Rich text={describeSeason(entry.week)} plain /></small>{describeEntry(campaign, entry).title}</li>)}</ul>}
     </section>
   );
 }

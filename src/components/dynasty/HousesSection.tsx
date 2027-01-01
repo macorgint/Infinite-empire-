@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Balance, Order, Pick, Price, Why } from "@/components/realm/parts";
@@ -33,7 +34,7 @@ export function HousesSection() {
   const { families } = useDynasty().campaign;
   return (
     <>
-      <p className="lead">{words.intro}</p>
+      <p className="lead"><Rich text={words.intro} /></p>
       <FamilyAffairs />
       <div className="houses">{greatHouses(families).map((house) => <HouseCard key={house.id} house={house} />)}</div>
       <Fallen />
@@ -49,7 +50,7 @@ function Fallen() {
   if (fallen.length === 0) return null;
   return (
     <section>
-      <h3>{noble.fallen}</h3>
+      <h3><Rich text={noble.fallen} plain /></h3>
       <ul className="plain-list">
         {fallen.map(({ id, name, ended, headId, records }) => <li key={id}><button type="button" className="text-button" onClick={() => showInTree(headId)}>{text.house(name)}</button>, {describeSeason(ended!)}. {records.toReversed().slice(0, 2).map(describeRecord).join(". ")}</li>)}
       </ul>
@@ -70,22 +71,22 @@ function Lands({ house }: { house: House }) {
   const vows = campaign.lineage.vows.filter(({ houseId }) => houseId === id);
   return (
     <>
-      <h5>{noble.holdings}</h5>
-      {(house.holdings?.length ?? 0) === 0 ? <p className="note">{noble.noHoldings}</p> : (
+      <h5><Rich text={noble.holdings} plain /></h5>
+      {(house.holdings?.length ?? 0) === 0 ? <p className="note"><Rich text={noble.noHoldings} /></p> : (
         <ul className="holdings">
           {house.holdings!.map((holding) => (
             <li key={holding.landId}>
-              <button type="button" className="text-button" onClick={() => openProvince(holding.landId)}>{landName(campaign.realm, holding.landId)}</button><small>{describeSeason(holding.since)}</small>
+              <button type="button" className="text-button" onClick={() => openProvince(holding.landId)}>{landName(campaign.realm, holding.landId)}</button><small><Rich text={describeSeason(holding.since)} plain /></small>
               <ConfirmButton label={noble.revoke} warning={noble.revokeHelp} confirm={noble.revoke} keep={t.dynasty.close} onConfirm={() => act({ kind: "revokeHolding", houseId: id, landId: holding.landId })} />
             </li>
           ))}
         </ul>
       )}
-      {vows.length > 0 && <><h5>{noble.vows}</h5><ul className="plain-list">{vows.map(({ id: vow, term, characterId, until }) => <li key={vow}>{noble.vow(lineageTexts.terms[term].name, weeksText(until - week))}{dynasty.characters[characterId] && ` (${dynasty.characters[characterId]!.name})`}</li>)}</ul></>}
+      {vows.length > 0 && <><h5><Rich text={noble.vows} plain /></h5><ul className="plain-list">{vows.map(({ id: vow, term, characterId, until }) => <li key={vow}>{noble.vow(lineageTexts.terms[term].name, weeksText(until - week))}{dynasty.characters[characterId] && ` (${dynasty.characters[characterId]!.name})`}</li>)}</ul></>}
       {landId && (
         <details className="disclosure">
           <summary>{noble.grant}</summary>
-          <p className="note">{noble.grantHelp}</p>
+          <p className="note"><Rich text={noble.grantHelp} /></p>
           <Pick label={t.info.viewProvince} value={landId} options={lands.map((land) => [land.id, land.name] as const)} onPick={setWanted} />
           <Price cost={HOLDING_COST} />
           <Order label={noble.grant} fullLabel={`${noble.grant}${t.colon}${name}`} refusal={refusal && describeLineageRefusal({ reason: "lineage", area: "house", refusal })} onOrder={() => act({ kind: "grantHolding", houseId: id, landId })} />
@@ -110,7 +111,7 @@ function HouseCard({ house }: { house: House }) {
     <article className="house" data-kind={kind} data-loyal={isLoyal}>
       <header>
         <HouseCrest kind={kind} />
-        <div><h4>{text.house(name)}</h4><p>{text.houseKinds[kind].name}. {text.houseKinds[kind].text}</p></div>
+        <div><h4><Rich text={text.house(name)} plain /></h4><p>{text.houseKinds[kind].name}. {text.houseKinds[kind].text}</p></div>
       </header>
       {head && <PersonButton person={head}><span>{words.head}, {words.living(members.length)}</span></PersonButton>}
       {whisperingHouses(campaign).includes(id) && <p className="whisper"><Icon name="covert" size={18} /> {words.whispers}</p>}
@@ -119,7 +120,7 @@ function HouseCard({ house }: { house: House }) {
       <Why label={words.why} items={stanceFactors(campaign, house).map(({ id: reason, points }) => ({ id: reason, label: text.stanceReasons[reason], points }))} />
       <Facts items={[{ label: noble.rank, value: lineageTexts.ranks[rankOfHouse(house)] }, { label: words.prestige, value: formatNumber(prestige) }, { label: words.influence, value: formatNumber(influence) }, { label: words.wealth, value: formatNumber(wealth) }]} />
       <p className={isLoyal ? "effect" : "note"}>{isLoyal ? words.active : words.support}{t.colon}{describeBoons(supportWhenLoyal(house)).join(", ")}</p>
-      {wish ? <p className="house-wish"><strong>{words.wish} {text.wishes[wish.id].ask}</strong>, {words.until(weeksText(wish.until - week))}. {text.wishes[wish.id].how}</p> : <p className="note">{words.noWish}</p>}
+      {wish ? <p className="house-wish"><strong>{words.wish} {text.wishes[wish.id].ask}</strong>, {words.until(weeksText(wish.until - week))}. {text.wishes[wish.id].how}</p> : <p className="note"><Rich text={words.noWish} /></p>}
       <div className="house-orders">
         <div><Price cost={HONOUR_COST} /><Order label={words.honour} fullLabel={`${words.honour}${t.colon}${name}`} refusal={stance >= HONOUR_LIMIT ? text.refusals.devotedHouse : missing && t.refusals.missing(describeAmounts(missing))} onOrder={() => act({ kind: "honour", id })} /></div>
         <div><Price cost={INVESTIGATION_COST} /><Order label={words.investigate} fullLabel={`${words.investigate}${t.colon}${name}`} refusal={unpaid && t.refusals.missing(describeAmounts(unpaid))} onOrder={() => act({ kind: "investigate", id })} /></div>
@@ -127,7 +128,7 @@ function HouseCard({ house }: { house: House }) {
       <Lands house={house} />
       <details className="disclosure">
         <summary>{words.details}</summary>
-        <p className="note">{words.investigateHelp(searchChance(campaign))}</p>
+        <p className="note"><Rich text={words.investigateHelp(searchChance(campaign))} /></p>
         <button type="button" className="text-button" onClick={() => showInTree(headId)}>{text.openTree}</button>
         <h5>{words.members}</h5>
         <div className="affair-people">{members.map((person) => <PersonButton key={person.id} person={person} />)}</div>
@@ -137,8 +138,8 @@ function HouseCard({ house }: { house: House }) {
         </dl>
         <h5>{words.records}</h5>
         <ol className="moments">
-          {records.toReversed().map((entry, index) => <li key={`${entry.week}-${entry.kind}-${index}`}>{entry.week >= 0 && <small>{describeSeason(entry.week)}</small>}<span>{describeRecord(entry)}</span></li>)}
-          {dynasty.characters[founderId] === undefined && records.length === 0 && <li>{text.houseKinds[kind].name}</li>}
+          {records.toReversed().map((entry, index) => <li key={`${entry.week}-${entry.kind}-${index}`}>{entry.week >= 0 && <small><Rich text={describeSeason(entry.week)} plain /></small>}<span><Rich text={describeRecord(entry)} plain /></span></li>)}
+          {dynasty.characters[founderId] === undefined && records.length === 0 && <li><Rich text={text.houseKinds[kind].name} /></li>}
         </ol>
       </details>
     </article>

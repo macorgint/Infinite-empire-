@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
 import { GenderTag } from "@/components/dynasty/GenderTag";
@@ -46,7 +47,7 @@ export function RegistrySection() {
   const entries = person ? registryFor(campaign, person.id) : [];
   const pending = campaign.families.proposals.filter(({ partner }) => partner);
   const waiting = pending.length > 0 && <ul className="plain-list registry-waiting">{pending.map(({ id, personId: who, partner, answerDay }) => <li key={id}>{nameOf(dynasty, dynasty.characters[who]!)}{t.colon}{t.living.family.marriage.asked(partner.name)}, {t.living.family.marriage.days(Math.max(0, answerDay - campaign.day))}.</li>)}</ul>;
-  if (!person) return <><p className="lead">{text.intro}</p>{waiting}<p>{text.noOne}</p></>;
+  if (!person) return <><p className="lead"><Rich text={text.intro} /></p>{waiting}<p><Rich text={text.noOne} /></p></>;
 
   const tempers = [...new Set(entries.flatMap(({ partner }) => partner.traits))].toSorted((a, b) => t.dynasty.traits[a].name.localeCompare(t.dynasty.traits[b].name));
   const order: Readonly<Record<Sort, (entry: RegistryEntry) => number>> = { value: ({ value }) => -value, compatibility: ({ compatibility }) => -compatibility, age: ({ age }) => age, prestige: ({ prestige }) => -prestige };
@@ -55,11 +56,11 @@ export function RegistrySection() {
   const options = <Id extends string>(words: Readonly<Record<Id, string>>) => Object.entries(words) as [Id, string][];
   return (
     <>
-      <p className="lead">{text.intro}</p>
+      <p className="lead"><Rich text={text.intro} /></p>
       {waiting}
       <div className="registry-head">
         <Pick label={text.for} value={person.id} options={seekers.map((one) => [one.id, nameOf(dynasty, one)] as const)} onPick={openRegistry} />
-        <strong aria-live="polite">{text.count(shown.length)}</strong>
+        <strong aria-live="polite"><Rich text={text.count(shown.length)} plain /></strong>
       </div>
       <div className="registry-filters">
         <Pick label={text.filters.origin} value={origin} options={options(text.origins)} onPick={(id) => setOrigin(id as Origin)} />
@@ -68,7 +69,7 @@ export function RegistrySection() {
         <Pick label={text.filters.temper} value={temper} options={[["", text.anyTemper], ...tempers.map((id) => [id, t.dynasty.traits[id].name] as const)]} onPick={setTemper} />
         <Pick label={text.filters.sort} value={sort} options={options(text.sorts)} onPick={(id) => setSort(id as Sort)} />
       </div>
-      {shown.length === 0 ? <p>{entries.length === 0 ? t.living.family.marriage.none : text.none}</p> : (
+      {shown.length === 0 ? <p><Rich text={entries.length === 0 ? t.living.family.marriage.none : text.none} /></p> : (
         <ul className="suitor-cards">
           {shown.map((entry) => {
             const { partner, kingdomId, kind, age, compatibility, value, score, benefits, complications } = entry;
@@ -79,23 +80,23 @@ export function RegistrySection() {
                 <header>
                   <span className="person-portrait"><CharacterPortrait dynasty={dynasty} person={partner} week={week} /></span>
                   <div>
-                    <h4>{partner.name}</h4>
+                    <h4><Rich text={partner.name} plain /></h4>
                     <p><GenderTag person={partner} />, {t.dynasty.years(age)}</p>
-                    <p>{matchHouse(campaign, entry)}</p>
-                    <p className="suitor-kind">{kinds[kind].name}</p>
+                    <p><Rich text={matchHouse(campaign, entry)} /></p>
+                    <p className="suitor-kind"><Rich text={kinds[kind].name} /></p>
                   </div>
                 </header>
                 <dl className="registry-facts">
                   <div><dt>{text.kingdom}</dt><dd>{kingdomId ? <KingdomLink id={kingdomId} /> : text.origins.local}</dd></div>
-                  <div><dt>{text.rank}</dt><dd>{text.rankOf(entry.rank)}</dd></div>
-                  <div><dt>{text.prestige}</dt><dd>{entry.prestige}</dd></div>
+                  <div><dt>{text.rank}</dt><dd><Rich text={text.rankOf(entry.rank)} /></dd></div>
+                  <div><dt>{text.prestige}</dt><dd><Rich text={entry.prestige} /></dd></div>
                   <div><dt>{text.value}</dt><dd>{value}</dd></div>
                   <div><dt>{text.compatibility}</dt><dd>{compatibility}{t.percent}</dd></div>
-                  <div><dt>{t.dynasty.attributes[best].name}</dt><dd>{partner.attributes[best]}</dd></div>
+                  <div><dt>{t.dynasty.attributes[best].name}</dt><dd><Rich text={partner.attributes[best]} /></dd></div>
                 </dl>
-                <p>{partner.traits.map((id) => t.dynasty.traits[id].name).join(", ")}</p>
-                {benefits[0] && <p className="effect">{lineageTexts.benefits[benefits[0]]}</p>}
-                {complications[0] && <p className="drawback">{lineageTexts.complications[complications[0]]}</p>}
+                <p><Rich text={partner.traits.map((id) => t.dynasty.traits[id].name).join(", ")} /></p>
+                {benefits[0] && <p className="effect"><Rich text={lineageTexts.benefits[benefits[0]]} /></p>}
+                {complications[0] && <p className="drawback"><Rich text={lineageTexts.complications[complications[0]]} /></p>}
                 <div className="registry-foot">
                   <span data-odds={odds}>{t.living.family.odds[odds]}</span>
                   <button type="button" className="action" aria-label={`${text.open}${t.colon}${partner.name}`} onClick={() => setChosen(partner.id)}>{text.open}</button>

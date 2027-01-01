@@ -51,6 +51,7 @@ export type NoticeContent =
   /** Partie d'avant la version 13 : Conseil, récits, Chronique impériale et niveaux. */
   | { kind: "enlivened" }
   | { kind: "deepened" }
+  | { kind: "revived" }
   /** Partie d'avant le temps continu. */
   | { kind: "awakened" }
   /** Le temps n'a pas passé pendant l'absence du joueur. */
@@ -96,7 +97,7 @@ export type CampaignAction =
   | { type: "dismiss"; id: number };
 
 /** Messages qui restent affichés jusqu'à ce que le joueur les ait lus. */
-export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "converted", "enlarged", "modernised", "enlivened", "deepened", "awakened", "renewed", "notSaved"]);
+export const LASTING_NOTICES: ReadonlySet<NoticeContent["kind"]> = new Set(["migrated", "converted", "enlarged", "modernised", "enlivened", "deepened", "revived", "awakened", "renewed", "notSaved"]);
 
 /** Au-delà, les messages les plus anciens laissent la place. */
 const MAX_NOTICES = 4;

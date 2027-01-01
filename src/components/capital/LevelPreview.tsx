@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { previewLevel } from "@/core/economy";
 import type { BuildingType } from "@/core/types";
 import { formatChange, t } from "@/i18n";
@@ -11,10 +12,10 @@ import { Icon } from "@/components/ui/Icon";
 export function LevelPreview({ type, buildingId }: { type: BuildingType; buildingId: string | null }) {
   const { campaign, plan } = useCampaign();
   const changes = amountEntries(previewLevel(campaign, type, buildingId, plan));
-  if (changes.length === 0) return <p className="note">{t.economy.noPreview}</p>;
+  if (changes.length === 0) return <p className="note"><Rich text={t.economy.noPreview} /></p>;
   return (
     <div className="level-preview">
-      <p>{t.economy.preview}</p>
+      <p><Rich text={t.economy.preview} /></p>
       <ul>
         {changes.map(([id, amount]) => (
           <li key={id} data-trend={amount < 0 ? "down" : "up"}>

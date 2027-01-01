@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useEffect, useRef, useState } from "react";
 import { ObjectiveMeter, useObjectives } from "@/components/economy/ObjectiveList";
 import { STATUS_TONE } from "@/components/economy/statusTone";
@@ -72,7 +73,7 @@ function AffairsPanel({ affairs, onClose }: { affairs: readonly Affair[]; onClos
         <Icon name={STATUS_TONE[status] === "good" ? "check" : "alert"} size={22} />
         <span><strong>{t.economy.statuses[status].label}</strong>{t.economy.statuses[status].text}</span>
       </button>
-      {affairs.length === 0 && <p>{text.calm}</p>}
+      {affairs.length === 0 && <p><Rich text={text.calm} /></p>}
       {AFFAIR_LEVELS.map((level) => {
         const group = affairs.filter((affair) => affair.level === level);
         if (group.length === 0) return null;
@@ -104,7 +105,7 @@ function AffairList({ affairs, onOpen }: { affairs: readonly Affair[]; onOpen: (
     <ul className="affair-list">
       {affairs.map(({ id, icon, title, text: about, open, dismiss }) => (
         <li key={id}>
-          <button type="button" className="affair-open" onClick={() => { onOpen(); open(); }}><Icon name={icon} size={20} /><span><strong>{title}</strong>{about}</span></button>
+          <button type="button" className="affair-open" onClick={() => { onOpen(); open(); }}><Icon name={icon} size={20} /><span><strong><Rich text={title} plain /></strong>{about}</span></button>
           <button type="button" className="round-button" aria-label={t.dispatches.dismiss(title)} onClick={dismiss}><Icon name="close" size={16} /></button>
         </li>
       ))}

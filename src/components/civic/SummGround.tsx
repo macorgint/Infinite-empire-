@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Why } from "@/components/realm/parts";
 import { checkFounding, checkTile, citiesOf, judgeSite, memsesId, workAt } from "@/core/cities";
 import { landOf } from "@/core/realm";
@@ -27,19 +28,19 @@ export function SummGround({ tile, landId }: { tile: number; landId: ProvinceId 
   return (
     <>
       <section className="panel-section">
-        <h3>{summat.suit.title}</h3>
-        <p className="site-verdict"><i style={{ background: SUMM_COLORS[ground.rating] }} /><strong>{summat.ratings[ground.rating]}</strong><span>{ground.score} / 100</span></p>
+        <h3><Rich text={summat.suit.title} plain /></h3>
+        <p className="site-verdict"><i style={{ background: SUMM_COLORS[ground.rating] }} /><strong><Rich text={summat.ratings[ground.rating]} plain /></strong><span>{ground.score} / 100</span></p>
         <Why label={summat.field.why} items={ground.factors.map(({ id, points }) => ({ id, label: summat.factors[id], points }))} />
         {work ? <button type="button" className="text-button" onClick={() => select({ kind: "work", id: work.id })}>{cities.works[work.type].name}</button>
-          : ground.rating === "unsuitable" ? <p className="note">{summat.suit.none}</p>
+          : ground.rating === "unsuitable" ? <p className="note"><Rich text={summat.suit.none} /></p>
           : near ? <button type="button" className="action" onClick={() => site({ purpose: "work", cityId: near, work: "summField", tile })}>{cities.city.build}{t.colon}{cities.works.summField.name}</button>
-          : isOwn && <p className="note">{summat.suit.far}</p>}
+          : isOwn && <p className="note"><Rich text={summat.suit.far} /></p>}
       </section>
       {isOwn && !work && (
         <section className="panel-section">
-          <h3>{cities.found.suitability}</h3>
-          <p className="site-verdict"><i style={{ background: SITE_COLORS[place.rating] }} /><strong>{cities.ratings[place.rating]}</strong><span>{place.score} / 100</span></p>
-          {refusal && (refusal.reason === "occupied" || refusal.reason === "tooClose" || refusal.reason === "unsuitable" || refusal.reason === "ground") ? <p className="note">{describeFounding(refusal)}</p>
+          <h3><Rich text={cities.found.suitability} plain /></h3>
+          <p className="site-verdict"><i style={{ background: SITE_COLORS[place.rating] }} /><strong><Rich text={cities.ratings[place.rating]} plain /></strong><span>{place.score} / 100</span></p>
+          {refusal && (refusal.reason === "occupied" || refusal.reason === "tooClose" || refusal.reason === "unsuitable" || refusal.reason === "ground") ? <p className="note"><Rich text={describeFounding(refusal)} /></p>
             : <button type="button" className="action" onClick={() => site({ purpose: "city", landId, tile })}>{cities.found.action}</button>}
         </section>
       )}

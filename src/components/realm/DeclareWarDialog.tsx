@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Dialog } from "@/components/dynasty/Dialog";
 import { Facts } from "@/components/ui/Facts";
@@ -39,9 +40,9 @@ function Declaration({ targetId }: { targetId: KingdomId }) {
       <div className="event-body">
         <header data-category="war">
           <span className="seal"><Icon name="war" size={22} /></span>
-          <h2 id="declaration-title">{text.declareTitle(kingdomName(realm, targetId))}</h2>
+          <h2 id="declaration-title"><Rich text={text.declareTitle(kingdomName(realm, targetId))} plain /></h2>
         </header>
-        {!goal || !preview ? <p>{text.nothing}</p> : (
+        {!goal || !preview ? <p><Rich text={text.nothing} /></p> : (
           <>
             <section>
               <h3>{text.choose}</h3>
@@ -50,8 +51,8 @@ function Declaration({ targetId }: { targetId: KingdomId }) {
                   const { name, text: about } = t.realm.objectives[candidate.objective];
                   return (
                     <button key={keyOf(candidate)} type="button" aria-pressed={candidate === goal} onClick={() => setChosen(keyOf(candidate))}>
-                      <strong>{candidate.landId ? `${name}${t.colon}${landOf(realm, candidate.landId).name}` : name}</strong>
-                      <span>{about}</span>
+                      <strong><Rich text={candidate.landId ? `${name}${t.colon}${landOf(realm, candidate.landId).name}` : name} plain /></strong>
+                      <span><Rich text={about} plain /></span>
                     </button>
                   );
                 })}
@@ -59,7 +60,7 @@ function Declaration({ targetId }: { targetId: KingdomId }) {
             </section>
             <section>
               <h3>{t.realm.consequences}</h3>
-              <p data-tone={preview.justification === "none" ? "bad" : "good"} className="justification">{t.realm.justifications[preview.justification]}</p>
+              <p data-tone={preview.justification === "none" ? "bad" : "good"} className="justification"><Rich text={t.realm.justifications[preview.justification]} /></p>
               <Facts
                 items={[
                   { label: text.balance, value: compareStrength(forces([playerId, ...preview.friends]), forces([targetId, ...preview.foes])) },
@@ -70,7 +71,7 @@ function Declaration({ targetId }: { targetId: KingdomId }) {
                   { label: text.reputation, value: formatSigned(preview.reputation) },
                 ]}
               />
-              <ul className="plain-list"><li>{text.alarm}</li><li>{text.upkeep}</li><li>{text.exit}</li></ul>
+              <ul className="plain-list"><li><Rich text={text.alarm} /></li><li><Rich text={text.upkeep} /></li><li><Rich text={text.exit} /></li></ul>
             </section>
             <Price cost={preview.cost} />
             <div className="declaration-answers">

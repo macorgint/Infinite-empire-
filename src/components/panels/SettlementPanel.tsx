@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Charters } from "@/components/city/OverviewTab";
 import { Development } from "@/components/ui/Development";
 import { Facts } from "@/components/ui/Facts";
@@ -48,7 +49,7 @@ export function SettlementPanel({ settlement, province }: SettlementPanelProps) 
   return (
     <>
       <PanelHeading title={settlement.name} subtitle={t.settlementTypes[settlement.type].name} />
-      <p className="lead">{describeSettlement(settlement)}</p>
+      <p className="lead"><Rich text={describeSettlement(settlement)} /></p>
       <Facts
         items={[
           {

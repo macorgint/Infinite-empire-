@@ -3,6 +3,7 @@ export * from "./building";
 export * from "./catalogue";
 export * from "./development";
 export * from "./foreign";
+export * from "./housing";
 export * from "./labour";
 export * from "./founding";
 export * from "./population";

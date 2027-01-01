@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { AimsSection } from "@/components/aims/AimsSection";
 import { Meter } from "@/components/ui/Meter";
 import { DYNASTY_OBJECTIVES, activeDynastyObjectives, type DynastyObjective } from "@/core/dynasty";
@@ -24,7 +25,7 @@ export function GoalsSection() {
     <AimsSection />
     <section>
       <h3>{text.title}</h3>
-      {active.length === 0 && <p>{text.all}</p>}
+      {active.length === 0 && <p><Rich text={text.all} /></p>}
       <ul className="objectives">
         {active.map((objective) => {
           const { id, tier, target, measure, reward } = objective;
@@ -33,8 +34,8 @@ export function GoalsSection() {
             <li key={id}>
               <span className="objective-tier">{t.dynasty.tiers[tier]}</span>
               <Meter label={t.dynasty.objectives[id].title} value={value} max={target} display={`${formatNumber(value)} / ${formatNumber(target)}`} tone="gold" />
-              <p>{t.dynasty.objectives[id].text}</p>
-              <p className="note">{describeReward(reward)}</p>
+              <p><Rich text={t.dynasty.objectives[id].text} /></p>
+              <p className="note"><Rich text={describeReward(reward)} /></p>
             </li>
           );
         })}

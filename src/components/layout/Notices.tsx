@@ -191,6 +191,8 @@ function describe(content: NoticeContent): { tone: "good" | "bad" | "plain"; ico
     }
     case "enlarged":
       return { tone: "plain", icon: "map", text: courtTexts.enlarged };
+    case "revived":
+      return { tone: "plain", icon: "map", text: mentorTexts.revived };
     case "deepened":
       return { tone: "plain", icon: "ages", text: mentorTexts.deepened };
     case "enlivened":

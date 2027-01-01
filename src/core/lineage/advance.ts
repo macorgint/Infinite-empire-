@@ -40,7 +40,7 @@ export function advanceLineage(campaign: Campaign): Campaign {
   if (next.dynasty.succession) return next;
   next = weighVows(next, week);
   if (week % WEEKS_PER_SEASON !== 0) return next;
-  next = withLineage(next, { courts: advanceCourts(next, week) });
+  next = advanceCourts(next, week);
   next = whisper(followHearts(weaveTies(next, week), week), week);
   next = driftRepute(pursueGoals(next, week));
   return keepCustoms(tendHouses(next, week), week);

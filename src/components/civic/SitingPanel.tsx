@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useEffect, useState } from "react";
 import { PanelHeading } from "@/components/panels/PanelHeading";
 import { Order, Price, Reasons } from "@/components/realm/parts";
@@ -56,10 +57,10 @@ function CitySite({ siting }: { siting: Extract<Siting, { purpose: "city" }> }) 
       {sites.length > 0 && (
         <section className="panel-section">
           <h3>{words.best}</h3>
-          <ol className="site-list">{sites.map((option) => <li key={option.tile}><button type="button" aria-pressed={option.tile === tile} onClick={() => { site({ ...siting, tile: option.tile }); gameEvents.emit("map:focus", { selection: { kind: "tile", id: tileId(option.tile) } }); }}><i style={{ background: SITE_COLORS[option.rating] }} /><strong>{text.ratings[option.rating]}</strong><span>{list.format(option.factors.filter(({ points }) => points > 0).toSorted((a, b) => b.points - a.points).slice(0, 2).map(({ id }) => text.siteFactors[id].toLowerCase()))}</span><b>{option.score}</b></button></li>)}</ol>
+          <ol className="site-list">{sites.map((option) => <li key={option.tile}><button type="button" aria-pressed={option.tile === tile} onClick={() => { site({ ...siting, tile: option.tile }); gameEvents.emit("map:focus", { selection: { kind: "tile", id: tileId(option.tile) } }); }}><i style={{ background: SITE_COLORS[option.rating] }} /><strong>{text.ratings[option.rating]}</strong><span>{list.format(option.factors.filter(({ points }) => points > 0).toSorted((a, b) => b.points - a.points).slice(0, 2).map(({ id }) => text.siteFactors[id].toLowerCase()))}</span><b><Rich text={option.score} plain /></b></button></li>)}</ol>
         </section>
       )}
-      {!report || tile === null ? <p className="note">{words.pick}</p> : (
+      {!report || tile === null ? <p className="note"><Rich text={words.pick} /></p> : (
         <>
           <section className="panel-section">
             <h3>{words.suitability}</h3>
@@ -70,7 +71,7 @@ function CitySite({ siting }: { siting: Extract<Siting, { purpose: "city" }> }) 
           <section className="tablet-inset">
             <h3>{t.realm.cost}</h3>
             <Price cost={foundingCost(campaign, playerId, report)} />
-            <ul className="plain-list"><li>{words.settlers(formatNumber(SETTLERS))}</li><li>{words.time(foundingDays(campaign, tile))}</li><li>{words.administration(citiesOf(campaign, playerId).length, administrativeCapacity(campaign))}</li></ul>
+            <ul className="plain-list"><li><Rich text={words.settlers(formatNumber(SETTLERS))} /></li><li><Rich text={words.time(foundingDays(campaign, tile))} /></li><li><Rich text={words.administration(citiesOf(campaign, playerId).length, administrativeCapacity(campaign))} /></li></ul>
             <label className="pick"><span>{words.name}</span><input type="text" value={name} maxLength={24} placeholder={words.namePlaceholder} onChange={(event) => setName(event.target.value)} /></label>
             <Order
               label={words.confirm} refusal={refusal && describeFounding(refusal)}
@@ -103,12 +104,12 @@ function WorkSite({ siting }: { siting: Extract<Siting, { purpose: "work" }> }) 
   return (
     <>
       <PanelHeading title={text.works[work].name} subtitle={nameOf(cityId)} />
-      <p className="lead">{text.works[work].text}</p>
+      <p className="lead"><Rich text={text.works[work].text} /></p>
       <p className="picking"><Icon name="map" size={20} />{text.city.tilesLeft(tiles.length)}. {text.city.refusals.tileNeeded}</p>
       {tiles.length > 0 && (
         <section className="panel-section">
           <h3>{words.best}</h3>
-          <ol className="site-list">{tiles.slice(0, 5).map((option, rank) => { const soil = isSumm ? soilFor(campaign, option) : null; return <li key={option}><button type="button" aria-pressed={option === tile} onClick={() => { site({ ...siting, tile: option }); gameEvents.emit("map:focus", { selection: { kind: "tile", id: tileId(option) } }); }}><i style={{ background: soil ? SUMM_COLORS[soil.rating] : SITE_COLORS.good }} /><strong>{soil ? t.living.summat.ratings[soil.rating] : `${text.city.bestTile} ${rank + 1}`}</strong><span>{t.atlas.tile.coordinates} {tileId(option).replace(",", ", ")}</span>{soil && <b>{soil.score}</b>}</button></li>; })}</ol>
+          <ol className="site-list">{tiles.slice(0, 5).map((option, rank) => { const soil = isSumm ? soilFor(campaign, option) : null; return <li key={option}><button type="button" aria-pressed={option === tile} onClick={() => { site({ ...siting, tile: option }); gameEvents.emit("map:focus", { selection: { kind: "tile", id: tileId(option) } }); }}><i style={{ background: soil ? SUMM_COLORS[soil.rating] : SITE_COLORS.good }} /><strong><Rich text={soil ? t.living.summat.ratings[soil.rating] : `${text.city.bestTile} ${rank + 1}`} plain /></strong><span>{t.atlas.tile.coordinates} {tileId(option).replace(",", ", ")}</span>{soil && <b><Rich text={soil.score} plain /></b>}</button></li>; })}</ol>
         </section>
       )}
       {tile !== null && (

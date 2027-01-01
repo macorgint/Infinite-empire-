@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
 import { Choices, KingdomLink, Order, Pick, Price, Why } from "@/components/realm/parts";
@@ -35,15 +36,15 @@ export function SummatSection() {
   const isStarted = fields.length > 0 || view.plants.length > 0 || view.summat.held > 0 || view.summ.held > 0;
   return (
     <div className="stack summat-room">
-      <p className="lead">{text.lore}</p>
+      <p className="lead"><Rich text={text.lore} /></p>
       <Recipe />
-      <p className="note">{words.intro}</p>
+      <p className="note"><Rich text={words.intro} /></p>
       {!isStarted && <Start />}
       {affairs.length > 0 && <section><h3>{text.affairsTitle}</h3><ul className="voyages">{affairs.map((affair) => <li key={affair.id}><Affair affair={affair} /></li>)}</ul></section>}
       {isStarted && <Tallies view={view} />}
       <section>
         <h3>{text.delegation.title}</h3>
-        {delegations.length === 0 ? <p className="note">{text.delegation.none}</p> : <ul className="voyages">{delegations.map((delegation) => <li key={delegation.id}><Buyer delegation={delegation} /></li>)}</ul>}
+        {delegations.length === 0 ? <p className="note"><Rich text={text.delegation.none} /></p> : <ul className="voyages">{delegations.map((delegation) => <li key={delegation.id}><Buyer delegation={delegation} /></li>)}</ul>}
       </section>
       {isStarted && <Sites view={view} />}
       <Crystals view={view} />
@@ -60,7 +61,7 @@ function Start() {
   return (
     <section className="tablet-inset">
       <h3>{words.start}</h3>
-      <ol className="plain-steps">{words.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+      <ol className="plain-steps">{words.steps.map((step) => <li key={step}><Rich text={step} /></li>)}</ol>
       <div className="army-orders">
         <button type="button" className="action" onClick={() => { navigate("map"); setMapMode("economic"); setFilter("economic", "summ"); }}><Icon name="map" size={20} />{t.atlas.filters.summ.name}</button>
         <button type="button" className="action" onClick={() => openCity(memsesId(campaign))}><Icon name="works" size={20} />{t.living.cities.city.open}</button>
@@ -78,7 +79,7 @@ function Tallies({ view }: { view: IndustryOverview }) {
     { label: words.exported, value: formatTenth(recent.exported), note: words.sixWeeks }, { label: words.revenue, value: formatNumber(Math.round(recent.exports)), note: words.sixWeeks }, { label: words.domestic, value: formatNumber(Math.round(recent.domestic)), note: words.sixWeeks },
     { label: words.leaked, value: formatTenth(recent.leaked), note: leak.units > 0 ? words.exposure(leak.exposure) : words.sixWeeks }, { label: words.incidents, value: formatNumber(campaign.industry.incidents), note: `${words.control} ${control}${t.percent}` },
   ];
-  return <dl className="tallies wide">{items.map(({ label, good, value, note }) => <div key={label}><dt>{label}</dt><dd>{good && <GoodSign id={good} size={24} />}{value}</dd><small>{note}</small></div>)}</dl>;
+  return <dl className="tallies wide">{items.map(({ label, good, value, note }) => <div key={label}><dt>{label}</dt><dd>{good && <GoodSign id={good} size={24} />}{value}</dd><small><Rich text={note} plain /></small></div>)}</dl>;
 }
 
 /** Champs et usines, avec le chemin vers chacun sur la carte. */
@@ -91,12 +92,12 @@ function Sites({ view }: { view: IndustryOverview }) {
     <div className="split even">
       <section>
         <h3>{words.fields}</h3>
-        {fields.length === 0 && <p className="note">{words.noFields}</p>}
+        {fields.length === 0 && <p className="note"><Rich text={words.noFields} /></p>}
         <ul className="ledger">{fields.map((work) => { const field = viewField(campaign, work); return <li key={work.id}><WorkSign category="summ" /><div><strong>{t.living.cities.works[work.type].name}</strong><span>{nameOf(work.cityId)}. {work.level === 0 ? text.statuses.building.name : `${text.field.harvest} ${formatTenth(field.harvest)}, ${text.field.soil.toLowerCase()} ${Math.round(work.soil)}${t.percent}`}.</span></div><button type="button" className="action" onClick={() => showOnMap({ kind: "work", id: work.id })}><Icon name="locate" size={20} />{t.info.showOnMap}</button></li>; })}</ul>
       </section>
       <section>
         <h3>{words.facilities}</h3>
-        {view.plants.length === 0 && <p className="note">{words.noFacilities}</p>}
+        {view.plants.length === 0 && <p className="note"><Rich text={words.noFacilities} /></p>}
         <ul className="ledger">{view.plants.map(({ work, status, output, scale }) => <li key={work.id}><WorkSign category="summat" /><div><strong>{t.living.cities.works[work.type].name}</strong><span>{nameOf(work.cityId)}. {text.scales[scale].name}. {text.statuses[status].name}. {formatTenth(output)} {text.summat} {words.weekly}.</span></div><button type="button" className="action" onClick={() => (work.tile === null ? openCity(work.cityId) : showOnMap({ kind: "work", id: work.id }))}><Icon name="locate" size={20} />{t.info.showOnMap}</button></li>)}</ul>
       </section>
     </div>
@@ -111,16 +112,16 @@ function Crystals({ view: { crystals } }: { view: IndustryOverview }) {
   const steps = (current: number) => [...new Set([0, 5, 10, 20, 40, 80, current])].toSorted((a, b) => a - b).map((amount) => [String(amount), String(amount)] as const);
   return (
     <section className="tablet-inset">
-      <h3>{crystal.title}</h3>
+      <h3><Rich text={crystal.title} plain /></h3>
       {isShort && <p className="warning"><Icon name="alert" size={18} />{crystal.short}</p>}
       <div className="split even">
         <dl className="lines">
-          <div><dt>{crystal.held}</dt><dd>{formatTenth(held)}</dd></div>
-          <div><dt>{crystal.income}</dt><dd data-trend="up">{formatSigned(plan.flows.crystals.income)}</dd></div>
-          <div><dt>{crystal.workshops}</dt><dd>{formatTenth(0 - workshops)}</dd></div>
+          <div><dt>{crystal.held}</dt><dd><Rich text={formatTenth(held)} /></dd></div>
+          <div><dt>{crystal.income}</dt><dd data-trend="up"><Rich text={formatSigned(plan.flows.crystals.income)} /></dd></div>
+          <div><dt>{crystal.workshops}</dt><dd><Rich text={formatTenth(0 - workshops)} /></dd></div>
           <div><dt>{crystal.summat}</dt><dd>{formatTenth(0 - summat)}{wanted > summat ? ` / ${formatTenth(wanted)}` : ""}</dd></div>
-          <div><dt>{crystal.trade}</dt><dd>{formatTenth(0 - trade)}</dd></div>
-          <div className="lines-total"><dt>{crystal.free}</dt><dd>{formatTenth(free)}</dd></div>
+          <div><dt>{crystal.trade}</dt><dd><Rich text={formatTenth(0 - trade)} /></dd></div>
+          <div className="lines-total"><dt>{crystal.free}</dt><dd><Rich text={formatTenth(free)} /></dd></div>
         </dl>
         <div className="stack">
           <Pick label={crystal.research} value={String(research)} options={steps(research)} onPick={(amount) => act({ kind: "crystalReserve", use: "research", amount: Number(amount) })} />
@@ -140,14 +141,14 @@ function Policies({ view }: { view: IndustryOverview }) {
   const [wanted, setWanted] = useState<SummatPolicy>(industry.policy);
   return (
     <section>
-      <h3>{policy.title}</h3>
+      <h3><Rich text={policy.title} plain /></h3>
       <Choices label={policy.title} current={wanted} options={POLICY_IDS.map((id) => ({ id, name: id === industry.policy ? `${text.policies[id].name} (${policy.same.toLowerCase()})` : text.policies[id].name, text: text.policies[id].text }))} onChoose={setWanted} />
       {wanted !== industry.policy && <div className="decree"><Price cost={POLICY_COST} /><Order label={`${policy.change}${t.colon}${text.policies[wanted].name}`} refusal={refusal({ kind: "summatPolicy", policy: wanted })} onOrder={() => act({ kind: "summatPolicy", policy: wanted })} /></div>}
       {industry.policy === "quotas" && <Pick label={policy.quota} value={String(industry.quota)} options={[...new Set([5, 10, 20, 30, 50, 80, industry.quota])].toSorted((a, b) => a - b).map((amount) => [String(amount), String(amount)] as const)} onPick={(amount) => act({ kind: "summatQuota", quota: Number(amount) })} />}
-      {view.quota !== null && <p className="note">{policy.quotaNote(formatTenth(view.quota))}</p>}
-      <h4>{policy.networks}</h4>
+      {view.quota !== null && <p className="note"><Rich text={policy.quotaNote(formatTenth(view.quota))} /></p>}
+      <h4><Rich text={policy.networks} plain /></h4>
       <Choices label={policy.networks} current={industry.networks} options={STANCE_IDS.map((id) => ({ id, ...text.stances[id] }))} onChoose={(stance) => act({ kind: "summatStance", stance })} />
-      <label className="toggle"><input type="checkbox" checked={industry.domestic} onChange={(event) => act({ kind: "summatDomestic", on: event.target.checked })} /><span>{policy.domestic}</span><small>{policy.domesticNote(formatTenth(view.domestic.demand), formatPrice(view.domestic.price))}</small></label>
+      <label className="toggle"><input type="checkbox" checked={industry.domestic} onChange={(event) => act({ kind: "summatDomestic", on: event.target.checked })} /><span><Rich text={policy.domestic} plain /></span><small><Rich text={policy.domesticNote(formatTenth(view.domestic.demand), formatPrice(view.domestic.price))} plain /></small></label>
     </section>
   );
 }
@@ -160,7 +161,7 @@ function Markets({ markets }: { markets: readonly SummatMarket[] }) {
   return (
     <section>
       <h3>{say.title}</h3>
-      {markets.length === 0 && <p className="note">{say.none}</p>}
+      {markets.length === 0 && <p className="note"><Rich text={say.none} /></p>}
       <ul className="market-laws">
         {markets.map(({ kingdomId, law, access, demand, closed }) => {
           const towns = knownMarkets(campaign).filter(({ id }) => marketOwner(campaign, id) === kingdomId);
@@ -198,7 +199,7 @@ function Buyer({ delegation }: { delegation: Delegation }) {
   const closed = refusal(official);
   return (
     <article className="delegation" data-forbidden={!isLegal}>
-      <header><div><strong>{say.from(name, kingdomName(campaign.realm, kingdomId))}</strong><span>{say.stays(until - campaign.day)}</span></div><LawBadge law={law} /></header>
+      <header><div><strong><Rich text={say.from(name, kingdomName(campaign.realm, kingdomId))} plain /></strong><span><Rich text={say.stays(until - campaign.day)} plain /></span></div><LawBadge law={law} /></header>
       <Facts
         items={[
           { label: say.destination, value: campaign.atlas.sites[siteId]!.name },
@@ -208,7 +209,7 @@ function Buyer({ delegation }: { delegation: Delegation }) {
           { label: say.duration, value: isLegal ? say.deliveries(deliveries, interval) : say.once },
           { label: say.transport, value: say.journey(days) },
           { label: say.law, value: <>{text.laws[law].name}<small>{text.access[access]}</small></> },
-          { label: say.risks, value: risks.length === 0 ? say.noRisk : <>{risks.map((risk) => <span key={risk} className="stacked">{text.risks[risk]}</span>)}{!isLegal && <small>{say.detection(detection)}</small>}</> },
+          { label: say.risks, value: risks.length === 0 ? say.noRisk : <>{risks.map((risk) => <span key={risk} className="stacked">{text.risks[risk]}</span>)}{!isLegal && <small><Rich text={say.detection(detection)} plain /></small>}</> },
         ]}
       />
       {isLegal && <div className="carrier">
@@ -233,9 +234,9 @@ function Affair({ affair }: { affair: SummatAffair }) {
   return (
     <article className="delegation">
       <header><div><strong>{say.title}</strong><span>{text.affairUntil(until - campaign.day)}. {text.silence}</span></div></header>
-      <p>{say.text(kingdomId ? kingdomName(campaign.realm, kingdomId) : "")}</p>
+      <p><Rich text={say.text(kingdomId ? kingdomName(campaign.realm, kingdomId) : "")} /></p>
       <ul className="answers">
-        {AFFAIRS[kind].map(({ id: choice, cost }) => { const option = (say.choices as Record<string, { name: string; text: string }>)[choice]!; return <li key={choice}><strong>{option.name}</strong><span>{option.text}</span>{Object.keys(cost).length > 0 && <Price cost={cost} />}<Order label={option.name} refusal={refusal({ kind: "answerAffair", id, choice })} onOrder={() => act({ kind: "answerAffair", id, choice })} /></li>; })}
+        {AFFAIRS[kind].map(({ id: choice, cost }) => { const option = (say.choices as Record<string, { name: string; text: string }>)[choice]!; return <li key={choice}><strong><Rich text={option.name} plain /></strong><span><Rich text={option.text} plain /></span>{Object.keys(cost).length > 0 && <Price cost={cost} />}<Order label={option.name} refusal={refusal({ kind: "answerAffair", id, choice })} onOrder={() => act({ kind: "answerAffair", id, choice })} /></li>; })}
       </ul>
     </article>
   );

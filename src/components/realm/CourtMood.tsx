@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Facts } from "@/components/ui/Facts";
 import { Meter } from "@/components/ui/Meter";
 import { GRIEVANCE_WEEKS, embassyFrom, foreignKingdoms, grievancesAgainst, haveContact, interestsOf, isRival, opinionsOf, trustBetween } from "@/core/realm";
@@ -38,13 +39,13 @@ export function CourtMood({ id }: { id: KingdomId }) {
       <Facts
         items={[
           { label: text.interests, value: interestsOf(campaign, id).map((interest) => grandTexts.courts.interests[interest]).join(", ") || text.none },
-          { label: text.embassies, value: <>{missions.length > 0 ? missions.join(", ") : text.noEmbassy}<small>{haveContact(realm, playerId, id) ? text.contact : text.noContact}</small></> },
+          { label: text.embassies, value: <>{missions.length > 0 ? missions.join(", ") : text.noEmbassy}<small><Rich text={haveContact(realm, playerId, id) ? text.contact : text.noContact} plain /></small></> },
           { label: text.rivals, value: <KingdomLinks ids={[playerId, ...foreignKingdoms(realm).map((kingdom) => kingdom.id)].filter((other) => other !== id && isRival(realm, id, other))} /> },
           { label: text.grievances, value: <Grievances victim={id} by={playerId} /> },
           { label: text.ours, value: <Grievances victim={playerId} by={id} /> },
         ]}
       />
-      <details className="disclosure"><summary>{text.complain}</summary><p className="note">{text.complainText}</p><ComplaintForm accused={id} /></details>
+      <details className="disclosure"><summary>{text.complain}</summary><p className="note"><Rich text={text.complainText} /></p><ComplaintForm accused={id} /></details>
     </section>
   );
 }
@@ -56,7 +57,7 @@ export function CourtDecisions({ id }: { id: KingdomId }) {
   return (
     <section>
       <h4>{text.decisions}</h4>
-      {decisions.length === 0 ? <p className="note">{courtTexts.world.empty}</p> : <ul className="moments">{decisions.map((decision, rank) => <li key={rank}><small>{describeSeason(decision.week)}</small><span>{describeDecision(campaign, id, decision)}</span></li>)}</ul>}
+      {decisions.length === 0 ? <p className="note"><Rich text={courtTexts.world.empty} /></p> : <ul className="moments">{decisions.map((decision, rank) => <li key={rank}><small><Rich text={describeSeason(decision.week)} plain /></small><span><Rich text={describeDecision(campaign, id, decision)} plain /></span></li>)}</ul>}
     </section>
   );
 }

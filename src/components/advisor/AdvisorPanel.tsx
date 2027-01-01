@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { counselTexts as text } from "@/i18n/counselTexts";
@@ -32,13 +33,13 @@ function Panel() {
       </button>
       {open && (
         <div className="development-body">
-          {lines.length === 0 ? <p>{text.calm}</p> : (
+          {lines.length === 0 ? <p><Rich text={text.calm} /></p> : (
             <ul className="development-list">
               {lines.slice(0, SHOWN).map(({ key, advisor, severity, title, text: about, go, open: follow, dismiss }) => (
                 <li key={key} data-severity={severity}>
                   <button type="button" onClick={follow}>
                     <Icon name={ADVISOR_ICONS[advisor]} size={20} />
-                    <span><small>{text.severities[severity]}</small><strong>{title}</strong>{about && <span>{about}</span>}<em>{go}</em></span>
+                    <span><small>{text.severities[severity]}</small><strong><Rich text={title} plain /></strong>{about && <span><Rich text={about} plain /></span>}<em><Rich text={go} plain /></em></span>
                   </button>
                   <button type="button" className="advisor-dismiss" aria-label={t.dispatches.dismiss(title)} title={text.dismiss} onClick={dismiss}><Icon name="close" size={14} /></button>
                 </li>

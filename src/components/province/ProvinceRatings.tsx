@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Facts, type Fact } from "@/components/ui/Facts";
 import { Meter } from "@/components/ui/Meter";
 import { isKnownDeposit, surveyedLands } from "@/core/exploration";
@@ -26,11 +27,11 @@ export function ProvinceRatings({ province }: { province: Province }) {
 
       <section className="panel-section ratings">
         <h3>{t.info.minerals}</h3>
-        {known.length === 0 && <p className="note">{t.info.noMinerals}</p>}
+        {known.length === 0 && <p className="note"><Rich text={t.info.noMinerals} /></p>}
         {known.map(({ id, richness }) => (
           <Meter key={id} label={t.minerals[id]} value={richness} max={100} tone="gold" />
         ))}
-        {!surveyed.has(province.id) && <p className="note">{t.atlas.hiddenMinerals}</p>}
+        {!surveyed.has(province.id) && <p className="note"><Rich text={t.atlas.hiddenMinerals} /></p>}
       </section>
 
       <section className="panel-section ratings">
@@ -38,7 +39,7 @@ export function ProvinceRatings({ province }: { province: Province }) {
         {province.strategicTraits.length > 0 && (
           <ul className="tags">
             {province.strategicTraits.map((trait) => (
-              <li key={trait}>{t.strategicTraits[trait]}</li>
+              <li key={trait}><Rich text={t.strategicTraits[trait]} /></li>
             ))}
           </ul>
         )}

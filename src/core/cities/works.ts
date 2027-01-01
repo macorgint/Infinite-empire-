@@ -22,6 +22,7 @@ export const WORKS: readonly WorkDefinition[] = [
   work("residential", "workerHousing", { cost: { gold: 90, stone: 90 }, days: 14, upkeep: 1, effects: { housing: 700 } }),
   work("residential", "residentialComplex", { cost: { gold: 190, stone: 190 }, days: 26, upkeep: 3, water: 4, stage: 2, effects: { housing: 1_500, services: 3 } }),
   work("residential", "nobleResidence", { cost: { gold: 280, stone: 160 }, days: 28, upkeep: 4, water: 4, stage: 2, jobs: { nobles: 120, workers: 60 }, yields: { influence: 0.4 }, effects: { housing: 250, tax: 8 } }),
+  work("residential", "scholarsQuarter", { cost: { gold: 210, stone: 130 }, days: 22, upkeep: 3, effects: { housing: 420, services: 1 }, trains: { scholars: 50, administrators: 20 } }),
   work("residential", "habitatTower", { cost: { gold: 420, stone: 300, crystals: 1 }, days: 40, upkeep: 7, water: 8, stage: 3, effects: { housing: 3_600, services: 6 } }),
   work("residential", "protectedHousing", { cost: { gold: 220, stone: 220 }, days: 28, upkeep: 3, effects: { housing: 900, services: 5, attraction: 6 } }),
   work("residential", "industrialHousing", { cost: { gold: 210, stone: 230 }, days: 28, upkeep: 3, water: 3, effects: { housing: 1_200, services: 2 }, trains: { workers: 200 } }),
@@ -79,7 +80,7 @@ export const WORKS: readonly WorkDefinition[] = [
   work("religious", "ceremonialPlaza", { cost: { gold: 140, stone: 160 }, days: 18, unique: true, max: 1, effects: { services: 8, attraction: 5 } }),
   work("religious", "mausoleum", { cost: { gold: 400, stone: 520 }, days: 56, upkeep: 2, unique: true, max: 1, stage: 3, jobs: { clergy: 60 }, yields: { influence: 1.6 }, effects: { order: 8 } }),
 
-  work("administrative", "governorResidence", { cost: { gold: 200, stone: 180 }, days: 24, upkeep: 3, unique: true, jobs: { administrators: 80, nobles: 40 }, effects: { order: 8, tax: 5 } }),
+  work("administrative", "governorResidence", { cost: { gold: 200, stone: 180 }, days: 24, upkeep: 3, unique: true, jobs: { administrators: 80, nobles: 40 }, effects: { housing: 60, order: 8, tax: 5 } }),
   work("administrative", "administrativeComplex", { cost: { gold: 320, stone: 260 }, days: 34, upkeep: 5, unique: true, stage: 2, jobs: { administrators: 200 }, effects: { administration: 1, tax: 6 }, trains: { administrators: 80 } }),
   work("administrative", "provincialArchive", { cost: { gold: 160, stone: 120 }, days: 20, unique: true, max: 2, jobs: { administrators: 40, scholars: 40 }, effects: { research: 1, order: 4 }, trains: { scholars: 40, administrators: 40 } }),
   work("administrative", "taxationOffice", { cost: { gold: 180, stone: 100 }, days: 20, unique: true, jobs: { administrators: 90 }, effects: { tax: 14, order: -2 } }),
@@ -102,7 +103,7 @@ export const WORKS: readonly WorkDefinition[] = [
   work("summat", "summatLaboratory", { cost: { gold: 420, stone: 160, crystals: 2 }, days: 40, upkeep: 8, unique: true, stage: 2, jobs: { scholars: 120 }, effects: { summatOutput: 8, research: 2 } }),
 
   // Ouvrages nés d'un âge : la technique qui les ouvre en porte la date.
-  work("administrative", "hallOfLineages", { cost: { gold: 240, stone: 200 }, days: 28, upkeep: 3, unique: true, jobs: { nobles: 40, administrators: 60 }, yields: { influence: 0.8 }, effects: { order: 4, attraction: 3 } }),
+  work("administrative", "hallOfLineages", { cost: { gold: 240, stone: 200 }, days: 28, upkeep: 3, unique: true, jobs: { nobles: 40, administrators: 60 }, yields: { influence: 0.8 }, effects: { housing: 60, order: 4, attraction: 3 } }),
   work("religious", "dynasticMonument", { cost: { gold: 420, stone: 620 }, days: 60, upkeep: 3, unique: true, max: 1, stage: 2, jobs: { clergy: 40 }, yields: { influence: 1.4 }, effects: { attraction: 14, order: 6 } }),
   work("administrative", "hallOfMeasures", { cost: { gold: 360, stone: 260 }, days: 36, upkeep: 5, unique: true, stage: 2, jobs: { administrators: 140 }, effects: { administration: 3, tax: 5, output: 2 }, trains: { administrators: 120 } }),
   work("scientific", "houseOfDiscovery", { cost: { gold: 520, stone: 260, crystals: 2 }, days: 46, upkeep: 8, unique: true, stage: 2, jobs: { scholars: 160 }, effects: { research: 5, attraction: 5 }, trains: { scholars: 120 } }),

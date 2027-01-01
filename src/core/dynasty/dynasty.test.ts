@@ -593,7 +593,7 @@ describe("sauvegarde", () => {
   it("relit exactement la dynastie, même au milieu d'une décision ou d'une succession", () => {
     for (const [index, seed] of SEEDS.entries()) {
       const home = worlds.get(seed)!;
-      expect(decodeCampaign(encodeCampaign(sagas[index]!.campaign), home)).toEqual({ campaign: sagas[index]!.campaign, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false, isEnlivened: false, isDeepened: false });
+      expect(decodeCampaign(encodeCampaign(sagas[index]!.campaign), home)).toEqual({ campaign: sagas[index]!.campaign, isUpgraded: false, isAwakened: false, isEnlarged: false, isCivilized: false, isMended: false, isModernised: false, isEnlivened: false, isDeepened: false, isRevived: false });
     }
     const ended = dying(fresh);
     expect(decodeCampaign(encodeCampaign(ended), world).campaign).toEqual(ended);

@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useMemo } from "react";
 import { Development } from "@/components/ui/Development";
 import { Facts } from "@/components/ui/Facts";
@@ -47,14 +48,14 @@ export function ProvinceSheet({ province }: { province: Province }) {
         )}
       </div>
       <header>
-        <h3>{province.name}</h3>
-        <p>{region && regionName(region)}</p>
+        <h3><Rich text={province.name} plain /></h3>
+        <p><Rich text={region && regionName(region)} /></p>
       </header>
       <ManagementNotice landId={province.id} />
       <div className="split">
         <div>
           <ProvinceMap province={province} />
-          {region && <p className="lead">{describeProvince(province, region)}</p>}
+          {region && <p className="lead"><Rich text={describeProvince(province, region)} /></p>}
           <Facts
             items={[
               { label: t.info.ownership, value: <LandHolder landId={province.id} /> },

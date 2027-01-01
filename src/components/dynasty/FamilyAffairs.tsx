@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Meter } from "@/components/ui/Meter";
 import { Order, Price } from "@/components/realm/parts";
 import { ANSWER_COST, MATTER_CHOICES, OFFERS, PLOT_ANSWERS, PUNISH_LEGITIMACY, haggleOdds, matterNames, talksChance } from "@/core/families";
@@ -23,7 +24,7 @@ export function FamilyAffairs() {
   return (
     <section>
       <h3>{text.houses.waiting}</h3>
-      {count === 0 && <p className="note">{text.houses.quiet}</p>}
+      {count === 0 && <p className="note"><Rich text={text.houses.quiet} /></p>}
       <div className="affairs">
         {families.proposals.map((proposal) => <ProposalCard key={proposal.id} proposal={proposal} />)}
         {plots.map((plot) => <PlotCard key={plot.id} plot={plot} />)}
@@ -41,9 +42,9 @@ function MatterCard({ matter }: { matter: FamilyMatter }) {
   const names = matterNames(campaign, matter);
   return (
     <article className="affair">
-      <h4>{told.title(names)}</h4>
+      <h4><Rich text={told.title(names)} plain /></h4>
       <div className="affair-people">{Object.values(cast).flatMap((person) => dynasty.characters[person] ?? []).map((person) => <PersonButton key={person.id} person={person} />)}</div>
-      <p>{told.text(names)}</p>
+      <p><Rich text={told.text(names)} /></p>
       <div className="choices" role="group" aria-label={told.title(names)}>
         {MATTER_CHOICES[kind].map((choice) => {
           const { name, text: story } = told.choices[choice.id]!;
@@ -51,17 +52,17 @@ function MatterCard({ matter }: { matter: FamilyMatter }) {
           const outcome = describeOutcome(campaign, choice, cast, houses);
           return (
             <button key={choice.id} type="button" aria-disabled={missing !== null} onClick={() => act({ kind: "answerMatter", id, choice: choice.id })}>
-              <strong>{name}</strong>
+              <strong><Rich text={name} plain /></strong>
               <span>
                 {story}
                 {choice.cost && <small data-short={missing !== null}>{text.matter.cost} {describeAmounts(choice.cost)}</small>}
-                {outcome.length > 0 && <small>{outcome.join(". ")}</small>}
+                {outcome.length > 0 && <small><Rich text={outcome.join(". ")} plain /></small>}
               </span>
             </button>
           );
         })}
       </div>
-      <p className="note">{text.houses.deadline(weeksText(until - week))}</p>
+      <p className="note"><Rich text={text.houses.deadline(weeksText(until - week))} /></p>
     </article>
   );
 }
@@ -77,7 +78,7 @@ function PlotCard({ plot }: { plot: Plot }) {
     <article className="affair" data-tone="covert">
       <h4>{told.name}{t.colon}{text.house(campaign.families.houses[houseId]!.name)}</h4>
       {instigator && <div className="affair-people"><PersonButton person={instigator} /></div>}
-      <p>{told.text.replace("{target}", target)}</p>
+      <p><Rich text={told.text.replace("{target}", target)} /></p>
       <Meter label={text.houses.progress} value={Math.round(progress)} max={100} display={`${Math.round(progress)}${t.percent}`} tone="carnelian" />
       <p><strong>{text.houses.ends}{t.colon}</strong>{told.end}</p>
       <div className="affair-answers">
@@ -109,7 +110,7 @@ function ProposalCard({ proposal }: { proposal: MarriageProposal }) {
   if (from === "throne") {
     return (
       <article className="affair">
-        <h4>{marriage.asked(partner.name)}</h4>
+        <h4><Rich text={marriage.asked(partner.name)} plain /></h4>
         <p className="note">{person.name}{t.colon}{marriage.days(days)}. {marriage.youPay}{t.colon}{describeDowry(offer, kingdomId !== null)}.</p>
       </article>
     );
@@ -119,15 +120,15 @@ function ProposalCard({ proposal }: { proposal: MarriageProposal }) {
   const own = dynasty.characters[partner.id];
   return (
     <article className="affair">
-      <h4>{payer === "partner" ? marriage.incoming(person.name, partner.name, matchHouse(campaign, proposal)) : marriage.counter(partner.name)}</h4>
+      <h4><Rich text={payer === "partner" ? marriage.incoming(person.name, partner.name, matchHouse(campaign, proposal)) : marriage.counter(partner.name)} plain /></h4>
       <div className="affair-people"><PersonButton person={person} />{own && <PersonButton person={own} />}</div>
       <p><strong>{payer === "partner" ? marriage.theyPay : marriage.youPay}{t.colon}</strong>{describeDowry(offer, kingdomId !== null)}</p>
       <div className="affair-answers">
         <div><Order label={marriage.accept} refusal={null} onOrder={answer("accept")} /></div>
-        <div>{canHaggle ? <Order label={marriage.haggle} refusal={null} onOrder={answer("negotiate")} /> : null}<p className="note">{canHaggle ? marriage.haggleHelp(haggleOdds(campaign, proposal)) : marriage.best}</p></div>
+        <div>{canHaggle ? <Order label={marriage.haggle} refusal={null} onOrder={answer("negotiate")} /> : null}<p className="note"><Rich text={canHaggle ? marriage.haggleHelp(haggleOdds(campaign, proposal)) : marriage.best} /></p></div>
         <div><Order label={marriage.refuse} refusal={null} onOrder={answer("refuse")} /></div>
       </div>
-      <p className="note">{marriage.waits(days)}</p>
+      <p className="note"><Rich text={marriage.waits(days)} /></p>
     </article>
   );
 }

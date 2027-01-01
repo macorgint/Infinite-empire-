@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useEffect } from "react";
 import { ObjectiveMeter, useObjectives } from "@/components/economy/ObjectiveList";
 import { useCounsel } from "@/components/advisor/useCounsel";
@@ -58,7 +59,7 @@ function Lines({ lines }: { lines: readonly Line[] }) {
     <ul className="matters">
       {lines.map(({ key, topic, title, text: about, go, urgent, open }) => (
         <li key={key} data-urgent={urgent}>
-          <button type="button" onClick={open}><strong>{title}</strong><span><b className="topic">{topic}.</b> {about}</span><em>{go}</em></button>
+          <button type="button" onClick={open}><strong><Rich text={title} plain /></strong><span><b className="topic">{topic}.</b> {about}</span><em><Rich text={go} plain /></em></button>
         </li>
       ))}
     </ul>
@@ -93,7 +94,7 @@ function Briefing({ onClose }: { onClose: () => void }) {
         <p>{text.greeting(nameOf(dynasty, ruler))} {text.waited}</p>
         <section>
           <h3>{labels.now}</h3>
-          {urgent.length === 0 ? <p>{labels.calm}</p> : <Lines lines={urgent.slice(0, SHOWN)} />}
+          {urgent.length === 0 ? <p><Rich text={labels.calm} /></p> : <Lines lines={urgent.slice(0, SHOWN)} />}
           {urgent.length > SHOWN && <details className="disclosure"><summary>{labels.more(urgent.length - SHOWN)}</summary><Lines lines={urgent.slice(SHOWN)} /></details>}
         </section>
         {ideas.length > 0 && (
@@ -105,8 +106,8 @@ function Briefing({ onClose }: { onClose: () => void }) {
         )}
         <section>
           <h3>{labels.since}</h3>
-          {events.length === 0 ? <p className="note">{labels.noNews}</p> : (
-            <ul className="moments">{events.map(({ key, week, title }) => <li key={key}><small>{describeSeason(week)}</small><strong>{title}</strong></li>)}</ul>
+          {events.length === 0 ? <p className="note"><Rich text={labels.noNews} /></p> : (
+            <ul className="moments">{events.map(({ key, week, title }) => <li key={key}><small><Rich text={describeSeason(week)} plain /></small><strong><Rich text={title} plain /></strong></li>)}</ul>
           )}
         </section>
         {goal && (

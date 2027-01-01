@@ -38,6 +38,7 @@ const concessions: Record<ConcessionId, { name: string; text: string }> = {
 const weeks = (count: number) => (count === 1 ? "1 week" : `${count} weeks`);
 
 const englishStatecraftTexts = {
+  ways: { first: (action: string) => `First: ${action}`, war: "Look for peace", technology: "Open the technology tree", family: "See the family", resources: "See the stores", building: "See the building", explore: "Plan an expedition", ages: "See the Ages of Nephar" },
   standings, reasons, accords, accordFactors, dependencyFactors, concessions, standing: "Position",
   blocs: {
     kinds, factors: blocFactors, title: "Blocs", intro: "Several crowns around one interest. Blocs form, grow and break without you, too.", none: "No bloc exists yet. Courts look for partners when they feel threatened or see a profit.", members: "Members", founder: "Founder", since: (when: string) => `Formed ${when}`, cohesion: "Cohesion", against: (name: string) => `Watches ${name}`, noTarget: "Aimed at no one",

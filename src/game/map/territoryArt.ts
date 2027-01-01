@@ -68,8 +68,9 @@ export function paintTerritories(context: Context, world: World, territories: Te
     for (const { id } of world.provinces) for (const { path } of visible(territories.provinces.get(id))) context.stroke(path);
     context.setLineDash([]);
   };
-  if (!isFar) strokeProvinces("rgba(255, 240, 208, 0.34)", 4.4, []);
-  strokeProvinces(`rgba(66, 30, 30, ${isFar ? 0.42 : 0.66})`, isFar ? 0.9 : 1.5, []);
+  const isDetailed = plan.mode === "provinces";
+  if (!isFar || isDetailed) strokeProvinces(`rgba(255, 240, 208, ${isDetailed ? 0.62 : 0.34})`, isDetailed ? 5 : 4.4, []);
+  strokeProvinces(`rgba(66, 30, 30, ${isDetailed ? 0.9 : isFar ? 0.42 : 0.66})`, isDetailed ? 2.2 : isFar ? 0.9 : 1.5, []);
 
   // Les cités libres d'abord : la ligne d'un empire passe par-dessus la leur.
   const order = { independent: 0, foreign: 1, imperial: 2 } as const;

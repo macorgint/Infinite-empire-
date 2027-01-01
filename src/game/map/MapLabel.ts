@@ -7,7 +7,7 @@ export type LabelStyle = "region" | "power" | "province" | "major" | "water" | "
 
 const STYLES: Record<LabelStyle, { size: number; color: string; stroke: string; width: number; spacing: number; upper: boolean }> = {
   region: { size: 19, color: "#fff1cf", stroke: "#2c1620", width: 5, spacing: 3, upper: false },
-  power: { size: 16, color: "#ffeab6", stroke: "#101d38", width: 5, spacing: 2, upper: true },
+  power: { size: 17, color: "#d3f5b8", stroke: "#0f2a1c", width: 5, spacing: 2, upper: true },
   province: { size: 15, color: "#fff4da", stroke: "#3a1f1c", width: 4, spacing: 3, upper: true },
   major: { size: 15, color: "#f8d9b0", stroke: "#3a1f1c", width: 4, spacing: 1, upper: false },
   water: { size: 15, color: "#c4fff3", stroke: "#0b4150", width: 4, spacing: 1, upper: false },

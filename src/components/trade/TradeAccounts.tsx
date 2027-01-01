@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { customsIncome, routeUpkeep } from "@/core/trade";
 import type { TradeWeek } from "@/core/types";
 import { formatNumber, formatSigned, t } from "@/i18n";
@@ -25,7 +26,7 @@ export function TradeAccounts() {
     <section className="trade-accounts">
       <h3>{text.last}</h3>
       <dl>
-        {cells.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{formatNumber(value)}</dd></div>)}
+        {cells.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd><Rich text={formatNumber(value)} /></dd></div>)}
         <div className="accounts-balance"><dt>{text.balance}</dt><dd data-trend={total(netOf) < 0 ? "down" : "up"}>{formatSigned(total(netOf))}</dd></div>
       </dl>
     </section>

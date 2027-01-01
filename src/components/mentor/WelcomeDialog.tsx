@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { NewGameDialog } from "@/components/difficulty/DifficultyDialog";
 import { Dialog } from "@/components/dynasty/Dialog";
@@ -31,8 +32,8 @@ function Welcome() {
       <div className="event-body">
         <h2 id="welcome-title">{text.title}</h2>
         <p><strong>{text.lead}</strong></p>
-        <p>{text.text}</p>
-        <p>{text.path}</p>
+        <p><Rich text={text.text} /></p>
+        <p><Rich text={text.path} /></p>
         <LanguageChoice label={text.language} />
         <div className="welcome-choices">
           <button type="button" className="action" onClick={() => enter(true)}>{text.learn}</button>

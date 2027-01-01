@@ -7,7 +7,7 @@ import {
 import { missingFor } from "@/core/economy";
 import { knows } from "@/core/research/effects";
 import { techForWork } from "@/core/research/technologies";
-import type { BuildingType, Campaign, CityId, PeopleId, Requirement, ResourceAmounts, StaffShortage, TechId, WorkCategory, WorkId } from "@/core/types";
+import type { BuildingType, Campaign, CityId, PeopleId, ProvinceId, Requirement, ResourceAmounts, StaffShortage, TechId, WorkCategory, WorkId } from "@/core/types";
 import { t } from "@/i18n";
 import { describeEffects, describeRefusal, describeRequirement } from "@/i18n/capitalTexts";
 import { cityTexts } from "@/i18n/cityTexts";
@@ -25,8 +25,10 @@ import { describeWorkGains } from "@/components/civic/workParts";
 
 export type OptionType = BuildingType | WorkId;
 export interface BuildOption { source: "building" | "work"; type: OptionType; category: WorkCategory }
-export type NeedHelp = { to: "technology"; id: TechId } | { to: "workforce" } | { to: "option"; type: OptionType } | { to: "resources" } | { to: "plot" };
-export interface Need { id: string; label: string; met: boolean; help: NeedHelp | null }
+export type NeedHelp = { to: "technology"; id: TechId } | { to: "workforce" } | { to: "option"; type: OptionType } | { to: "resources" } | { to: "plot" } | { to: "people" } | { to: "works" } | { to: "expand" } | { to: "province"; id: ProvinceId } | { to: "ground" };
+export interface Need { id: string; label: string; met: boolean; help: NeedHelp | null;
+  /** Pourquoi cela manque, ou quand cela changera, si le nom de la condition ne le dit pas. */
+  hint?: string | undefined }
 export interface OptionView {
   option: BuildOption;
   name: string;
@@ -44,7 +46,7 @@ export interface OptionView {
 }
 export interface OrderView { level: number; cost: ResourceAmounts; days: number; needs: readonly Need[]; shortage: StaffShortage | null; refusal: string | null; isReady: boolean }
 
-const words = cityViewTexts.build.needs;
+const { needs: words, hints } = cityViewTexts.build;
 export const optionName = (type: OptionType): string => (type in cityTexts.works ? cityTexts.works[type as WorkId].name : t.buildings[type as BuildingType].name);
 
 /** Le même catalogue partout. À Memses, un rôle déjà tenu par la couronne ne s'y trouve qu'une fois. */
@@ -71,6 +73,13 @@ export function viewOption(campaign: Campaign, cityId: CityId, option: BuildOpti
     option, name: cityTexts.works[type].name, text: cityTexts.works[type].text, isUnique: unique, max, gains: describeWorkGains(type), running: { upkeep, water }, jobs: jobsOfWork(type), trains, crew: crewFor(jobsOfWork(type)), place,
     built: worksOf(campaign, cityId).filter((work) => work.type === type).map(({ id, level, project, paused }) => ({ id, level, rising: rising(project), paused })),
   };
+}
+
+/** Une équipe se libère d'elle-même : on dit quand, et on montre les chantiers. */
+function crewNeed(campaign: Campaign, projects: readonly ({ endDay: number } | null)[], crews: number): Need {
+  const busy = projects.flatMap((project) => (project ? [Math.max(1, project.endDay - campaign.day)] : []));
+  const met = busy.length < crews;
+  return { id: "crew", label: words.crew, met, help: { to: "works" }, hint: met ? undefined : hints.crew(Math.min(...busy)) };
 }
 
 const crewText = (crew: Posts): string => list.format((Object.entries(crew) as [PeopleId, number][]).map(([id, count]) => workforceTexts.crew(formatNumber(count), workforceTexts.groups[id].many)));
@@ -100,7 +109,7 @@ export function viewOrder(campaign: Campaign, cityId: CityId, option: BuildOptio
         ...(buildingDefinition(type).unique ? [{ id: "single", label: words.single, met: !campaign.capital.buildings.some((building) => building.type === type), help: null }] : []),
         ...requirementsOfLevel(type, 1).map((requirement) => crownNeed(campaign, requirement)),
         { id: "plot", label: words.plot, met: freeSlots(campaign.capital).length > 0, help: { to: "plot" } },
-        { id: "crew", label: words.crew, met: busyCrews(campaign.capital) < CROWN_CREWS, help: null }, ...needs,
+        crewNeed(campaign, campaign.capital.buildings.map(({ project }) => project), CROWN_CREWS), ...needs,
       ],
     };
   }
@@ -122,19 +131,19 @@ export function viewOrder(campaign: Campaign, cityId: CityId, option: BuildOptio
       ...(definition.unique ? [{ id: "single", label: words.single, met: !works.some((work) => work.type === type), help: null }] : []),
       ...(tech ? [{ id: "technology", label: words.technology(t.living.technology.technologies[tech].name), met: knows(campaign.research, tech), help: { to: "technology", id: tech } as const }] : []),
       ...(definition.after ? [{ id: "after", label: words.after(cityTexts.works[definition.after].name), met: presenceOf(campaign, cityId, definition.after) > 0, help: { to: "option", type: afterType(campaign, cityId, definition.after) } as const }] : []),
-      ...(definition.stage > 1 ? [{ id: "stage", label: words.stage(cityTexts.stages[definition.stage].name), met: report.stage >= definition.stage, help: null }] : []),
-      ...(type === "commercialPort" ? [{ id: "shore", label: words.shore, met: isShore(campaign.atlas, tile), help: null }] : []),
-      ...(land.occupierId !== null || land.revoltSince !== null ? [{ id: "calm", label: words.calm, met: false, help: null }] : []),
-      ...(definition.place === "tile" ? [{ id: "tile", label: words.tile(tiles.length), met: tiles.length > 0, help: null }] : []),
+      ...(definition.stage > 1 ? [{ id: "stage", label: words.stage(cityTexts.stages[definition.stage].name), met: report.stage >= definition.stage, help: { to: "people" } as const, hint: hints.stage }] : []),
+      ...(type === "commercialPort" ? [{ id: "shore", label: words.shore, met: isShore(campaign.atlas, tile), help: null, hint: hints.shore }] : []),
+      ...(land.occupierId !== null || land.revoltSince !== null ? [{ id: "calm", label: words.calm, met: false, help: { to: "province", id: land.id } as const, hint: hints.calm }] : []),
+      ...(definition.place === "tile" ? [{ id: "tile", label: words.tile(tiles.length), met: tiles.length > 0, help: { to: "ground" } as const, hint: hints.tile }] : []),
       { id: "plot", label: words.plot, met: definition.place === "tile" ? report.lands.used < report.lands.total : report.slots.used < report.slots.total, help: { to: "plot" } },
-      { id: "crew", label: words.crew, met: works.filter(({ project }) => project !== null).length < CREWS, help: null }, ...needs,
+      crewNeed(campaign, works.map(({ project }) => project), CREWS), ...needs,
     ],
   };
 }
 const afterType = (campaign: Campaign, cityId: CityId, after: WorkId): OptionType => (cityId === memsesId(campaign) ? (CROWN_ROLE[after] ?? after) : after);
 const crownNeed = (campaign: Campaign, requirement: Requirement): Need => ({
   id: `${requirement.kind}${"id" in requirement ? requirement.id : ""}${"type" in requirement ? requirement.type : ""}`, label: requirement.kind === "technology" ? words.technology(describeRequirement(requirement)) : describeRequirement(requirement), met: isMet(requirement, campaign),
-  help: requirement.kind === "technology" ? { to: "technology", id: requirement.id } : requirement.kind === "building" ? { to: "option", type: requirement.type } : null,
+  help: requirement.kind === "technology" ? { to: "technology", id: requirement.id } : requirement.kind === "building" ? { to: "option", type: requirement.type } : requirement.kind === "capitalLevel" ? { to: "expand" } : { to: "plot" },
 });
 
 /** Le niveau suivant d'un bâtiment déjà là. */
@@ -147,7 +156,7 @@ export function viewUpgrade(campaign: Campaign, cityId: CityId, option: BuildOpt
     const jobs = jobsOfCrown(building.type);
     const refusal = checkCrownUpgrade(campaign, building);
     const { needs, shortage } = commonNeeds(campaign, cityId, crewFor(jobs), jobs, cost);
-    return { level, cost, days: daysOfLevel(building.type, level), shortage, isReady: refusal === null, refusal: refusal && describeRefusal(refusal), needs: [...requirementsOfLevel(building.type, level).map((requirement) => crownNeed(campaign, requirement)), { id: "crew", label: words.crew, met: busyCrews(campaign.capital) < CROWN_CREWS, help: null }, ...needs] };
+    return { level, cost, days: daysOfLevel(building.type, level), shortage, isReady: refusal === null, refusal: refusal && describeRefusal(refusal), needs: [...requirementsOfLevel(building.type, level).map((requirement) => crownNeed(campaign, requirement)), crewNeed(campaign, campaign.capital.buildings.map(({ project }) => project), CROWN_CREWS), ...needs] };
   }
   const work = worksOf(campaign, cityId).find((one) => one.id === id);
   if (!work || work.project || work.level >= workDefinition(work.type).max) return null;
@@ -157,7 +166,7 @@ export function viewUpgrade(campaign: Campaign, cityId: CityId, option: BuildOpt
   const jobs = jobsOfWork(work.type);
   const refusal = checkUpgrade(campaign, id);
   const { needs, shortage } = commonNeeds(campaign, cityId, crewFor(jobs), jobs, cost);
-  return { level, cost, days: workDays(work.type, level), shortage, isReady: refusal === null, refusal: refusal && describeWork(refusal), needs: [{ id: "crew", label: words.crew, met: worksOf(campaign, cityId).filter(({ project }) => project !== null).length < CREWS, help: null }, ...needs] };
+  return { level, cost, days: workDays(work.type, level), shortage, isReady: refusal === null, refusal: refusal && describeWork(refusal), needs: [crewNeed(campaign, worksOf(campaign, cityId).map(({ project }) => project), CREWS), ...needs] };
 }
 
 export interface Plots { crown: { used: number; total: number } | null; city: { used: number; total: number }; lands: { used: number; total: number }; crews: { free: number; total: number } }

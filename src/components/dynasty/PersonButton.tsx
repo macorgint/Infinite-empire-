@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import type { ReactNode } from "react";
 import { reignOf } from "@/core/dynasty";
 import type { Character } from "@/core/types";
@@ -24,7 +25,7 @@ export function PersonButton({ person, children }: { person: Character; children
         <CharacterPortrait dynasty={dynasty} person={person} week={week} />
       </span>
       <span className="person-text">
-        <strong>{name}</strong>
+        <strong><Rich text={name} plain /></strong>
         <GenderTag person={person} />
         {children}
       </span>

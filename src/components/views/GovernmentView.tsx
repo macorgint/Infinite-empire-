@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Order, Price, Why } from "@/components/realm/parts";
 import { useRealm } from "@/components/realm/useRealm";
 import { PersonButton } from "@/components/dynasty/PersonButton";
@@ -36,7 +37,7 @@ export function GovernmentView() {
 function Factions() {
   return (
     <>
-      <p className="note">{text.intro}</p>
+      <p className="note"><Rich text={text.intro} /></p>
       <ul className="factions">{FACTION_IDS.map((id) => <li key={id}><FactionCard id={id} /></li>)}</ul>
     </>
   );
@@ -53,8 +54,8 @@ function FactionCard({ id }: { id: FactionId }) {
   const isWarned = crisisSince === null && satisfaction < WARNING_BELOW;
   return (
     <article className="faction" data-state={crisisSince !== null ? "crisis" : isWarned ? "warned" : "calm"}>
-      <header><h3>{name}</h3>{crisisSince !== null && <span className="stance">{text.crisis}</span>}</header>
-      <p>{interests}</p>
+      <header><h3><Rich text={name} plain /></h3>{crisisSince !== null && <span className="stance">{text.crisis}</span>}</header>
+      <p><Rich text={interests} /></p>
       <Meter label={text.satisfaction} value={Math.round(satisfaction)} max={100} display={`${Math.round(satisfaction)}, ${text.towards(String(target))}`} tone={satisfaction < WARNING_BELOW ? "carnelian" : satisfaction < 50 ? "gold" : "turquoise"} />
       <Meter label={text.influence} value={Math.round(influence)} max={100} tone="gold" />
       {(crisisSince !== null || isWarned) && <p className="warning"><Icon name="alert" size={18} />{crisisSince !== null ? crisis : text.warning}</p>}
@@ -68,9 +69,9 @@ function FactionCard({ id }: { id: FactionId }) {
       <Why label={text.reasons} items={factionFactors(campaign, id).map((factor) => ({ id: factor.id, label: t.realm.factionCauses[factor.id], points: factor.points }))} />
       <details className="disclosure">
         <summary>{text.history}</summary>
-        {history.length === 0 ? <p className="note">{text.noHistory}</p> : (
+        {history.length === 0 ? <p className="note"><Rich text={text.noHistory} /></p> : (
           <ul className="moments">
-            {history.toReversed().map(({ week: when, kind }, position) => <li key={`${when}-${position}`}><small>{describeSeason(when)}</small><strong>{kind in text.events ? text.events[kind as keyof typeof text.events] : t.realm.acts[kind as CouncilActId].name}</strong></li>)}
+            {history.toReversed().map(({ week: when, kind }, position) => <li key={`${when}-${position}`}><small><Rich text={describeSeason(when)} plain /></small><strong><Rich text={kind in text.events ? text.events[kind as keyof typeof text.events] : t.realm.acts[kind as CouncilActId].name} plain /></strong></li>)}
           </ul>
         )}
       </details>
@@ -93,16 +94,16 @@ function Council() {
   const { campaign, order } = useRealm();
   return (
     <>
-      <p className="note">{text.councilNote}</p>
+      <p className="note"><Rich text={text.councilNote} /></p>
       <ul className="dealings">
         {COUNCIL_ACTS.map((act) => {
           const { name, text: about } = t.realm.acts[act.id];
           return (
             <li key={act.id}>
               <article className="dealing">
-                <h4>{name}</h4>
-                <p>{about}</p>
-                <ul className="effects">{describeAct(act).map((effect) => <li key={effect} data-trend={/^[-−]/.test(effect) ? "down" : "up"}>{effect}</li>)}</ul>
+                <h4><Rich text={name} plain /></h4>
+                <p><Rich text={about} /></p>
+                <ul className="effects">{describeAct(act).map((effect) => <li key={effect} data-trend={/^[-−]/.test(effect) ? "down" : "up"}><Rich text={effect} /></li>)}</ul>
                 <Price cost={act.cost} />
                 <Order label={text.decide} fullLabel={`${text.decide}${t.colon}${name}`} refusal={describeRefusal(checkCouncil(campaign, act.id))} onOrder={() => order({ kind: "council", id: act.id })} />
               </article>
@@ -120,12 +121,12 @@ function Governors() {
   const held = landsOf(realm, playerId);
   const lands = held.filter(({ id }) => !isPlayerSeat(campaign, id));
   const land = t.realm.land;
-  if (lands.length === 0) return <p className="note">{text.noProvinces}</p>;
+  if (lands.length === 0) return <p className="note"><Rich text={text.noProvinces} /></p>;
   return (
     <>
-      <p className="headline">{land.ratio(held.length, reachCap(campaign, playerId))}</p>
+      <p className="headline"><Rich text={land.ratio(held.length, reachCap(campaign, playerId))} /></p>
       <Meter label={text.stabilityOfRealm} value={Math.round(sum(lands.map(({ stability }) => stability)) / lands.length)} max={100} />
-      <p className="note">{text.provincesNote}</p>
+      <p className="note"><Rich text={text.provincesNote} /></p>
       <ul className="governed">
         {lands.toSorted((a, b) => a.stability - b.stability).map((province) => {
           const governor = governorOfLand(campaign, province);

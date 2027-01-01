@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { KingdomLink } from "@/components/realm/parts";
 import { Icon } from "@/components/ui/Icon";
 import { listTradeProspects } from "@/core/economy";
@@ -30,8 +31,8 @@ export function RoutesSection() {
   return (
     <div className="stack">
       <section className="tablet-inset">
-        <div className="inset-title"><h3>{words.create}</h3><span className="note">{text.routes.slots(maxRoutes(campaign) - freeRoutes(campaign), maxRoutes(campaign))}</span></div>
-        <p>{words.createText}</p>
+        <div className="inset-title"><h3>{words.create}</h3><span className="note"><Rich text={text.routes.slots(maxRoutes(campaign) - freeRoutes(campaign), maxRoutes(campaign))} plain /></span></div>
+        <p><Rich text={words.createText} /></p>
         <button type="button" className="action" onClick={() => draftRoute(newDraft(campaign))}><Icon name="map" size={20} />{words.create}</button>
       </section>
       {proposals.length > 0 && (
@@ -40,7 +41,7 @@ export function RoutesSection() {
           <ul className="ledger">
             {proposals.map(({ id, kingdomId, siteId, reason }) => (
               <li key={id}>
-                <div><strong>{campaign.atlas.sites[siteId]!.name}</strong><span>{kingdomName(campaign.realm, kingdomId)}. {grandTexts.proposals.reasons[reason]}</span></div>
+                <div><strong><Rich text={campaign.atlas.sites[siteId]!.name} plain /></strong><span>{kingdomName(campaign.realm, kingdomId)}. {grandTexts.proposals.reasons[reason]}</span></div>
                 <button type="button" className="action" onClick={() => showOnMap({ kind: "route", id })}>{words.study}</button>
               </li>
             ))}
@@ -49,16 +50,16 @@ export function RoutesSection() {
       )}
       <section>
         <h3>{text.routes.active}</h3>
-        {routes.length === 0 ? <p className="note">{words.none}</p> : <ul className="ledger routes-ledger">{routes.map((route) => <li key={route.id}><RouteRow route={route} /></li>)}</ul>}
+        {routes.length === 0 ? <p className="note"><Rich text={words.none} /></p> : <ul className="ledger routes-ledger">{routes.map((route) => <li key={route.id}><RouteRow route={route} /></li>)}</ul>}
       </section>
       <section>
         <h3>{words.foreignRoutes}</h3>
-        <p className="note">{words.foreignRoutesText}</p>
-        {lanes.length === 0 ? <p className="note">{words.noForeign}</p> : (
+        <p className="note"><Rich text={words.foreignRoutesText} /></p>
+        {lanes.length === 0 ? <p className="note"><Rich text={words.noForeign} /></p> : (
           <ul className="ledger">
             {lanes.map((lane) => (
               <li key={lane.id}>
-                <div><strong>{words.between(kingdomName(campaign.realm, lane.from), kingdomName(campaign.realm, lane.to))}</strong><span>{goodName(lane.good)}. {grandTexts.routes.laneStatuses[lane.status]}. {grandTexts.routes.laneReasons[lane.reason]}.</span></div>
+                <div><strong><Rich text={words.between(kingdomName(campaign.realm, lane.from), kingdomName(campaign.realm, lane.to))} plain /></strong><span>{goodName(lane.good)}. {grandTexts.routes.laneStatuses[lane.status]}. {grandTexts.routes.laneReasons[lane.reason]}.</span></div>
                 <button type="button" className="action" onClick={() => showOnMap({ kind: "lane", id: lane.id })}><Icon name="locate" size={20} />{t.info.showOnMap}</button>
               </li>
             ))}
@@ -68,8 +69,8 @@ export function RoutesSection() {
       {treaties.length > 0 && (
         <section className="tablet-inset">
           <h3>{text.routes.treaties}</h3>
-          <p className="note">{text.routes.treatiesNote}</p>
-          <dl className="lines">{treaties.map(({ kingdomId, weekly }) => <div key={kingdomId}><dt><KingdomLink id={kingdomId} /></dt><dd>{t.realm.diplomacy.weekly(formatSigned(weekly))}</dd></div>)}</dl>
+          <p className="note"><Rich text={text.routes.treatiesNote} /></p>
+          <dl className="lines">{treaties.map(({ kingdomId, weekly }) => <div key={kingdomId}><dt><KingdomLink id={kingdomId} /></dt><dd><Rich text={t.realm.diplomacy.weekly(formatSigned(weekly))} /></dd></div>)}</dl>
         </section>
       )}
       {closed.length > 0 && (
@@ -87,7 +88,7 @@ function RouteRow({ route }: { route: CaravanRoute }) {
   const { showOnMap } = useGameUi();
   return (
     <>
-      <div><strong>{routeName(campaign, route)}</strong><StatusBadge status={routeStatus(campaign, route)} /></div>
+      <div><strong><Rich text={routeName(campaign, route)} plain /></strong><StatusBadge status={routeStatus(campaign, route)} /></div>
       <span className="route-goods"><LoadText load={route.exports} /> <LoadText load={route.imports} /></span>
       <span className="route-balance"><b data-trend={route.earned < route.spent ? "down" : "up"}>{formatSigned(route.earned - route.spent)}</b><RiskBadge risk={riskOf(campaign, route).risk} /></span>
       <button type="button" className="action" onClick={() => showOnMap({ kind: "route", id: route.id })}><Icon name="locate" size={20} />{words.manage}</button>

@@ -6,7 +6,7 @@ import { randomFor } from "@/core/world/seed";
 /** Chaque tirage a sa propre suite : recharger la page ne change jamais le sort. */
 export const realmRandom = (seed: string, topic: string) => randomFor(seed, `realm-${topic}`);
 
-export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value)) + 0;
 export const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
 
 export function landOf({ lands }: Realm, id: ProvinceId): Land {

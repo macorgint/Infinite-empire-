@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useWidth } from "./useWidth";
 
@@ -69,9 +70,9 @@ export function HistoryChart({ title, kind, series, points, format, height = 190
   return (
     <figure className="chart" data-compact={compact}>
       <figcaption>
-        {!compact && <strong>{title}</strong>}
+        {!compact && <strong><Rich text={title} plain /></strong>}
         <span className="chart-reading" aria-live="polite">
-          <span>{read.label}</span>
+          <span><Rich text={read.label} plain /></span>
           {series.map(({ id, label, color }, item) => (
             <span key={id}>
               {!compact && <i style={{ background: color }} data-shape={kind} />}

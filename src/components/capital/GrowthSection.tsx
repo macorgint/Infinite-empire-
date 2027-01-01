@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import { weekOf } from "@/core/calendar";
 import { CAPITAL_STAGES, checkExpansion, isMet, priceOfStage } from "@/core/capital";
@@ -29,13 +30,13 @@ export function GrowthSection() {
               <li key={level} data-state={level < capital.level ? "reached" : level === capital.level ? "current" : isNext ? "next" : "later"}>
                 <span className="stage-level">{level}</span>
                 <div>
-                  <h4>{name}</h4>
-                  <p>{description}</p>
+                  <h4><Rich text={name} plain /></h4>
+                  <p><Rich text={description} /></p>
                   <ul className="effects">
-                    <li>{t.capital.opensSlots(slots)}</li>
-                    <li>{t.capital.houses(formatNumber(housing))}</li>
+                    <li><Rich text={t.capital.opensSlots(slots)} /></li>
+                    <li><Rich text={t.capital.houses(formatNumber(housing))} /></li>
                   </ul>
-                  {level === capital.level && <p className="stage-state">{t.capital.current}</p>}
+                  {level === capital.level && <p className="stage-state"><Rich text={t.capital.current} /></p>}
                   {level > capital.level && (
                     <ul className="requirements" aria-label={t.capital.requires}>
                       {requires.map((requirement) => {
@@ -64,12 +65,12 @@ export function GrowthSection() {
             );
           })}
         </ol>
-        {capital.level === CAPITAL_STAGES.length && <p className="note">{t.capital.topLevel}</p>}
+        {capital.level === CAPITAL_STAGES.length && <p className="note"><Rich text={t.capital.topLevel} /></p>}
       </section>
       <section className="tablet-inset">
         <h3>{t.capital.monument}</h3>
-        <p className="inset-title">{t.capital.monumentName}</p>
-        <p>{describeMonument(campaign)}</p>
+        <p className="inset-title"><Rich text={t.capital.monumentName} /></p>
+        <p><Rich text={describeMonument(campaign)} /></p>
       </section>
     </div>
   );

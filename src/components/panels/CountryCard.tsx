@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { t } from "@/i18n";
 import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
 import { GenderTag } from "@/components/dynasty/GenderTag";
@@ -26,7 +27,7 @@ export function CountryCard({ id }: { id: KingdomId }) {
       <div className="country-head">
         <span className="person-portrait"><CharacterPortrait dynasty={campaign.dynasty} person={ruler} week={week} station="sovereign" culture={kingdom.culture} /></span>
         <div>
-          <strong><Banner id={id} />{kingdomName(realm, id)}</strong>
+          <strong><Banner id={id} /><Rich text={kingdomName(realm, id)} plain /></strong>
           <span>{sovereignTitle(kingdom, ruler)}, {ageAt(ruler, week)}</span>
           <GenderTag person={ruler} />
           <StandingTag id={id} />

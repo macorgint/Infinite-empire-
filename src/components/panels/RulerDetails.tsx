@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
 import { StandingMeters } from "@/components/dynasty/StandingMeters";
 import { useDynasty } from "@/components/dynasty/useDynasty";
@@ -20,8 +21,8 @@ export function RulerDetails() {
       <div className="ruler-identity">
         <span className="naos"><CharacterPortrait dynasty={dynasty} person={ruler} week={week} /></span>
         <div>
-          <h3 className="cartouche">{nameOf(dynasty, ruler)}</h3>
-          <p>{t.dynasty.fullTitle}</p>
+          <h3 className="cartouche"><Rich text={nameOf(dynasty, ruler)} plain /></h3>
+          <p><Rich text={t.dynasty.fullTitle} /></p>
         </div>
       </div>
       <Facts
@@ -34,7 +35,7 @@ export function RulerDetails() {
         ]}
       />
       <StandingMeters />
-      <p>{ruler.traits.map((id) => t.dynasty.traits[id].name).join(", ")}</p>
+      <p><Rich text={ruler.traits.map((id) => t.dynasty.traits[id].name).join(", ")} /></p>
       <button type="button" className="action" onClick={() => openDynasty("ruler")}>{t.dynasty.house(dynasty.house)}</button>
     </div>
   );

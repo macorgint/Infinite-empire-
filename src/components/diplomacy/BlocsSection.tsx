@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { t } from "@/i18n";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/dynasty/ConfirmButton";
@@ -29,22 +30,22 @@ export function BlocsSection() {
   const others = blocs.filter((bloc) => !own.includes(bloc) && (bloc.against === playerId || bloc.members.some((id) => hasMet(campaign, id))));
   return (
     <div className="stack">
-      <p className="note">{text.intro}</p>
+      <p className="note"><Rich text={text.intro} /></p>
       {invitations.map(({ id, blocId, from, until }) => {
         const bloc = blocs.find((one) => one.id === blocId);
         return bloc && (
           <article key={id} className="delegation">
             <header><div><strong>{text.invited}{t.colon}{bloc.name}</strong><span>{text.kinds[bloc.kind].name}. {text.kinds[bloc.kind].benefit}</span></div><KingdomLink id={from} /></header>
             <p>{text.members}{t.colon}<KingdomLinks ids={bloc.members} /></p>
-            {bloc.against && <p className="risk">{text.against(kingdomName(campaign.realm, bloc.against))}</p>}
-            <p className="note">{text.expires(Math.max(1, until - Math.floor(campaign.day / 10)))}</p>
+            {bloc.against && <p className="risk"><Rich text={text.against(kingdomName(campaign.realm, bloc.against))} /></p>}
+            <p className="note"><Rich text={text.expires(Math.max(1, until - Math.floor(campaign.day / 10)))} /></p>
             <div className="army-orders"><button type="button" className="action" onClick={() => act({ kind: "answerBloc", id, accept: true })}>{text.join}</button><button type="button" className="text-button" onClick={() => act({ kind: "answerBloc", id, accept: false })}>{text.decline}</button></div>
           </article>
         );
       })}
       {own.length + others.length === 0 ? <p className="note bloc-empty"><Icon name="diplomacy" size={24} />{text.none}</p> : <ul className="blocs">{[...own, ...others].map((bloc) => <li key={bloc.id}><BlocCard bloc={bloc} isOurs={own.includes(bloc)} /></li>)}</ul>}
       <FoundBloc />
-      {dissolved.length > 0 && <details className="disclosure"><summary>{text.dissolved}</summary><ul className="moments">{dissolved.map(({ name, kind, week }, rank) => <li key={rank}><small>{describeSeason(week)}</small><span>{name}, {text.kinds[kind].name}</span></li>)}</ul></details>}
+      {dissolved.length > 0 && <details className="disclosure"><summary>{text.dissolved}</summary><ul className="moments">{dissolved.map(({ name, kind, week }, rank) => <li key={rank}><small><Rich text={describeSeason(week)} plain /></small><span>{name}, {text.kinds[kind].name}</span></li>)}</ul></details>}
     </div>
   );
 }
@@ -55,16 +56,16 @@ function BlocCard({ bloc, isOurs }: { bloc: Bloc; isOurs: boolean }) {
   const cohesion = Math.round(bloc.cohesion);
   return (
     <article className="bloc" data-ours={isOurs} data-kind={bloc.kind}>
-      <header><h4>{bloc.name}</h4><p>{text.kinds[bloc.kind].name}</p>{isOurs && <span className="status-badge">{text.yours}</span>}</header>
-      <p>{text.kinds[bloc.kind].text}</p>
-      {isOurs && <p className="effect">{text.kinds[bloc.kind].benefit}</p>}
+      <header><h4><Rich text={bloc.name} plain /></h4><p><Rich text={text.kinds[bloc.kind].name} /></p>{isOurs && <span className="status-badge">{text.yours}</span>}</header>
+      <p><Rich text={text.kinds[bloc.kind].text} /></p>
+      {isOurs && <p className="effect"><Rich text={text.kinds[bloc.kind].benefit} /></p>}
       <p><strong>{text.members}</strong> <KingdomLinks ids={bloc.members} /></p>
       {bloc.against && <p className="risk"><Icon name="alert" size={17} /> {text.against(kingdomName(realm, bloc.against))}</p>}
       <Meter label={text.cohesion} value={cohesion} max={100} tone={cohesion < 35 ? "carnelian" : "turquoise"} />
       <p className="note">{text.since(describeSeason(bloc.formed))}. {text.cohesionNote}</p>
       {isOurs && <Invite bloc={bloc} />}
       {isOurs && <ConfirmButton label={text.leave} warning={text.leaveNote} confirm={text.leave} keep={cityTexts.city.keep} onConfirm={() => act({ kind: "leaveBloc", blocId: bloc.id })} />}
-      {!isOurs && campaign.statecraft.blocs.length > 0 && bloc.against === campaign.realm.playerId && <p className="note">{statecraftTexts.concessions.leaveBloc.text}</p>}
+      {!isOurs && campaign.statecraft.blocs.length > 0 && bloc.against === campaign.realm.playerId && <p className="note"><Rich text={statecraftTexts.concessions.leaveBloc.text} /></p>}
     </article>
   );
 }
@@ -107,8 +108,8 @@ function FoundBloc() {
   return (
     <section className="tablet-inset">
       <h3>{text.found}</h3>
-      <p className="note">{text.foundNote}</p>
-      {!partner ? <p className="note">{statecraftTexts.blocs.refusals.noContact}</p> : (
+      <p className="note"><Rich text={text.foundNote} /></p>
+      {!partner ? <p className="note"><Rich text={statecraftTexts.blocs.refusals.noContact} /></p> : (
         <>
           <div className="bloc-form">
             <Pick label={text.purpose} value={bloc} options={BLOC_KINDS.map((id) => [id, text.kinds[id].name])} onPick={(id) => setBloc(id as BlocKind)} />

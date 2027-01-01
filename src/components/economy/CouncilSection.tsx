@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import { weekOf } from "@/core/calendar";
 import { DECREES, TAXES, checkDecree, planWeek, setTax } from "@/core/economy";
@@ -27,7 +28,7 @@ export function CouncilSection() {
       </section>
       <section>
         <h3>{text.decrees}</h3>
-        <p className="note">{text.decreesNote}</p>
+        <p className="note"><Rich text={text.decreesNote} /></p>
         <ul className="choices">
           {DECREES.map(({ id }) => (
             <li key={id}>
@@ -52,7 +53,7 @@ function Tax({ id }: { id: TaxPolicy }) {
         {name}
         {isCurrent && <Icon name="check" size={18} />}
       </strong>
-      <span>{description}</span>
+      <span><Rich text={description} plain /></span>
       <span className="choice-effect">{isCurrent ? text.same : text.income(formatSigned(change))}</span>
       {!isCurrent && <span className="choice-effect">{text.satisfaction(formatSigned(mood))}</span>}
     </button>
@@ -67,10 +68,10 @@ function Decree({ id }: { id: DecreeId }) {
   const refusal = checkDecree(campaign, id);
   return (
     <article className="choice" data-active={active !== undefined}>
-      <strong>{name}</strong>
+      <strong><Rich text={name} plain /></strong>
       <span>{t.economy.decrees[id]}</span>
-      <span className="choice-effect">{describeModifier(id)}</span>
-      <span>{text.lasts(weeks)}</span>
+      <span className="choice-effect"><Rich text={describeModifier(id)} plain /></span>
+      <span><Rich text={text.lasts(weeks)} plain /></span>
       <ul className="cost" aria-label={t.capital.cost}>
         {amountEntries(cost).map(([resource, amount]) => (
           <li key={resource} data-resource={resource} data-short={campaign.stocks[resource] < amount}>
@@ -90,7 +91,7 @@ function Decree({ id }: { id: DecreeId }) {
           <button type="button" className="action" aria-label={text.issueNamed(name)} aria-disabled={refusal !== null} onClick={() => decree(id)}>
             {text.issue}
           </button>
-          {refusal && <p className="order-refusal">{describeDecreeRefusal(refusal)}</p>}
+          {refusal && <p className="order-refusal"><Rich text={describeDecreeRefusal(refusal)} /></p>}
         </div>
       )}
     </article>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { CharacterPortrait } from "@/components/dynasty/CharacterPortrait";
 import { Dialog } from "@/components/dynasty/Dialog";
@@ -66,13 +67,13 @@ function Now({ onLeave }: { onLeave: () => void }) {
           const count = lines.filter((line) => line.advisor === id).length;
           return (
             <button key={id} type="button" aria-pressed={advisor === id} title={text.advisors[id].focus} onClick={() => setAdvisor(advisor === id ? "all" : id)}>
-              <Speaker advisor={id} /><strong>{text.advisors[id].name}</strong><small>{count > 0 ? text.count(count) : text.advisors[id].motto}</small>
+              <Speaker advisor={id} /><strong>{text.advisors[id].name}</strong><small><Rich text={count > 0 ? text.count(count) : text.advisors[id].motto} plain /></small>
             </button>
           );
         })}
       </div>
       {advisor !== "all" && <p className="note">{speakerName(advisor)}. {text.advisors[advisor].focus}. {text.advisors[advisor].motto}</p>}
-      {shown.length === 0 && <p>{text.calm}</p>}
+      {shown.length === 0 && <p><Rich text={text.calm} /></p>}
       {SEVERITIES.map((severity) => {
         const group = shown.filter((line) => line.severity === severity);
         return group.length > 0 && (
@@ -95,10 +96,10 @@ function Card({ line, opening, onLeave }: { line: CounselLine; opening: boolean;
     <li className="counsel">
       <Speaker advisor={advisor} />
       <div>
-        <p className="counsel-voice"><b>{speakerName(advisor)}</b> <span>{isNew ? text.fresh : text.since(t.economy.weeks(weeks))}</span></p>
-        {opening && <p className="counsel-says">{text.advisors[advisor].openings[severity]}</p>}
-        <h4>{title}</h4>
-        {about && <p>{about}</p>}
+        <p className="counsel-voice"><b><Rich text={speakerName(advisor)} plain /></b> <span><Rich text={isNew ? text.fresh : text.since(t.economy.weeks(weeks))} plain /></span></p>
+        {opening && <p className="counsel-says"><Rich text={text.advisors[advisor].openings[severity]} /></p>}
+        <h4><Rich text={title} plain /></h4>
+        {about && <p><Rich text={about} /></p>}
         <p><b className="topic">{text.reason}.</b> {why}</p>
         <div className="counsel-actions">
           <button type="button" className="action" onClick={() => { onLeave(); open(); }}>{go}</button>
@@ -115,19 +116,19 @@ function Debates({ onLeave }: { onLeave: () => void }) {
   const speakerName = useSpeakerName();
   // Un conseiller réduit au silence ne débat pas non plus.
   const debates = listDebates(campaign, plan).filter(({ sides }) => sides.every(({ advisor }) => !campaign.counsel.muted.includes(advisor)));
-  if (debates.length === 0) return <p>{text.noDebate}</p>;
+  if (debates.length === 0) return <p><Rich text={text.noDebate} /></p>;
   return (
     <>
-      <p className="note">{text.debateIntro}</p>
+      <p className="note"><Rich text={text.debateIntro} /></p>
       {debates.map((debate) => {
         const said = describeDebate(campaign, debate);
         return (
           <section key={debate.id} className="debate">
-            <h3>{said.title}</h3>
+            <h3><Rich text={said.title} plain /></h3>
             <div>
               {debate.sides.map(({ advisor, path }, index) => (
                 <button key={advisor} type="button" onClick={() => { onLeave(); follow(path); }}>
-                  <Speaker advisor={advisor} /><strong>{speakerName(advisor)}</strong><span>{said.sides[index]}</span>
+                  <Speaker advisor={advisor} /><strong><Rich text={speakerName(advisor)} plain /></strong><span><Rich text={said.sides[index]} plain /></span>
                 </button>
               ))}
             </div>
@@ -145,8 +146,8 @@ function Recent({ onLeave }: { onLeave: () => void }) {
   const entries = dynasty.chronicle.filter((entry) => entry.weight >= 2 && entry.week > week - RECENT_WEEKS).slice(-12).toReversed();
   return (
     <>
-      {entries.length === 0 ? <p>{text.noRecent}</p> : (
-        <ul className="moments council-lines">{entries.map((entry) => { const told = describeEntry(campaign, entry); const about = addsTo(told); return <li key={entry.id}><small>{describeSeason(entry.week)}</small><strong>{told.title}</strong>{about && <span>{about}</span>}</li>; })}</ul>
+      {entries.length === 0 ? <p><Rich text={text.noRecent} /></p> : (
+        <ul className="moments council-lines">{entries.map((entry) => { const told = describeEntry(campaign, entry); const about = addsTo(told); return <li key={entry.id}><small><Rich text={describeSeason(entry.week)} plain /></small><strong><Rich text={told.title} plain /></strong>{about && <span><Rich text={about} plain /></span>}</li>; })}</ul>
       )}
       <button type="button" className="text-button" onClick={() => { onLeave(); navigate("chronicle"); }}>{text.history}</button>
     </>
@@ -156,15 +157,15 @@ function Recent({ onLeave }: { onLeave: () => void }) {
 function Past() {
   const { campaign, act } = useCampaign();
   const past = pastCounsel(campaign);
-  if (past.length === 0) return <p>{text.noPast}</p>;
+  if (past.length === 0) return <p><Rich text={text.noPast} /></p>;
   return (
     <>
-      <p className="note">{text.pastIntro}</p>
+      <p className="note"><Rich text={text.pastIntro} /></p>
       <ul className="moments council-lines">
         {past.slice(0, 40).map(({ key, source, state, last, advisor }) => (
           <li key={key}>
             <small>{describeSeason(last)}, {text.advisors[advisor].name}</small>
-            <strong>{describeCounsel(campaign, source).title}</strong>
+            <strong><Rich text={describeCounsel(campaign, source).title} plain /></strong>
             <span>
               {state === "dismissed" ? text.dismissed : text.resolved}
               {state === "dismissed" && <button type="button" className="text-button" onClick={() => act({ kind: "recallCounsel", key })}>{text.recall}</button>}
@@ -190,11 +191,11 @@ function Preferences() {
             <span><strong>{text.advisors[id].name}</strong><small>{text.advisors[id].focus}</small></span>
           </label>
         ))}
-        <p className="note">{say.voicesNote}</p>
+        <p className="note"><Rich text={say.voicesNote} /></p>
       </section>
       <section>
         <h3>{lineageTexts.notices.title}</h3>
-        <p className="note">{lineageTexts.notices.help}</p>
+        <p className="note"><Rich text={lineageTexts.notices.help} /></p>
         {NOTICE_TOPICS.map((id) => (
           <label key={id} className="switch">
             <input type="checkbox" role="switch" checked={!lineage.quiet.includes(id)} onChange={(event) => act({ kind: "quiet", topic: id, quiet: !event.target.checked })} />
@@ -207,7 +208,7 @@ function Preferences() {
         <div className="choice-row" role="group" aria-label={say.pace}>
           {(Object.keys(PACES) as CounselPace[]).map((pace) => <button key={pace} type="button" aria-pressed={counsel.pace === pace} onClick={() => act({ kind: "counselPace", pace })}>{say.paces[pace].name}</button>)}
         </div>
-        <p className="note">{say.paces[counsel.pace].text}</p>
+        <p className="note"><Rich text={say.paces[counsel.pace].text} /></p>
       </section>
       <section>
         <label className="switch">

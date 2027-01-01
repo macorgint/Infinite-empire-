@@ -37,6 +37,9 @@ export function describeDecision({ realm }: Campaign, kingdomId: KingdomId, { ki
       case "bloc": return say.bloc(x, statecraftTexts.blocs.kinds[detail as BlocKind].name);
       case "embargo": return say.embargo(x);
       case "secret": return say.secret;
+      case "grain": return say.grain(x);
+      case "wedding": return say.wedding(detail!);
+      case "heir": return say.heir(detail!);
       case "newRuler": return targetId ? say.withdrew(x, t.realm.treaties[detail as TreatyKind].name) : say.newRuler(detail!);
     }
   };

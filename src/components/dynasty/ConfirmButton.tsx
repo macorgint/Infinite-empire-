@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 
 interface ConfirmButtonProps {
@@ -23,7 +24,7 @@ export function ConfirmButton({ label, warning, confirm, keep, onConfirm }: Conf
   }
   return (
     <div className="confirm" role="group" aria-label={label}>
-      <p>{warning}</p>
+      <p><Rich text={warning} /></p>
       <button type="button" className="action" onClick={onConfirm}>{confirm}</button>
       <button type="button" className="text-button" onClick={() => setAsking(false)}>{keep}</button>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { BlocsSection } from "@/components/diplomacy/BlocsSection";
 import { SpiesSection } from "@/components/diplomacy/SpiesSection";
@@ -53,7 +54,7 @@ function Courts() {
   const fallen = Object.values(realm.kingdoms).filter(({ fallenWeek }) => fallenWeek !== null);
   return (
     <>
-      <p className="note">{text.intro}</p>
+      <p className="note"><Rich text={text.intro} /></p>
       {realm.offers.length > 0 && (
         <section>
           <h3>{text.offers}</h3>
@@ -83,8 +84,8 @@ function Court({ kingdom, distance }: { kingdom: Kingdom; distance: number }) {
   const foes = openWars(realm, id).length;
   return (
     <button type="button" className="court" data-relation={relationStatus(campaign, playerId, id)} onClick={() => openKingdom(id)}>
-      <span className="court-title"><strong><Banner id={id} />{kingdomName(realm, id)}</strong><StandingTag id={id} /></span>
-      <span className="court-ruler">{sovereignName(campaign, id)}</span>
+      <span className="court-title"><strong><Banner id={id} /><Rich text={kingdomName(realm, id)} plain /></strong><StandingTag id={id} /></span>
+      <span className="court-ruler"><Rich text={sovereignName(campaign, id)} plain /></span>
       <span>{t.realm.behaviours[kingdom.behaviour].name}. {t.realm.briefing.provinces(landsOf(realm, id).length)}. {text.distance(distance)}.</span>
       <span>{compareStrength(strengthOf(campaign, playerId), strengthOf(campaign, id))}{foes > 0 && `. ${t.realm.briefing.wars(foes)}`}</span>
     </button>

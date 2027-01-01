@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { PersonButton } from "@/components/dynasty/PersonButton";
 import { ArmyCard, ArmyStanding } from "@/components/realm/ArmyCard";
 import { StandingTag } from "@/components/diplomacy/StandingTag";
@@ -48,7 +49,7 @@ function ForeignArmy({ army }: { army: Army }) {
       <Facts
         items={[
           { label: t.realm.land.kingdom, value: <KingdomLink id={kingdomId} /> },
-          { label: text.estimate, value: <>{t.realm.men(describeMen(campaign, kingdomId, menIn(troops)))}<small>{isKnown ? text.known : text.guessed}</small></> },
+          { label: text.estimate, value: <>{t.realm.men(describeMen(campaign, kingdomId, menIn(troops)))}<small><Rich text={isKnown ? text.known : text.guessed} plain /></small></> },
           ...(isKnown ? [{ label: text.composition, value: describeTroops(troops) }] : []),
           { label: text.land, value: landName(realm, landId) },
           { label: text.orders, value: siege?.attackerId === kingdomId ? t.realm.military.besieging : !isKnown && !isEnemy ? text.unknownPlan : route.length > 0 ? text.heading(landName(realm, route.at(-1)!)) : text.resting },

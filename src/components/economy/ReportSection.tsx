@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { ResourceTag } from "@/components/ui/Tags";
 import { stageOf } from "@/core/capital";
 import { RESOURCE_IDS, bookBalance } from "@/core/economy";
@@ -22,13 +23,13 @@ const describeCompletion = (event: CompletionEvent) =>
 export function ReportSection() {
   const { campaign, alerts } = useCampaign();
   const { report } = campaign.economy;
-  if (!report) return <p className="note">{text.none}</p>;
+  if (!report) return <p className="note"><Rich text={text.none} /></p>;
   const { week, flows, population, completed, book } = report;
   const { satisfaction } = population;
   return (
     <>
       <section>
-        <h3>{describeWeek(week)}</h3>
+        <h3><Rich text={describeWeek(week)} plain /></h3>
         <div className="table-scroll">
           <table className="records">
             <thead>
@@ -76,24 +77,24 @@ export function ReportSection() {
         </div>
         <div>
           <dt>{text.mood}</dt>
-          <dd>{text.peopleChange(String(satisfaction.before), String(satisfaction.after))}</dd>
+          <dd><Rich text={text.peopleChange(String(satisfaction.before), String(satisfaction.after))} /></dd>
         </div>
       </dl>
       <section>
         <h3>{text.completed}</h3>
         {completed.length === 0 ? (
-          <p className="note">{text.noCompleted}</p>
+          <p className="note"><Rich text={text.noCompleted} /></p>
         ) : (
           <ul className="achieved">
             {completed.map((event, index) => (
-              <li key={index}>{describeCompletion(event)}</li>
+              <li key={index}><Rich text={describeCompletion(event)} /></li>
             ))}
           </ul>
         )}
       </section>
       <section>
         <h3>{text.next}</h3>
-        {alerts.length > 0 ? <AlertList alerts={alerts} /> : <p>{t.economy.overview.calm}</p>}
+        {alerts.length > 0 ? <AlertList alerts={alerts} /> : <p><Rich text={t.economy.overview.calm} /></p>}
       </section>
     </>
   );

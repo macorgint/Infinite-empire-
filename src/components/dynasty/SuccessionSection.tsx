@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { ADULT_AGE, ageAt, checkDesignation, claimOf, heirOf, isAdult, kinshipOf, successionOrder } from "@/core/dynasty";
@@ -30,15 +31,15 @@ export function SuccessionSection() {
       <section className="heir-banner" data-tone={!heir ? "warning" : isAdult(heir, week) ? "good" : "plain"}>
         <Icon name={heir ? "dynasty" : "alert"} size={30} />
         <div>
-          <h3>{heir ? text.heir(nameOf(dynasty, heir)) : text.noHeir}</h3>
-          {!heir && <p>{text.noHeirText}</p>}
-          {heir && !isAdult(heir, week) && <p>{text.minor(nameOf(dynasty, heir), t.dynasty.years(ADULT_AGE - ageAt(heir, week)))}</p>}
+          <h3><Rich text={heir ? text.heir(nameOf(dynasty, heir)) : text.noHeir} plain /></h3>
+          {!heir && <p><Rich text={text.noHeirText} /></p>}
+          {heir && !isAdult(heir, week) && <p><Rich text={text.minor(nameOf(dynasty, heir), t.dynasty.years(ADULT_AGE - ageAt(heir, week)))} /></p>}
         </div>
       </section>
 
       <section>
         <h3>{text.title} <Explain name={text.claim}>{text.claimHelp}</Explain></h3>
-        {order.length === 0 ? <p className="note">{text.empty}</p> : (
+        {order.length === 0 ? <p className="note"><Rich text={text.empty} /></p> : (
           <ol className="heirs">
             {order.slice(0, all ? undefined : SHOWN).map((person, index) => {
               const refusal = checkDesignation(dynasty, person.id, week);
@@ -48,8 +49,8 @@ export function SuccessionSection() {
                   <PersonButton person={person}>
                     <span>{t.dynasty.kinships[kinshipOf(dynasty, person)]}, {t.dynasty.years(ageAt(person, week))}</span>
                   </PersonButton>
-                  <span className="heir-claim"><small>{text.claim}</small> <b>{claimOf(dynasty, person, week)}</b></span>
-                  <details className="disclosure heir-measures"><summary>{lineageTexts.profile.measuresTitle}</summary><p className="note">{lineageTexts.profile.backingHelp}</p><dl className="lines">{MEASURES_OF_CLAIM.map((id) => <div key={id}><dt>{lineageTexts.claimMeasures[id].name}</dt><dd>{Math.round(measuresOf(campaign, person)[id])}</dd></div>)}</dl></details>
+                  <span className="heir-claim"><small>{text.claim}</small> <b><Rich text={claimOf(dynasty, person, week)} plain /></b></span>
+                  <details className="disclosure heir-measures"><summary>{lineageTexts.profile.measuresTitle}</summary><p className="note"><Rich text={lineageTexts.profile.backingHelp} /></p><dl className="lines">{MEASURES_OF_CLAIM.map((id) => <div key={id}><dt>{lineageTexts.claimMeasures[id].name}</dt><dd><Rich text={Math.round(measuresOf(campaign, person)[id])} /></dd></div>)}</dl></details>
                   {refusal === null ? (
                     <button type="button" className="action" aria-label={`${text.designate}${t.colon}${person.name}`} onClick={() => command({ kind: "designate", id: person.id })}>{text.designate}</button>
                   ) : (
@@ -63,12 +64,12 @@ export function SuccessionSection() {
         {!all && order.length > SHOWN && (
           <button type="button" className="text-button" onClick={() => setAll(true)}>{text.others} ({order.length - SHOWN})</button>
         )}
-        <p className="note">{text.price}</p>
+        <p className="note"><Rich text={text.price} /></p>
       </section>
 
       <section className="tablet-inset">
         <h3>{text.law}{t.colon}{t.dynasty.laws[dynasty.law].name}</h3>
-        <p>{t.dynasty.laws[dynasty.law].text}</p>
+        <p><Rich text={t.dynasty.laws[dynasty.law].text} /></p>
         <LawChange />
       </section>
       <Rivals />
@@ -90,10 +91,10 @@ function LawChange() {
   return (
     <details className="disclosure">
       <summary>{words.title}</summary>
-      <p className="note">{words.help}</p>
+      <p className="note"><Rich text={words.help} /></p>
       <Pick label={text.law} value={law} options={others.map((id) => [id, t.dynasty.laws[id].name] as const)} onPick={(id) => setChosen(id as SuccessionLaw)} />
-      <p>{t.dynasty.laws[law].text}</p>
-      <p className="note">{tastes.map(({ name, points }) => words.taste(name, formatSigned(points))).join(", ")}</p>
+      <p><Rich text={t.dynasty.laws[law].text} /></p>
+      <p className="note"><Rich text={tastes.map(({ name, points }) => words.taste(name, formatSigned(points))).join(", ")} /></p>
       <Price cost={LAW_COST} />
       <Order label={words.adopt} refusal={refusal && describeLivingRefusal(refusal)} onOrder={() => act({ kind: "changeLaw", law })} />
     </details>
@@ -106,7 +107,7 @@ function Rivals() {
   return (
     <section>
       <h3>{words.rivals}</h3>
-      {rivals.length === 0 ? <p className="note">{words.noRivals}</p> : <ul className="heirs">{rivals.map((person) => <li key={person.id}><PersonButton person={person}><span>{t.dynasty.kinships[kinshipOf(dynasty, person)]}</span></PersonButton></li>)}</ul>}
+      {rivals.length === 0 ? <p className="note"><Rich text={words.noRivals} /></p> : <ul className="heirs">{rivals.map((person) => <li key={person.id}><PersonButton person={person}><span><Rich text={t.dynasty.kinships[kinshipOf(dynasty, person)]} plain /></span></PersonButton></li>)}</ul>}
     </section>
   );
 }

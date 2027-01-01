@@ -6,6 +6,7 @@ import type { LabelBox } from "./labelLayout";
 const SIZE: Partial<Record<Settlement["type"], number>> = { capital: 190, city: 92 };
 const DEFAULT_SIZE = 72;
 const MIN_TOUCH_RADIUS = 26;
+const SIDES = [0, 1, 2, 3] as const;
 
 export const CAPITAL_TEXTURE = "settlement-capital";
 const SEAT_SIZE = 118;
@@ -27,6 +28,8 @@ export class SettlementMarker {
   shown = true;
   /** Une ville que personne n'a encore vue ne se montre pas. */
   hidden = false;
+  /** Côté de la ville où se lit son nom. */
+  private side = 0;
   private selected = false;
   private hovered = false;
 
@@ -95,18 +98,30 @@ export class SettlementMarker {
     this.art.setDisplaySize(this.size * artScale, this.size * artScale);
     this.ring.setScale(artScale).setY(y + this.size * 0.3 * artScale);
     this.plate.setScale(1 / zoom);
-    this.plate.setY(y + this.size * 0.4 * artScale + (this.plateHeight / 2 + 2) / zoom);
+    this.plate.setPosition(this.settlement.position.x + this.spot(zoom).x / zoom, y + this.spot(zoom).y / zoom);
   }
 
-  /** Emprise du nom à l'écran, en pixels CSS à partir de la position de la ville. */
-  labelBox(zoom: number): LabelBox {
+  /** Décalage de la plaque, en pixels CSS : sous la ville, puis au-dessus, puis de chaque côté. */
+  private spot(zoom: number, choice = this.side): Point {
+    const reach = this.size * this.artScale(zoom) * zoom;
+    const beside = reach * 0.42 + this.plateWidth / 2 + 4;
+    return [{ x: 0, y: reach * 0.4 + this.plateHeight / 2 + 2 }, { x: 0, y: -reach * 0.42 - this.plateHeight / 2 - 2 }, { x: beside, y: 0 }, { x: -beside, y: 0 }][choice]!;
+  }
+
+  /** Places possibles du nom à l'écran, de la meilleure à la moins bonne : une ville serrée contre une autre garde le sien. */
+  labelBoxes(zoom: number): LabelBox[] {
     const { x, y } = this.settlement.position;
-    return {
-      x: x * zoom,
-      y: y * zoom + (this.plate.y - y) * zoom,
-      width: this.plateWidth + 6,
-      height: this.plateHeight + 4,
-    };
+    return SIDES.map((choice) => {
+      const spot = this.spot(zoom, choice);
+      return { x: x * zoom + spot.x, y: y * zoom + spot.y, width: this.plateWidth + 6, height: this.plateHeight + 4 };
+    });
+  }
+
+  /** Pose le nom à la place retenue, ou l'efface (-1). */
+  placeLabel(choice: number, zoom: number): void {
+    this.side = Math.max(0, choice);
+    this.setLabelVisible(choice !== -1);
+    this.setZoom(zoom);
   }
 
   /** Distance entre la ville et le bas de sa plaque, en pixels CSS. */
@@ -147,7 +162,7 @@ export class SettlementMarker {
     const dx = Math.abs(world.x - x) * zoom;
     const onPlate =
       this.plate.visible &&
-      dx <= this.plateWidth / 2 &&
+      Math.abs(world.x - this.plate.x) * zoom <= this.plateWidth / 2 &&
       Math.abs(world.y - this.plate.y) * zoom <= this.plateHeight / 2 + 4;
     const distance = Math.hypot(dx, (world.y - y) * zoom);
     const radius = Math.max(MIN_TOUCH_RADIUS, this.size * 0.42 * this.artScale(zoom) * zoom);

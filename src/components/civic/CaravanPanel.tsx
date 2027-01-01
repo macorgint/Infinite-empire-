@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { useState } from "react";
 import { PanelHeading } from "@/components/panels/PanelHeading";
 import { Choices, Order, Pick, Price } from "@/components/realm/parts";
@@ -40,7 +41,7 @@ export function CaravanOrders({ caravan }: { caravan: Caravan }) {
   return (
     <div className="stack">
       <div className="pick-order">
-        {options.length === 0 ? <p className="note">{campaign.trade.routes.length === 0 ? text.noRoute : text.refusals.wrongTransport}</p> : (
+        {options.length === 0 ? <p className="note"><Rich text={campaign.trade.routes.length === 0 ? text.noRoute : text.refusals.wrongTransport} /></p> : (
           <>
             <Pick label={text.chooseRoute} value={target} options={options.map((route) => [route.id, routeName(campaign, route)] as const)} onPick={setWanted} />
             <Order label={routeId ? text.reassign : text.assign} refusal={refusal({ kind: "assignCaravan", id, routeId: target })} onOrder={() => act({ kind: "assignCaravan", id, routeId: target })} />
@@ -51,7 +52,7 @@ export function CaravanOrders({ caravan }: { caravan: Caravan }) {
         {routeId && isAway && <Order label={text.recall} refusal={refusal({ kind: "recallConvoy", routeId })} onOrder={() => act({ kind: "recallConvoy", routeId })} />}
         {routeId && !isAway && <Order label={text.release} refusal={refusal({ kind: "assignCaravan", id, routeId: null })} onOrder={() => act({ kind: "assignCaravan", id, routeId: null })} />}
       </div>
-      {isAway && <p className="note">{text.recallNote}</p>}
+      {isAway && <p className="note"><Rich text={text.recallNote} /></p>}
       <h4>{text.mode}</h4>
       <Choices label={text.mode} current={mode} options={MODES.map((option) => ({ id: option, ...text.modes[option] }))} onChoose={(option) => act({ kind: "caravanMode", id, mode: option })} />
       {!routeId && <Pick label={text.depot} value={depotId} options={depotsOf(campaign)} onPick={(depot) => act({ kind: "moveDepot", id, depotId: depot })} />}

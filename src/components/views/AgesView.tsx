@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { AgeEmblem } from "@/components/ages/AgeEmblem";
 import { AgeHistory, AgeTimeline, CourtAges } from "@/components/ages/AgeHistory";
 import { AgeProgress, Traits } from "@/components/ages/AgeProgress";
@@ -17,15 +18,15 @@ export function AgesView() {
   const { boons, strain } = ageDefinition(id);
   return (
     <ViewSheet view="ages">
-      <p className="lead">{text.intro}</p>
+      <p className="lead"><Rich text={text.intro} /></p>
       <AgeTimeline />
       <section className="this-age">
         <AgeEmblem age={id} size={92} />
         <div>
           <small>{text.current}. {text.since(describeSeason(week))}</small>
           <h3>{text.ages[id].name}</h3>
-          <p>{text.ages[id].motto}</p>
-          {Object.keys(boons).length > 0 && <p><span className="effect">{describeBoons(boons).join(", ")}</span>. <span className="drawback">{describeBoons(strain).join(", ")}</span></p>}
+          <p><Rich text={text.ages[id].motto} /></p>
+          {Object.keys(boons).length > 0 && <p><span className="effect"><Rich text={describeBoons(boons).join(", ")} plain /></span>. <span className="drawback"><Rich text={describeBoons(strain).join(", ")} plain /></span></p>}
           <Traits age={id} />
         </div>
       </section>

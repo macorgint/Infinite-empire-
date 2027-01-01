@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/text/Rich";
 import { Icon } from "@/components/ui/Icon";
 import { WORKS, memsesId, schoolsFor } from "@/core/cities";
 import type { CityId, PeopleId, StaffShortage } from "@/core/types";
@@ -19,13 +20,13 @@ export function MissingPeople({ cityId, missing, onPick }: { cityId: CityId; mis
   const pick = (type: OptionType) => (onPick ? onPick(type) : openCity(cityId, "build", type));
   return (
     <div className="missing-people" role="note">
-      <p><Icon name="alert" size={18} /><strong>{describeShortage(missing)}</strong></p>
+      <p><Icon name="alert" size={18} /><strong><Rich text={describeShortage(missing)} plain /></strong></p>
       <h5>{text.howTo}</h5>
       <ul>
         {groups.map((id) => (
           <li key={id}>
-            {schoolsFor(id, WORKS).slice(0, 2).map((type) => <button key={type} type="button" className="text-button" onClick={() => pick(type)}>{text.trainAt(cityTexts.works[type].name)}</button>)}
-            {focus !== id && <button type="button" className="text-button" onClick={() => act({ kind: "peopleFocus", cityId, group: id })}>{text.encourage(text.groups[id].many)}</button>}
+            {(id === "nobles" ? (["nobleResidence"] as const) : schoolsFor(id, WORKS).slice(0, 2)).map((type) => <button key={type} type="button" className="text-button" onClick={() => pick(type)}>{text.trainAt(cityTexts.works[type].name)}</button>)}
+            {focus !== id && id !== "nobles" && <button type="button" className="text-button" onClick={() => act({ kind: "peopleFocus", cityId, group: id })}>{text.encourage(text.groups[id].many)}</button>}
           </li>
         ))}
         <li><button type="button" className="text-button" onClick={() => openCity(cityId, "work")}>{cityViewTexts.build.help.workforce}</button></li>

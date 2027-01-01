@@ -20,6 +20,7 @@ import { WorldDialog } from "@/components/world/WorldDialog";
 import { DASHBOARD_VIEWS } from "@/components/views";
 import { t } from "@/i18n";
 import { recallLanguage, type Language } from "@/i18n/language";
+import { LexiconProvider } from "@/components/text/Rich";
 import { GameUiProvider, useGameUi } from "@/state/GameUiProvider";
 import { CampaignProvider } from "@/state/CampaignProvider";
 import { recallSettings, useLanguage } from "@/state/settings";
@@ -50,6 +51,7 @@ function Shell() {
     // Une nouvelle partie repart d'une interface neuve : rien de l'ancienne n'y survit.
     <GameUiProvider key={session}>
       <CampaignProvider>
+      <LexiconProvider>
       <div className="shell">
         <Preferences />
         <TopBar key={`top-${language}`} />
@@ -74,6 +76,7 @@ function Shell() {
         <SettingsDialog />
         <WorldDialog />
       </div>
+      </LexiconProvider>
       </CampaignProvider>
     </GameUiProvider>
   );

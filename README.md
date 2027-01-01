@@ -56,7 +56,7 @@ Dans la page, vérifiez que :
 19. « Royal court » : nommer ou renvoyer un ministre change les gains affichés en haut de l'écran ;
 20. une décision royale arrive dans les premières semaines ; elle arrête le temps jusqu'à la réponse ;
 21. « Ruler », puis « Abdicate » (dès 50 ans, avec un héritier adulte) montre une succession sans attendre la mort du souverain ;
-22. les dix plans de la carte (« Political », « Diplomatic », « Influence », « Trade », « Military », « Intelligence », « Economic », « Technology », « Terrain », « Exploration ») changent ses couleurs, sa légende et ses filtres ;
+22. les onze plans de la carte (« Political », « Provinces », « Diplomatic », « Influence », « Trade », « Military », « Intelligence », « Economic », « Technology », « Terrain », « Exploration ») changent ses couleurs, sa légende et ses filtres ;
 23. « Diplomacy » : ouvrir un royaume montre son souverain, son avis sur vous avec ses raisons, et ce que vous pouvez lui proposer ;
 24. « Provinces » : une terre libre voisine se colonise, une cité indépendante s'intègre par la diplomatie ;
 25. « Military » : recruter coûte des ressources et des hommes ; « Move », puis une province de la carte, trace la marche ;
@@ -81,7 +81,7 @@ Dans la page, vérifiez que :
 44. un appui sur une route ou une caravane ouvre son panneau : améliorer, réparer, rappeler, confier à une autre route ;
 45. « Economic », puis « Summ & crystals » : seules quelques terres portent le Summ, et un champ ne se pose pas ailleurs ;
 46. « Trade », puis « Summat industry » : recette, cristaux, politique, lois étrangères et acheteurs ;
-47. une nouvelle partie s'ouvre sur l'accueil : langue, dix leçons ou exploration libre ;
+47. une nouvelle partie s'ouvre sur l'accueil : langue, douze leçons ou exploration libre ;
 48. « Empire » : Memses et chaque ville partagent « Overview », « Construction », « Workforce » et « City Builder » ;
 49. « Construction » : une fiche montre chaque condition, remplie ou non, et le chemin vers ce qui manque ;
 50. « City Builder » : un chantier lancé paraît sur la maquette, et un bâtiment touché ouvre sa fiche ;
@@ -98,7 +98,12 @@ Dans la page, vérifiez que :
 61. « Dynasty », puis « Marriages » : le registre se filtre, et « Negotiate » montre la dot, les promesses et chaque raison de la réponse ;
 62. « Household » : les mesures disent leur effet sur les naissances, sans promettre d'enfant ; « A private matter » se cache, s'avoue ou se découvre ;
 63. « Foreign crowns » : d'où vient chaque droit, quels trônes sont ouverts, et ce que chaque union pense de vous ;
-64. le plan « Diplomatic » a trois filtres de plus : liens de famille, terres des maisons et monuments.
+64. le plan « Diplomatic » a trois filtres de plus : liens de famille, terres des maisons et monuments ;
+65. « Political » n'écrit que les noms des royaumes et des villes ; « Provinces » montre chaque province, son nom et son propriétaire ;
+66. « Empire », puis « People and Homes » : naissances, décès, arrivées et départs, ce qui les explique, et l'occupation de chaque sorte de logement ;
+67. un mot souligné de points ouvre sa définition ; `Échap` ou un appui ailleurs la ferme ;
+68. un bouton éteint dit toujours ce qui manque et, quand un chemin existe, y mène ;
+69. les paramètres rouvrent chaque leçon et montrent le glossaire avec le sens des couleurs.
 
 ## La capitale
 
@@ -410,6 +415,28 @@ Chaque cour ne garde que quelques membres à marier : la rareté vient de là.
 
 **Anciennes parties** : une sauvegarde de la version 13 garde ses maisons et ses mariages. Son âge se déduit de ce que l'empire est déjà, et les familles royales étrangères arrivent le jour du chargement.
 Pour rester légère, une sauvegarde n'écrit que ce qui sort de l'ordinaire chez une personne (`packPeople` dans `src/core/lineage/state.ts`).
+
+## Le monde vivant
+
+La version 16 fait vivre les royaumes selon leurs besoins, donne aux habitants de vrais logements, et explique chaque refus.
+
+| Réglage | Fichier |
+| --- | --- |
+| Besoins et choix des royaumes étrangers | `src/core/realm/homeland.ts` |
+| Cinq sortes de logements, qui peut y vivre | `src/core/cities/housing.ts` |
+| Causes d'un problème et remèdes | `src/core/advisor/diagnosis.ts`, `src/components/help/DiagnosisCard.tsx` |
+| Conditions d'un chantier et raccourcis | `src/components/city/options.ts` |
+| Termes du glossaire | `src/i18n/glossaryTexts.ts` |
+| Mots reconnus dans un texte et leur couleur | `src/i18n/lexicon.ts`, `src/components/text/Rich.tsx`, `src/styles/ink.css` |
+| Passage des anciennes parties | `src/core/campaign/migrations/v16.ts` |
+
+**Couleurs** : royaumes en vert, personnes en bleu, ressources en or, techniques en turquoise, maisons en violet, menaces en rouge. Une ville reste neutre.
+Un texte passe par `Rich` pour recevoir couleurs et définitions ; `plain` garde la couleur sans ouvrir de définition, par exemple dans un bouton.
+
+**Logements** : un logement ordinaire n'attire jamais de nobles. Chaque sorte dit qui peut y vivre, et une ville sans place cesse de grandir.
+
+**Anciennes parties** : une sauvegarde de la version 15 garde tout, et une copie reste dans `infinite-empire.campaign.before-v16`.
+Deux vraies sauvegardes de la version 15 servent de tests (`src/core/campaign/saves/`).
 
 ## Le monde généré
 
